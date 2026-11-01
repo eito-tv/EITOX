@@ -56,6 +56,18 @@ public sealed record VersusPlan(
     public const long MaxPackageBytes = uint.MaxValue;
 
     public bool TooLarge => TotalBytes > MaxPackageBytes;
+
+    /// <summary>Files several included mods ship with exactly the same content: harmless, reported only as information.</summary>
+    public IReadOnlyList<FileConflict> IdenticalFiles { get; init; } = [];
+
+    /// <summary>Potential conflicts: pieces of one model coming from different mods.</summary>
+    public IReadOnlyList<ModelMix> ModelMixes { get; init; } = [];
+
+    /// <summary>Mods leaving the package that go back to loading on their own (their addonlist.txt state is restored).</summary>
+    public IReadOnlyList<ModRecord> Released { get; init; } = [];
+
+    /// <summary>Included mods that were loading on their own (addonlist.txt on): packaging switches that off, file untouched.</summary>
+    public IReadOnlyList<ModRecord> TakenOverFromAddons => [.. Included.Where(m => m.EnabledInAddonList == true && !m.Mounted)];
 }
 
 /// <summary>Pure planning logic for the Versus package; no file is written here, so it is cheap to re-run while the user decides.</summary>
@@ -64,20 +76,22 @@ public static class VersusPlanner
     /// <param name="mountedIds">Mods currently in the package, in their current priority.</param>
     /// <param name="priority">Explicit order chosen by the user (ids); mods not listed keep their relative order after it.</param>
     /// <param name="removed">Mods the user chose to leave out while resolving conflicts.</param>
+    /// <param name="release">Mods taken out of the package that must load on their own again, as before they were packaged.</param>
     public static VersusPlan Plan(
         IReadOnlyList<string> mountedIds,
         IReadOnlyCollection<ModRecord> enable,
         IReadOnlyCollection<ModRecord> disable,
         IReadOnlyList<ModRecord> library,
         IReadOnlyList<string>? priority = null,
-        IReadOnlySet<string>? removed = null)
+        IReadOnlySet<string>? removed = null,
+        IReadOnlyCollection<ModRecord>? release = null)
     {
         ArgumentNullException.ThrowIfNull(mountedIds);
         ArgumentNullException.ThrowIfNull(enable);
         ArgumentNullException.ThrowIfNull(disable);
         ArgumentNullException.ThrowIfNull(library);
         var byId = library.GroupBy(m => m.Id).ToDictionary(g => g.Key, g => g.First());
-        var dropIds = disable.Select(m => m.Id).ToHashSet();
+        var dropIds = disable.Concat(release ?? []).Select(m => m.Id).ToHashSet();
         var candidates = new List<ModRecord>();
         var excluded = new List<ExcludedMod>();
         var disableList = disable.ToList();
@@ -135,7 +149,8 @@ public static class VersusPlanner
         }
 
         var rank = ordered.Select((m, i) => (m.Id, i)).ToDictionary(x => x.Id, x => x.i);
-        var groups = ConflictDetector.FindConflicts(ordered)
+        var shared = ConflictDetector.Analyze(ordered);
+        var groups = shared.Different
             .GroupBy(c => string.Join("|", c.ModIds.OrderBy(id => rank[id])))
             .Select(g =>
             {
@@ -145,7 +160,12 @@ public static class VersusPlanner
             .OrderByDescending(g => g.Files.Count)
             .ToList();
 
-        return new VersusPlan(ordered, excluded, groups, disableList, ordered.Sum(m => m.SizeBytes));
+        return new VersusPlan(ordered, excluded, groups, disableList, ordered.Sum(m => m.SizeBytes))
+        {
+            IdenticalFiles = shared.Identical,
+            ModelMixes = shared.ModelMixes,
+            Released = [.. (release ?? []).Where(m => mountedIds.Contains(m.Id))],
+        };
     }
 
     private static List<ModRecord> Order(List<ModRecord> mods, IReadOnlyList<string>? priority)

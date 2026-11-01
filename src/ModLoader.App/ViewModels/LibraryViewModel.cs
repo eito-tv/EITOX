@@ -22,42 +22,53 @@ public sealed partial class ModItemViewModel(ModRecord mod, LibraryStore store, 
     public string Author => KnownAuthor is { } a ? $"por {a}" : "Autor no indicado en el mod";
     public ModGroup Group => ModPresentation.Group(store.CategoryOf(Mod), Mod.Info?.Content ?? AddonContent.None);
     public string CategoryName => ModPresentation.GroupLabel(Group);
-    public string SourceLabel => Mod.Source == ModSource.Workshop ? "Workshop" : "Local";
+    public bool IsLocal => Mod.Source == ModSource.Local;
+    public string SourceLabel => IsLocal ? "Local" : "Workshop";
     public string Subtitle => KnownAuthor is { } a ? $"{CategoryName} · {a}" : CategoryName;
+    public string Location => Mod.FullPath;
 
-    public string InstallState => Mod.Mounted ? "En el paquete" : Mod.EnabledInAddonList == true ? "Addon activado" : "No activo";
+    public string InstallState => Mod.Mounted ? "En el paquete" : Mod.EnabledInAddonList == true ? "Se carga por separado" : "Sin usar";
     public Tone InstallTone => Mod.Mounted ? Tone.Good : Mod.EnabledInAddonList == true ? Tone.Info : Tone.Warn;
+    public string InstallStateText => ModPresentation.InstallState(Mod)
+        + (!Mod.Mounted && Mod.EnabledInAddonList == true && CanSelect ? " Si lo añades al paquete, dejará de cargarse por separado (el archivo no se mueve)." : string.Empty);
 
     /// <summary>Same rule as the engine: only these can go into the Versus package.</summary>
     public bool CanSelect => Mod.VersusCompatible;
 
-    /// <summary>Titles of active mods that ship some of the same files (set by the library page).</summary>
+    /// <summary>Titles of active mods that ship some of the same files with different content (set by the library page).</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Status), nameof(StatusLabel), nameof(StatusShort), nameof(StatusTone), nameof(Explanation), nameof(Points), nameof(Recommendation), nameof(Tags))]
+    [NotifyPropertyChangedFor(nameof(Status), nameof(StatusLabel), nameof(StatusShort), nameof(StatusTone), nameof(Headline), nameof(Explanation), nameof(Points), nameof(Problems), nameof(Recommendation), nameof(Tags))]
     private string? _conflictsWith;
+
+    /// <summary>Another copy of this mod in the library (same file, or same Workshop number with other content).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Problems), nameof(Tags))]
+    private string? _duplicateNote;
 
     public CompatStatus Status => ModPresentation.Status(Mod, ConflictsWith is not null);
     public string StatusLabel => ModPresentation.Label(Status);
     public string StatusShort => ModPresentation.ShortLabel(Status);
     public Tone StatusTone => ModPresentation.ToneOf(Status);
+    public string Headline => ModPresentation.Headline(Status, ConflictsWith is not null);
     public string Explanation => ModPresentation.Explanation(Mod, Status, ConflictsWith);
     public IReadOnlyList<CompatPoint> Points => ModPresentation.Points(Mod, ConflictsWith);
+    public IReadOnlyList<CompatPoint> Problems => ModPresentation.Problems(Mod, ConflictsWith, DuplicateNote);
     public string Recommendation => ModPresentation.Recommendation(Status);
-    public string WhatItDoes => ModPresentation.WhatItDoes(Mod.Info?.Content ?? AddonContent.None);
 
-    /// <summary>Status chip first, then what makes the mod special (map, VScript, gameplay, conflict).</summary>
+    /// <summary>Status chip first, then what makes the mod special (map, VScript, conflict, repeated).</summary>
     public IReadOnlyList<TagChip> Tags
     {
         get
         {
-            var chips = new List<TagChip> { new(StatusShort, StatusTone, Explanation) };
+            var chips = new List<TagChip> { new(StatusShort, StatusTone, Headline) };
             foreach (var f in Mod.Versus?.Findings ?? [])
             {
                 var chip = f.Tag switch
                 {
                     VersusTag.Map => new TagChip("Mapa", Tone.Info, f.Reason),
-                    VersusTag.VScript => new TagChip("VScript", Tone.Campaign, f.Reason),
-                    VersusTag.Gameplay => new TagChip("Daño/habilidades", Tone.Bad, f.Reason),
+                    VersusTag.VScript => new TagChip("VScript", Tone.Info, f.Reason),
+                    VersusTag.Silence => new TagChip("Silencia sonidos", Tone.Warn, f.Reason),
+                    VersusTag.Gameplay => new TagChip("Valores de juego", Tone.Warn, f.Reason),
                     _ => null,
                 };
                 if (chip is not null && chips.All(c => c.Text != chip.Text))
@@ -68,7 +79,12 @@ public sealed partial class ModItemViewModel(ModRecord mod, LibraryStore store, 
 
             if (ConflictsWith is not null)
             {
-                chips.Add(new("Conflicto", Tone.Warn, $"Comparte archivos con: {ConflictsWith}"));
+                chips.Add(new("Conflicto", Tone.Warn, $"Modifica archivos que también utiliza: {ConflictsWith}"));
+            }
+
+            if (DuplicateNote is not null)
+            {
+                chips.Add(new("Repetido", Tone.Info, DuplicateNote));
             }
 
             return chips;
@@ -77,6 +93,7 @@ public sealed partial class ModItemViewModel(ModRecord mod, LibraryStore store, 
 
     public string Size => FormatSize(Mod.SizeBytes);
     public bool Enabled => Mod.IsActive;
+    public bool InPackage => Mod.Mounted;
     public string? Preview => Mod.PreviewPath;
     public string Description => Mod.Workshop?.Description ?? Mod.Info?.Description ?? "Sin descripción.";
     public bool IsValid => Mod.IsValid;
@@ -105,7 +122,10 @@ public sealed partial class ModItemViewModel(ModRecord mod, LibraryStore store, 
         favoriteChanged?.Invoke();
     }
 
-    /// <summary>"materials 120 · models 30" — read from the VPK directory when the mod is shown in detail.</summary>
+    /// <summary>"Este mod modifica los brazos de los personajes…" — from the file paths, once the VPK has been read.</summary>
+    [ObservableProperty]
+    private string _whatItChanges = string.Empty;
+
     [ObservableProperty]
     private string _filesSummary = "Leyendo archivos…";
 
@@ -122,9 +142,16 @@ public sealed partial class ModItemViewModel(ModRecord mod, LibraryStore store, 
         }
 
         _filesLoaded = true;
+        WhatItChanges = ModPresentation.WhatItDoes(Mod.Info?.Content ?? AddonContent.None);
         try
         {
             var paths = await Task.Run(() => VpkArchive.Open(Mod.FullPath).Entries.Select(e => e.Path).Order(StringComparer.Ordinal).ToList());
+            var areas = ModPresentation.DescribeFiles(paths);
+            if (areas.Count > 0)
+            {
+                WhatItChanges = $"Este mod modifica {ModPresentation.JoinEs([.. areas.Take(4)])}{(areas.Count > 4 ? " y más" : string.Empty)}.";
+            }
+
             var folders = paths.GroupBy(p => p.Contains('/', StringComparison.Ordinal) ? p[..p.IndexOf('/', StringComparison.Ordinal)] : "(raíz)")
                 .OrderByDescending(g => g.Count())
                 .Select(g => $"{g.Key} {g.Count()}");
@@ -169,9 +196,19 @@ public enum CompatFilter
     Packaged,
 }
 
-public sealed record CompatFilterOption(CompatFilter Value, string Label)
+/// <summary>A compatibility filter with its live count ("Funcionan en Versus (75)").</summary>
+public sealed partial class CompatFilterOption(CompatFilter value, string label) : ObservableObject
 {
-    public override string ToString() => Label;
+    public CompatFilter Value { get; } = value;
+    public string Label { get; } = label;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Display))]
+    private int _count = -1;
+
+    public string Display => Count < 0 || Value == CompatFilter.All ? Label : $"{Label} ({Count})";
+
+    public override string ToString() => Display;
 }
 
 public sealed partial class LibraryViewModel : PageViewModel
@@ -199,15 +236,15 @@ public sealed partial class LibraryViewModel : PageViewModel
         CompatFilters =
         [
             new(CompatFilter.All, "Toda compatibilidad"),
-            new(CompatFilter.Compatible, "Compatibles con Versus"),
+            new(CompatFilter.Compatible, "Funcionan en Versus"),
             new(CompatFilter.Warnings, "Con advertencias"),
             new(CompatFilter.CampaignOnly, "Solo campaña"),
             new(CompatFilter.Incompatible, "Incompatibles"),
-            new(CompatFilter.Unknown, "Sin determinar"),
-            new(CompatFilter.Maps, "Mapas"),
-            new(CompatFilter.VScript, "VScript"),
+            new(CompatFilter.Unknown, "No determinados"),
             new(CompatFilter.Conflicts, "Con conflicto"),
             new(CompatFilter.Packaged, "En el paquete"),
+            new(CompatFilter.Maps, "Mapas"),
+            new(CompatFilter.VScript, "Con VScript"),
         ];
         _compat = CompatFilters[0];
     }
@@ -218,6 +255,7 @@ public sealed partial class LibraryViewModel : PageViewModel
     public ObservableCollection<ModItemViewModel> Items { get; } = [];
     public IReadOnlyList<CategoryFilter> CategoryFilters { get; }
     public IReadOnlyList<CompatFilterOption> CompatFilters { get; }
+    public IReadOnlyList<string> Origins { get; } = ["Workshop y locales", "Solo Workshop", "Solo locales"];
     public IReadOnlyList<string> Sorts { get; } = ["Ordenar: título", "Ordenar: recientes", "Ordenar: tamaño", "Ordenar: categoría"];
 
     [ObservableProperty]
@@ -228,6 +266,9 @@ public sealed partial class LibraryViewModel : PageViewModel
 
     [ObservableProperty]
     private CompatFilterOption _compat;
+
+    [ObservableProperty]
+    private int _originIndex;
 
     [ObservableProperty]
     private bool _favoritesOnly;
@@ -256,26 +297,19 @@ public sealed partial class LibraryViewModel : PageViewModel
     [ObservableProperty]
     private string _emptyText = string.Empty;
 
-    // Library-wide counters for the stat cards.
+    /// <summary>Things in addons/ EITOX cannot read (folders, renamed VPKs), shown as a notice.</summary>
+    [ObservableProperty]
+    private string _unsupportedText = string.Empty;
+
     [ObservableProperty]
     private int _totalCount;
 
     [ObservableProperty]
-    private int _compatibleCount;
-
-    [ObservableProperty]
-    private int _campaignCount;
-
-    [ObservableProperty]
-    private int _incompatibleCount;
+    private int _packagedCount;
 
     [ObservableProperty]
     private int _conflictCount;
 
-    [ObservableProperty]
-    private int _packagedCount;
-
-    // Selection and package bar.
     [ObservableProperty]
     private int _selectedCount;
 
@@ -288,9 +322,14 @@ public sealed partial class LibraryViewModel : PageViewModel
     [ObservableProperty]
     private string _packagePath = string.Empty;
 
+    /// <summary>Load order chosen in «Resolver conflictos» for the current selection; used when the package is created.</summary>
+    private IReadOnlyList<string>? _chosenPriority;
+    private IReadOnlySet<string>? _chosenRemoved;
+
     partial void OnQueryChanged(string value) => Rebuild();
     partial void OnSelectedCategoryChanged(CategoryFilter value) => Rebuild();
     partial void OnCompatChanged(CompatFilterOption value) => Rebuild();
+    partial void OnOriginIndexChanged(int value) => Rebuild();
     partial void OnFavoritesOnlyChanged(bool value) => Rebuild();
     partial void OnEnabledOnlyChanged(bool value) => Rebuild();
     partial void OnSelectedOnlyChanged(bool value) => Rebuild();
@@ -307,10 +346,11 @@ public sealed partial class LibraryViewModel : PageViewModel
     /// <summary>Ticked mods survive filtering and searching; they are cleared once the package is built.</summary>
     private readonly HashSet<string> _checked = new(StringComparer.Ordinal);
 
-    /// <summary>Mod id → titles of the packaged/active mods it shares files with. Recomputed in the background after each scan.</summary>
+    /// <summary>Mod id → titles of the packaged/active mods it shares different files with. Recomputed after each scan.</summary>
     private Dictionary<string, string> _conflicts = [];
 
-    /// <summary>With the favourites filter on, un-starring must drop the item from the list immediately.</summary>
+    private IReadOnlyDictionary<string, string> _duplicates = new Dictionary<string, string>();
+
     private void OnFavoriteToggled()
     {
         if (FavoritesOnly)
@@ -321,13 +361,11 @@ public sealed partial class LibraryViewModel : PageViewModel
 
     private void OnItemSelectionChanged(ModItemViewModel item)
     {
-        if (item.IsSelected)
+        var changed = item.IsSelected ? _checked.Add(item.Mod.Id) : _checked.Remove(item.Mod.Id);
+        if (changed)
         {
-            _checked.Add(item.Mod.Id);
-        }
-        else
-        {
-            _checked.Remove(item.Mod.Id);
+            _chosenPriority = null;
+            _chosenRemoved = null;
         }
 
         UpdateSelection();
@@ -335,7 +373,7 @@ public sealed partial class LibraryViewModel : PageViewModel
 
     private CompatStatus StatusOf(ModRecord m) => ModPresentation.Status(m, _conflicts.ContainsKey(m.Id));
 
-    private bool MatchesCompat(ModRecord m) => Compat.Value switch
+    private bool MatchesCompat(ModRecord m, CompatFilter filter) => filter switch
     {
         CompatFilter.Compatible => StatusOf(m) is CompatStatus.Compatible or CompatStatus.CompatibleWithWarnings,
         CompatFilter.Warnings => StatusOf(m) == CompatStatus.CompatibleWithWarnings,
@@ -346,6 +384,13 @@ public sealed partial class LibraryViewModel : PageViewModel
         CompatFilter.VScript => m.UsesVScript,
         CompatFilter.Conflicts => _conflicts.ContainsKey(m.Id),
         CompatFilter.Packaged => m.Mounted,
+        _ => true,
+    };
+
+    private bool MatchesOrigin(ModRecord m) => OriginIndex switch
+    {
+        1 => m.Source == ModSource.Workshop,
+        2 => m.Source == ModSource.Local,
         _ => true,
     };
 
@@ -360,7 +405,7 @@ public sealed partial class LibraryViewModel : PageViewModel
         Items.Clear();
         foreach (var m in store.Query(mods, query))
         {
-            if ((SelectedCategory.Group is { } g && GroupOf(m) != g) || !MatchesCompat(m) || (SelectedOnly && !_checked.Contains(m.Id)))
+            if ((SelectedCategory.Group is { } g && GroupOf(m) != g) || !MatchesCompat(m, Compat.Value) || !MatchesOrigin(m) || (SelectedOnly && !_checked.Contains(m.Id)))
             {
                 continue;
             }
@@ -368,6 +413,7 @@ public sealed partial class LibraryViewModel : PageViewModel
             Items.Add(new ModItemViewModel(m, store, OnFavoriteToggled, OnItemSelectionChanged)
             {
                 ConflictsWith = _conflicts.GetValueOrDefault(m.Id),
+                DuplicateNote = _duplicates.GetValueOrDefault(m.Id),
                 IsSelected = _checked.Contains(m.Id) && m.VersusCompatible,
             });
         }
@@ -380,16 +426,19 @@ public sealed partial class LibraryViewModel : PageViewModel
             c.Count = c.Group is { } cg ? groups.GetValueOrDefault(cg) : mods.Count;
         }
 
+        foreach (var c in CompatFilters)
+        {
+            c.Count = mods.Count(m => MatchesCompat(m, c.Value));
+        }
+
         TotalCount = mods.Count;
-        CompatibleCount = mods.Count(m => StatusOf(m) is CompatStatus.Compatible or CompatStatus.CompatibleWithWarnings);
-        CampaignCount = mods.Count(m => StatusOf(m) == CompatStatus.CampaignOnly);
-        IncompatibleCount = mods.Count(m => StatusOf(m) is CompatStatus.Incompatible or CompatStatus.Damaged);
-        ConflictCount = _conflicts.Count;
         PackagedCount = mods.Count(m => m.Mounted);
-        Summary = string.Format(CultureInfo.CurrentCulture, "Mostrando {0} de {1} mods", Items.Count, mods.Count);
+        ConflictCount = _conflicts.Count;
+        var locals = mods.Count(m => m.Source == ModSource.Local);
+        Summary = string.Format(CultureInfo.CurrentCulture, "{0} de {1} mods · {2} del Workshop · {3} locales", Items.Count, mods.Count, mods.Count - locals, locals);
         EmptyText = Items.Count > 0 ? string.Empty
             : !State.GameFound ? "No se ha encontrado Left 4 Dead 2. Indica su carpeta en la sección Juego."
-            : mods.Count == 0 ? "Todavía no tienes mods instalados. Suscríbete a alguno en el Workshop o instala un VPK."
+            : mods.Count == 0 ? "Todavía no tienes mods. Suscríbete a alguno en el Workshop o usa «Más acciones › Instalar VPK»."
             : "Ningún mod coincide con la búsqueda o los filtros.";
         UpdatePackage();
         UpdateSelection();
@@ -399,10 +448,10 @@ public sealed partial class LibraryViewModel : PageViewModel
     {
         var chosen = State.Mods.Where(m => _checked.Contains(m.Id)).ToList();
         SelectedCount = chosen.Count;
-        var withConflict = chosen.Count(m => _conflicts.ContainsKey(m.Id));
+        var warn = chosen.Count(m => StatusOf(m) != CompatStatus.Compatible);
         SelectionText = chosen.Count == 0
             ? "ninguno"
-            : $"{chosen.Count} mod(s) · {ModItemViewModel.FormatSize(chosen.Sum(m => m.SizeBytes))}" + (withConflict > 0 ? $" · {withConflict} con conflicto" : string.Empty);
+            : $"{chosen.Count} mod(s) · {ModItemViewModel.FormatSize(chosen.Sum(m => m.SizeBytes))}" + (warn > 0 ? $" · {warn} con advertencias" : string.Empty);
     }
 
     private void UpdatePackage()
@@ -411,28 +460,35 @@ public sealed partial class LibraryViewModel : PageViewModel
         PackagePath = gs is null ? string.Empty : Path.Combine(gs.Engine.MountDir, InstallEngine.PakName);
         var packaged = State.Mods.Where(m => m.Mounted).ToList();
         PackageText = gs is null ? "Juego no encontrado"
-            : packaged.Count == 0 ? "Sin paquete Versus todavía"
-            : $"{packaged.Count} mod(s) instalados · {ModItemViewModel.FormatSize(packaged.Sum(m => m.SizeBytes))} de origen";
+            : packaged.Count == 0 ? "Todavía no has creado tu paquete"
+            : $"{packaged.Count} mod(s) instalados en tu juego";
     }
 
     private async void OnLibraryReloaded()
     {
         _checked.IntersectWith(State.Mods.Where(m => m.VersusCompatible).Select(m => m.Id));
         Rebuild();
-        var active = State.Mods.Where(m => m.IsActive && m.VersusCompatible).ToList();
-        var titles = State.Mods.ToDictionary(m => m.Id, m => m.DisplayTitle);
+        var mods = State.Mods;
+        var active = mods.Where(m => m.IsActive && m.VersusCompatible).ToList();
+        var titles = mods.ToDictionary(m => m.Id, m => m.DisplayTitle);
         try
         {
             var found = await Task.Run(() => ConflictDetector.FindConflicts(active));
             _conflicts = found.SelectMany(c => c.ModIds.Select(id => (id, others: c.ModIds.Where(o => o != id))))
                 .GroupBy(x => x.id)
                 .ToDictionary(g => g.Key, g => string.Join(", ", g.SelectMany(x => x.others).Distinct().Select(o => titles.GetValueOrDefault(o, o))));
+            var duplicates = await Task.Run(() => ConflictDetector.FindDuplicates(mods));
+            _duplicates = PackageGuide.DescribeDuplicates(mods, duplicates);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             _conflicts = [];
         }
 
+        var odd = Context.GameServices is { } gs ? LibraryScanner.FindUnsupported(gs.Game) : [];
+        UnsupportedText = odd.Count == 0 ? string.Empty
+            : $"{odd.Count} elemento(s) de tu carpeta addons no son mods que el juego cargue: " +
+              string.Join("; ", odd.Take(4).Select(o => $"{Path.GetFileName(o.Path)} ({o.Reason})")) + (odd.Count > 4 ? "…" : string.Empty);
         Rebuild();
     }
 
@@ -441,19 +497,117 @@ public sealed partial class LibraryViewModel : PageViewModel
         State.Mods.Where(m => _checked.Contains(m.Id)).DefaultIfEmpty(Selected?.Mod).OfType<ModRecord>().ToList();
 
     [RelayCommand]
-    private Task Refresh() => RunAsync("Escaneando biblioteca", State.ReloadLibraryAsync);
+    private Task Refresh() => RunAsync("Analizando la biblioteca", State.ReloadLibraryAsync);
 
+    /// <summary>«Crear e instalar paquete».</summary>
     [RelayCommand]
-    private Task Enable() => Toggle(true);
-
-    [RelayCommand]
-    private Task Disable() => Toggle(false);
-
-    [RelayCommand]
-    private void ShowCompat(CompatFilter filter)
+    private Task Enable() => RunAsync("Preparando el paquete Versus", async () =>
     {
-        SelectedCategory = CategoryFilters[0];
-        Compat = CompatFilters.First(c => c.Value == filter);
+        var chosen = State.Mods.Where(m => _checked.Contains(m.Id)).ToList();
+        if (chosen.Count == 0)
+        {
+            Status = "Marca primero los mods que quieres añadir (o usa «Seleccionar compatibles»).";
+            return;
+        }
+
+        var enable = chosen.Where(m => m.VersusCompatible).ToList();
+        await BuildPackageAsync(enable, [], [], "Creando e instalando el paquete");
+    });
+
+    /// <summary>Old «Desactivar»: takes the ticked (or highlighted) mods out of the package and keeps them switched off.</summary>
+    [RelayCommand]
+    private Task Disable() => RunAsync("Desactivando", async () =>
+    {
+        var mods = Chosen();
+        if (mods.Count == 0 || !Dialogs.Confirm("Desactivar del todo",
+                $"Se quitarán del paquete y se desactivarán por completo {mods.Count} mod(s):{Environment.NewLine}{string.Join(Environment.NewLine, mods.Take(8).Select(m => "• " + m.DisplayTitle))}{Environment.NewLine}{Environment.NewLine}Los archivos no se borran. ¿Continuar?"))
+        {
+            return;
+        }
+
+        await BuildPackageAsync([], mods, [], "Desactivando");
+    });
+
+    /// <summary>Takes the highlighted mod out of the package and gives it back the loading it had before (separately, or off).</summary>
+    [RelayCommand]
+    private Task Release() => RunAsync("Sacando del paquete", async () =>
+    {
+        if (Selected?.Mod is not { Mounted: true } mod)
+        {
+            return;
+        }
+
+        await BuildPackageAsync([], [], [mod], "Sacando del paquete");
+    });
+
+    /// <summary>
+    /// Plans, shows conflicts when they have not been resolved yet, shows the summary and only then writes. A failure keeps the
+    /// previous package (the engine builds aside and swaps only after verifying).
+    /// </summary>
+    private async Task BuildPackageAsync(List<ModRecord> enable, List<ModRecord> disable, List<ModRecord> release, string working)
+    {
+        var engine = Context.RequireGame().Engine;
+        var library = State.Mods;
+        var mountedIds = engine.GetMountState() is { IsMounted: true } st ? st.ModIds : [];
+        var plan = await Task.Run(() => engine.PlanVersus(enable, disable, library, _chosenPriority, _chosenRemoved, release));
+        if (enable.Count > 0 && plan.Conflicts.Count > 0 && _chosenPriority is null)
+        {
+            var resolution = new ConflictResolutionViewModel(plan);
+            if (!Dialogs.ResolveConflicts(resolution))
+            {
+                Status = "Cancelado: no se ha cambiado nada.";
+                return;
+            }
+
+            plan = await Task.Run(() => engine.PlanVersus(enable, disable, library, resolution.Priority, resolution.Removed, release));
+        }
+
+        var summary = PackageGuide.Summarize(plan, mountedIds);
+        if (!Dialogs.ConfirmPackage(summary))
+        {
+            Status = "Cancelado: no se ha cambiado nada.";
+            return;
+        }
+
+        Status = $"{working}: {plan.Included.Count} mod(s)…";
+        var result = await Task.Run(() => engine.ApplyVersusPlan(plan));
+        _checked.Clear();
+        _chosenPriority = null;
+        _chosenRemoved = null;
+        await State.ReloadLibraryAsync();
+        Status = result.Mounted.Count == 0
+            ? "✓ Paquete Versus quitado: el juego vuelve a como estaba."
+            : $"✓ Paquete instalado con {result.Mounted.Count} mod(s)" +
+              (result.Excluded.Count > 0 ? $" · {result.Excluded.Count} no incluido(s)" : string.Empty) +
+              ". Reinicia el juego para verlo.";
+    }
+
+    [RelayCommand]
+    private void SelectCompatible()
+    {
+        var pick = PackageGuide.SelectAllCompatible(State.Mods.Where(m => !m.Mounted), _conflicts.Keys.ToHashSet(StringComparer.Ordinal));
+        var targets = pick.Automatic.ToList();
+        if (pick.NeedConfirmation.Count > 0 && Dialogs.Confirm("Mods con advertencias",
+                $"Se marcarán {pick.Automatic.Count} mod(s) que funcionan en Versus.{Environment.NewLine}{Environment.NewLine}" +
+                $"Otros {pick.NeedConfirmation.Count} funcionan pero tienen alguna advertencia o no se pudo determinar si funcionan:{Environment.NewLine}" +
+                string.Join(Environment.NewLine, pick.NeedConfirmation.Take(10).Select(m => $"• {m.DisplayTitle}: {ModPresentation.Headline(StatusOf(m), _conflicts.ContainsKey(m.Id))}")) +
+                (pick.NeedConfirmation.Count > 10 ? $"{Environment.NewLine}… y {pick.NeedConfirmation.Count - 10} más" : string.Empty) +
+                $"{Environment.NewLine}{Environment.NewLine}¿Marcarlos también?"))
+        {
+            targets.AddRange(pick.NeedConfirmation);
+        }
+
+        foreach (var m in targets)
+        {
+            _checked.Add(m.Id);
+        }
+
+        _chosenPriority = null;
+        _chosenRemoved = null;
+        Rebuild();
+        Status = targets.Count == 0
+            ? "No hay mods nuevos que se puedan añadir: los compatibles ya están en tu paquete."
+            : $"✓ {targets.Count} mod(s) marcados. Los de campaña e incompatibles se han dejado fuera ({pick.Blocked}).";
     }
 
     [RelayCommand]
@@ -470,55 +624,17 @@ public sealed partial class LibraryViewModel : PageViewModel
             SelectedOnly = false;
         }
 
+        _chosenPriority = null;
+        _chosenRemoved = null;
         UpdateSelection();
     }
 
-    /// <summary>
-    /// Versus-compatible mods go into the Versus package (mods/pak01_dir.vpk + "Game mods" in gameinfo.txt); the official
-    /// addons system is not applied in Versus. Blocked mods are never packaged. Conflicts are shown before anything is written.
-    /// </summary>
-    private Task Toggle(bool on) => RunAsync(on ? "Preparando el paquete Versus" : "Desactivando", async () =>
+    [RelayCommand]
+    private void ShowCompat(CompatFilter filter)
     {
-        var mods = Chosen();
-        if (mods.Count == 0)
-        {
-            Status = on ? "Marca primero los mods que quieres incluir." : Status;
-            return;
-        }
-
-        var engine = Context.RequireGame().Engine;
-        var library = State.Mods;
-        var enable = on ? mods.Where(m => m.VersusCompatible).ToList() : [];
-        if (on && enable.Count == 0)
-        {
-            Status = $"«{mods[0].DisplayTitle}» no se puede usar en Versus: {mods[0].VersusBlockReason}";
-            return;
-        }
-
-        var plan = await Task.Run(() => engine.PlanVersus(enable, on ? [] : mods, library));
-        if (on && plan.Conflicts.Count > 0)
-        {
-            var resolution = new ConflictResolutionViewModel(plan);
-            if (!Dialogs.ResolveConflicts(resolution))
-            {
-                Status = "Cancelado: no se ha cambiado nada.";
-                return;
-            }
-
-            plan = await Task.Run(() => engine.PlanVersus(enable, [], library, resolution.Priority, resolution.Removed));
-        }
-
-        Status = on ? $"Generando el paquete con {plan.Included.Count} mod(s)…" : Status;
-        var result = await Task.Run(() => engine.ApplyVersusPlan(plan));
-        _checked.Clear();
-        await State.ReloadLibraryAsync();
-        Status = result.Mounted.Count == 0
-            ? "✓ Paquete Versus quitado."
-            : $"✓ {result.Mounted.Count} mod(s) en el paquete Versus" +
-              (result.Excluded.Count > 0 ? $" · {result.Excluded.Count} no incluido(s)" : string.Empty) +
-              (result.Merge is { Collisions.Count: > 0 } merge ? $" · {merge.Collisions.Count} archivo(s) repetidos resueltos por prioridad" : string.Empty) +
-              ". Reinicia el juego para verlo.";
-    });
+        SelectedCategory = CategoryFilters[0];
+        Compat = CompatFilters.First(c => c.Value == filter);
+    }
 
     [RelayCommand]
     private Task Install() => RunAsync("Instalando", async () =>
@@ -547,6 +663,19 @@ public sealed partial class LibraryViewModel : PageViewModel
         await Task.Run(() => engine.Install(plan));
         await State.ReloadLibraryAsync();
     });
+
+    [RelayCommand]
+    private Task DownloadWorkshopPrompt()
+    {
+        var input = Dialogs.Prompt("Descargar del Workshop", "Pega el enlace del mod en steamcommunity.com o escribe su número.", "https://steamcommunity.com/sharedfiles/filedetails/?id=…");
+        if (input is null)
+        {
+            return Task.CompletedTask;
+        }
+
+        WorkshopInput = input;
+        return DownloadWorkshop();
+    }
 
     [RelayCommand]
     private Task DownloadWorkshop() => RunAsync("Descargando del Workshop", async () =>
@@ -624,41 +753,64 @@ public sealed partial class LibraryViewModel : PageViewModel
         await State.ReloadLibraryAsync();
     });
 
+    /// <summary>
+    /// «Resolver conflictos». With mods ticked: shows the conflicts the package would have with them and remembers the chosen
+    /// order for «Crear e instalar paquete» (nothing is written). With nothing ticked: reviews the installed package and
+    /// rebuilds it only if the order changed and the user confirms the summary.
+    /// </summary>
     [RelayCommand]
     private Task FindConflicts() => RunAsync("Buscando conflictos", async () =>
     {
         var engine = Context.RequireGame().Engine;
         var library = State.Mods;
-        if (library.Any(m => m.Mounted))
+        var chosen = library.Where(m => _checked.Contains(m.Id) && m.VersusCompatible).ToList();
+        if (chosen.Count > 0 || library.Any(m => m.Mounted))
         {
-            // The current package: let the user review overlaps and change the load order, then rebuild only if it changed.
-            var plan = await Task.Run(() => engine.PlanVersus([], [], library));
-            var resolution = new ConflictResolutionViewModel(plan);
-            if (!Dialogs.ResolveConflicts(resolution) || !resolution.Changed)
+            var plan = await Task.Run(() => engine.PlanVersus(chosen, [], library, _chosenPriority, _chosenRemoved));
+            if (plan.Conflicts.Count == 0 && plan.ModelMixes.Count == 0)
             {
-                ConflictText = plan.Conflicts.Count == 0 ? "Sin conflictos en el paquete Versus." : $"{plan.Conflicts.Count} grupo(s) de mods comparten archivos; orden sin cambios.";
+                ConflictText = plan.IdenticalFiles.Count > 0
+                    ? $"Sin conflictos. {plan.IdenticalFiles.Count} archivo(s) compartidos son idénticos: no son un problema."
+                    : "Sin conflictos entre los mods del paquete.";
                 Status = ConflictText;
                 return;
             }
 
-            var updated = await Task.Run(() => engine.PlanVersus([], [], library, resolution.Priority, resolution.Removed));
-            var result = await Task.Run(() => engine.ApplyVersusPlan(updated));
-            await State.ReloadLibraryAsync();
-            ConflictText = string.Empty;
-            Status = $"✓ Paquete regenerado con el nuevo orden ({result.Mounted.Count} mods).";
+            var resolution = new ConflictResolutionViewModel(plan);
+            if (!Dialogs.ResolveConflicts(resolution))
+            {
+                Status = "Cancelado: el orden no ha cambiado.";
+                return;
+            }
+
+            if (chosen.Count > 0)
+            {
+                _chosenPriority = resolution.Priority;
+                _chosenRemoved = resolution.Removed;
+                Status = "✓ Orden guardado: se usará al pulsar «Crear e instalar paquete».";
+                return;
+            }
+
+            if (!resolution.Changed)
+            {
+                Status = "El orden no ha cambiado.";
+                return;
+            }
+
+            _chosenPriority = resolution.Priority;
+            _chosenRemoved = resolution.Removed;
+            await BuildPackageAsync([], [], [], "Regenerando el paquete con el nuevo orden");
             return;
         }
 
-        var active = State.Mods.Where(m => m.IsActive).ToList();
+        var active = library.Where(m => m.IsActive).ToList();
         var conflicts = await Task.Run(() => ConflictDetector.FindConflicts(active));
-        var dups = await Task.Run(() => ConflictDetector.FindDuplicates(State.Mods));
-        var titles = State.Mods.ToDictionary(m => m.Id, m => m.DisplayTitle);
+        var titles = library.ToDictionary(m => m.Id, m => m.DisplayTitle);
         var lines = conflicts.GroupBy(c => string.Join(" ↔ ", c.ModIds.Select(id => titles.GetValueOrDefault(id, id))))
-            .Select(g => $"{g.Key}: {g.Count()} archivo(s) ({string.Join(", ", g.Select(c => c.Kind).Distinct())})")
-            .Concat(dups.Select(d => $"Duplicados idénticos: {string.Join(", ", d.ModIds.Select(id => titles.GetValueOrDefault(id, id)))}"))
+            .Select(g => $"{g.Key}: {g.Count()} archivo(s)")
             .ToList();
-        ConflictText = lines.Count == 0 ? "Sin conflictos entre los mods activados." : string.Join(Environment.NewLine, lines);
-        Status = lines.Count == 0 ? ConflictText : $"{lines.Count} conflicto(s) entre mods activados: se muestran en el panel del mod.";
+        ConflictText = lines.Count == 0 ? "Sin conflictos: marca mods para revisarlos antes de crear el paquete." : string.Join(Environment.NewLine, lines);
+        Status = ConflictText.Split(Environment.NewLine)[0];
     });
 
     [RelayCommand]
@@ -667,6 +819,15 @@ public sealed partial class LibraryViewModel : PageViewModel
         if (Selected?.Mod.WorkshopId is { } id)
         {
             System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo($"steam://url/CommunityFilePage/{id}") { UseShellExecute = true })?.Dispose();
+        }
+    }
+
+    [RelayCommand]
+    private void OpenLocation()
+    {
+        if (Selected?.Mod.FullPath is { } path && File.Exists(path))
+        {
+            System.Diagnostics.Process.Start("explorer.exe", $"/select,\"{path}\"")?.Dispose();
         }
     }
 
@@ -690,11 +851,11 @@ public sealed partial class LibraryViewModel : PageViewModel
         var ordered = state.ModIds.Select(id => packaged.FirstOrDefault(m => m.Id == id)).OfType<ModRecord>().ToList();
         if (ordered.Count == 0)
         {
-            Status = "No hay paquete Versus que exportar: activa primero algunos mods.";
+            Status = "No hay paquete Versus que exportar: crea primero tu paquete.";
             return;
         }
 
-        var path = Dialogs.SaveFile($"Paquete de ModLoader (*{PackArchive.Extension})|*{PackArchive.Extension}", $"Versus {DateTime.Now:yyyy-MM-dd}{PackArchive.Extension}");
+        var path = Dialogs.SaveFile($"Paquete de EITOX (*{PackArchive.Extension})|*{PackArchive.Extension}", $"Versus {DateTime.Now:yyyy-MM-dd}{PackArchive.Extension}");
         if (path is null)
         {
             return;

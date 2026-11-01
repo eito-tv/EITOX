@@ -27,7 +27,10 @@ public sealed record ConflictModViewModel(ModRecord Mod, bool IsWinner, bool Inc
 {
     public string Title => Mod.DisplayTitle;
     public string? Preview => Mod.PreviewPath;
-    public string Badge => !Included ? "Quitado" : IsWinner ? "Se conserva" : "Se pierde";
+    public string Badge => !Included ? "Excluido" : IsWinner ? "Se conserva" : "Se pierde";
+
+    /// <summary>What this mod changes, so the user knows what each choice keeps.</summary>
+    public string Changes => ModLoader.Services.ModPresentation.WhatItDoes(Mod.Info?.Content ?? ModLoader.Vpk.AddonContent.None);
 }
 
 /// <summary>A group of mods sharing files, re-evaluated locally whenever the order or the included set changes.</summary>
@@ -90,6 +93,11 @@ public sealed partial class ConflictResolutionViewModel : ObservableObject
         }
 
         Excluded = [.. plan.Excluded.Select(e => $"{e.Mod.DisplayTitle}: {e.Reason}")];
+        var titles = plan.Included.ToDictionary(m => m.Id, m => m.DisplayTitle);
+        PotentialMixes = [.. plan.ModelMixes.Select(x =>
+            $"{System.IO.Path.GetFileName(x.Model)}: piezas de {string.Join(" y ", x.ModIds.Select(id => titles.GetValueOrDefault(id, id)))}. Si se mezclan, el modelo puede verse roto; pon arriba el mod cuyo modelo prefieras.")];
+        HarmlessNote = plan.IdenticalFiles.Count == 0 ? string.Empty
+            : $"{plan.IdenticalFiles.Count} archivo(s) que comparten varios mods son idénticos: no son un problema y no se muestran como conflicto.";
         Refresh();
     }
 
@@ -97,6 +105,12 @@ public sealed partial class ConflictResolutionViewModel : ObservableObject
     public ObservableCollection<PriorityItemViewModel> Order { get; } = [];
     public ObservableCollection<ConflictGroupViewModel> Groups { get; } = [];
     public IReadOnlyList<string> Excluded { get; }
+
+    /// <summary>Potential conflicts: pieces of one model coming from different mods.</summary>
+    public IReadOnlyList<string> PotentialMixes { get; }
+
+    /// <summary>Shared files with identical content (harmless), reported so nothing is hidden.</summary>
+    public string HarmlessNote { get; }
 
     [ObservableProperty]
     private string _headline = string.Empty;

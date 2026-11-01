@@ -24,6 +24,12 @@ public interface IDialogService
 
     /// <summary>Shows the conflicts and load-order window; true when the user accepts (choices are left in the view model).</summary>
     bool ResolveConflicts(ModLoader.App.ViewModels.ConflictResolutionViewModel resolution);
+
+    /// <summary>Shows what the package will contain (warnings, conflicts, exclusions) before writing; true to go ahead.</summary>
+    bool ConfirmPackage(ModLoader.Services.PackageSummary summary);
+
+    /// <summary>Asks for one line of text; null when cancelled.</summary>
+    string? Prompt(string title, string message, string placeholder);
 }
 
 public sealed class DialogService : IDialogService
@@ -49,6 +55,15 @@ public sealed class DialogService : IDialogService
 
     public bool ResolveConflicts(ModLoader.App.ViewModels.ConflictResolutionViewModel resolution) => OnUi(() =>
         new ModLoader.App.Views.ConflictsWindow(resolution) { Owner = Application.Current.MainWindow }.ShowDialog() == true);
+
+    public bool ConfirmPackage(ModLoader.Services.PackageSummary summary) => OnUi(() =>
+        new ModLoader.App.Views.PackageSummaryWindow(summary) { Owner = Application.Current.MainWindow }.ShowDialog() == true);
+
+    public string? Prompt(string title, string message, string placeholder) => OnUi(() =>
+    {
+        var w = new ModLoader.App.Views.PromptWindow(title, message, placeholder) { Owner = Application.Current.MainWindow };
+        return w.ShowDialog() == true ? w.Value : null;
+    });
 
     public string? OpenFile(string filter) => OnUi(() =>
     {

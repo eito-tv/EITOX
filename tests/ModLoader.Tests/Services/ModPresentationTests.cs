@@ -47,7 +47,9 @@ public class ModPresentationTests
     [Fact]
     public void ANewMapWithVersusModeIsCompatibleWithAWarningNotBlocked()
     {
-        var mod = Mod(Verdict(VersusVerdict.Compatible, new VersusFinding(VersusTag.Map, "Mapa con modo Versus.", "missions/x.txt")));
+        var mod = Mod(Verdict(VersusVerdict.Compatible,
+            new VersusFinding(VersusTag.Map, "Mapa nuevo con modo Versus.", "missions/x.txt"),
+            new VersusFinding(VersusTag.Warning, "Es un mapa: para jugarlo, el servidor y todos los jugadores deben tenerlo instalado.", "missions/x.txt")));
 
         var status = ModPresentation.Status(mod, hasConflict: false);
 
@@ -59,10 +61,10 @@ public class ModPresentationTests
     [Fact]
     public void BlockedModsExplainTheConcreteReasonFromTheirFiles()
     {
-        var reason = "Trae 1 VScript. Solo se ejecutan en el servidor que aloja la partida: en Versus online no hacen nada.";
+        var reason = "Su script controla los bots (director_no_survivor_bots): es una función de campaña.";
         var mod = Mod(Verdict(VersusVerdict.CampaignOnly,
-            new VersusFinding(VersusTag.CampaignOnly, "Funciona solo cuando tú alojas la partida (campaña local)."),
-            new VersusFinding(VersusTag.VScript, reason, "scripts/vscripts/a.nut")));
+            new VersusFinding(VersusTag.VScript, "Trae 1 VScript: se ejecutan solo en el equipo que aloja la partida.", "scripts/vscripts/a.nut"),
+            new VersusFinding(VersusTag.CampaignOnly, reason, "scripts/vscripts/a.nut")));
 
         var status = ModPresentation.Status(mod, false);
         var points = ModPresentation.Points(mod, null);
@@ -70,6 +72,7 @@ public class ModPresentationTests
         Assert.Equal("Solo campaña", ModPresentation.Label(status));
         Assert.Contains(reason, ModPresentation.Explanation(mod, status, null), StringComparison.Ordinal);
         Assert.Contains(points, p => p.Text == reason && p.File == "scripts/vscripts/a.nut" && p.Tone == Tone.Campaign);
+        Assert.Contains(ModPresentation.Problems(mod, null), p => p.Text == reason);
     }
 
     [Fact]
@@ -114,4 +117,58 @@ public class ModPresentationTests
     [InlineData(ModCategory.Other, AddonContent.None, ModGroup.Other)]
     public void EveryModFallsInExactlyOneLibraryCategory(ModCategory category, AddonContent content, ModGroup expected) =>
         Assert.Equal(expected, ModPresentation.Group(category, content));
+
+    private static ModRecord Named(string id, VersusAssessment? versus, bool mounted = false, bool? enabled = null, ModSource source = ModSource.Workshop) =>
+        Mod(versus) with { Id = id, Mounted = mounted, EnabledInAddonList = enabled, Source = source };
+
+    [Fact]
+    public void SelectAllCompatibleNeverTicksBlockedModsAndAsksBeforeWarnings()
+    {
+        var mods = new[]
+        {
+            Named("ok", Verdict(VersusVerdict.Compatible)),
+            Named("warn", Verdict(VersusVerdict.Compatible, new VersusFinding(VersusTag.Warning, "Silencia sonidos."))),
+            Named("conflict", Verdict(VersusVerdict.Compatible)),
+            Named("unknown", Verdict(VersusVerdict.Unknown)),
+            Named("campaign", Verdict(VersusVerdict.CampaignOnly)),
+            Named("bad", Verdict(VersusVerdict.Incompatible)),
+        };
+
+        var pick = PackageGuide.SelectAllCompatible(mods, new HashSet<string> { "conflict" });
+
+        Assert.Equal("ok", Assert.Single(pick.Automatic).Id);
+        Assert.Equal(["warn", "conflict", "unknown"], pick.NeedConfirmation.Select(m => m.Id));
+        Assert.Equal(2, pick.Blocked);
+    }
+
+    [Fact]
+    public void FilePathsAreDescribedInPlayerTerms()
+    {
+        var areas = ModPresentation.DescribeFiles(
+        [
+            "models/weapons/arms/v_arms_coach.mdl", "models/weapons/arms/v_arms_coach.vvd", "materials/models/weapons/shared/arms.vtf",
+            "sound/player/survivor/voice/coach/reloading01.wav", "addoninfo.txt",
+        ]);
+
+        Assert.Equal("los brazos de los personajes", areas[0]);
+        Assert.Contains("las voces de los supervivientes", areas);
+        Assert.Contains("las texturas de las armas", areas);
+        Assert.Equal(3, areas.Count);
+    }
+
+    [Fact]
+    public void InstallStateTellsWhereTheModLoadsFrom()
+    {
+        Assert.Equal("Ya está en tu paquete Versus.", ModPresentation.InstallState(Named("a", null, mounted: true)));
+        Assert.Contains("ya está instalado en tu carpeta del juego", ModPresentation.InstallState(Named("b", null, enabled: true, source: ModSource.Local)), StringComparison.Ordinal);
+        Assert.Contains("no se está usando", ModPresentation.InstallState(Named("c", null)), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(CompatStatus.Compatible, false, "Este mod funciona en Versus.")]
+    [InlineData(CompatStatus.CompatibleWithWarnings, true, "Este mod funciona, pero puede tener problemas con otro.")]
+    [InlineData(CompatStatus.CampaignOnly, false, "Este mod es para campaña.")]
+    [InlineData(CompatStatus.Unknown, false, "No podemos determinar si funciona.")]
+    public void HeadlinesUsePlainLanguage(CompatStatus status, bool conflict, string expected) =>
+        Assert.Equal(expected, ModPresentation.Headline(status, conflict));
 }

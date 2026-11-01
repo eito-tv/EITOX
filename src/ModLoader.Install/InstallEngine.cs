@@ -681,10 +681,11 @@ public sealed class InstallEngine(
         IReadOnlyCollection<ModRecord> disable,
         IReadOnlyList<ModRecord> library,
         IReadOnlyList<string>? priority = null,
-        IReadOnlySet<string>? removed = null)
+        IReadOnlySet<string>? removed = null,
+        IReadOnlyCollection<ModRecord>? release = null)
     {
         var state = GetMountState();
-        return VersusPlanner.Plan(state.IsMounted ? state.ModIds : [], enable, disable, library, priority, removed);
+        return VersusPlanner.Plan(state.IsMounted ? state.ModIds : [], enable, disable, library, priority, removed, release);
     }
 
     /// <summary>

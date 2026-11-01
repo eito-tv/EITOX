@@ -335,19 +335,21 @@ public class MountTests
     }
 
     [Fact]
-    public void ClassifiesVScriptModsAsCampaignOnly()
+    public void ClassifiesVScriptModsByWhatTheirScriptsDo()
     {
         using var f = new EngineFixture();
         f.AddInstalled("skin.vpk", b => b.AddText("models/survivors/x.mdl", "1"));
-        f.AddInstalled("script.vpk", b => b.AddText("scripts/vscripts/director_base_addon.nut", "x"));
+        f.AddInstalled("script.vpk", b => b.AddText("scripts/vscripts/director_base_addon.nut", "Convars.SetValue(\"director_no_survivor_bots\", \"1\");"));
         f.AddInstalled("compiled.vpk", b => b.AddText("scripts/vscripts/a.nuc", "x"));
         var mods = f.Scan().ToDictionary(m => m.FileName);
 
         Assert.True(mods["skin.vpk"].VersusCompatible);
         Assert.False(mods["script.vpk"].VersusCompatible);
-        Assert.False(mods["compiled.vpk"].VersusCompatible);
         Assert.Equal("Exclusivo de campaña", mods["script.vpk"].VersusLabel);
+        Assert.Contains("bots", mods["script.vpk"].VersusBlockReason, StringComparison.Ordinal);
         Assert.True(mods["script.vpk"].Versus!.Has(VersusTag.VScript));
+        Assert.Equal(VersusVerdict.Unknown, mods["compiled.vpk"].Versus!.Verdict); // encrypted: cannot tell, not blocked
+        Assert.True(mods["compiled.vpk"].VersusCompatible);
     }
 
     [Fact]
@@ -356,7 +358,7 @@ public class MountTests
         using var f = new EngineFixture();
         f.AddInstalled("workshop/111111.vpk", b => b.AddText("models/a.mdl", "a"));
         f.AddInstalled("workshop/222222.vpk", b => b.AddText("sound/b.wav", "b"));
-        f.AddInstalled("workshop/333333.vpk", b => b.AddText("scripts/vscripts/c.nut", "c"));
+        f.AddInstalled("workshop/333333.vpk", b => b.AddText("scripts/vscripts/c.nut", "Convars.SetValue(\"z_common_limit\", \"0\");"));
         var mods = f.Scan();
 
         var result = f.Engine.ApplyVersusSet(mods, [], mods);

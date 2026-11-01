@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using ModLoader.Backup;
 using ModLoader.Config;
 using ModLoader.Core;
@@ -164,7 +164,7 @@ public sealed class ModLoaderContext : IDisposable
         }
         catch (HttpRequestException ex)
         {
-            Log.Warn("workshop", $"Sin conexión con la Web API de Steam; se usan solo datos locales. {ex.Message}");
+            Log.Warn("workshop", $"Sin conexiÃ³n con la Web API de Steam; se usan solo datos locales. {ex.Message}");
             return mods;
         }
         catch (TaskCanceledException)
@@ -205,7 +205,7 @@ public sealed class ModLoaderContext : IDisposable
     private static HttpClient CreateHttp()
     {
         var http = new HttpClient { Timeout = TimeSpan.FromSeconds(60) };
-        http.DefaultRequestHeaders.UserAgent.ParseAdd("ModLoader/0.3 (+https://github.com/)");
+        http.DefaultRequestHeaders.UserAgent.ParseAdd("ModLoader/0.4 (+https://github.com/)");
         return http;
     }
 }

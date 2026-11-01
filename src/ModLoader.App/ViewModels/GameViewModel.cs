@@ -85,7 +85,8 @@ public sealed partial class GameViewModel(AppState state) : PageViewModel(state)
     private Task ChangePath() => RunAsync("Cambiando carpeta", async () =>
     {
         var folder = Dialogs.PickFolder("Carpeta de Left 4 Dead 2 (la que contiene left4dead2)");
-        if (folder is null)
+        if (folder is null || !Dialogs.Confirm("Cambiar la carpeta del juego",
+                $"EITOX trabajará con el juego en:{Environment.NewLine}{folder}{Environment.NewLine}{Environment.NewLine}No se modifica ningún archivo al cambiarla. ¿Continuar?"))
         {
             return;
         }
@@ -98,6 +99,12 @@ public sealed partial class GameViewModel(AppState state) : PageViewModel(state)
     [RelayCommand]
     private Task AutoDetect() => RunAsync("Detectando", async () =>
     {
+        if (Context.Settings.CustomGamePath is not null && !Dialogs.Confirm("Detectar el juego",
+                "Se dejará de usar la carpeta que elegiste y EITOX buscará el juego en Steam. ¿Continuar?"))
+        {
+            return;
+        }
+
         Context.SetCustomGamePath(null);
         await State.ReloadLibraryAsync();
         Refresh();

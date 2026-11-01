@@ -32,7 +32,7 @@ public sealed class LibraryScanner(AppDataPaths paths, IOperationLog log)
         {
             cancellationToken.ThrowIfCancellationRequested();
             var fi = new FileInfo(file);
-            ulong? workshopId = source == ModSource.Workshop && ulong.TryParse(Path.GetFileNameWithoutExtension(file), out var wid) ? wid : null;
+            ulong? workshopId = WorkshopIdFromName(file, source);
             if (!cache.TryGetValue(file, out var cached) || cached.Size != fi.Length || cached.ModifiedUtc != fi.LastWriteTimeUtc)
             {
                 cached = ReadMetadata(file, fi, stock);
@@ -58,7 +58,7 @@ public sealed class LibraryScanner(AppDataPaths paths, IOperationLog log)
                 IsValid = cached.IsValid,
                 Errors = cached.Errors,
                 Versus = cached.Versus,
-                PreviewPath = FindPreview(file),
+                PreviewPath = FindPreview(file) ?? ExtractPreview(file, cached.Info),
             };
             records.Add(record with { EnabledInAddonList = addonList.Get(record.AddonListKey) });
         }
@@ -90,6 +90,81 @@ public sealed class LibraryScanner(AppDataPaths paths, IOperationLog log)
             {
                 yield return (f, ModSource.Workshop);
             }
+        }
+    }
+
+    /// <summary>
+    /// Workshop items are named by their id. A local file with the same kind of name (a Workshop item installed by hand)
+    /// keeps the id, so its official title and image can be shown and a second copy of it can be recognised.
+    /// </summary>
+    public static ulong? WorkshopIdFromName(string file, ModSource source)
+    {
+        ArgumentNullException.ThrowIfNull(file);
+        var name = Path.GetFileNameWithoutExtension(file);
+        return ulong.TryParse(name, out var id) && (source == ModSource.Workshop || (name.Length >= 6 && id >= 100000)) ? id : null;
+    }
+
+    /// <summary>
+    /// What sits in addons/ but is not a mod EITOX can read: folders and renamed or disabled VPKs (for example ".vpk.disabled"
+    /// or another tool's hidden copies). Reported so nothing installed by hand goes unnoticed; never touched.
+    /// </summary>
+    public static IReadOnlyList<(string Path, string Reason)> FindUnsupported(GameInstallation game)
+    {
+        ArgumentNullException.ThrowIfNull(game);
+        var found = new List<(string, string)>();
+        if (!Directory.Exists(game.AddonsDir))
+        {
+            return found;
+        }
+
+        foreach (var dir in Directory.EnumerateDirectories(game.AddonsDir).Where(d => !Path.GetFileName(d).Equals("workshop", StringComparison.OrdinalIgnoreCase)))
+        {
+            found.Add((dir, "Es una carpeta, no un archivo VPK: EITOX no puede analizarla ni añadirla al paquete."));
+        }
+
+        foreach (var folder in new[] { game.AddonsDir, game.WorkshopDir }.Where(Directory.Exists))
+        {
+            foreach (var f in Directory.EnumerateFiles(folder).Where(f => Path.GetFileName(f).Contains(".vpk", StringComparison.OrdinalIgnoreCase)
+                         && !f.EndsWith(".vpk", StringComparison.OrdinalIgnoreCase)))
+            {
+                found.Add((f, "VPK renombrado o desactivado (no termina en .vpk): el juego no lo carga."));
+            }
+        }
+
+        return found;
+    }
+
+    /// <summary>The image packed inside the VPK (addonimage.jpg/png), copied once to EITOX's cache for mods without one beside them.</summary>
+    private string? ExtractPreview(string vpk, AddonInfo? info)
+    {
+        if (info?.PreviewEntry is not { } entryName)
+        {
+            return null;
+        }
+
+        var key = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(vpk.ToLowerInvariant())))[..24];
+        var target = Path.Combine(paths.Cache, "previews", key + Path.GetExtension(entryName));
+        if (File.Exists(target) && File.GetLastWriteTimeUtc(target) >= File.GetLastWriteTimeUtc(vpk))
+        {
+            return target;
+        }
+
+        try
+        {
+            var archive = VpkArchive.Open(vpk);
+            if (archive.Find(entryName) is not { } entry)
+            {
+                return null;
+            }
+
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+            AtomicFile.WriteAllBytes(target, archive.ReadEntry(entry));
+            return target;
+        }
+        catch (Exception ex) when (ex is ModLoaderException or IOException or UnauthorizedAccessException)
+        {
+            log.Warn("library", $"No se pudo extraer la imagen de {Path.GetFileName(vpk)}: {ex.Message}");
+            return null;
         }
     }
 

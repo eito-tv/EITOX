@@ -63,7 +63,7 @@ public sealed record ModRecord
     /// <summary>Why the mod cannot go into the Versus package (null when it can).</summary>
     public string? VersusBlockReason => !IsValid ? "VPK dañado o incompleto."
         : VersusCompatible ? null
-        : Versus?.Findings.FirstOrDefault(f => f.Tag is VersusTag.VScript or VersusTag.Gameplay or VersusTag.Map)?.Reason
+        : Versus?.Findings.FirstOrDefault(f => f.Tag is VersusTag.Incompatible or VersusTag.CampaignOnly)?.Reason
           ?? (Versus is { Findings.Count: > 0 } v ? v.Findings[^1].Reason : null) ?? "Usa VScript: solo funciona en campaña local.";
 
     /// <summary>Key used in addonlist.txt (relative to addons/).</summary>

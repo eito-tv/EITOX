@@ -23,14 +23,16 @@ public class VersusClassifierTests
     private static ModRecord Only(EngineFixture f) => Assert.Single(f.Scan());
 
     [Fact]
-    public void DamageEditOfAStockWeaponScriptIsIncompatible()
+    public void DamageEditOfAStockWeaponScriptIsAllowedWithAWarning()
     {
         using var f = WithStock();
         f.AddInstalled("dmg.vpk", b => b.AddText("scripts/weapon_rifle.txt", StockRifle.Replace("\"33\"", "\"99\"", StringComparison.Ordinal)));
         var m = Only(f);
-        Assert.Equal(VersusVerdict.Incompatible, m.Versus!.Verdict);
+        Assert.Equal(VersusVerdict.Compatible, m.Versus!.Verdict);
         Assert.Contains(m.Versus.Findings, x => x.Tag == VersusTag.Gameplay && x.Reason.Contains("Damage 33→99", StringComparison.Ordinal));
-        Assert.False(m.VersusCompatible);
+        Assert.Contains(m.Versus.Findings, x => x.Tag == VersusTag.Warning && x.Reason.Contains("quien aloja", StringComparison.Ordinal));
+        Assert.True(m.VersusCompatible);
+        Assert.Equal("Compatible con advertencias", m.Versus.Label);
     }
 
     [Fact]
@@ -64,14 +66,17 @@ public class VersusClassifierTests
     }
 
     [Fact]
-    public void EmptiedInfectedColorCorrectionIsIncompatibleButAValidOneIsNot()
+    public void EmptiedInfectedColorCorrectionIsAVisualChangeWithAWarningNeverABlock()
     {
         using var f = new EngineFixture();
         f.AddInstalled("clean.vpk", b => b.Add("raw", "materials/correction", "infected", []));
         f.AddInstalled("tint.vpk", b => b.Add("raw", "materials/correction", "ghost", new byte[VersusClassifier.ColorCorrectionBytes]));
         var mods = f.Scan().ToDictionary(m => m.FileName);
-        Assert.Equal(VersusVerdict.Incompatible, mods["clean.vpk"].Versus!.Verdict);
+        Assert.Equal(VersusVerdict.Compatible, mods["clean.vpk"].Versus!.Verdict);
+        Assert.True(mods["clean.vpk"].Versus!.Has(VersusTag.Warning));
+        Assert.True(mods["clean.vpk"].VersusCompatible);
         Assert.Equal(VersusVerdict.Compatible, mods["tint.vpk"].Versus!.Verdict);
+        Assert.False(mods["tint.vpk"].Versus!.Has(VersusTag.Warning));
     }
 
     [Fact]

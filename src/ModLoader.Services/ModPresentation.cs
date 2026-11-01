@@ -44,8 +44,8 @@ public enum ModGroup
 }
 
 /// <summary>
-/// Turns the engine's classification into plain-language text. It only rephrases what the classifier found in the mod's files;
-/// it never decides compatibility on its own.
+/// Turns the engine's classification into plain language for people who have never installed a mod. It only rephrases
+/// what the classifier found in the mod's files; it never decides compatibility on its own.
 /// </summary>
 public static class ModPresentation
 {
@@ -59,7 +59,7 @@ public static class ModPresentation
 
         return mod.Versus?.Verdict switch
         {
-            VersusVerdict.Compatible => hasConflict || mod.Versus.Has(VersusTag.Map) ? CompatStatus.CompatibleWithWarnings : CompatStatus.Compatible,
+            VersusVerdict.Compatible => hasConflict || mod.Versus.Has(VersusTag.Warning) ? CompatStatus.CompatibleWithWarnings : CompatStatus.Compatible,
             VersusVerdict.Unknown => CompatStatus.Unknown,
             VersusVerdict.CampaignOnly => CompatStatus.CampaignOnly,
             VersusVerdict.Incompatible => CompatStatus.Incompatible,
@@ -75,7 +75,7 @@ public static class ModPresentation
     {
         CompatStatus.Compatible => "Compatible con Versus",
         CompatStatus.CompatibleWithWarnings => "Compatible con advertencias",
-        CompatStatus.Unknown => "No se pudo determinar",
+        CompatStatus.Unknown => "No determinado",
         CompatStatus.NotAnalyzed => "Sin analizar",
         CompatStatus.CampaignOnly => "Solo campaña",
         CompatStatus.Incompatible => "Incompatible con Versus",
@@ -86,7 +86,7 @@ public static class ModPresentation
     {
         CompatStatus.Compatible => "Versus ✓",
         CompatStatus.CompatibleWithWarnings => "Con advertencias",
-        CompatStatus.Unknown => "Desconocida",
+        CompatStatus.Unknown => "No determinado",
         CompatStatus.NotAnalyzed => "Sin analizar",
         CompatStatus.CampaignOnly => "Solo campaña",
         CompatStatus.Incompatible => "Incompatible",
@@ -102,28 +102,80 @@ public static class ModPresentation
         _ => Tone.Bad,
     };
 
-    /// <summary>One short paragraph a first-time user can follow.</summary>
+    /// <summary>One sentence anybody understands.</summary>
+    public static string Headline(CompatStatus status, bool hasConflict) => status switch
+    {
+        CompatStatus.Compatible => "Este mod funciona en Versus.",
+        CompatStatus.CompatibleWithWarnings when hasConflict => "Este mod funciona, pero puede tener problemas con otro.",
+        CompatStatus.CompatibleWithWarnings => "Este mod funciona en Versus, con algo que debes saber.",
+        CompatStatus.Unknown => "No podemos determinar si funciona.",
+        CompatStatus.NotAnalyzed => "Todavía no se ha analizado.",
+        CompatStatus.CampaignOnly => "Este mod es para campaña.",
+        CompatStatus.Incompatible => "No se puede usar en el paquete Versus.",
+        _ => "El archivo de este mod está dañado.",
+    };
+
+    /// <summary>The headline plus why, in a short paragraph (the reasons come from the files the classifier read).</summary>
     public static string Explanation(ModRecord mod, CompatStatus status, string? conflictsWith)
     {
         ArgumentNullException.ThrowIfNull(mod);
+        var head = Headline(status, conflictsWith is not null);
         var reason = mod.VersusBlockReason;
+        var unknown = mod.Versus?.Findings.FirstOrDefault(f => f.Tag == VersusTag.Unknown)?.Reason;
         return status switch
         {
-            CompatStatus.Compatible => "EITOX puede incluirlo en el paquete Versus: solo cambia contenido que el juego carga en tu equipo.",
-            CompatStatus.CompatibleWithWarnings when conflictsWith is not null =>
-                $"Es compatible, pero comparte archivos con {conflictsWith}. En esos archivos solo se verá uno de los dos. Puedes incluirlo; al crear el paquete eliges cuál conservar.",
-            CompatStatus.CompatibleWithWarnings =>
-                "Es compatible, pero es un mapa: el servidor y todos los jugadores de la partida deben tenerlo instalado.",
-            CompatStatus.Unknown => "EITOX no pudo determinar si funciona en Versus. Puedes incluirlo, pero no se garantiza el resultado.",
-            CompatStatus.NotAnalyzed => "Todavía no se ha analizado. Pulsa «Actualizar» para analizarlo.",
-            CompatStatus.CampaignOnly =>
-                $"No corresponde al paquete Versus. {reason} Fuera del paquete sigue funcionando como complemento normal en las partidas que tú alojas.",
-            CompatStatus.Incompatible => $"EITOX no lo incluye en el paquete Versus. Motivo: {reason}",
-            _ => "El archivo VPK está dañado o incompleto, así que no se puede usar.",
+            CompatStatus.Compatible => $"{head} Solo cambia contenido que el juego carga en tu equipo, así que puedes añadirlo al paquete.",
+            CompatStatus.CompatibleWithWarnings => string.Join(" ", new[]
+            {
+                head,
+                conflictsWith is null ? null : $"Modifica archivos que también utiliza {conflictsWith}: solo se verá una versión. Puedes usarlo, pero debes elegir cuál conservar.",
+            }.Concat(Warnings(mod)).OfType<string>()),
+            CompatStatus.Unknown => $"{head} {unknown} Puedes añadirlo al paquete, pero conviene probarlo antes de jugar en línea.",
+            CompatStatus.NotAnalyzed => $"{head} Pulsa «Volver a analizar» en Más acciones.",
+            CompatStatus.CampaignOnly => $"{head} {reason} Fuera del paquete sigue funcionando por separado en las partidas que tú alojas.",
+            CompatStatus.Incompatible => $"{head} {reason}",
+            _ => $"{head} No se puede usar; vuelve a descargarlo.",
         };
     }
 
-    /// <summary>Every finding of the classifier, coloured, with the file that proves it.</summary>
+    /// <summary>Warnings the classifier attached to a usable mod, already written in plain words.</summary>
+    public static IReadOnlyList<string> Warnings(ModRecord mod)
+    {
+        ArgumentNullException.ThrowIfNull(mod);
+        return [.. (mod.Versus?.Findings ?? []).Where(f => f.Tag == VersusTag.Warning).Select(f => f.Reason).Distinct()];
+    }
+
+    /// <summary>"What problems can it cause?": each warning, conflict or duplicate, in plain words.</summary>
+    public static IReadOnlyList<CompatPoint> Problems(ModRecord mod, string? conflictsWith, string? duplicateOf = null)
+    {
+        ArgumentNullException.ThrowIfNull(mod);
+        var list = new List<CompatPoint>();
+        if (!mod.IsValid)
+        {
+            list.Add(new(Tone.Bad, "El archivo está dañado o incompleto: el juego no podría leerlo."));
+            return list;
+        }
+
+        list.AddRange(Warnings(mod).Select(w => new CompatPoint(Tone.Warn, w)));
+        if (conflictsWith is not null)
+        {
+            list.Add(new(Tone.Warn, $"Este mod modifica archivos que también utiliza {conflictsWith}. Al crear el paquete eliges qué versión se conserva."));
+        }
+
+        if (duplicateOf is not null)
+        {
+            list.Add(new(Tone.Info, duplicateOf));
+        }
+
+        if (mod.Versus?.Verdict is VersusVerdict.CampaignOnly or VersusVerdict.Incompatible && mod.VersusBlockReason is { } block)
+        {
+            list.Add(new(mod.Versus.Verdict == VersusVerdict.Incompatible ? Tone.Bad : Tone.Campaign, block));
+        }
+
+        return list;
+    }
+
+    /// <summary>Every finding of the classifier, coloured, with the file that proves it («Detalles del análisis»).</summary>
     public static IReadOnlyList<CompatPoint> Points(ModRecord mod, string? conflictsWith)
     {
         ArgumentNullException.ThrowIfNull(mod);
@@ -140,9 +192,9 @@ public static class ModPresentation
             var tone = f.Tag switch
             {
                 VersusTag.Compatible => Tone.Good,
-                VersusTag.Incompatible or VersusTag.Gameplay => Tone.Bad,
-                VersusTag.CampaignOnly or VersusTag.VScript => Tone.Campaign,
-                VersusTag.Conflict => Tone.Warn,
+                VersusTag.Incompatible => Tone.Bad,
+                VersusTag.CampaignOnly => Tone.Campaign,
+                VersusTag.Warning or VersusTag.Conflict or VersusTag.Gameplay or VersusTag.Silence => Tone.Warn,
                 _ => Tone.Info,
             };
             if (points.All(p => p.Text != f.Reason))
@@ -151,14 +203,14 @@ public static class ModPresentation
             }
         }
 
-        if (mod.Versus?.Verdict == VersusVerdict.Compatible)
+        if (mod.Versus?.Verdict == VersusVerdict.Compatible && !mod.Versus.Has(VersusTag.Warning))
         {
-            points.Add(new(Tone.Good, "Comprobado en sus archivos: no trae VScript, ni cambios de daño o habilidades, ni mapas oficiales modificados."));
+            points.Add(new(Tone.Good, "Comprobado en sus archivos: no trae VScript, ni cambios de valores de juego, ni mapas oficiales modificados."));
         }
 
         if (conflictsWith is not null)
         {
-            points.Add(new(Tone.Warn, $"Comparte archivos con: {conflictsWith}."));
+            points.Add(new(Tone.Warn, $"Comparte archivos con contenido distinto con: {conflictsWith}."));
         }
 
         return points;
@@ -166,14 +218,25 @@ public static class ModPresentation
 
     public static string Recommendation(CompatStatus status) => status switch
     {
-        CompatStatus.Compatible => "Puedes seleccionarlo y crear el paquete.",
-        CompatStatus.CompatibleWithWarnings => "Puedes incluirlo. Revisa «Conflictos y orden» para elegir qué mod se ve.",
+        CompatStatus.Compatible => "Márcalo y pulsa «Crear e instalar paquete».",
+        CompatStatus.CompatibleWithWarnings => "Puedes añadirlo. Lee la advertencia y, si hay conflicto, elige qué versión conservar.",
         CompatStatus.Unknown => "Pruébalo en una partida local antes de jugar en línea.",
-        CompatStatus.NotAnalyzed => "Pulsa «Actualizar» para analizarlo.",
-        CompatStatus.CampaignOnly => "Úsalo en campaña local; no forma parte del paquete Versus.",
-        CompatStatus.Incompatible => "No lo uses en Versus.",
+        CompatStatus.NotAnalyzed => "Pulsa «Volver a analizar» en Más acciones.",
+        CompatStatus.CampaignOnly => "Úsalo en campaña; no se añade al paquete Versus.",
+        CompatStatus.Incompatible => "No se puede añadir al paquete Versus.",
         _ => "Vuelve a descargarlo o suscríbete de nuevo desde el Workshop.",
     };
+
+    /// <summary>Where the mod is loaded from today, in plain words.</summary>
+    public static string InstallState(ModRecord mod)
+    {
+        ArgumentNullException.ThrowIfNull(mod);
+        return mod.Mounted ? "Ya está en tu paquete Versus."
+            : mod.EnabledInAddonList == true && mod.Source == ModSource.Local ? "Este mod ya está instalado en tu carpeta del juego y se carga por separado."
+            : mod.EnabledInAddonList == true ? "Activado como complemento del juego (se carga por separado)."
+            : mod.Source == ModSource.Local ? "Está en tu carpeta addons, pero desactivado."
+            : "Descargado, pero no se está usando.";
+    }
 
     /// <summary>"Modifica modelos y texturas de armas." — derived from the folders inside the VPK.</summary>
     public static string WhatItDoes(AddonContent content)
@@ -203,6 +266,50 @@ public static class ModPresentation
 
         var what = kinds.Count == 0 ? "archivos" : JoinEs(kinds);
         return subjects.Count == 0 ? $"Modifica {what}." : $"Modifica {what} de {JoinEs(subjects)}.";
+    }
+
+    /// <summary>Folder prefixes of the game and what they mean to a player (most specific first).</summary>
+    private static readonly (string Prefix, string Area)[] Areas =
+    [
+        ("models/weapons/arms/", "los brazos de los personajes"),
+        ("models/v_models/", "las armas que ves en primera persona"),
+        ("models/w_models/", "las armas que ven los demás"),
+        ("models/weapons/melee/", "las armas cuerpo a cuerpo"),
+        ("models/survivors/", "los supervivientes"),
+        ("models/infected/", "los infectados"),
+        ("models/props", "objetos del escenario"),
+        ("materials/models/weapons/", "las texturas de las armas"),
+        ("materials/models/survivors/", "las texturas de los supervivientes"),
+        ("materials/models/infected/", "las texturas de los infectados"),
+        ("materials/correction/", "los filtros de color de la pantalla"),
+        ("materials/vgui/", "imágenes de la interfaz y los menús"),
+        ("materials/particle", "texturas de efectos"),
+        ("materials/", "otras texturas"),
+        ("sound/player/survivor/voice/", "las voces de los supervivientes"),
+        ("sound/weapons/", "los sonidos de las armas"),
+        ("sound/music/", "la música"),
+        ("sound/", "otros sonidos"),
+        ("particles/", "los efectos visuales"),
+        ("resource/", "la interfaz (HUD y menús)"),
+        ("scripts/hud", "la interfaz (HUD)"),
+        ("scripts/vscripts/", "VScript (lógica del juego)"),
+        ("scripts/", "scripts del juego"),
+        ("maps/", "mapas"),
+        ("missions/", "campañas"),
+        ("models/", "otros modelos"),
+        ("cfg/", "configuración"),
+    ];
+
+    /// <summary>Plain list of the parts of the game a mod touches, from its file paths ("los brazos de los personajes").</summary>
+    public static IReadOnlyList<string> DescribeFiles(IEnumerable<string> paths)
+    {
+        ArgumentNullException.ThrowIfNull(paths);
+        return [.. paths.Where(p => !VpkMerger.IsPerAddonMetadata(p))
+            .Select(p => Areas.FirstOrDefault(a => p.StartsWith(a.Prefix, StringComparison.Ordinal)).Area)
+            .OfType<string>()
+            .GroupBy(a => a)
+            .OrderByDescending(g => g.Count())
+            .Select(g => g.Key)];
     }
 
     /// <summary>The engine's category (or the user's override) refined for visual mods by what they contain.</summary>
@@ -244,6 +351,14 @@ public static class ModPresentation
         }
     }
 
-    private static string JoinEs(List<string> parts) =>
-        parts.Count == 1 ? parts[0] : string.Join(", ", parts.Take(parts.Count - 1)) + " y " + parts[^1];
+    public static string JoinEs(IReadOnlyList<string> parts)
+    {
+        ArgumentNullException.ThrowIfNull(parts);
+        return parts.Count switch
+        {
+            0 => string.Empty,
+            1 => parts[0],
+            _ => string.Join(", ", parts.Take(parts.Count - 1)) + " y " + parts[^1],
+        };
+    }
 }

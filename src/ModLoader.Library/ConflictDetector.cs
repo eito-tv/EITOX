@@ -19,6 +19,15 @@ public sealed record FileConflict(string InternalPath, ConflictKind Kind, IReadO
 
 public sealed record DuplicateGroup(string Sha256, long SizeBytes, IReadOnlyList<string> ModIds);
 
+/// <summary>Mods that ship different pieces (.mdl, .vvd, .vtx…) of the same model: combined, the pieces may not match.</summary>
+public sealed record ModelMix(string Model, IReadOnlyList<string> ModIds, IReadOnlyList<string> Parts);
+
+/// <summary>
+/// Every file several mods ship, split by content: <see cref="Different"/> are real conflicts (only one version survives),
+/// <see cref="Identical"/> are harmless, <see cref="ModelMixes"/> are potential conflicts between pieces of one model.
+/// </summary>
+public sealed record SharedFiles(IReadOnlyList<FileConflict> Different, IReadOnlyList<FileConflict> Identical, IReadOnlyList<ModelMix> ModelMixes);
+
 /// <summary>Finds mods that replace the same game file, and byte-identical VPKs installed twice.</summary>
 public static class ConflictDetector
 {
@@ -29,10 +38,14 @@ public static class ConflictDetector
         || path.StartsWith("missions/", StringComparison.Ordinal)
         || path.StartsWith("materials/vgui/maps/", StringComparison.Ordinal);
 
-    public static IReadOnlyList<FileConflict> FindConflicts(IEnumerable<ModRecord> mods)
+    /// <summary>Files shipped by several mods with different content (identical copies are not a conflict).</summary>
+    public static IReadOnlyList<FileConflict> FindConflicts(IEnumerable<ModRecord> mods) => Analyze(mods).Different;
+
+    /// <summary>Compares every shared file by CRC and size (read from the VPK directories; no file data is loaded).</summary>
+    public static SharedFiles Analyze(IEnumerable<ModRecord> mods)
     {
         ArgumentNullException.ThrowIfNull(mods);
-        var owners = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+        var owners = new Dictionary<string, List<(string Mod, uint Crc, long Length)>>(StringComparer.Ordinal);
         foreach (var mod in mods.Where(m => m.IsValid))
         {
             VpkArchive archive;
@@ -57,16 +70,60 @@ public static class ConflictDetector
                     owners[entry.Path] = list = [];
                 }
 
-                if (!list.Contains(mod.Id))
+                if (list.All(o => o.Mod != mod.Id))
                 {
-                    list.Add(mod.Id);
+                    list.Add((mod.Id, entry.Crc, entry.TotalLength));
                 }
             }
         }
 
-        return [.. owners.Where(kv => kv.Value.Count > 1)
-            .Select(kv => new FileConflict(kv.Key, Classify(kv.Key), kv.Value))
+        var shared = owners.Where(kv => kv.Value.Count > 1).ToList();
+        var identical = shared.Where(kv => IsIdentical(kv.Value)).ToList();
+        return new SharedFiles(Build(shared.Except(identical)), Build(identical), FindModelMixes(owners));
+    }
+
+    private static bool IsIdentical(List<(string Mod, uint Crc, long Length)> copies) =>
+        copies.Select(o => (o.Crc, o.Length)).Distinct().Count() == 1;
+
+    private static IReadOnlyList<FileConflict> Build(IEnumerable<KeyValuePair<string, List<(string Mod, uint Crc, long Length)>>> items) =>
+        [.. items.Select(kv => new FileConflict(kv.Key, Classify(kv.Key), [.. kv.Value.Select(o => o.Mod)]))
             .OrderBy(c => c.Kind).ThenBy(c => c.InternalPath, StringComparer.Ordinal)];
+
+    /// <summary>Extensions of the pieces that make up one compiled model; they must come from the same build.</summary>
+    private static readonly string[] ModelParts = [".dx90.vtx", ".dx80.vtx", ".sw.vtx", ".vtx", ".vvd", ".phy", ".mdl"];
+
+    public static string? ModelStem(string path)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        var part = ModelParts.FirstOrDefault(p => path.EndsWith(p, StringComparison.Ordinal));
+        return part is null || !path.StartsWith("models/", StringComparison.Ordinal) ? null : path[..^part.Length];
+    }
+
+    /// <summary>
+    /// Two mods give pieces of the same model but not the same set of pieces, and nothing guarantees they come from one
+    /// build (the pieces they share differ, or they share none): depending on the load order the game may combine pieces of
+    /// both, which shows a broken model ("Error Vertex File").
+    /// </summary>
+    private static List<ModelMix> FindModelMixes(Dictionary<string, List<(string Mod, uint Crc, long Length)>> owners)
+    {
+        var mixes = new List<ModelMix>();
+        foreach (var model in owners.Where(kv => ModelStem(kv.Key) is not null).GroupBy(kv => ModelStem(kv.Key)!, StringComparer.Ordinal))
+        {
+            var byMod = model.SelectMany(kv => kv.Value.Select(o => (o.Mod, Path: kv.Key))).GroupBy(x => x.Mod)
+                .ToDictionary(g => g.Key, g => g.Select(x => x.Path).ToHashSet(StringComparer.Ordinal));
+            if (byMod.Count < 2 || byMod.Values.All(s => s.SetEquals(byMod.Values.First())))
+            {
+                continue;
+            }
+
+            var sharedPieces = model.Where(kv => kv.Value.Count > 1).ToList();
+            if (sharedPieces.Count == 0 || sharedPieces.Any(kv => !IsIdentical(kv.Value)))
+            {
+                mixes.Add(new ModelMix(model.Key + ".mdl", [.. byMod.Keys.Order(StringComparer.Ordinal)], [.. model.Select(kv => kv.Key).Order(StringComparer.Ordinal)]));
+            }
+        }
+
+        return mixes;
     }
 
     public static ConflictKind Classify(string path)
