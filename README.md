@@ -1,0 +1,57 @@
+# ModLoader
+
+Gestor de mods para **Left 4 Dead 2** en Windows. Es una implementación independiente, escrita desde cero en C# / .NET 10 (WPF).
+
+## Qué hace
+- **Biblioteca:** detecta tus addons locales y del Workshop y lee los VPK (metadatos, contenido y validez). Incluye búsqueda sin acentos, categorías, favoritos, vistas previas, conflictos y duplicados.
+- **Instalación segura:** valida cada VPK con CRC, avisa de conflictos, nunca sobrescribe y desinstala a una papelera recuperable.
+- **Perfiles (modpacks):** se activan con un clic. Paquetes `.mlpack` con manifiesto propio y SHA-256 por archivo, dependencias, accesos directos de escritorio.
+- **Workshop oficial:** metadatos de la Web API de Steam y descarga directa por HTTPS con verificación de tamaño, estructura y CRC.
+- **Juego:** detección por Steam, copias de seguridad automáticas, «estado original» que nunca se borra, restauración y recuperación de operaciones interrumpidas.
+- **Herramientas:** gestor de `autoexec.cfg` por bloques, mira, cámara en tercera persona, ajustes visuales y conversor de sprays a VTF (DXT1/DXT5, GIF animados).
+- **Diagnóstico:** rutas de carga rotas, huérfanos, VPK dañados, permisos, espacio en disco y cierres del juego, cada uno con su reparación reversible.
+
+## Principios de seguridad
+1. Antes de modificar un archivo del juego se crea una copia verificada por SHA-256.
+2. Cada operación es una transacción con diario. Si algo falla o se corta, se revierte.
+3. ModLoader solo modifica lo que creó (registro de propiedad). Las líneas ajenas de `gameinfo.txt` no se tocan sin confirmación.
+4. Nada se borra definitivamente sin confirmación.
+5. No incluye funciones que den ventaja sobre otros jugadores.
+
+## Estructura
+```
+src/        Código fuente (un proyecto por componente; ver docs/adr/0002)
+tests/      Pruebas unitarias y de integración (xUnit)
+assets/     Recursos propios de ModLoader (icono generado desde el logotipo vectorial)
+config/     Configuración por defecto
+docs/       Decisiones (ADR), hallazgos verificados y matriz de paridad
+installer/  Script de Inno Setup
+logs/       Registros y capturas de verificación
+build/      Compilaciones, publicación e instalador
+```
+
+## Compilar
+Requisitos: SDK de .NET 10 e Inno Setup 6.
+```
+powershell -ExecutionPolicy Bypass -File build.ps1
+```
+Ejecuta las pruebas y genera:
+- `build/publish/ModLoader/ModLoader.exe` (app autónoma, sin dependencias);
+- `build/publish/ModLoader/modloader-cli.exe` (CLI);
+- `build/installer/ModLoader-Setup-0.1.0.exe` (instalador por usuario).
+
+## CLI
+```
+modloader-cli detect                 Detecta Steam y L4D2 (solo lectura)
+modloader-cli library                Lista la biblioteca (solo lectura)
+modloader-cli diagnose               Diagnóstico (solo lectura)
+modloader-cli inspect <vpk> --crc    Metadatos y validación de un VPK
+modloader-cli download <id|enlace>   Descarga y verifica un elemento del Workshop (no lo instala)
+```
+La variable `MODLOADER_DATA` redirige los datos de ModLoader a otra carpeta (útil para pruebas).
+
+## Documentación
+- `docs/adr/0001-stack-y-decisiones-base.md`: tecnología, modo de carga, Workshop y exclusiones.
+- `docs/adr/0002-interfaz-empaquetado-y-capas.md`: capas, interfaz y empaquetado.
+- `docs/hallazgos.md`: formatos y comportamientos verificados, y desconocidos abiertos.
+- `docs/paridad.md`: qué cubre ModLoader respecto al programa analizado.

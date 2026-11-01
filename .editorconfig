@@ -1,0 +1,14 @@
+root = true
+
+[*.cs]
+indent_style = space
+indent_size = 4
+# Instance methods are kept for DI/mocking even when they do not touch state.
+dotnet_diagnostic.CA1822.severity = none
+# Spanish user-facing messages are intentional; localization is handled in the UI layer.
+dotnet_diagnostic.CA1303.severity = none
+
+[tests/**.cs]
+dotnet_diagnostic.CA1707.severity = none
+dotnet_diagnostic.CA1515.severity = none
+dotnet_diagnostic.CA2007.severity = none

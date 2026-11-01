@@ -1,0 +1,586 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:vm="clr-namespace:ModLoader.App.ViewModels"
+                    xmlns:inf="clr-namespace:ModLoader.App.Infrastructure">
+
+    <inf:NullToCollapsedConverter x:Key="Vis"/>
+    <inf:PathToImageConverter x:Key="Img"/>
+    <inf:SeverityToBrushConverter x:Key="Sev"/>
+    <BooleanToVisibilityConverter x:Key="BoolVis"/>
+
+    <!-- ===================== Library ===================== -->
+    <DataTemplate DataType="{x:Type vm:LibraryViewModel}">
+        <Grid Margin="28,22,28,20">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+            <DockPanel>
+                <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
+                    <Grid Width="220" Margin="0,0,8,0">
+                        <TextBox Text="{Binding WorkshopInput, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="ID o enlace del Workshop"/>
+                        <TextBlock Text="ID o enlace del Workshop…" Foreground="{StaticResource TextDim}" Margin="10,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"
+                                   Visibility="{Binding WorkshopInput, Converter={StaticResource Vis}, ConverterParameter=invert}"/>
+                    </Grid>
+                    <Button Content="Descargar" Command="{Binding DownloadWorkshopCommand}" Margin="0,0,16,0"/>
+                    <Button Content="Instalar VPK…" Command="{Binding InstallCommand}" Style="{StaticResource Primary}"/>
+                    <Button Content="Actualizar" Command="{Binding RefreshCommand}" Margin="0"/>
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock Text="Biblioteca" Style="{StaticResource Title}"/>
+                    <TextBlock Text="{Binding Summary}" Style="{StaticResource Dim}" Margin="0,2,0,0"/>
+                </StackPanel>
+            </DockPanel>
+
+            <WrapPanel Grid.Row="1" Margin="0,18,0,12" VerticalAlignment="Center">
+                <Grid Width="300" Margin="0,0,10,0">
+                    <TextBox Text="{Binding Query, UpdateSourceTrigger=PropertyChanged, Delay=150}" Padding="30,6,8,6" AutomationProperties.Name="Buscar mods"/>
+                    <TextBlock Text="&#xE721;" Style="{StaticResource Icon}" FontSize="13" Foreground="{StaticResource TextDim}" Margin="10,0,0,0" HorizontalAlignment="Left" IsHitTestVisible="False"/>
+                </Grid>
+                <ComboBox ItemsSource="{Binding Categories}" SelectedItem="{Binding Category}" DisplayMemberPath="Label" Margin="0,0,10,0" AutomationProperties.Name="Categoría"/>
+                <ComboBox ItemsSource="{Binding Sorts}" SelectedIndex="{Binding SortIndex}" Margin="0,0,10,0" AutomationProperties.Name="Orden"/>
+                <ToggleButton Style="{StaticResource Chip}" IsChecked="{Binding FavoritesOnly}" Content="★ Favoritos"/>
+                <ToggleButton Style="{StaticResource Chip}" IsChecked="{Binding EnabledOnly}" Content="Solo activados"/>
+            </WrapPanel>
+
+            <Grid Grid.Row="2">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="20"/>
+                    <ColumnDefinition Width="360"/>
+                </Grid.ColumnDefinitions>
+
+                <Border Style="{StaticResource Card}" Padding="6">
+                    <DockPanel>
+                        <Border DockPanel.Dock="Bottom" BorderBrush="{StaticResource Border}" BorderThickness="0,1,0,0" Padding="10,10,10,4">
+                            <StackPanel Orientation="Horizontal">
+                                <Button Content="Seleccionar visibles" Command="{Binding SelectAllVisibleCommand}"/>
+                                <Button Content="Activar" Command="{Binding EnableCommand}" Style="{StaticResource Primary}"/>
+                                <Button Content="Desactivar" Command="{Binding DisableCommand}"/>
+                                <Button Content="Conflictos" Command="{Binding FindConflictsCommand}"/>
+                            </StackPanel>
+                        </Border>
+                        <ListBox ItemsSource="{Binding Items}" SelectedItem="{Binding Selected}" AutomationProperties.Name="Lista de mods">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="28"/>
+                                            <ColumnDefinition Width="54"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="34"/>
+                                        </Grid.ColumnDefinitions>
+                                        <CheckBox IsChecked="{Binding IsSelected}" AutomationProperties.Name="Seleccionar"/>
+                                        <Border Grid.Column="1" Width="44" Height="44" CornerRadius="6" Background="{StaticResource Surface2}" ClipToBounds="True">
+                                            <Image Source="{Binding Preview, Converter={StaticResource Img}, ConverterParameter=96}" Stretch="UniformToFill"/>
+                                        </Border>
+                                        <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="4,0,8,0">
+                                            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Text="{Binding Subtitle}" Foreground="{StaticResource TextDim}" FontSize="12" TextTrimming="CharacterEllipsis"/>
+                                        </StackPanel>
+                                        <Border Grid.Column="3" CornerRadius="10" Padding="9,2" VerticalAlignment="Center" Background="{StaticResource AccentSoft}"
+                                                Visibility="{Binding Enabled, Converter={StaticResource BoolVis}}">
+                                            <TextBlock Text="Activado" FontSize="11" Foreground="{StaticResource Accent}"/>
+                                        </Border>
+                                        <Border Grid.Column="3" CornerRadius="10" Padding="9,2" VerticalAlignment="Center" Background="#3A2226"
+                                                Visibility="{Binding IsValid, Converter={StaticResource Vis}, ConverterParameter=invert}">
+                                            <TextBlock Text="Dañado" FontSize="11" Foreground="{StaticResource Danger}"/>
+                                        </Border>
+                                        <ToggleButton Grid.Column="4" IsChecked="{Binding IsFavorite}" Background="Transparent" BorderThickness="0" Cursor="Hand"
+                                                      ToolTip="Favorito" AutomationProperties.Name="Favorito">
+                                            <ToggleButton.Template>
+                                                <ControlTemplate TargetType="ToggleButton">
+                                                    <TextBlock x:Name="Star" Text="☆" FontSize="17" Foreground="{StaticResource TextDim}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                    <ControlTemplate.Triggers>
+                                                        <Trigger Property="IsChecked" Value="True">
+                                                            <Setter TargetName="Star" Property="Text" Value="★"/>
+                                                            <Setter TargetName="Star" Property="Foreground" Value="{StaticResource Warn}"/>
+                                                        </Trigger>
+                                                    </ControlTemplate.Triggers>
+                                                </ControlTemplate>
+                                            </ToggleButton.Template>
+                                        </ToggleButton>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </DockPanel>
+                </Border>
+
+                <Border Grid.Column="2" Style="{StaticResource Card}" Padding="0">
+                    <DockPanel>
+                    <Border DockPanel.Dock="Bottom" BorderBrush="{StaticResource Border}" BorderThickness="0,1,0,0" Padding="16,10">
+                        <StackPanel>
+                            <Border Background="{StaticResource Surface2}" CornerRadius="6" Padding="10,8" Margin="0,0,0,10" Visibility="{Binding ConflictText, Converter={StaticResource Vis}}">
+                                <ScrollViewer MaxHeight="150" VerticalScrollBarVisibility="Auto">
+                                    <TextBlock Text="{Binding ConflictText}" TextWrapping="Wrap" FontSize="12"/>
+                                </ScrollViewer>
+                            </Border>
+                            <StackPanel Orientation="Horizontal">
+                                <Button Content="Ver en Steam" Command="{Binding OpenInSteamCommand}"/>
+                                <Button Content="Desinstalar" Command="{Binding UninstallCommand}" Style="{StaticResource DangerButton}" Margin="0"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel DataContext="{Binding Selected}">
+                            <Border Height="190" CornerRadius="10,10,0,0" Background="{StaticResource Surface2}" ClipToBounds="True">
+                                <Grid>
+                                    <TextBlock Text="&#xE8B9;" Style="{StaticResource Icon}" FontSize="42" Foreground="{StaticResource Border}" HorizontalAlignment="Center"/>
+                                    <Image Source="{Binding Preview, Converter={StaticResource Img}, ConverterParameter=720}" Stretch="UniformToFill"/>
+                                </Grid>
+                            </Border>
+                            <StackPanel Margin="18,14,18,18">
+                                <TextBlock Text="{Binding Title}" Style="{StaticResource Subtitle}" TextWrapping="Wrap"/>
+                                <TextBlock Text="{Binding Subtitle}" Style="{StaticResource Dim}" Margin="0,4,0,10"/>
+                                <Border Background="#3A2226" CornerRadius="6" Padding="10,6" Margin="0,0,0,10" Visibility="{Binding Errors, Converter={StaticResource Vis}}">
+                                    <TextBlock Text="{Binding Errors}" Foreground="{StaticResource Danger}" TextWrapping="Wrap"/>
+                                </Border>
+                                <TextBlock Text="{Binding Description}" Style="{StaticResource Dim}" MaxHeight="220" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock Text="{Binding Mod.FileName, StringFormat=Archivo: {0}}" Style="{StaticResource Dim}" FontSize="12" Margin="0,12,0,0"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </ScrollViewer>
+                    </DockPanel>
+                </Border>
+            </Grid>
+        </Grid>
+    </DataTemplate>
+
+    <!-- ===================== Profiles ===================== -->
+    <DataTemplate DataType="{x:Type vm:ProfilesViewModel}">
+        <Grid Margin="28,22,28,20">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+            <DockPanel>
+                <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
+                    <Button Content="Importar .mlpack…" Command="{Binding ImportCommand}" Margin="0"/>
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock Text="Perfiles" Style="{StaticResource Title}"/>
+                    <TextBlock Style="{StaticResource Dim}" Margin="0,2,0,0">
+                        <Run Text="Conjuntos de mods que puedes activar de una vez. Perfil activo:"/>
+                        <Run Text="{Binding ActiveName}" Foreground="{StaticResource Accent}"/>
+                    </TextBlock>
+                </StackPanel>
+            </DockPanel>
+            <Grid Grid.Row="1" Margin="0,18,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="320"/>
+                    <ColumnDefinition Width="20"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Border Style="{StaticResource Card}" Padding="8">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Bottom" Margin="8">
+                            <TextBlock Text="Nuevo perfil con los mods activados" Style="{StaticResource Dim}" Margin="0,0,0,6"/>
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Content="Crear" Command="{Binding CreateFromEnabledCommand}" Style="{StaticResource Primary}" Margin="8,0,0,0"/>
+                                <TextBox Text="{Binding NewName, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Nombre del perfil"/>
+                            </DockPanel>
+                        </StackPanel>
+                        <ListBox ItemsSource="{Binding Profiles}" SelectedItem="{Binding Selected}">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
+                                        <TextBlock Foreground="{StaticResource TextDim}" FontSize="12">
+                                            <Run Text="{Binding Mods.Count, Mode=OneWay}"/><Run Text=" mods · "/><Run Text="{Binding Mode, Mode=OneWay}"/>
+                                        </TextBlock>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </DockPanel>
+                </Border>
+                <Border Grid.Column="2" Style="{StaticResource Card}">
+                    <DockPanel>
+                        <WrapPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+                            <Button Content="Activar" Command="{Binding ActivateCommand}" Style="{StaticResource Primary}"/>
+                            <Button Content="Desactivar" Command="{Binding DeactivateCommand}"/>
+                            <Button Content="Cambiar modo" Command="{Binding ToggleModeCommand}"/>
+                            <Button Content="Exportar…" Command="{Binding ExportCommand}"/>
+                            <Button Content="Acceso directo" Command="{Binding CreateShortcutCommand}"/>
+                            <Button Content="Eliminar" Command="{Binding DeleteCommand}" Style="{StaticResource DangerButton}"/>
+                        </WrapPanel>
+                        <StackPanel>
+                            <TextBlock Text="{Binding Selected.Name, FallbackValue=Sin perfil seleccionado}" Style="{StaticResource Subtitle}"/>
+                            <TextBlock Text="{Binding Details}" Style="{StaticResource Dim}" Margin="0,10,0,0" LineHeight="20"/>
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+            </Grid>
+        </Grid>
+    </DataTemplate>
+
+    <!-- ===================== Game ===================== -->
+    <DataTemplate DataType="{x:Type vm:GameViewModel}">
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="28,22,28,20">
+                <TextBlock Text="Juego" Style="{StaticResource Title}"/>
+                <TextBlock Text="Instalación, rutas de carga, copias de seguridad y papelera." Style="{StaticResource Dim}" Margin="0,2,0,18"/>
+                <Border Style="{StaticResource Card}" Margin="0,0,0,14">
+                    <StackPanel>
+                        <TextBlock Text="Instalación de Left 4 Dead 2" Style="{StaticResource Subtitle}"/>
+                        <TextBlock Text="{Binding GamePath}" Style="{StaticResource Dim}" Margin="0,6,0,12"/>
+                        <WrapPanel>
+                            <Button Content="Jugar" Command="{Binding LaunchGameCommand}" Style="{StaticResource Primary}"/>
+                            <Button Content="Abrir carpeta" Command="{Binding OpenFolderCommand}"/>
+                            <Button Content="Elegir carpeta…" Command="{Binding ChangePathCommand}"/>
+                            <Button Content="Detectar automáticamente" Command="{Binding AutoDetectCommand}"/>
+                        </WrapPanel>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Card}" Margin="0,0,0,14">
+                    <StackPanel>
+                        <TextBlock Text="Rutas de carga" Style="{StaticResource Subtitle}"/>
+                        <TextBlock Text="{Binding MountText}" Style="{StaticResource Dim}" Margin="0,6,0,12"/>
+                        <WrapPanel>
+                            <Button Content="Quitar ruta de ModLoader" Command="{Binding UnmountCommand}"/>
+                            <Button Content="Restaurar originales…" Command="{Binding RestoreOriginalsCommand}" Style="{StaticResource DangerButton}"/>
+                        </WrapPanel>
+                    </StackPanel>
+                </Border>
+                <UniformGrid Columns="2">
+                    <Border Style="{StaticResource Card}" Margin="0,0,7,0">
+                        <StackPanel>
+                            <TextBlock Text="Copias de seguridad" Style="{StaticResource Subtitle}"/>
+                            <TextBlock Text="Se crean automáticamente antes de cada cambio. «Estado original» nunca se borra." Style="{StaticResource Dim}" Margin="0,4,0,8"/>
+                            <ListBox ItemsSource="{Binding Backups}" SelectedItem="{Binding SelectedBackup}" Height="180">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Text="{Binding CreatedAt, StringFormat=g}" Foreground="{StaticResource TextDim}" FontSize="11"/>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                <Button Content="Restaurar este respaldo…" Command="{Binding RestoreBackupCommand}"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}" Margin="7,0,0,0">
+                        <StackPanel>
+                            <TextBlock Text="Papelera de ModLoader" Style="{StaticResource Subtitle}"/>
+                            <TextBlock Text="Nada se borra definitivamente sin tu confirmación." Style="{StaticResource Dim}" Margin="0,4,0,8"/>
+                            <ListBox ItemsSource="{Binding Trash}" SelectedItem="{Binding SelectedTrash}" Height="180">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding OriginalPath}" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Text="{Binding Reason}" Foreground="{StaticResource TextDim}" FontSize="11"/>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                <Button Content="Recuperar" Command="{Binding RestoreTrashCommand}"/>
+                                <Button Content="Eliminar definitivamente" Command="{Binding PurgeTrashCommand}" Style="{StaticResource DangerButton}"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </UniformGrid>
+            </StackPanel>
+        </ScrollViewer>
+    </DataTemplate>
+
+    <!-- ===================== Tools ===================== -->
+    <DataTemplate x:Key="CvarRow" DataType="{x:Type vm:CvarItem}">
+        <Grid Margin="0,6">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="170"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="56"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="{Binding Label}"/>
+                <TextBlock Text="{Binding Name}" Foreground="{StaticResource TextDim}" FontSize="11" FontFamily="Consolas"/>
+            </StackPanel>
+            <Slider Grid.Column="1" Minimum="{Binding Spec.Min}" Maximum="{Binding Spec.Max}" Value="{Binding Value}" SmallChange="{Binding Step}"
+                    TickFrequency="{Binding Step}" IsSnapToTickEnabled="True" VerticalAlignment="Center" AutomationProperties.Name="{Binding Label}"
+                    Visibility="{Binding IsToggle, Converter={StaticResource Vis}, ConverterParameter=invert}"/>
+            <CheckBox Grid.Column="1" IsChecked="{Binding IsOn}" Visibility="{Binding IsToggle, Converter={StaticResource BoolVis}}" AutomationProperties.Name="{Binding Label}"/>
+            <TextBlock Grid.Column="2" Text="{Binding Display}" HorizontalAlignment="Right" VerticalAlignment="Center" FontFamily="Consolas"/>
+        </Grid>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type vm:ToolsViewModel}">
+        <Grid Margin="28,22,28,20">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+            <StackPanel>
+                <TextBlock Text="Herramientas" Style="{StaticResource Title}"/>
+                <TextBlock Text="{Binding ManagedBlocks}" Style="{StaticResource Dim}" Margin="0,2,0,14"/>
+            </StackPanel>
+            <TabControl Grid.Row="1" Background="Transparent" BorderThickness="0" Padding="0,12,0,0">
+                <TabControl.Resources>
+                    <Style TargetType="TabItem">
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="TabItem">
+                                    <Border x:Name="Bd" Padding="14,7" Margin="0,0,6,0" CornerRadius="16" Background="{StaticResource Surface2}" Cursor="Hand">
+                                        <ContentPresenter ContentSource="Header" TextElement.Foreground="{StaticResource TextDim}"/>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsSelected" Value="True">
+                                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource AccentSoft}"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </TabControl.Resources>
+
+                <TabItem Header="Autoexec">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="260"/>
+                            <ColumnDefinition Width="16"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Border Style="{StaticResource Card}" Padding="8">
+                            <DockPanel>
+                                <StackPanel DockPanel.Dock="Top" Margin="8,6,8,8">
+                                    <TextBlock Text="Presets guardados" Style="{StaticResource Subtitle}"/>
+                                    <TextBlock Text="Importa un .cfg, o escribe uno a la derecha y guárdalo con un nombre. «Usar como autoexec» lo añade como bloque propio sin tocar tus líneas." Style="{StaticResource Dim}" FontSize="12" Margin="0,4,0,0"/>
+                                </StackPanel>
+                                <StackPanel DockPanel.Dock="Bottom" Margin="6">
+                                    <Button Content="Importar .cfg…" Command="{Binding ImportPresetCommand}" Margin="0,0,0,6"/>
+                                    <Button Content="Eliminar preset" Command="{Binding DeletePresetCommand}" Style="{StaticResource DangerButton}" Margin="0"/>
+                                </StackPanel>
+                                <ListBox ItemsSource="{Binding Presets}" SelectedItem="{Binding SelectedPreset}"/>
+                            </DockPanel>
+                        </Border>
+                        <Border Grid.Column="2" Style="{StaticResource Card}">
+                            <DockPanel>
+                                <DockPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
+                                    <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                                        <Button Content="Guardar" Command="{Binding SavePresetCommand}"/>
+                                        <Button Content="Usar como autoexec" Command="{Binding ActivatePresetCommand}" Style="{StaticResource Primary}"/>
+                                        <Button Content="Quitar del autoexec" Command="{Binding RemovePresetBlockCommand}" Margin="0"/>
+                                    </StackPanel>
+                                    <Grid Margin="0,0,10,0">
+                                        <TextBox x:Name="PresetName" Text="{Binding NewPresetName, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Nombre del preset nuevo"/>
+                                        <TextBlock Text="Nombre del preset nuevo…" Foreground="{StaticResource TextDim}" Margin="10,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"
+                                                   Visibility="{Binding NewPresetName, Converter={StaticResource Vis}, ConverterParameter=invert}"/>
+                                    </Grid>
+                                </DockPanel>
+                                <TextBox Text="{Binding PresetContent, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" AcceptsTab="True" FontFamily="Consolas"
+                                         VerticalScrollBarVisibility="Auto" TextWrapping="NoWrap" AutomationProperties.Name="Contenido del preset"/>
+                            </DockPanel>
+                        </Border>
+                    </Grid>
+                </TabItem>
+
+                <TabItem Header="Mira">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="16"/>
+                            <ColumnDefinition Width="260"/>
+                        </Grid.ColumnDefinitions>
+                        <Border Style="{StaticResource Card}">
+                            <DockPanel>
+                                <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,10,0,0">
+                                    <Button Content="Aplicar" Command="{Binding ApplyCrosshairCommand}" Style="{StaticResource Primary}"/>
+                                    <Button Content="Quitar" Command="{Binding RemoveCrosshairCommand}"/>
+                                </StackPanel>
+                                <ItemsControl ItemsSource="{Binding Crosshair}" ItemTemplate="{StaticResource CvarRow}"/>
+                            </DockPanel>
+                        </Border>
+                        <Border Grid.Column="2" Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Text="Vista previa" Style="{StaticResource Subtitle}"/>
+                                <Border Height="180" Margin="0,12,0,8" CornerRadius="8">
+                                    <Border.Background>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                            <GradientStop Color="#3B4256" Offset="0"/>
+                                            <GradientStop Color="#1C2130" Offset="1"/>
+                                        </LinearGradientBrush>
+                                    </Border.Background>
+                                    <Grid HorizontalAlignment="Center" VerticalAlignment="Center">
+                                        <Rectangle Width="18" Height="2.5" Fill="{Binding CrosshairPreview}" Margin="-28,0,0,0"/>
+                                        <Rectangle Width="18" Height="2.5" Fill="{Binding CrosshairPreview}" Margin="28,0,0,0"/>
+                                        <Rectangle Width="2.5" Height="18" Fill="{Binding CrosshairPreview}" Margin="0,-28,0,0"/>
+                                        <Rectangle Width="2.5" Height="18" Fill="{Binding CrosshairPreview}" Margin="0,28,0,0"/>
+                                    </Grid>
+                                </Border>
+                                <TextBlock Text="Aproximación del color. Variables pendientes de verificar en la consola del juego." Style="{StaticResource Dim}" FontSize="12"/>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </TabItem>
+
+                <TabItem Header="Cámara">
+                    <Border Style="{StaticResource Card}" HorizontalAlignment="Left" Width="560">
+                        <StackPanel>
+                            <TextBlock Text="Cámara en tercera persona (hombro)" Style="{StaticResource Subtitle}"/>
+                            <TextBlock Text="Asigna una tecla al comando thirdpersonshoulder del juego. El viewmodel no se modifica: no hay información verificada suficiente." Style="{StaticResource Dim}" Margin="0,6,0,14"/>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="Tecla" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                <TextBox Text="{Binding CameraKey, UpdateSourceTrigger=PropertyChanged}" Width="90" Margin="0,0,10,0" AutomationProperties.Name="Tecla de cámara"/>
+                                <Button Content="Comprobar" Command="{Binding CheckCameraCommand}"/>
+                                <Button Content="Aplicar" Command="{Binding ApplyCameraCommand}" Style="{StaticResource Primary}"/>
+                                <Button Content="Quitar" Command="{Binding RemoveCameraCommand}"/>
+                            </StackPanel>
+                            <TextBlock Text="{Binding CameraConflicts}" Style="{StaticResource Dim}" Margin="0,12,0,0"/>
+                        </StackPanel>
+                    </Border>
+                </TabItem>
+
+                <TabItem Header="Visual">
+                    <Border Style="{StaticResource Card}" HorizontalAlignment="Left" Width="640">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Top" Text="Ajustes equivalentes al menú de opciones del juego; nada que dé ventaja." Style="{StaticResource Dim}" Margin="0,0,0,8"/>
+                            <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,10,0,0">
+                                <Button Content="Aplicar" Command="{Binding ApplyVisualCommand}" Style="{StaticResource Primary}"/>
+                                <Button Content="Quitar" Command="{Binding RemoveVisualCommand}"/>
+                            </StackPanel>
+                            <ItemsControl ItemsSource="{Binding Visual}" ItemTemplate="{StaticResource CvarRow}"/>
+                        </DockPanel>
+                    </Border>
+                </TabItem>
+
+                <TabItem Header="Sprays">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="380"/>
+                            <ColumnDefinition Width="16"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Text="Conversor de sprays a VTF" Style="{StaticResource Subtitle}"/>
+                                <TextBlock Text="Imagen o GIF animado → VTF (DXT1/DXT5 con mipmaps) + VMT." Style="{StaticResource Dim}" Margin="0,4,0,14"/>
+                                <Button Content="Elegir imagen…" Command="{Binding PickSprayImageCommand}" Style="{StaticResource Primary}" HorizontalAlignment="Left" Margin="0,0,0,14"/>
+                                <TextBlock Text="Nombre" Margin="0,0,0,4"/>
+                                <TextBox Text="{Binding SprayName, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,10"/>
+                                <TextBlock Text="Tamaño" Margin="0,0,0,4"/>
+                                <ComboBox ItemsSource="{Binding SpraySizes}" SelectedIndex="{Binding SpraySizeIndex}" Margin="0,0,0,10" HorizontalAlignment="Left"/>
+                                <TextBlock Text="Encaje" Margin="0,0,0,4"/>
+                                <ComboBox ItemsSource="{Binding SprayFits}" SelectedIndex="{Binding SprayFitIndex}" Margin="0,0,0,10" HorizontalAlignment="Left" MinWidth="240"/>
+                                <TextBlock Text="{Binding SprayFps, StringFormat=Fotogramas por segundo (animados): {0}}" Margin="0,0,0,4"/>
+                                <Slider Minimum="1" Maximum="30" Value="{Binding SprayFps}" IsSnapToTickEnabled="True" TickFrequency="1" Margin="0,0,0,14"/>
+                                <WrapPanel>
+                                    <Button Content="Convertir" Command="{Binding BuildSprayCommand}"/>
+                                    <Button Content="Guardar VTF…" Command="{Binding SaveSprayFilesCommand}"/>
+                                    <Button Content="Instalar en el juego" Command="{Binding InstallSprayCommand}" Style="{StaticResource Primary}"/>
+                                </WrapPanel>
+                                <TextBlock Text="Sprays instalados por ModLoader" Margin="0,18,0,4"/>
+                                <ListBox ItemsSource="{Binding InstalledSprays}" SelectedItem="{Binding SelectedInstalledSpray}" DisplayMemberPath="Name" Height="90"
+                                         Background="{StaticResource Surface2}" AutomationProperties.Name="Sprays instalados"/>
+                                <Button Content="Quitar spray" Command="{Binding RemoveSprayCommand}" Style="{StaticResource DangerButton}" HorizontalAlignment="Left" Margin="0,8,0,0"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Grid.Column="2" Style="{StaticResource Card}">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Bottom" Text="{Binding SprayInfo}" Style="{StaticResource Dim}" Margin="0,10,0,0"/>
+                                <Border CornerRadius="8">
+                                    <Border.Background>
+                                        <DrawingBrush TileMode="Tile" Viewport="0,0,24,24" ViewportUnits="Absolute">
+                                            <DrawingBrush.Drawing>
+                                                <DrawingGroup>
+                                                    <GeometryDrawing Brush="#1E2738" Geometry="M0,0 H2 V2 H0Z"/>
+                                                    <GeometryDrawing Brush="#273246" Geometry="M0,0 H1 V1 H0Z M1,1 H2 V2 H1Z"/>
+                                                </DrawingGroup>
+                                            </DrawingBrush.Drawing>
+                                        </DrawingBrush>
+                                    </Border.Background>
+                                    <Image Source="{Binding SprayPreview}" Stretch="Uniform" Margin="16" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
+                                </Border>
+                            </DockPanel>
+                        </Border>
+                    </Grid>
+                </TabItem>
+            </TabControl>
+        </Grid>
+    </DataTemplate>
+
+    <!-- ===================== Diagnostics ===================== -->
+    <DataTemplate DataType="{x:Type vm:DiagnosticsViewModel}">
+        <Grid Margin="28,22,28,20">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Content="Analizar" Command="{Binding AnalyzeCommand}" Style="{StaticResource Primary}" VerticalAlignment="Center" Margin="0"/>
+                <StackPanel>
+                    <TextBlock Text="Diagnóstico" Style="{StaticResource Title}"/>
+                    <TextBlock Text="{Binding Headline}" Style="{StaticResource Dim}" Margin="0,2,0,0"/>
+                </StackPanel>
+            </DockPanel>
+            <ScrollViewer Grid.Row="1" Margin="0,18,0,0" VerticalScrollBarVisibility="Auto">
+                <ItemsControl ItemsSource="{Binding Issues}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Style="{StaticResource Card}" Margin="0,0,0,10" Padding="0">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="5"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Border Background="{Binding Severity, Converter={StaticResource Sev}}" CornerRadius="10,0,0,10"/>
+                                    <StackPanel Grid.Column="1" Margin="16,12">
+                                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                        <TextBlock Text="{Binding Detail}" Style="{StaticResource Dim}" Margin="0,4,0,0"/>
+                                    </StackPanel>
+                                    <Button Grid.Column="2" Content="{Binding RepairLabel}" Margin="0,0,16,0" VerticalAlignment="Center"
+                                            Command="{Binding DataContext.RepairCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"
+                                            Visibility="{Binding RepairLabel, Converter={StaticResource Vis}}"/>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </Grid>
+    </DataTemplate>
+
+    <!-- ===================== Activity ===================== -->
+    <DataTemplate DataType="{x:Type vm:ActivityViewModel}">
+        <Grid Margin="28,22,28,20">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Content="Abrir carpeta de registros" Command="{Binding OpenLogFolderCommand}" VerticalAlignment="Center" Margin="0"/>
+                <StackPanel>
+                    <TextBlock Text="Actividad" Style="{StaticResource Title}"/>
+                    <TextBlock Text="Registro de operaciones de esta sesión. El historial completo se guarda en archivos JSONL." Style="{StaticResource Dim}" Margin="0,2,0,0"/>
+                </StackPanel>
+            </DockPanel>
+            <Border Grid.Row="1" Style="{StaticResource Card}" Margin="0,18,0,0" Padding="6">
+                <ListBox ItemsSource="{Binding Entries}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="80"/>
+                                    <ColumnDefinition Width="80"/>
+                                    <ColumnDefinition Width="110"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{Binding Timestamp, StringFormat=HH:mm:ss}" Foreground="{StaticResource TextDim}" FontFamily="Consolas"/>
+                                <TextBlock Grid.Column="1" Text="{Binding Level}"/>
+                                <TextBlock Grid.Column="2" Text="{Binding Operation}" Foreground="{StaticResource Accent}"/>
+                                <TextBlock Grid.Column="3" Text="{Binding Message}" TextTrimming="CharacterEllipsis"/>
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Border>
+        </Grid>
+    </DataTemplate>
+</ResourceDictionary>

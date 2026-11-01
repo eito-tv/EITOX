@@ -1,0 +1,190 @@
+using System.Text.Json;
+using ModLoader.Backup;
+using ModLoader.Config;
+using ModLoader.Core;
+using ModLoader.Diagnostics;
+using ModLoader.Install;
+using ModLoader.Library;
+using ModLoader.Logging;
+using ModLoader.Modpacks;
+using ModLoader.Sprays;
+using ModLoader.Steam;
+
+namespace ModLoader.Services;
+
+public sealed class AppSettings
+{
+    public string? CustomGamePath { get; set; }
+    public string Language { get; set; } = "es";
+    public bool FetchWorkshopDetails { get; set; } = true;
+}
+
+public sealed class SettingsStore(AppDataPaths paths)
+{
+    private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
+    private string File_ => Path.Combine(paths.Config, "settings.json");
+
+    public AppSettings Load()
+    {
+        try
+        {
+            return File.Exists(File_) ? JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(File_), Json) ?? new AppSettings() : new AppSettings();
+        }
+        catch (JsonException)
+        {
+            return new AppSettings();
+        }
+    }
+
+    public void Save(AppSettings settings) => AtomicFile.WriteAllText(File_, JsonSerializer.Serialize(settings, Json));
+}
+
+/// <summary>Services that only exist once a game installation is known.</summary>
+public sealed class GameServices
+{
+    internal GameServices(ModLoaderContext ctx, GameInstallation game)
+    {
+        Game = game;
+        Engine = new InstallEngine(game, ctx.Journal, ctx.Backups, ctx.Trash, ctx.Ownership, ctx.Monitor, ctx.Log);
+        Activator = new ProfileActivator(Engine, ctx.Paths, ctx.Log);
+        Config = new ConfigManager(game, ctx.Paths, ctx.Journal, ctx.Log);
+        Sprays = new SprayInstaller(game, ctx.Paths, ctx.Journal, ctx.Trash, ctx.Log);
+        Diagnostics = new DiagnosticsService(game, Engine, ctx.Journal, ctx.Backups, ctx.Scanner, ctx.Monitor, ctx.Log);
+    }
+
+    public GameInstallation Game { get; }
+    public InstallEngine Engine { get; }
+    public ProfileActivator Activator { get; }
+    public ConfigManager Config { get; }
+    public SprayInstaller Sprays { get; }
+    public DiagnosticsService Diagnostics { get; }
+}
+
+/// <summary>
+/// Composition root shared by the WPF app and the CLI. The UI talks to this facade only, never to file formats directly.
+/// </summary>
+public sealed class ModLoaderContext : IDisposable
+{
+    private readonly HttpClient _http;
+    private readonly bool _ownsHttp;
+
+    private ModLoaderContext(AppDataPaths paths, ISteamRegistry registry, IGameProcessMonitor monitor, HttpClient? http)
+    {
+        Paths = paths;
+        Memory = new MemoryOperationLog();
+        Log = new CompositeOperationLog(new JsonlOperationLog(paths.Logs), Memory);
+        SettingsStore = new SettingsStore(paths);
+        Settings = SettingsStore.Load();
+        Steam = new SteamLocator(registry);
+        Monitor = monitor;
+        Trash = new TrashBin(paths, Log);
+        Backups = new BackupStore(paths, Log, Trash);
+        Journal = new TransactionJournal(paths, Backups, Trash, Log);
+        Ownership = new OwnershipRegistry(paths);
+        LibraryStore = new LibraryStore(paths);
+        Scanner = new LibraryScanner(paths, Log);
+        Profiles = new ProfileStore(paths);
+        _ownsHttp = http is null;
+        _http = http ?? CreateHttp();
+        Workshop = new WorkshopClient(_http, paths, Log);
+        Downloader = new WorkshopDownloader(_http, paths, Log);
+        LocateGame();
+    }
+
+    public static ModLoaderContext Create(AppDataPaths? paths = null, ISteamRegistry? registry = null, IGameProcessMonitor? monitor = null, HttpClient? http = null) =>
+        new(paths ?? AppDataPaths.Default(), registry ?? new WindowsSteamRegistry(), monitor ?? new GameProcessMonitor(), http);
+
+    public AppDataPaths Paths { get; }
+    public IOperationLog Log { get; }
+    public MemoryOperationLog Memory { get; }
+    public SettingsStore SettingsStore { get; }
+    public AppSettings Settings { get; }
+    public SteamLocator Steam { get; }
+    public IGameProcessMonitor Monitor { get; }
+    public TrashBin Trash { get; }
+    public BackupStore Backups { get; }
+    public TransactionJournal Journal { get; }
+    public OwnershipRegistry Ownership { get; }
+    public LibraryStore LibraryStore { get; }
+    public LibraryScanner Scanner { get; }
+    public ProfileStore Profiles { get; }
+    public WorkshopClient Workshop { get; }
+    public WorkshopDownloader Downloader { get; }
+    public GameServices? GameServices { get; private set; }
+
+    public GameServices RequireGame() =>
+        GameServices ?? throw new ModLoaderException(ErrorCode.NotFound, "No se ha encontrado Left 4 Dead 2. Indica su carpeta en Ajustes.");
+
+    /// <summary>Re-detects the game (custom path first) and rebuilds game-bound services.</summary>
+    public GameInstallation? LocateGame()
+    {
+        var game = new GameLocator(Steam).Locate(Settings.CustomGamePath);
+        GameServices = game is null ? null : new GameServices(this, game);
+        return game;
+    }
+
+    public void SetCustomGamePath(string? path)
+    {
+        if (path is not null && !GameInstallation.IsValidRoot(path))
+        {
+            throw new ModLoaderException(ErrorCode.NotFound, "La carpeta no contiene left4dead2\\gameinfo.txt.");
+        }
+
+        Settings.CustomGamePath = path;
+        SettingsStore.Save(Settings);
+        LocateGame();
+    }
+
+    public IReadOnlyList<ulong> SubscribedIds()
+    {
+        var root = Steam.FindSteamRoot();
+        return root is null ? [] : [.. WorkshopSubscriptions.Load(root).Select(s => s.PublishedFileId)];
+    }
+
+    /// <summary>Scans the library and, when allowed, enriches Workshop items with official metadata (best effort).</summary>
+    public async Task<IReadOnlyList<ModRecord>> LoadLibraryAsync(CancellationToken cancellationToken = default)
+    {
+        var services = RequireGame();
+        var mods = await Task.Run(() => Scanner.Scan(services.Game, SubscribedIds(), cancellationToken), cancellationToken).ConfigureAwait(false);
+        if (!Settings.FetchWorkshopDetails)
+        {
+            return mods;
+        }
+
+        var ids = mods.Where(m => m.WorkshopId is not null).Select(m => m.WorkshopId!.Value).ToList();
+        if (ids.Count == 0)
+        {
+            return mods;
+        }
+
+        try
+        {
+            var details = (await Workshop.GetDetailsAsync(ids, cancellationToken).ConfigureAwait(false)).ToDictionary(d => d.Id);
+            return [.. mods.Select(m => m.WorkshopId is { } id && details.TryGetValue(id, out var d) ? m with { Workshop = d } : m)];
+        }
+        catch (HttpRequestException ex)
+        {
+            Log.Warn("workshop", $"Sin conexión con la Web API de Steam; se usan solo datos locales. {ex.Message}");
+            return mods;
+        }
+        catch (TaskCanceledException)
+        {
+            return mods;
+        }
+    }
+
+    public void Dispose()
+    {
+        if (_ownsHttp)
+        {
+            _http.Dispose();
+        }
+    }
+
+    private static HttpClient CreateHttp()
+    {
+        var http = new HttpClient { Timeout = TimeSpan.FromSeconds(60) };
+        http.DefaultRequestHeaders.UserAgent.ParseAdd("ModLoader/0.1 (+https://github.com/)");
+        return http;
+    }
+}

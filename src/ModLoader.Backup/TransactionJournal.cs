@@ -1,0 +1,257 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using ModLoader.Core;
+using ModLoader.Logging;
+
+namespace ModLoader.Backup;
+
+public enum TransactionState
+{
+    Pending,
+    Committed,
+    RolledBack,
+}
+
+public sealed class TransactionRecord
+{
+    public required string Id { get; init; }
+    public required string Name { get; init; }
+    public required DateTimeOffset StartedAt { get; init; }
+    public required string BackupSetId { get; init; }
+    public TransactionState State { get; set; }
+    public List<string> CompletedSteps { get; init; } = [];
+    public string? CurrentStep { get; set; }
+
+    /// <summary>Files or directories this transaction created and that a rollback must remove (to the trash).</summary>
+    public List<string> Created { get; init; } = [];
+}
+
+/// <summary>
+/// Write-ahead journal: the record is persisted before each step, so a crash at any point leaves a
+/// Pending record that can be rolled back on the next start. Disposing without Commit rolls back.
+/// Only one transaction runs at a time per data folder (see <see cref="OperationLock"/>), and closed
+/// transactions are pruned automatically together with their old backups.
+/// </summary>
+public sealed class TransactionJournal(AppDataPaths paths, BackupStore backups, TrashBin trash, IOperationLog log)
+{
+    private static readonly JsonSerializerOptions Json = new()
+    {
+        WriteIndented = true,
+        Converters = { new JsonStringEnumConverter() },
+    };
+
+    /// <summary>How long a new operation waits for a running one before giving up.</summary>
+    public TimeSpan LockTimeout { get; set; } = TimeSpan.FromSeconds(60);
+
+    /// <summary>Non-baseline backup sets and closed journal records kept after each commit.</summary>
+    public int RetainedHistory { get; set; } = 50;
+
+    private string LockFile => Path.Combine(paths.Journal, ".operation.lock");
+
+    /// <param name="baseline">Also keep a pristine first-ever copy of these files (taken under the same lock).</param>
+    public Transaction Begin(string name, IEnumerable<string> filesToModify, bool baseline = false)
+    {
+        var files = filesToModify.ToList();
+        var opLock = OperationLock.Acquire(LockFile, LockTimeout);
+        try
+        {
+            if (baseline)
+            {
+                backups.EnsureBaseline(files);
+            }
+
+            var set = backups.Snapshot($"Antes de: {name}", files);
+            var record = new TransactionRecord
+            {
+                Id = set.Id,
+                Name = name,
+                StartedAt = DateTimeOffset.Now,
+                BackupSetId = set.Id,
+                State = TransactionState.Pending,
+            };
+            Save(record);
+            log.Info("tx", $"Inicio: {name}", new Dictionary<string, string> { ["id"] = record.Id });
+            return new Transaction(this, record, opLock);
+        }
+        catch
+        {
+            opLock.Dispose();
+            throw;
+        }
+    }
+
+    /// <summary>Transactions left Pending by a crash or power loss.</summary>
+    public IReadOnlyList<TransactionRecord> FindInterrupted() =>
+        [.. LoadRecords().Where(r => r.State == TransactionState.Pending).OrderBy(r => r.StartedAt)];
+
+    /// <summary>Recovers an interrupted transaction (startup prompt or diagnostics). Waits for any running operation.</summary>
+    public void Rollback(TransactionRecord record)
+    {
+        using var opLock = OperationLock.Acquire(LockFile, LockTimeout);
+        RollbackCore(record);
+    }
+
+    internal void RollbackCore(TransactionRecord record)
+    {
+        ArgumentNullException.ThrowIfNull(record);
+        foreach (var created in Enumerable.Reverse(record.Created))
+        {
+            if (File.Exists(created) || Directory.Exists(created))
+            {
+                trash.Move(created, $"reversión de '{record.Name}'");
+            }
+        }
+
+        var set = backups.Find(record.BackupSetId)
+            ?? throw new ModLoaderException(ErrorCode.NotFound, $"No se encuentra el respaldo {record.BackupSetId}.");
+        backups.Restore(set);
+        record.State = TransactionState.RolledBack;
+        Save(record);
+        log.Warn("tx", $"Revertida: {record.Name}", new Dictionary<string, string> { ["id"] = record.Id, ["paso"] = record.CurrentStep ?? "-" });
+    }
+
+    internal void Save(TransactionRecord record) =>
+        AtomicFile.WriteAllText(Path.Combine(paths.Journal, $"{record.Id}.json"), JsonSerializer.Serialize(record, Json));
+
+    internal void Committed(TransactionRecord record)
+    {
+        log.Info("tx", $"Confirmada: {record.Name}", new Dictionary<string, string> { ["id"] = record.Id });
+        Maintain();
+    }
+
+    /// <summary>
+    /// Keeps the newest <see cref="RetainedHistory"/> closed records and backup sets. Baselines and the
+    /// backups of still-pending transactions are never removed. Runs under the operation lock.
+    /// </summary>
+    private void Maintain()
+    {
+        try
+        {
+            var records = LoadRecords();
+            var protectedSets = records.Where(r => r.State == TransactionState.Pending).Select(r => r.BackupSetId).ToHashSet(StringComparer.Ordinal);
+            var removedSets = backups.Prune(RetainedHistory, protectedSets);
+            var stale = records.Where(r => r.State != TransactionState.Pending).OrderByDescending(r => r.StartedAt).Skip(RetainedHistory).ToList();
+            foreach (var r in stale)
+            {
+                File.Delete(Path.Combine(paths.Journal, $"{r.Id}.json"));
+            }
+
+            if (removedSets > 0 || stale.Count > 0)
+            {
+                log.Info("maintenance", $"Limpieza automática: {removedSets} respaldo(s) y {stale.Count} registro(s) antiguos eliminados.");
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+        {
+            // Housekeeping must never turn a successful operation into a failure.
+            log.Warn("maintenance", $"No se pudo completar la limpieza automática: {ex.Message}");
+        }
+    }
+
+    private List<TransactionRecord> LoadRecords()
+    {
+        var result = new List<TransactionRecord>();
+        foreach (var f in Directory.EnumerateFiles(paths.Journal, "*.json"))
+        {
+            try
+            {
+                if (JsonSerializer.Deserialize<TransactionRecord>(File.ReadAllText(f), Json) is { } r)
+                {
+                    result.Add(r);
+                }
+            }
+            catch (JsonException ex)
+            {
+                log.Warn("tx", $"Registro de diario ilegible: {Path.GetFileName(f)} ({ex.Message})");
+            }
+        }
+
+        return result;
+    }
+}
+
+public sealed class Transaction : IDisposable
+{
+    private readonly TransactionJournal _journal;
+    private OperationLock? _lock;
+
+    internal Transaction(TransactionJournal journal, TransactionRecord record, OperationLock opLock)
+    {
+        _journal = journal;
+        Record = record;
+        _lock = opLock;
+    }
+
+    public TransactionRecord Record { get; }
+
+    public void Step(string name, Action action)
+    {
+        ArgumentNullException.ThrowIfNull(action);
+        EnsurePending();
+        Record.CurrentStep = name;
+        _journal.Save(Record);
+        action();
+        Record.CompletedSteps.Add(name);
+        Record.CurrentStep = null;
+        _journal.Save(Record);
+    }
+
+    /// <summary>Registers a path before it is created, so a crash mid-creation is still cleaned up.</summary>
+    public void TrackCreated(string path)
+    {
+        EnsurePending();
+        var full = Path.GetFullPath(path);
+        if (!File.Exists(full) && !Directory.Exists(full) && !Record.Created.Contains(full, StringComparer.OrdinalIgnoreCase))
+        {
+            Record.Created.Add(full);
+            _journal.Save(Record);
+        }
+    }
+
+    public void Commit()
+    {
+        EnsurePending();
+        Record.State = TransactionState.Committed;
+        _journal.Save(Record);
+        try
+        {
+            _journal.Committed(Record);
+        }
+        finally
+        {
+            ReleaseLock();
+        }
+    }
+
+    public void Dispose()
+    {
+        try
+        {
+            if (Record.State == TransactionState.Pending)
+            {
+                _journal.RollbackCore(Record);
+            }
+        }
+        finally
+        {
+            ReleaseLock();
+        }
+    }
+
+    /// <summary>Test hook: behaves like a process crash (lock released, record left Pending, nothing rolled back).</summary>
+    internal void SimulateCrash() => ReleaseLock();
+
+    private void ReleaseLock()
+    {
+        _lock?.Dispose();
+        _lock = null;
+    }
+
+    private void EnsurePending()
+    {
+        if (Record.State != TransactionState.Pending)
+        {
+            throw new InvalidOperationException("La transacción ya está cerrada.");
+        }
+    }
+}

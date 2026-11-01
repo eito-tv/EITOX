@@ -1,0 +1,240 @@
+using System.Buffers.Binary;
+using ModLoader.Core;
+
+namespace ModLoader.Sprays;
+
+public enum VtfFormat : uint
+{
+    Rgba8888 = 0,
+    Bgra8888 = 12,
+    Dxt1 = 13,
+    Dxt5 = 15,
+}
+
+[Flags]
+public enum VtfOptions : uint
+{
+    None = 0,
+    ClampS = 0x4,
+    ClampT = 0x8,
+    NoMip = 0x100,
+    NoLod = 0x200,
+    OneBitAlpha = 0x1000,
+    EightBitAlpha = 0x2000,
+}
+
+public sealed record VtfInfo(int Width, int Height, int Frames, int MipCount, VtfFormat Format, VtfOptions Flags, int Version);
+
+/// <summary>
+/// Valve Texture Format 7.2 (80-byte header, no resource directory). Image data is stored from the smallest
+/// mipmap to the largest; within each mip, frame after frame. No low-resolution thumbnail is written.
+/// </summary>
+public static class VtfFile
+{
+    private const int HeaderSize = 80;
+
+    public static int ImageSize(int w, int h, VtfFormat f) => f switch
+    {
+        VtfFormat.Dxt1 => Dxt.CompressedSize(w, h, dxt5: false),
+        VtfFormat.Dxt5 => Dxt.CompressedSize(w, h, dxt5: true),
+        _ => w * h * 4,
+    };
+
+    public static byte[] Write(IReadOnlyList<RgbaImage> frames, VtfFormat format, bool mipmaps, VtfOptions extraFlags = VtfOptions.None)
+    {
+        ArgumentNullException.ThrowIfNull(frames);
+        if (frames.Count is 0 or > ushort.MaxValue)
+        {
+            throw new ModLoaderException(ErrorCode.InvalidFormat, "Se necesita al menos un fotograma.");
+        }
+
+        var w = frames[0].Width;
+        var h = frames[0].Height;
+        if (frames.Any(f => f.Width != w || f.Height != h))
+        {
+            throw new ModLoaderException(ErrorCode.InvalidFormat, "Todos los fotogramas deben tener el mismo tamaño.");
+        }
+
+        if (!ImageOps.IsPowerOfTwo(w) || !ImageOps.IsPowerOfTwo(h))
+        {
+            throw new ModLoaderException(ErrorCode.InvalidFormat, "Las dimensiones VTF deben ser potencias de dos.");
+        }
+
+        var mipCount = mipmaps ? 1 + (int)Math.Log2(Math.Max(w, h)) : 1;
+        var chains = frames.Select(f => BuildMipChain(f, mipCount)).ToList();
+
+        var flags = extraFlags | VtfOptions.ClampS | VtfOptions.ClampT;
+        if (!mipmaps)
+        {
+            flags |= VtfOptions.NoMip | VtfOptions.NoLod;
+        }
+
+        if (format is VtfFormat.Dxt5 or VtfFormat.Bgra8888 or VtfFormat.Rgba8888)
+        {
+            flags |= VtfOptions.EightBitAlpha;
+        }
+        else if (frames.Any(f => f.HasTransparency()))
+        {
+            flags |= VtfOptions.OneBitAlpha;
+        }
+
+        using var ms = new MemoryStream();
+        var header = new byte[HeaderSize];
+        "VTF\0"u8.CopyTo(header);
+        BinaryPrimitives.WriteUInt32LittleEndian(header.AsSpan(4), 7);
+        BinaryPrimitives.WriteUInt32LittleEndian(header.AsSpan(8), 2);
+        BinaryPrimitives.WriteUInt32LittleEndian(header.AsSpan(12), HeaderSize);
+        BinaryPrimitives.WriteUInt16LittleEndian(header.AsSpan(16), (ushort)w);
+        BinaryPrimitives.WriteUInt16LittleEndian(header.AsSpan(18), (ushort)h);
+        BinaryPrimitives.WriteUInt32LittleEndian(header.AsSpan(20), (uint)flags);
+        BinaryPrimitives.WriteUInt16LittleEndian(header.AsSpan(24), (ushort)frames.Count);
+        BinaryPrimitives.WriteUInt16LittleEndian(header.AsSpan(26), 0);
+        var (rr, rg, rb) = Reflectivity(frames[0]);
+        BinaryPrimitives.WriteSingleLittleEndian(header.AsSpan(32), rr);
+        BinaryPrimitives.WriteSingleLittleEndian(header.AsSpan(36), rg);
+        BinaryPrimitives.WriteSingleLittleEndian(header.AsSpan(40), rb);
+        BinaryPrimitives.WriteSingleLittleEndian(header.AsSpan(48), 1f);
+        BinaryPrimitives.WriteUInt32LittleEndian(header.AsSpan(52), (uint)format);
+        header[56] = (byte)mipCount;
+        BinaryPrimitives.WriteUInt32LittleEndian(header.AsSpan(57), 0xFFFFFFFF); // no low-res image
+        header[61] = 0;
+        header[62] = 0;
+        BinaryPrimitives.WriteUInt16LittleEndian(header.AsSpan(63), 1); // depth
+        ms.Write(header);
+
+        for (var mip = mipCount - 1; mip >= 0; mip--)
+        {
+            foreach (var chain in chains)
+            {
+                ms.Write(Encode(chain[mip], format));
+            }
+        }
+
+        return ms.ToArray();
+    }
+
+    public static VtfInfo ReadInfo(ReadOnlySpan<byte> data)
+    {
+        if (data.Length < 64 || !data[..4].SequenceEqual("VTF\0"u8))
+        {
+            throw new ModLoaderException(ErrorCode.InvalidFormat, "No es un archivo VTF.");
+        }
+
+        var major = BinaryPrimitives.ReadUInt32LittleEndian(data[4..]);
+        var minor = BinaryPrimitives.ReadUInt32LittleEndian(data[8..]);
+        if (major != 7 || minor > 5)
+        {
+            throw new ModLoaderException(ErrorCode.Unsupported, $"Versión VTF {major}.{minor} no soportada.");
+        }
+
+        return new VtfInfo(
+            BinaryPrimitives.ReadUInt16LittleEndian(data[16..]),
+            BinaryPrimitives.ReadUInt16LittleEndian(data[18..]),
+            BinaryPrimitives.ReadUInt16LittleEndian(data[24..]),
+            data[56],
+            (VtfFormat)BinaryPrimitives.ReadUInt32LittleEndian(data[52..]),
+            (VtfOptions)BinaryPrimitives.ReadUInt32LittleEndian(data[20..]),
+            (int)minor);
+    }
+
+    /// <summary>Decodes the full-size image of every frame (files written by <see cref="Write"/> or any 7.2 file without resources).</summary>
+    public static IReadOnlyList<RgbaImage> ReadFrames(ReadOnlySpan<byte> data)
+    {
+        var info = ReadInfo(data);
+        if (info.Version > 2)
+        {
+            throw new ModLoaderException(ErrorCode.Unsupported, "VTF 7.3+ con directorio de recursos no soportado para lectura.");
+        }
+
+        var headerSize = (int)BinaryPrimitives.ReadUInt32LittleEndian(data[12..]);
+        var lowFormat = BinaryPrimitives.ReadUInt32LittleEndian(data[57..]);
+        var offset = headerSize + (lowFormat == 0xFFFFFFFF ? 0 : ImageSize(data[61], data[62], (VtfFormat)lowFormat));
+        for (var mip = info.MipCount - 1; mip > 0; mip--)
+        {
+            offset += ImageSize(Math.Max(1, info.Width >> mip), Math.Max(1, info.Height >> mip), info.Format) * info.Frames;
+        }
+
+        var size = ImageSize(info.Width, info.Height, info.Format);
+        if (offset + (size * info.Frames) > data.Length)
+        {
+            throw new ModLoaderException(ErrorCode.InvalidFormat, "VTF truncado.");
+        }
+
+        var frames = new List<RgbaImage>();
+        for (var f = 0; f < info.Frames; f++)
+        {
+            frames.Add(Decode(data.Slice(offset + (f * size), size), info.Width, info.Height, info.Format));
+        }
+
+        return frames;
+    }
+
+    private static List<RgbaImage> BuildMipChain(RgbaImage top, int count)
+    {
+        var chain = new List<RgbaImage> { top };
+        while (chain.Count < count)
+        {
+            chain.Add(ImageOps.HalfSize(chain[^1]));
+        }
+
+        return chain;
+    }
+
+    private static byte[] Encode(RgbaImage img, VtfFormat format)
+    {
+        switch (format)
+        {
+            case VtfFormat.Dxt1:
+                return Dxt.Compress(img, dxt5: false);
+            case VtfFormat.Dxt5:
+                return Dxt.Compress(img, dxt5: true);
+            case VtfFormat.Bgra8888:
+                var bgra = (byte[])img.Pixels.Clone();
+                for (var i = 0; i < bgra.Length; i += 4)
+                {
+                    (bgra[i], bgra[i + 2]) = (bgra[i + 2], bgra[i]);
+                }
+
+                return bgra;
+            default:
+                return (byte[])img.Pixels.Clone();
+        }
+    }
+
+    private static RgbaImage Decode(ReadOnlySpan<byte> data, int w, int h, VtfFormat format)
+    {
+        switch (format)
+        {
+            case VtfFormat.Dxt1:
+                return Dxt.Decompress(data, w, h, dxt5: false);
+            case VtfFormat.Dxt5:
+                return Dxt.Decompress(data, w, h, dxt5: true);
+            case VtfFormat.Bgra8888:
+                var px = data.ToArray();
+                for (var i = 0; i < px.Length; i += 4)
+                {
+                    (px[i], px[i + 2]) = (px[i + 2], px[i]);
+                }
+
+                return new RgbaImage(w, h, px);
+            case VtfFormat.Rgba8888:
+                return new RgbaImage(w, h, data.ToArray());
+            default:
+                throw new ModLoaderException(ErrorCode.Unsupported, $"Formato VTF {format} no soportado.");
+        }
+    }
+
+    private static (float R, float G, float B) Reflectivity(RgbaImage img)
+    {
+        double r = 0, g = 0, b = 0;
+        var n = img.Width * img.Height;
+        for (var i = 0; i < img.Pixels.Length; i += 4)
+        {
+            r += img.Pixels[i];
+            g += img.Pixels[i + 1];
+            b += img.Pixels[i + 2];
+        }
+
+        return ((float)(r / n / 255), (float)(g / n / 255), (float)(b / n / 255));
+    }
+}

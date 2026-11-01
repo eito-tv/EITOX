@@ -1,0 +1,16 @@
+ModLoader — gestor de mods para Left 4 Dead 2
+Copyright (c) ModLoader contributors
+
+ModLoader es una implementación independiente. No contiene código, recursos, logotipos ni textos de otros programas.
+
+ModLoader modifica archivos de configuración de Left 4 Dead 2 (addonlist.txt, autoexec.cfg y, solo si lo activas, gameinfo.txt).
+Antes de cada cambio crea una copia de seguridad verificada, y guarda una copia del estado original que nunca se borra
+automáticamente. Al desinstalar ModLoader esos datos se conservan en %LOCALAPPDATA%\ModLoader para que puedas restaurar el juego.
+
+Respeta las normas de los servidores y comunidades en los que juegues. ModLoader no incluye funciones pensadas para obtener
+ventajas sobre otros jugadores.
+
+Left 4 Dead 2, Steam y Valve son marcas de Valve Corporation. ModLoader no está afiliado a Valve.
+
+EL SOFTWARE SE PROPORCIONA "TAL CUAL", SIN GARANTÍA DE NINGÚN TIPO, EXPRESA O IMPLÍCITA. EN NINGÚN CASO LOS AUTORES SERÁN
+RESPONSABLES DE NINGUNA RECLAMACIÓN, DAÑO U OTRA RESPONSABILIDAD DERIVADA DEL USO DEL SOFTWARE.

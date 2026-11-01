@@ -1,0 +1,285 @@
+using System.Globalization;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Runtime.InteropServices.ComTypes;
+using System.Windows;
+using System.Windows.Data;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using Microsoft.Win32;
+using ModLoader.Sprays;
+
+namespace ModLoader.App.Infrastructure;
+
+/// <summary>All user-facing prompts go through here so view models stay testable and destructive actions always ask.</summary>
+public interface IDialogService
+{
+    bool Confirm(string title, string message, bool danger = false);
+    void Info(string title, string message);
+    void ShowError(string title, string message);
+    string? OpenFile(string filter);
+    IReadOnlyList<string> OpenFiles(string filter);
+    string? SaveFile(string filter, string defaultName);
+    string? PickFolder(string title);
+}
+
+public sealed class DialogService : IDialogService
+{
+    // Operations may run on worker threads; every dialog is marshalled to the UI (STA) thread that owns the window.
+    private static T OnUi<T>(Func<T> show)
+    {
+        var dispatcher = Application.Current.Dispatcher;
+        return dispatcher.CheckAccess() ? show() : dispatcher.Invoke(show);
+    }
+
+    public bool Confirm(string title, string message, bool danger = false) => OnUi(() =>
+        MessageBox.Show(Application.Current.MainWindow, message, title, MessageBoxButton.YesNo,
+            danger ? MessageBoxImage.Warning : MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes);
+
+    public void Info(string title, string message) => OnUi(() =>
+        MessageBox.Show(Application.Current.MainWindow, message, title, MessageBoxButton.OK, MessageBoxImage.Information));
+
+    public void ShowError(string title, string message) => OnUi(() =>
+        MessageBox.Show(Application.Current.MainWindow, message, title, MessageBoxButton.OK, MessageBoxImage.Error));
+
+    public string? OpenFile(string filter) => OnUi(() =>
+    {
+        var dlg = new OpenFileDialog { Filter = filter, CheckFileExists = true };
+        return dlg.ShowDialog() == true ? dlg.FileName : null;
+    });
+
+    public IReadOnlyList<string> OpenFiles(string filter) => OnUi<IReadOnlyList<string>>(() =>
+    {
+        var dlg = new OpenFileDialog { Filter = filter, CheckFileExists = true, Multiselect = true };
+        return dlg.ShowDialog() == true ? dlg.FileNames : [];
+    });
+
+    public string? SaveFile(string filter, string defaultName) => OnUi(() =>
+    {
+        var dlg = new SaveFileDialog { Filter = filter, FileName = defaultName, OverwritePrompt = true };
+        return dlg.ShowDialog() == true ? dlg.FileName : null;
+    });
+
+    public string? PickFolder(string title) => OnUi(() =>
+    {
+        var dlg = new OpenFolderDialog { Title = title };
+        return dlg.ShowDialog() == true ? dlg.FolderName : null;
+    });
+}
+
+/// <summary>Decodes PNG/JPEG/BMP/GIF/WebP (installed codecs) through WIC into RGBA frames. Animated GIFs are composited.</summary>
+public static class WicImageLoader
+{
+    public static IReadOnlyList<RgbaImage> Load(string path, int maxFrames = 64)
+    {
+        using var stream = File.OpenRead(path);
+        var decoder = BitmapDecoder.Create(stream, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad);
+        if (decoder is GifBitmapDecoder && decoder.Frames.Count > 1)
+        {
+            return ComposeGif(decoder, maxFrames);
+        }
+
+        return [ToRgba(decoder.Frames[0])];
+    }
+
+    public static RgbaImage ToRgba(BitmapSource source)
+    {
+        var bgra = new FormatConvertedBitmap(source, PixelFormats.Bgra32, null, 0);
+        var w = bgra.PixelWidth;
+        var h = bgra.PixelHeight;
+        var px = new byte[w * h * 4];
+        bgra.CopyPixels(px, w * 4, 0);
+        for (var i = 0; i < px.Length; i += 4)
+        {
+            (px[i], px[i + 2]) = (px[i + 2], px[i]);
+        }
+
+        return new RgbaImage(w, h, px);
+    }
+
+    public static BitmapSource ToBitmap(RgbaImage img)
+    {
+        ArgumentNullException.ThrowIfNull(img);
+        var px = (byte[])img.Pixels.Clone();
+        for (var i = 0; i < px.Length; i += 4)
+        {
+            (px[i], px[i + 2]) = (px[i + 2], px[i]);
+        }
+
+        var bmp = BitmapSource.Create(img.Width, img.Height, 96, 96, PixelFormats.Bgra32, null, px, img.Width * 4);
+        bmp.Freeze();
+        return bmp;
+    }
+
+    private static List<RgbaImage> ComposeGif(BitmapDecoder decoder, int maxFrames)
+    {
+        var first = decoder.Frames[0];
+        var width = first.PixelWidth;
+        var height = first.PixelHeight;
+        if (decoder.Metadata is BitmapMetadata meta)
+        {
+            width = Convert.ToInt32(meta.GetQuery("/logscrdesc/Width") ?? width, CultureInfo.InvariantCulture);
+            height = Convert.ToInt32(meta.GetQuery("/logscrdesc/Height") ?? height, CultureInfo.InvariantCulture);
+        }
+
+        var canvas = new RgbaImage(width, height);
+        var frames = new List<RgbaImage>();
+        foreach (var frame in decoder.Frames.Take(maxFrames))
+        {
+            var fm = frame.Metadata as BitmapMetadata;
+            var left = Convert.ToInt32(fm?.GetQuery("/imgdesc/Left") ?? 0, CultureInfo.InvariantCulture);
+            var top = Convert.ToInt32(fm?.GetQuery("/imgdesc/Top") ?? 0, CultureInfo.InvariantCulture);
+            var disposal = Convert.ToInt32(fm?.GetQuery("/grctlext/Disposal") ?? 0, CultureInfo.InvariantCulture);
+            var piece = ToRgba(frame);
+            var before = (byte[])canvas.Pixels.Clone();
+            for (var y = 0; y < piece.Height && top + y < height; y++)
+            {
+                for (var x = 0; x < piece.Width && left + x < width; x++)
+                {
+                    var (r, g, b, a) = piece.Get(x, y);
+                    if (a > 0)
+                    {
+                        canvas.Set(left + x, top + y, r, g, b, a);
+                    }
+                }
+            }
+
+            frames.Add(new RgbaImage(width, height, (byte[])canvas.Pixels.Clone()));
+            if (disposal == 2)
+            {
+                for (var y = 0; y < piece.Height && top + y < height; y++)
+                {
+                    for (var x = 0; x < piece.Width && left + x < width; x++)
+                    {
+                        canvas.Set(left + x, top + y, 0, 0, 0, 0);
+                    }
+                }
+            }
+            else if (disposal == 3)
+            {
+                before.CopyTo(canvas.Pixels, 0);
+            }
+        }
+
+        return frames;
+    }
+}
+
+/// <summary>Creates .lnk files through the Windows IShellLink COM interface (no scripts, no PowerShell).</summary>
+public static class ShortcutService
+{
+    public static string CreateDesktopShortcut(string name, string target, string arguments, string? iconPath, string description)
+    {
+        var desktop = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+        var safe = string.Concat(name.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c));
+        var lnk = Path.Combine(desktop, $"ModLoader - {safe}.lnk");
+        var link = (IShellLinkW)new ShellLink();
+        try
+        {
+            link.SetPath(target);
+            link.SetArguments(arguments);
+            link.SetWorkingDirectory(Path.GetDirectoryName(target)!);
+            link.SetDescription(description);
+            if (iconPath is not null)
+            {
+                link.SetIconLocation(iconPath, 0);
+            }
+
+            ((IPersistFile)link).Save(lnk, true);
+        }
+        finally
+        {
+            Marshal.FinalReleaseComObject(link);
+        }
+
+        return lnk;
+    }
+
+    [ComImport]
+    [Guid("00021401-0000-0000-C000-000000000046")]
+    private class ShellLink;
+
+    [ComImport]
+    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    [Guid("000214F9-0000-0000-C000-000000000046")]
+    private interface IShellLinkW
+    {
+        void GetPath([Out, MarshalAs(UnmanagedType.LPWStr)] System.Text.StringBuilder pszFile, int cch, IntPtr pfd, int fFlags);
+        void GetIDList(out IntPtr ppidl);
+        void SetIDList(IntPtr pidl);
+        void GetDescription([Out, MarshalAs(UnmanagedType.LPWStr)] System.Text.StringBuilder pszName, int cch);
+        void SetDescription([MarshalAs(UnmanagedType.LPWStr)] string pszName);
+        void GetWorkingDirectory([Out, MarshalAs(UnmanagedType.LPWStr)] System.Text.StringBuilder pszDir, int cch);
+        void SetWorkingDirectory([MarshalAs(UnmanagedType.LPWStr)] string pszDir);
+        void GetArguments([Out, MarshalAs(UnmanagedType.LPWStr)] System.Text.StringBuilder pszArgs, int cch);
+        void SetArguments([MarshalAs(UnmanagedType.LPWStr)] string pszArgs);
+        void GetHotkey(out short pwHotkey);
+        void SetHotkey(short wHotkey);
+        void GetShowCmd(out int piShowCmd);
+        void SetShowCmd(int iShowCmd);
+        void GetIconLocation([Out, MarshalAs(UnmanagedType.LPWStr)] System.Text.StringBuilder pszIconPath, int cch, out int piIcon);
+        void SetIconLocation([MarshalAs(UnmanagedType.LPWStr)] string pszIconPath, int iIcon);
+        void SetRelativePath([MarshalAs(UnmanagedType.LPWStr)] string pszPathRel, int dwReserved);
+        void Resolve(IntPtr hwnd, int fFlags);
+        void SetPath([MarshalAs(UnmanagedType.LPWStr)] string pszFile);
+    }
+}
+
+public sealed class SeverityToBrushConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture) => value switch
+    {
+        ModLoader.Diagnostics.Severity.Error => Application.Current.Resources["Danger"],
+        ModLoader.Diagnostics.Severity.Warning => Application.Current.Resources["Warn"],
+        _ => Application.Current.Resources["Accent"],
+    };
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => throw new NotSupportedException();
+}
+
+public sealed class NullToCollapsedConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+    {
+        var visible = !(value is null || (value is string s && s.Length == 0) || (value is bool b && !b));
+        if (parameter is "invert")
+        {
+            visible = !visible;
+        }
+
+        return visible ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => throw new NotSupportedException();
+}
+
+/// <summary>Loads an image file without locking it; returns null on any decode failure.</summary>
+public sealed class PathToImageConverter : IValueConverter
+{
+    public object? Convert(object value, Type targetType, object parameter, CultureInfo culture)
+    {
+        if (value is not string path || !File.Exists(path))
+        {
+            return null;
+        }
+
+        try
+        {
+            var img = new BitmapImage();
+            img.BeginInit();
+            img.CacheOption = BitmapCacheOption.OnLoad;
+            img.CreateOptions = BitmapCreateOptions.IgnoreColorProfile;
+            img.DecodePixelWidth = parameter is string w && int.TryParse(w, out var px) ? px : 320;
+            img.UriSource = new Uri(path);
+            img.EndInit();
+            img.Freeze();
+            return img;
+        }
+        catch (Exception ex) when (ex is NotSupportedException or IOException or FileFormatException or ArgumentException)
+        {
+            return null;
+        }
+    }
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => throw new NotSupportedException();
+}

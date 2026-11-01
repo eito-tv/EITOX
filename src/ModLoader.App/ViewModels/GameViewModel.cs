@@ -1,0 +1,212 @@
+using System.Collections.ObjectModel;
+using System.Diagnostics;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using ModLoader.Backup;
+using ModLoader.Diagnostics;
+
+namespace ModLoader.App.ViewModels;
+
+public sealed partial class GameViewModel(AppState state) : PageViewModel(state)
+{
+    public override string Title => "Juego";
+    public override string Glyph => "";
+
+    public ObservableCollection<BackupSet> Backups { get; } = [];
+    public ObservableCollection<TrashItem> Trash { get; } = [];
+
+    [ObservableProperty]
+    private string _gamePath = "—";
+
+    [ObservableProperty]
+    private string _mountText = string.Empty;
+
+    [ObservableProperty]
+    private TrashItem? _selectedTrash;
+
+    [ObservableProperty]
+    private BackupSet? _selectedBackup;
+
+    public override Task OnShownAsync()
+    {
+        Refresh();
+        return Task.CompletedTask;
+    }
+
+    [RelayCommand]
+    private void Refresh()
+    {
+        var gs = Context.GameServices;
+        GamePath = gs is null ? "No encontrado. Indica la carpeta de Left 4 Dead 2." : gs.Game.Root;
+        if (gs is not null)
+        {
+            var m = gs.Engine.GetMountState();
+            MountText = m.IsMounted ? $"Ruta de carga de ModLoader activa ({m.ModIds.Count} mods)."
+                : m.IsInconsistent ? "Ruta de carga incompleta: revisa Diagnóstico."
+                : "Sin ruta de carga de ModLoader (modo addons oficial).";
+            if (m.ForeignLines.Count > 0)
+            {
+                MountText += $"\nRutas ajenas en gameinfo.txt: {string.Join(", ", m.ForeignLines.Select(l => l.Value))}";
+            }
+        }
+
+        Backups.Clear();
+        foreach (var b in Context.Backups.List().Take(50))
+        {
+            Backups.Add(b);
+        }
+
+        Trash.Clear();
+        foreach (var t in Context.Trash.List())
+        {
+            Trash.Add(t);
+        }
+    }
+
+    [RelayCommand]
+    private Task ChangePath() => RunAsync("Cambiando carpeta", async () =>
+    {
+        var folder = Dialogs.PickFolder("Carpeta de Left 4 Dead 2 (la que contiene left4dead2)");
+        if (folder is null)
+        {
+            return;
+        }
+
+        Context.SetCustomGamePath(folder);
+        await State.ReloadLibraryAsync();
+        Refresh();
+    });
+
+    [RelayCommand]
+    private Task AutoDetect() => RunAsync("Detectando", async () =>
+    {
+        Context.SetCustomGamePath(null);
+        await State.ReloadLibraryAsync();
+        Refresh();
+    });
+
+    [RelayCommand]
+    private void OpenFolder()
+    {
+        if (Context.GameServices?.Game.GameDir is { } dir)
+        {
+            Process.Start("explorer.exe", dir)?.Dispose();
+        }
+    }
+
+    [RelayCommand]
+    private void LaunchGame() =>
+        Process.Start(new ProcessStartInfo("steam://rungameid/550") { UseShellExecute = true })?.Dispose();
+
+    [RelayCommand]
+    private Task Unmount() => RunAsync("Desmontando ruta de carga", async () =>
+    {
+        await Task.Run(() => Context.RequireGame().Engine.Unmount());
+        Refresh();
+    });
+
+    [RelayCommand]
+    private Task RestoreOriginals() => RunAsync("Restaurando originales", async () =>
+    {
+        if (!Dialogs.Confirm("Restaurar originales",
+                "gameinfo.txt y addonlist.txt volverán exactamente al estado en que ModLoader los encontró la primera vez, y se quitará su ruta de carga.\n\n¿Continuar?", danger: true))
+        {
+            return;
+        }
+
+        await Task.Run(() => Context.RequireGame().Engine.RestoreOriginals(userConfirmed: true));
+        await State.ReloadLibraryAsync();
+        Refresh();
+    });
+
+    [RelayCommand]
+    private Task RestoreBackup() => RunAsync("Restaurando respaldo", async () =>
+    {
+        if (SelectedBackup is null)
+        {
+            Dialogs.Info("Respaldos", "Selecciona primero un respaldo de la lista.");
+            return;
+        }
+
+        var set = SelectedBackup;
+        var files = string.Join(Environment.NewLine, set.Entries.Select(e => "• " + e.OriginalPath));
+        if (!Dialogs.Confirm("Restaurar respaldo", $"Se devolverán al estado del {set.CreatedAt:g} («{set.Label}»):{Environment.NewLine}{files}{Environment.NewLine}{Environment.NewLine}Antes se guarda una copia del estado actual, así que también se puede deshacer. ¿Continuar?", danger: true))
+        {
+            return;
+        }
+
+        await Task.Run(() => Context.RequireGame().Engine.RestoreBackup(set, userConfirmed: true));
+        await State.ReloadLibraryAsync();
+        Refresh();
+    });
+
+    [RelayCommand]
+    private Task RestoreTrash() => RunAsync("Recuperando", async () =>
+    {
+        if (SelectedTrash is null)
+        {
+            return;
+        }
+
+        var item = SelectedTrash;
+        await Task.Run(() => Context.Trash.RestoreItem(item));
+        await State.ReloadLibraryAsync();
+        Refresh();
+    });
+
+    [RelayCommand]
+    private Task PurgeTrash() => RunAsync("Eliminando", () =>
+    {
+        if (SelectedTrash is null || !Dialogs.Confirm("Eliminar definitivamente", $"'{SelectedTrash.OriginalPath}' se eliminará para siempre. Esta acción no se puede deshacer.", danger: true))
+        {
+            return Task.CompletedTask;
+        }
+
+        Context.Trash.PurgeItem(SelectedTrash);
+        Refresh();
+        return Task.CompletedTask;
+    });
+}
+
+public sealed partial class DiagnosticsViewModel(AppState state) : PageViewModel(state)
+{
+    public override string Title => "Diagnóstico";
+    public override string Glyph => "";
+
+    public ObservableCollection<DiagnosticIssue> Issues { get; } = [];
+
+    [ObservableProperty]
+    private string _headline = "Pulsa «Analizar» para revisar la instalación.";
+
+    public override Task OnShownAsync() => Issues.Count == 0 ? Analyze() : Task.CompletedTask;
+
+    [RelayCommand]
+    private Task Analyze() => RunAsync("Analizando", async () =>
+    {
+        // One fresh scan, shared by the library page and the diagnosis (files may have changed outside ModLoader).
+        await State.ReloadLibraryAsync();
+        var library = State.Mods;
+        var report = await Task.Run(() => Context.RequireGame().Diagnostics.Run(library));
+        Issues.Clear();
+        foreach (var i in report.Issues.OrderByDescending(i => i.Severity))
+        {
+            Issues.Add(i);
+        }
+
+        Headline = report.Healthy ? "Todo en orden." : $"{report.Issues.Count(i => i.Severity == Severity.Error)} error(es) · {report.Issues.Count(i => i.Severity == Severity.Warning)} aviso(s) · {report.Issues.Count(i => i.Severity == Severity.Info)} información";
+    });
+
+    [RelayCommand]
+    private Task Repair(DiagnosticIssue issue) => RunAsync("Reparando", async () =>
+    {
+        ArgumentNullException.ThrowIfNull(issue);
+        if (issue.RequiresConfirmation && !Dialogs.Confirm(issue.RepairLabel ?? "Reparar", $"{issue.Title}\n\n{issue.Detail}\n\nSe hará una copia de seguridad antes. ¿Aplicar «{issue.RepairLabel}»?", danger: true))
+        {
+            return;
+        }
+
+        await Task.Run(() => Context.RequireGame().Diagnostics.Repair(issue, userConfirmed: true));
+        await State.ReloadLibraryAsync();
+        await Analyze();
+    });
+}
