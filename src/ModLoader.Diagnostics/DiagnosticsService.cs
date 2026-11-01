@@ -102,12 +102,12 @@ public sealed partial class DiagnosticsService(
         if (state.LinePresent && !state.FolderPresent)
         {
             issues.Add(new DiagnosticIssue("mount:line-without-folder", Severity.Error, "Ruta de carga de ModLoader sin carpeta",
-                "gameinfo.txt apunta a modloader_mount, pero la carpeta no existe.", "Quitar la línea", engine.Unmount, RequiresConfirmation: false));
+                $"gameinfo.txt carga '{InstallEngine.MountFolderName}', pero el paquete de ModLoader no existe.", "Quitar la línea", engine.Unmount, RequiresConfirmation: false));
         }
         else if (!state.LinePresent && state.FolderPresent && state.FolderOwned)
         {
-            issues.Add(new DiagnosticIssue("mount:folder-without-line", Severity.Warning, "Carpeta de montaje sin uso",
-                "Existe modloader_mount pero gameinfo.txt no la carga.", "Mover a la papelera", engine.Unmount, RequiresConfirmation: false));
+            issues.Add(new DiagnosticIssue("mount:folder-without-line", Severity.Warning, "Paquete Versus sin uso",
+                $"Existe {InstallEngine.MountFolderName}\\{InstallEngine.PakName} de ModLoader, pero gameinfo.txt no lo carga.", "Eliminar el paquete", engine.Unmount, RequiresConfirmation: false));
         }
 
         foreach (var foreign in state.ForeignLines)
@@ -174,7 +174,7 @@ public sealed partial class DiagnosticsService(
     /// <summary>Informational: enabled mods that replace the same game files (normal when stacking mods, but worth knowing).</summary>
     private static void CheckConflicts(List<DiagnosticIssue> issues, IReadOnlyList<ModRecord> mods)
     {
-        var enabled = mods.Where(m => m.EnabledInAddonList == true).ToList();
+        var enabled = mods.Where(m => m.IsActive).ToList();
         var titles = enabled.ToDictionary(m => m.Id, m => m.DisplayTitle);
         foreach (var group in ConflictDetector.FindConflicts(enabled).GroupBy(c => string.Join("|", c.ModIds)))
         {

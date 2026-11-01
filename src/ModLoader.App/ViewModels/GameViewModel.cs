@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ModLoader.Backup;
 using ModLoader.Diagnostics;
+using ModLoader.Install;
 
 namespace ModLoader.App.ViewModels;
 
@@ -41,9 +42,9 @@ public sealed partial class GameViewModel(AppState state) : PageViewModel(state)
         if (gs is not null)
         {
             var m = gs.Engine.GetMountState();
-            MountText = m.IsMounted ? $"Ruta de carga de ModLoader activa ({m.ModIds.Count} mods)."
+            MountText = m.IsMounted ? $"Mods en Versus activos: {m.ModIds.Count} mod(s) en {gs.Engine.MountDir}\\{InstallEngine.PakName} (línea «Game {InstallEngine.MountFolderName}» en gameinfo.txt)."
                 : m.IsInconsistent ? "Ruta de carga incompleta: revisa Diagnóstico."
-                : "Sin ruta de carga de ModLoader (modo addons oficial).";
+                : "Sin mods en Versus (solo addons oficiales, que Versus no carga).";
             if (m.ForeignLines.Count > 0)
             {
                 MountText += $"\nRutas ajenas en gameinfo.txt: {string.Join(", ", m.ForeignLines.Select(l => l.Value))}";

@@ -49,6 +49,14 @@ public sealed record MountState(bool LinePresent, bool FolderPresent, bool Folde
 
 public sealed record MountResult(VpkMergeResult Merge, string PakPath);
 
+/// <summary>Outcome of <see cref="InstallEngine.ApplyVersusSet"/>, for the summary shown to the user.</summary>
+public sealed record VersusActivation(
+    IReadOnlyList<ModRecord> Mounted,
+    IReadOnlyList<ModRecord> CampaignOnly,
+    IReadOnlyList<ModRecord> Skipped,
+    VpkMergeResult? Merge,
+    string? PakPath);
+
 /// <summary>
 /// The only component that writes into the game folder. Every mutation runs inside a journaled transaction
 /// with a prior backup, refuses to run while the game is open, and only removes what it owns (to the trash).
@@ -62,8 +70,17 @@ public sealed class InstallEngine(
     IGameProcessMonitor monitor,
     IOperationLog log)
 {
-    public const string MountFolderName = "modloader_mount";
+    /// <summary>
+    /// Same layout as the reference loader (docs/hallazgos.md H9): &lt;L4D2 root&gt;\mods\pak01_dir.vpk, mounted by one
+    /// "Game mods" line at the top of SearchPaths. The engine mounts the pak01_dir.vpk of every Game path as base content,
+    /// which is why it also loads in Versus, where the official addons system is not applied.
+    /// </summary>
+    public const string MountFolderName = "mods";
     public const string MountMarkerName = ".modloader_mount.json";
+    public const string PakName = "pak01_dir.vpk";
+
+    /// <summary>Files the reference loader leaves in the same folder; moved to the trash when ModLoader takes it over.</summary>
+    private static readonly string[] ForeignMountFiles = [PakName, ".l4d2_mod_loader_managed", "active_mods.json"];
 
     public string MountDir => Path.Combine(game.Root, MountFolderName);
 
@@ -244,7 +261,8 @@ public sealed class InstallEngine(
     {
         var editor = GameInfoEditor.Load(game.GameInfoPath);
         var line = editor.HasModLoaderPath(MountFolderName);
-        var folder = Directory.Exists(MountDir);
+        // The folder may exist without being ours (left by another tool, empty): only ModLoader's marker counts.
+        var folder = File.Exists(Path.Combine(MountDir, MountMarkerName));
         var foreign = editor.Entries.Where(e => e.Owner == SearchPathOwner.Foreign).ToList();
         return new MountState(line, folder, folder && ownership.IsOwned(MountDir), ReadMarker()?.ModIds ?? [], foreign);
     }
@@ -286,7 +304,9 @@ public sealed class InstallEngine(
         return VpkMerger.Plan([.. modsByPriority.Select(m => m.FullPath)]);
     }
 
-    public MountResult Mount(IReadOnlyList<ModRecord> modsByPriority)
+    /// <param name="addonListOn">Mods switched on in addonlist.txt in the same transaction (campaign-only mods).</param>
+    /// <param name="addonListOff">Mods switched off in addonlist.txt in the same transaction (mods being deactivated).</param>
+    public MountResult Mount(IReadOnlyList<ModRecord> modsByPriority, IReadOnlyCollection<ModRecord>? addonListOn = null, IReadOnlyCollection<ModRecord>? addonListOff = null)
     {
         ArgumentNullException.ThrowIfNull(modsByPriority);
         if (modsByPriority.Count == 0)
@@ -300,23 +320,30 @@ public sealed class InstallEngine(
         }
 
         EnsureGameClosed();
-        if (Directory.Exists(MountDir) && !ownership.IsOwned(MountDir))
-        {
-            throw new ModLoaderException(ErrorCode.NotOwned, $"Ya existe '{MountDir}' y no fue creado por ModLoader.");
-        }
-
         var plan = PlanMount(modsByPriority);
         if (FreeBytes() <= plan.TotalBytes)
         {
             throw new ModLoaderException(ErrorCode.InsufficientSpace, "No hay espacio suficiente para el paquete combinado.");
         }
 
-        var pak = Path.Combine(MountDir, "pak01_dir.vpk");
+        var pak = Path.Combine(MountDir, PakName);
         // The merged pak is generated, reproducible content: it is written atomically but deliberately NOT copied
         // into the backup store (a multi-GB copy per remount would fill the disk). Only gameinfo.txt is backed up.
         using var tx = journal.Begin("Montar ruta de carga", [game.GameInfoPath, game.AddonListPath], baseline: true);
         var previous = ReadMarker();
         tx.TrackCreated(MountDir);
+        if (previous is null && Directory.Exists(MountDir))
+        {
+            // A mods folder left by another tool: its own files go to the (recoverable) trash, anything else is kept.
+            tx.Step("apartar paquete ajeno", () =>
+            {
+                foreach (var name in ForeignMountFiles.Where(n => File.Exists(Path.Combine(MountDir, n))))
+                {
+                    trash.Move(Path.Combine(MountDir, name), "carpeta mods de otra herramienta");
+                }
+            });
+        }
+
         VpkMergeResult merged = plan;
         var disabledKeys = new List<string>();
         tx.Step("combinar VPK", () =>
@@ -337,6 +364,16 @@ public sealed class InstallEngine(
                 a.Set(m.AddonListKey, false);
                 disabledKeys.Add(m.AddonListKey);
             }
+
+            foreach (var m in addonListOff ?? [])
+            {
+                a.Set(m.AddonListKey, false);
+            }
+
+            foreach (var m in addonListOn ?? [])
+            {
+                a.Set(m.AddonListKey, true);
+            }
         }));
         tx.Step("escribir marcador", () => AtomicFile.WriteAllText(Path.Combine(MountDir, MountMarkerName),
             JsonSerializer.Serialize(new MountMarker { ModIds = [.. modsByPriority.Select(m => m.Id)], DisabledKeys = disabledKeys })));
@@ -350,7 +387,14 @@ public sealed class InstallEngine(
         });
         tx.Step("editar gameinfo.txt", () =>
         {
+            // Exactly one "Game mods" line, first in SearchPaths (highest priority): drop older ModLoader lines and an
+            // unmarked "Game mods" left by another tool before adding the marked one.
             var editor = GameInfoEditor.Load(game.GameInfoPath);
+            editor.RemoveModLoaderPaths();
+            while (editor.RemoveForeignPath(MountFolderName))
+            {
+            }
+
             editor.AddModLoaderPath(MountFolderName);
             AtomicFile.WriteAllText(game.GameInfoPath, editor.Serialize());
         });
@@ -360,12 +404,21 @@ public sealed class InstallEngine(
         return new MountResult(merged, pak);
     }
 
-    public void Unmount()
+    public void Unmount() => Unmount(null, null);
+
+    /// <param name="addonListOn">Mods switched on in addonlist.txt in the same transaction (campaign-only mods).</param>
+    /// <param name="addonListOff">Mods kept off in addonlist.txt even if mounting had switched them off.</param>
+    public void Unmount(IReadOnlyCollection<ModRecord>? addonListOn, IReadOnlyCollection<ModRecord>? addonListOff)
     {
         EnsureGameClosed();
         var state = GetMountState();
         if (!state.LinePresent && !state.FolderPresent)
         {
+            if ((addonListOn?.Count ?? 0) + (addonListOff?.Count ?? 0) > 0)
+            {
+                ApplyEnabledSet(addonListOn ?? [], addonListOff ?? [], "Activar mods de campaña");
+            }
+
             return;
         }
 
@@ -379,29 +432,108 @@ public sealed class InstallEngine(
                 AtomicFile.WriteAllText(game.GameInfoPath, editor.Serialize());
             }
         });
-        if (marker?.DisabledKeys.Count > 0)
+        if (marker?.DisabledKeys.Count > 0 || addonListOn?.Count > 0 || addonListOff?.Count > 0)
         {
+            var keepOff = (addonListOff ?? []).Select(m => m.AddonListKey).ToHashSet(StringComparer.OrdinalIgnoreCase);
             tx.Step("reactivar en addonlist.txt", () => UpdateAddonList(a =>
             {
-                foreach (var key in marker.DisabledKeys)
+                foreach (var key in (marker?.DisabledKeys ?? []).Where(k => !keepOff.Contains(k)))
                 {
                     a.Set(key, true);
                 }
+
+                foreach (var key in keepOff)
+                {
+                    a.Set(key, false);
+                }
+
+                foreach (var m in addonListOn ?? [])
+                {
+                    a.Set(m.AddonListKey, true);
+                }
             }));
         }
-        if (state.FolderPresent && state.FolderOwned && File.Exists(Path.Combine(MountDir, MountMarkerName)))
+
+        if (state.FolderPresent)
         {
-            // Generated by ModLoader and rebuildable from the mods themselves: removed, not sent to the trash.
-            tx.Step("eliminar paquete generado", () => Directory.Delete(MountDir, recursive: true));
-            ownership.Unregister(MountDir);
-        }
-        else if (state.FolderPresent && state.FolderOwned)
-        {
-            tx.Step("mover carpeta a la papelera", () => trash.Move(MountDir, "desmontaje de la ruta de carga"));
+            // Generated by ModLoader and rebuildable from the mods themselves: removed, not sent to the trash. Only
+            // ModLoader's own files are deleted; the folder goes only if nothing else was put in it.
+            tx.Step("eliminar paquete generado", () =>
+            {
+                File.Delete(Path.Combine(MountDir, PakName));
+                File.Delete(Path.Combine(MountDir, MountMarkerName));
+                if (!Directory.EnumerateFileSystemEntries(MountDir).Any())
+                {
+                    Directory.Delete(MountDir);
+                }
+            });
             ownership.Unregister(MountDir);
         }
 
         tx.Commit();
+    }
+
+    /// <summary>
+    /// Activation used by the library, equivalent to the reference loader's "mods in Versus": the Versus-compatible mods
+    /// already mounted plus <paramref name="enable"/>, minus <paramref name="disable"/>, are merged into mods/pak01_dir.vpk
+    /// and mounted with "Game mods". Mods with VScripts cannot work in Versus, so they are only enabled in addonlist.txt
+    /// (local campaign). An empty result removes the load path. Mounted mods keep their order and win collisions.
+    /// </summary>
+    public VersusActivation ApplyVersusSet(IReadOnlyCollection<ModRecord> enable, IReadOnlyCollection<ModRecord> disable, IReadOnlyList<ModRecord> library)
+    {
+        ArgumentNullException.ThrowIfNull(enable);
+        ArgumentNullException.ThrowIfNull(disable);
+        ArgumentNullException.ThrowIfNull(library);
+        EnsureGameClosed();
+        var state = GetMountState();
+        var byId = library.GroupBy(m => m.Id).ToDictionary(g => g.Key, g => g.First());
+        var dropIds = disable.Select(m => m.Id).ToHashSet();
+        var wanted = new List<ModRecord>();
+        var skipped = new List<ModRecord>();
+        foreach (var id in state.IsMounted ? state.ModIds : [])
+        {
+            // Mods whose VPK disappeared since the last mount simply drop out of the merged pak.
+            if (!dropIds.Contains(id) && byId.TryGetValue(id, out var m) && m.VersusCompatible && wanted.All(w => w.Id != id))
+            {
+                wanted.Add(m);
+            }
+        }
+
+        foreach (var m in enable.Where(m => !dropIds.Contains(m.Id)))
+        {
+            if (m.VersusCompatible)
+            {
+                if (wanted.All(w => w.Id != m.Id))
+                {
+                    wanted.Add(m);
+                }
+            }
+            else if (!m.IsValid)
+            {
+                skipped.Add(m);
+            }
+        }
+
+        var campaignOnly = enable.Where(m => m.IsValid && m.UsesVScript && !dropIds.Contains(m.Id)).ToList();
+        if (wanted.Count == 0)
+        {
+            Unmount(campaignOnly, disable);
+            log.Info("versus", $"Ruta de carga Versus vacía; {campaignOnly.Count} mod(s) solo de campaña activados.");
+            return new VersusActivation([], campaignOnly, skipped, null, null);
+        }
+
+        var pak = Path.Combine(MountDir, PakName);
+        if (state.IsMounted && File.Exists(pak) && state.ModIds.SequenceEqual(wanted.Select(m => m.Id))
+            && wanted.All(m => m.ModifiedUtc <= File.GetLastWriteTimeUtc(pak)))
+        {
+            // Same set, same order, no VPK updated since: the merged pak is already right; only addonlist.txt may change.
+            ApplyEnabledSet(campaignOnly, disable, "Activar mods de campaña");
+            return new VersusActivation(wanted, campaignOnly, skipped, null, pak);
+        }
+
+        var result = Mount(wanted, campaignOnly, disable);
+        log.Info("versus", $"Mods en Versus: {wanted.Count} en {pak}; solo campaña: {campaignOnly.Count}; omitidos: {skipped.Count}.");
+        return new VersusActivation(wanted, campaignOnly, skipped, result.Merge, result.PakPath);
     }
 
     /// <summary>Puts gameinfo.txt and addonlist.txt back to the very first state ModLoader saw (user-confirmed).</summary>

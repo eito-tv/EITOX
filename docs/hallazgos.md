@@ -1,4 +1,4 @@
-# Hallazgos verificados durante el desarrollo
+﻿# Hallazgos verificados durante el desarrollo
 
 Cada entrada indica cómo se verificó. Las lecturas de la instalación real fueron de **solo lectura**, o se hicieron sobre copias.
 
@@ -16,8 +16,10 @@ Cada entrada indica cómo se verificó. Las lecturas de la instalación real fue
 | H9 | `Game mods` resuelve a `<raíz L4D2>\mods\` (no a `left4dead2\mods\`). Esa carpeta contiene un `pak01_dir.vpk` de 2 GB creado por el programa de referencia. El motor monta el `pak01_dir.vpk` de cada ruta `Game` | Listado real (solo lectura) | `modloader_mount` en la raíz del juego con `pak01_dir.vpk`. **Corrige** la inferencia del informe de ingeniería inversa (§6.2), que situaba la carpeta en `left4dead2\mods` |
 | H10 | La línea `Game preset-a867a4` apunta a una carpeta inexistente | CLI `diagnose` en solo lectura | El diagnóstico la marca como ruta ajena rota, con reparación que exige confirmación |
 | H11 | El diagnóstico y la biblioteca en la instalación real no alteran `gameinfo.txt` ni `addonlist.txt` | SHA-256 antes y después de ejecutar el CLI | Las operaciones de lectura son verdaderamente de solo lectura |
+| H12 | **D1/D2 resueltos en local.** Con `Game mods // ModLoader` en primer lugar, `path` lista `<raíz>\mods\` como primera ruta `GAME`. En `map c1m1_hotel versus` (`VSCRIPT: Running anv_versus.nut`) el motor carga materiales y modelos de los mods combinados. `MOD` sigue siendo `left4dead2\`, así que `console.log` y los CFG no cambian de sitio | `-condebug +path +map c1m1_hotel versus` en la instalación real, 2026-11-01 | El botón «Activar» de la Biblioteca usa la ruta `mods`, igual que el programa de referencia |
+| H13 | Los mods con VScript (`scripts/vscripts`, `.nut`/`.nuc`) solo se ejecutan en el servidor que aloja la partida | Funcionamiento del motor; 5 de los 82 mods reales | Se clasifican como «Solo campaña» y se activan como addons, fuera del paquete Versus |
 
 ## Desconocidos que siguen abiertos
-- **D1/D2:** si el motor monta y prioriza el contenido de una ruta `Game` adicional en partidas Versus en línea. Requiere una prueba del usuario en el juego.
+- **D1/D2 (lo que queda):** comportamiento en servidores dedicados con `sv_consistency`/`sv_pure`, que pueden rechazar modelos modificados. Requiere una partida en línea.
 - **D3:** límites reales de los sprays (tamaño, animación).
 - **D5:** variables de crosshair y viewmodel aceptadas sin `sv_cheats`.

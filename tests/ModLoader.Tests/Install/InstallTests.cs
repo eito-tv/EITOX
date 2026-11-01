@@ -274,14 +274,32 @@ public class MountTests
     }
 
     [Fact]
-    public void RefusesForeignFolderWithSameName()
+    public void AdoptsModsFolderAndLineLeftByAnotherTool()
     {
         using var f = new EngineFixture();
+        // State left by the reference loader: unmarked "Game mods" first, its own pak and marker in <root>\mods.
+        var gi = File.ReadAllText(f.Game.GameInfoPath).Replace("\t\t\tGame\t\t\t\tupdate", "Game\t\t\tmods\n\t\t\tGame\t\t\t\tupdate", StringComparison.Ordinal);
+        File.WriteAllText(f.Game.GameInfoPath, gi);
         Directory.CreateDirectory(f.Engine.MountDir);
-        f.AddInstalled("a.vpk", b => b.AddText("a.txt", "1"));
-        var ex = Assert.Throws<ModLoaderException>(() => f.Engine.Mount(f.Scan()));
-        Assert.Equal(ErrorCode.NotOwned, ex.Code);
-        Assert.False(f.Engine.GetMountState().LinePresent);
+        new RawVpkBuilder().AddText("old.txt", "dce").Build(Path.Combine(f.Engine.MountDir, InstallEngine.PakName));
+        File.WriteAllText(Path.Combine(f.Engine.MountDir, ".l4d2_mod_loader_managed"), "managed");
+        File.WriteAllText(Path.Combine(f.Engine.MountDir, "keep.txt"), "not ours");
+        f.AddInstalled("a.vpk", b => b.AddText("models/a.mdl", "1"));
+
+        f.Engine.Mount(f.Scan());
+
+        var entries = GameInfoEditor.Load(f.Game.GameInfoPath).Entries;
+        Assert.Equal("mods", entries[0].Value);
+        Assert.Equal(SearchPathOwner.ModLoader, entries[0].Owner);
+        Assert.Single(entries, e => e.Value == "mods");
+        Assert.Equal(2, f.Trash.List().Count);
+        Assert.Equal(["models/a.mdl"], VpkArchive.Open(Path.Combine(f.Engine.MountDir, InstallEngine.PakName)).Entries.Select(e => e.Path));
+
+        f.Engine.Unmount();
+
+        Assert.DoesNotContain(GameInfoEditor.Load(f.Game.GameInfoPath).Entries, e => e.Value == "mods");
+        Assert.True(File.Exists(Path.Combine(f.Engine.MountDir, "keep.txt")));
+        Assert.False(File.Exists(Path.Combine(f.Engine.MountDir, InstallEngine.PakName)));
     }
 
     [Fact]
@@ -314,6 +332,84 @@ public class MountTests
         var state = f.Engine.GetMountState();
         Assert.True(state.IsInconsistent);
         Assert.Equal("mods", Assert.Single(state.ForeignLines).Value);
+    }
+
+    [Fact]
+    public void ClassifiesVScriptModsAsCampaignOnly()
+    {
+        using var f = new EngineFixture();
+        f.AddInstalled("skin.vpk", b => b.AddText("models/survivors/x.mdl", "1"));
+        f.AddInstalled("script.vpk", b => b.AddText("scripts/vscripts/director_base_addon.nut", "x"));
+        f.AddInstalled("compiled.vpk", b => b.AddText("scripts/vscripts/a.nuc", "x"));
+        var mods = f.Scan().ToDictionary(m => m.FileName);
+
+        Assert.True(mods["skin.vpk"].VersusCompatible);
+        Assert.False(mods["script.vpk"].VersusCompatible);
+        Assert.False(mods["compiled.vpk"].VersusCompatible);
+        Assert.Equal("Solo campaña (VScript)", mods["script.vpk"].VersusLabel);
+    }
+
+    [Fact]
+    public void VersusActivationMountsCompatibleAndEnablesVScriptAsAddon()
+    {
+        using var f = new EngineFixture();
+        f.AddInstalled("workshop/111111.vpk", b => b.AddText("models/a.mdl", "a"));
+        f.AddInstalled("workshop/222222.vpk", b => b.AddText("sound/b.wav", "b"));
+        f.AddInstalled("workshop/333333.vpk", b => b.AddText("scripts/vscripts/c.nut", "c"));
+        var mods = f.Scan();
+
+        var result = f.Engine.ApplyVersusSet(mods, [], mods);
+
+        Assert.Equal(2, result.Mounted.Count);
+        Assert.Equal("workshop/333333.vpk", Assert.Single(result.CampaignOnly).Id);
+        var state = f.Engine.GetMountState();
+        Assert.True(state.IsMounted);
+        Assert.Equal("mods", GameInfoEditor.Load(f.Game.GameInfoPath).Entries[0].Value);
+        var pak = VpkArchive.Open(Path.Combine(f.Game.Root, "mods", InstallEngine.PakName));
+        Assert.Equal(["models/a.mdl", "sound/b.wav"], pak.Entries.Select(e => e.Path).Order(StringComparer.Ordinal));
+        var list = AddonListFile.Load(f.Game.AddonListPath);
+        Assert.True(list.Get("workshop\\333333.vpk"));
+        Assert.NotEqual(true, list.Get("workshop\\111111.vpk")); // served by the pak, not loaded twice
+    }
+
+    [Fact]
+    public void VersusDeactivationRemergesAndFinallyUnmounts()
+    {
+        using var f = new EngineFixture();
+        f.AddInstalled("a.vpk", b => b.AddText("models/a.mdl", "a"));
+        f.AddInstalled("b.vpk", b => b.AddText("models/b.mdl", "b"));
+        var mods = f.Scan();
+        f.Engine.SetEnabled(mods, true);
+        mods = f.Scan();
+        f.Engine.ApplyVersusSet(mods, [], mods);
+
+        var a = mods.Single(m => m.FileName == "a.vpk");
+        var b = mods.Single(m => m.FileName == "b.vpk");
+        f.Engine.ApplyVersusSet([], [a], f.Scan());
+        Assert.Equal(["local/b.vpk"], f.Engine.GetMountState().ModIds);
+        Assert.False(AddonListFile.Load(f.Game.AddonListPath).Get("a.vpk")); // deactivated, not handed back to addons
+
+        f.Engine.ApplyVersusSet([], [b], f.Scan());
+        Assert.False(f.Engine.GetMountState().LinePresent);
+        Assert.False(Directory.Exists(f.Engine.MountDir));
+        Assert.False(AddonListFile.Load(f.Game.AddonListPath).Get("b.vpk"));
+    }
+
+    [Fact]
+    public void VersusActivationOfSameSetDoesNotRewritePak()
+    {
+        using var f = new EngineFixture();
+        f.AddInstalled("a.vpk", b => b.AddText("models/a.mdl", "a"));
+        var mods = f.Scan();
+        f.Engine.ApplyVersusSet(mods, [], mods);
+        var pak = Path.Combine(f.Engine.MountDir, InstallEngine.PakName);
+        var stamp = File.GetLastWriteTimeUtc(pak).AddMinutes(-5);
+        File.SetLastWriteTimeUtc(pak, stamp);
+        File.SetLastWriteTimeUtc(mods[0].FullPath, stamp.AddMinutes(-1));
+
+        f.Engine.ApplyVersusSet(f.Scan(), [], f.Scan());
+
+        Assert.Equal(stamp, File.GetLastWriteTimeUtc(pak));
     }
 
     [Fact]

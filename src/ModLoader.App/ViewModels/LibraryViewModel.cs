@@ -10,10 +10,11 @@ public sealed partial class ModItemViewModel(ModRecord mod, LibraryStore store, 
 {
     public ModRecord Mod { get; } = mod;
     public string Title => Mod.DisplayTitle;
-    public string Subtitle => string.Join(" · ", new[] { Mod.Info?.Author, CategoryName, Size, Mod.Source == ModSource.Workshop ? "Workshop" : "Local" }.Where(s => !string.IsNullOrEmpty(s)));
+    public string Subtitle => string.Join(" · ", new[] { Mod.VersusLabel, LoadedBy, Mod.Info?.Author, CategoryName, Size, Mod.Source == ModSource.Workshop ? "Workshop" : "Local" }.Where(s => !string.IsNullOrEmpty(s)));
+    public string? LoadedBy => Mod.Mounted ? "cargado en Versus" : Mod.EnabledInAddonList == true ? "addon (campaña)" : null;
     public string CategoryName => LibraryViewModel.CategoryLabel(store.CategoryOf(Mod));
     public string Size => Mod.SizeBytes >= 1024 * 1024 ? $"{Mod.SizeBytes / 1024d / 1024:0.0} MB" : $"{Math.Max(1, Mod.SizeBytes / 1024)} KB";
-    public bool Enabled => Mod.EnabledInAddonList == true;
+    public bool Enabled => Mod.IsActive;
     public string? Preview => Mod.PreviewPath;
     public string Description => Mod.Workshop?.Description ?? Mod.Info?.Description ?? "Sin descripción.";
     public bool IsValid => Mod.IsValid;
@@ -122,7 +123,8 @@ public sealed partial class LibraryViewModel : PageViewModel
         }
 
         Selected = Items.FirstOrDefault(i => i.Mod.Id == selectedId) ?? Items.FirstOrDefault();
-        Summary = string.Format(CultureInfo.CurrentCulture, "{0} de {1} mods · {2} activados", Items.Count, State.Mods.Count, State.Mods.Count(m => m.EnabledInAddonList == true));
+        Summary = string.Format(CultureInfo.CurrentCulture, "{0} de {1} mods · {2} activados ({3} en Versus) · {4} solo campaña (VScript)",
+            Items.Count, State.Mods.Count, State.Mods.Count(m => m.IsActive), State.Mods.Count(m => m.Mounted), State.Mods.Count(m => m.UsesVScript));
     }
 
     private List<ModRecord> Chosen() =>
@@ -137,11 +139,58 @@ public sealed partial class LibraryViewModel : PageViewModel
     [RelayCommand]
     private Task Disable() => Toggle(false);
 
-    private Task Toggle(bool on) => RunAsync(on ? "Activando" : "Desactivando", async () =>
+    /// <summary>
+    /// Versus-compatible mods go into the Versus load path (mods/pak01_dir.vpk + "Game mods" in gameinfo.txt), the
+    /// official addons system is ignored in Versus. VScript mods can only run in a local campaign: enabled as addons.
+    /// </summary>
+    private Task Toggle(bool on) => RunAsync(on ? "Activando para Versus" : "Desactivando", async () =>
     {
         var mods = Chosen();
-        await Task.Run(() => Context.RequireGame().Engine.SetEnabled(mods, on));
+        if (mods.Count == 0)
+        {
+            return;
+        }
+
+        var vscript = mods.Where(m => m.IsValid && m.UsesVScript).ToList();
+        if (on && vscript.Count > 0 && !Dialogs.Confirm("Mods solo de campaña",
+                $"{vscript.Count} mod(s) usan VScript. Los VScripts solo se ejecutan en el servidor que aloja la partida, así que no funcionan en Versus:{Environment.NewLine}" +
+                string.Join(Environment.NewLine, vscript.Take(8).Select(m => $"• {m.DisplayTitle}")) + (vscript.Count > 8 ? $"{Environment.NewLine}…" : string.Empty) +
+                $"{Environment.NewLine}{Environment.NewLine}Se activarán como addons normales (campaña) y NO se incluirán en el paquete de Versus. ¿Continuar?"))
+        {
+            return;
+        }
+
+        var library = State.Mods;
+        var result = await Task.Run(() => Context.RequireGame().Engine.ApplyVersusSet(on ? mods : [], on ? [] : mods, library));
         await State.ReloadLibraryAsync();
+        if (!on)
+        {
+            Status = result.Mounted.Count == 0 ? "Ruta de carga Versus quitada." : $"Quedan {result.Mounted.Count} mod(s) en Versus.";
+            return;
+        }
+
+        var lines = new List<string>
+        {
+            result.Mounted.Count == 0 ? "Ningún mod compatible con Versus quedó activado." : $"Cargados en Versus: {result.Mounted.Count} mod(s) en {result.PakPath}",
+        };
+        if (result.Merge is { Collisions.Count: > 0 } merge)
+        {
+            lines.Add($"Archivos repetidos entre mods: {merge.Collisions.Count} (gana el mod activado primero).");
+        }
+
+        if (result.CampaignOnly.Count > 0)
+        {
+            lines.Add($"Solo campaña (VScript), activados como addons: {result.CampaignOnly.Count}.");
+        }
+
+        if (result.Skipped.Count > 0)
+        {
+            lines.Add($"Omitidos por estar dañados: {string.Join(", ", result.Skipped.Select(m => m.DisplayTitle))}.");
+        }
+
+        lines.Add(string.Empty);
+        lines.Add("Cierra el juego si estaba abierto y vuelve a iniciarlo. Para comprobarlo, escribe «path» en la consola: debe aparecer …\\mods\\pak01_dir.vpk.");
+        Dialogs.Info("Mods activados", string.Join(Environment.NewLine, lines));
     });
 
     [RelayCommand]
@@ -251,7 +300,7 @@ public sealed partial class LibraryViewModel : PageViewModel
     [RelayCommand]
     private Task FindConflicts() => RunAsync("Buscando conflictos", async () =>
     {
-        var active = State.Mods.Where(m => m.EnabledInAddonList == true).ToList();
+        var active = State.Mods.Where(m => m.IsActive).ToList();
         var conflicts = await Task.Run(() => ConflictDetector.FindConflicts(active));
         var dups = await Task.Run(() => ConflictDetector.FindDuplicates(State.Mods));
         var titles = State.Mods.ToDictionary(m => m.Id, m => m.DisplayTitle);

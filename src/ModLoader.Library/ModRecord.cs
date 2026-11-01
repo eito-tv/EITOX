@@ -40,6 +40,23 @@ public sealed record ModRecord
     public string? PreviewPath { get; init; }
     public WorkshopDetails? Workshop { get; init; }
 
+    /// <summary>Served by ModLoader's Versus load path (mods/pak01_dir.vpk + "Game mods" in gameinfo.txt).</summary>
+    public bool Mounted { get; init; }
+
+    /// <summary>Loaded by the game in some way: through the Versus load path or the official addons system.</summary>
+    public bool IsActive => Mounted || EnabledInAddonList == true;
+
+    /// <summary>
+    /// Ships VScripts (scripts/vscripts/*.nut|.nuc). VScripts only run on the server that hosts the match, so in Versus
+    /// (dedicated or official servers) they never run for the player: these mods only work in a local campaign.
+    /// </summary>
+    public bool UsesVScript => Info?.Content.HasFlag(AddonContent.Script) == true;
+
+    /// <summary>Client-side content (models, materials, sounds, HUD, maps…) that the Versus load path can serve.</summary>
+    public bool VersusCompatible => IsValid && !UsesVScript;
+
+    public string VersusLabel => !IsValid ? "Dañado" : UsesVScript ? "Solo campaña (VScript)" : "Versus";
+
     /// <summary>Key used in addonlist.txt (relative to addons/).</summary>
     public string AddonListKey => Source == ModSource.Workshop ? $"workshop\\{FileName}" : FileName;
 

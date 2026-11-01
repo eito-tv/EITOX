@@ -78,7 +78,7 @@ public sealed class LibraryStore
         var filtered = mods.Where(m =>
             (query.Category is null || CategoryOf(m) == query.Category)
             && (!query.FavoritesOnly || IsFavorite(m.Id))
-            && (query.Enabled is null || (m.EnabledInAddonList ?? false) == query.Enabled)
+            && (query.Enabled is null || m.IsActive == query.Enabled)
             && (needle.Length == 0 || Haystack(m).Contains(needle, StringComparison.Ordinal)));
 
         return query.Sort switch

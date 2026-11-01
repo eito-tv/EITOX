@@ -117,7 +117,7 @@ public static class AddonContentExtensions
             c |= AddonContent.Sound;
         }
 
-        if (path.StartsWith("scripts/vscripts/", StringComparison.Ordinal) || path.EndsWith(".nut", StringComparison.Ordinal))
+        if (path.StartsWith("scripts/vscripts/", StringComparison.Ordinal) || path.EndsWith(".nut", StringComparison.Ordinal) || path.EndsWith(".nuc", StringComparison.Ordinal))
         {
             c |= AddonContent.Script;
         }

@@ -142,14 +142,16 @@ public class MountStorageTests
     }
 
     [Fact]
-    public void A2_UserFolderWithoutMarkerStillGoesToTrash()
+    public void A2_FolderWithoutMarkerIsNotOursAndIsLeftAlone()
     {
         using var f = new EngineFixture();
         f.AddInstalled("a.vpk", b => b.AddText("a.txt", "1"));
         f.Engine.Mount(f.Scan());
         File.Delete(Path.Combine(f.Engine.MountDir, InstallEngine.MountMarkerName));
         f.Engine.Unmount();
-        Assert.Single(f.Trash.List());
+        Assert.False(f.Engine.GetMountState().LinePresent);
+        Assert.True(File.Exists(Path.Combine(f.Engine.MountDir, InstallEngine.PakName)));
+        Assert.Empty(f.Trash.List());
     }
 
     [Fact]

@@ -145,7 +145,7 @@ public sealed class ModLoaderContext : IDisposable
     public async Task<IReadOnlyList<ModRecord>> LoadLibraryAsync(CancellationToken cancellationToken = default)
     {
         var services = RequireGame();
-        var mods = await Task.Run(() => Scanner.Scan(services.Game, SubscribedIds(), cancellationToken), cancellationToken).ConfigureAwait(false);
+        var mods = await Task.Run(() => MarkMounted(services, Scanner.Scan(services.Game, SubscribedIds(), cancellationToken)), cancellationToken).ConfigureAwait(false);
         if (!Settings.FetchWorkshopDetails)
         {
             return mods;
@@ -169,6 +169,27 @@ public sealed class ModLoaderContext : IDisposable
         }
         catch (TaskCanceledException)
         {
+            return mods;
+        }
+    }
+
+    /// <summary>Flags the mods served by the Versus load path (mods/pak01_dir.vpk), so the library shows them as active.</summary>
+    private IReadOnlyList<ModRecord> MarkMounted(GameServices services, IReadOnlyList<ModRecord> mods)
+    {
+        try
+        {
+            var state = services.Engine.GetMountState();
+            if (!state.IsMounted)
+            {
+                return mods;
+            }
+
+            var mounted = state.ModIds.ToHashSet(StringComparer.Ordinal);
+            return [.. mods.Select(m => mounted.Contains(m.Id) ? m with { Mounted = true } : m)];
+        }
+        catch (Exception ex) when (ex is ModLoaderException or IOException)
+        {
+            Log.Warn("library", $"No se pudo leer el estado de la ruta de carga: {ex.Message}");
             return mods;
         }
     }

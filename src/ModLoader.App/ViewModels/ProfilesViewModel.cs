@@ -86,7 +86,7 @@ public sealed partial class ProfilesViewModel : PageViewModel
     [RelayCommand]
     private Task CreateFromEnabled() => RunAsync("Creando perfil", () =>
     {
-        var enabled = State.Mods.Where(m => m.EnabledInAddonList == true).ToList();
+        var enabled = State.Mods.Where(m => m.IsActive).ToList();
         if (enabled.Count == 0)
         {
             Dialogs.Info("Perfiles", "No hay mods activados para guardar en el perfil.");
