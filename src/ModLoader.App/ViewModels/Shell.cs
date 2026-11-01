@@ -115,33 +115,86 @@ public sealed partial class MainViewModel : ObservableObject
     public MainViewModel(AppState state)
     {
         State = state;
-        Pages =
-        [
-            new LibraryViewModel(state),
-            new ProfilesViewModel(state),
-            new GameViewModel(state),
-            new ToolsViewModel(state),
-            new DiagnosticsViewModel(state),
-            new ActivityViewModel(state),
-        ];
-        _current = Pages[0];
+        Library = new LibraryViewModel(state);
+        Profiles = new ProfilesViewModel(state);
+        Game = new GameViewModel(state);
+        Tools = new ToolsViewModel(state);
+        Diagnostics = new DiagnosticsViewModel(state);
+        Home = new HomeViewModel(state, this);
+        Eito = new EitoViewModel(state);
+        NavPages = [Home, Library, Profiles, Tools, Game, Diagnostics, new ActivityViewModel(state)];
+        Pages = [.. NavPages, Eito];
+        _current = Home;
     }
 
     public AppState State { get; }
+    public HomeViewModel Home { get; }
+    public LibraryViewModel Library { get; }
+    public ProfilesViewModel Profiles { get; }
+    public GameViewModel Game { get; }
+    public ToolsViewModel Tools { get; }
+    public DiagnosticsViewModel Diagnostics { get; }
+    public EitoViewModel Eito { get; }
+
+    /// <summary>Main navigation rail; «Eito» sits apart at the bottom.</summary>
+    public IReadOnlyList<PageViewModel> NavPages { get; }
+
+    /// <summary>Every page, in rail order (used by the screenshot mode).</summary>
     public ObservableCollection<PageViewModel> Pages { get; }
+
+    public static string Version
+    {
+        get
+        {
+            var v = typeof(MainViewModel).Assembly.GetName().Version;
+            return v is null ? "EITOX" : $"EITOX v{v.Major}.{v.Minor}.{v.Build}";
+        }
+    }
 
     [ObservableProperty]
     private PageViewModel _current;
+
+    /// <summary>True while the first library scan runs (the loading screen is shown).</summary>
+    [ObservableProperty]
+    private bool _isLoading = true;
+
+    /// <summary>Left 4 Dead 2's own icon, read from the installed game's executable.</summary>
+    [ObservableProperty]
+    private System.Windows.Media.ImageSource? _gameIcon;
 
     async partial void OnCurrentChanged(PageViewModel value) => await value.OnShownAsync();
 
     [RelayCommand]
     private void Navigate(PageViewModel page) => Current = page;
 
+    /// <summary>Opens Herramientas on a given tab (0 Autoexec, 1 Mira, 2 Cámara, 3 Visual, 4 Sprays).</summary>
+    public void OpenTools(int tab)
+    {
+        Tools.SelectedTab = tab;
+        Current = Tools;
+    }
+
+    [RelayCommand]
+    private void LaunchGame() =>
+        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("steam://rungameid/550") { UseShellExecute = true })?.Dispose();
+
     public async Task InitializeAsync()
     {
-        await State.ReloadLibraryAsync();
-        await Current.OnShownAsync();
+        IsLoading = true;
+        try
+        {
+            await State.ReloadLibraryAsync();
+            if (State.Context.GameServices?.Game is { } game)
+            {
+                GameIcon = GameIconLoader.Load(Path.Combine(game.Root, "left4dead2.exe"));
+            }
+
+            await Current.OnShownAsync();
+        }
+        finally
+        {
+            IsLoading = false;
+        }
     }
 }
 

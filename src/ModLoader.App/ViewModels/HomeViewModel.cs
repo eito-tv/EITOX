@@ -1,0 +1,143 @@
+using System.Windows;
+using System.Windows.Media;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using ModLoader.App.Infrastructure;
+using ModLoader.Library;
+
+namespace ModLoader.App.ViewModels;
+
+/// <summary>A home page tile. Without an action it is shown as «Próximamente».</summary>
+public sealed record HomeCard(string Title, string Description, string Glyph, string ColorKey, Func<Task>? Action, bool CrosshairIcon = false)
+{
+    public bool Available => Action is not null;
+    public string ActionLabel => Available ? "Entrar" : "Próximamente";
+    public Brush? Brush => Application.Current?.TryFindResource(ColorKey) as Brush;
+}
+
+public sealed record SocialLink(string Name, string? Url)
+{
+    public bool Available => Url is not null;
+    public string Hint => Available ? Url! : "Próximamente";
+}
+
+public sealed partial class HomeViewModel : PageViewModel
+{
+    private readonly MainViewModel _shell;
+
+    public HomeViewModel(AppState state, MainViewModel shell)
+        : base(state)
+    {
+        _shell = shell;
+        Tools =
+        [
+            new("ModLoader", "Instala, organiza y administra mods.", "", "Violet", Go(() => _shell.Current = _shell.Library)),
+            new("Sprites", "Convierte imágenes en sprays e instálalos.", "", "Blue", Go(() => _shell.OpenTools(4))),
+            new("HUD", "Personaliza la interfaz del juego.", "", "Orange", null),
+            new("Crosshair", "Configura y personaliza la mira.", string.Empty, "Ok", Go(() => _shell.OpenTools(1)), CrosshairIcon: true),
+            new("Autoexec", "Administra configuraciones y comandos.", "", "Accent", Go(() => _shell.OpenTools(0))),
+            new("Optimización", "Ajustes orientados a FPS y estabilidad.", "", "Warn", null),
+            new("Herramientas", "Cámara, ajustes visuales y más utilidades.", "", "Pink", Go(() => _shell.Current = _shell.Tools)),
+            new("Eito", "Conoce a Eito y sigue sus redes.", "", "VioletHover", Go(() => _shell.Current = _shell.Eito)),
+        ];
+
+        // Only «Personalizado» exists today (the user's own mod profiles); the presets are not implemented yet.
+        Profiles =
+        [
+            new("Casual", "Equilibrado y sencillo.", "", "Blue", null),
+            new("Rendimiento FPS", "Máximos FPS y menos lag.", "", "Ok", null),
+            new("Competitivo", "Mayor claridad y respuesta.", string.Empty, "Violet", null, CrosshairIcon: true),
+            new("Personalizado", "Tus perfiles de mods guardados.", "", "Accent", Go(() => _shell.Current = _shell.Profiles)),
+        ];
+
+        QuickActions =
+        [
+            new("Restaurar archivos del juego", "Analiza la instalación y repara lo que encuentre.", "", "Accent", Go(() => _shell.Current = _shell.Diagnostics)),
+            new("Volver a la configuración original", "gameinfo.txt y addonlist.txt como antes de EITOX.", "", "Orange", RestoreOriginalsAsync),
+            new("Limpiar caché", "Elimina datos temporales de EITOX.", "", "TextDim", null),
+        ];
+
+        Socials = [.. Branding.Socials.Select(s => new SocialLink(s.Name, s.Url))];
+        State.LibraryReloaded += RefreshStats;
+    }
+
+    public override string Title => "Inicio";
+    public override string Glyph => "";
+
+    public IReadOnlyList<HomeCard> Tools { get; }
+    public IReadOnlyList<HomeCard> Profiles { get; }
+    public IReadOnlyList<HomeCard> QuickActions { get; }
+    public IReadOnlyList<SocialLink> Socials { get; }
+    public bool CanDonate => Branding.DonationUrl is not null;
+
+    [ObservableProperty]
+    private string _modsText = "—";
+
+    [ObservableProperty]
+    private string _packageText = "—";
+
+    [ObservableProperty]
+    private string _compatibleText = "—";
+
+    [ObservableProperty]
+    private string _profilesText = string.Empty;
+
+    public override Task OnShownAsync()
+    {
+        RefreshStats();
+        return Task.CompletedTask;
+    }
+
+    private void RefreshStats()
+    {
+        var mods = State.Mods;
+        ModsText = State.GameFound ? mods.Count.ToString(System.Globalization.CultureInfo.CurrentCulture) : "—";
+        PackageText = State.GameFound ? mods.Count(m => m.Mounted).ToString(System.Globalization.CultureInfo.CurrentCulture) : "—";
+        CompatibleText = State.GameFound ? mods.Count(m => m.Versus?.Verdict == VersusVerdict.Compatible).ToString(System.Globalization.CultureInfo.CurrentCulture) : "—";
+        var count = Context.Profiles.List().Count;
+        ProfilesText = count == 0 ? "Aún no tienes perfiles" : count == 1 ? "1 perfil guardado" : $"{count} perfiles guardados";
+    }
+
+    [RelayCommand]
+    private Task Open(HomeCard card) => card?.Action?.Invoke() ?? Task.CompletedTask;
+
+    [RelayCommand]
+    private void OpenSocial(SocialLink link) => Branding.Open(link?.Url);
+
+    [RelayCommand]
+    private void Donate() => Branding.Open(Branding.DonationUrl);
+
+    [RelayCommand]
+    private void ShowEito() => _shell.Current = _shell.Eito;
+
+    /// <summary>Same operation as «Restaurar originales» on the Juego page (it asks for confirmation first).</summary>
+    private async Task RestoreOriginalsAsync()
+    {
+        await _shell.Game.RestoreOriginalsCommand.ExecuteAsync(null);
+        if (!string.IsNullOrEmpty(_shell.Game.Status))
+        {
+            Status = _shell.Game.Status;
+        }
+    }
+
+    private static Func<Task> Go(Action navigate) => () =>
+    {
+        navigate();
+        return Task.CompletedTask;
+    };
+}
+
+public sealed partial class EitoViewModel(AppState state) : PageViewModel(state)
+{
+    public override string Title => "Eito";
+    public override string Glyph => "";
+
+    public IReadOnlyList<SocialLink> Socials { get; } = [.. Branding.Socials.Select(s => new SocialLink(s.Name, s.Url))];
+    public bool CanDonate => Branding.DonationUrl is not null;
+
+    [RelayCommand]
+    private void OpenSocial(SocialLink link) => Branding.Open(link?.Url);
+
+    [RelayCommand]
+    private void Donate() => Branding.Open(Branding.DonationUrl);
+}

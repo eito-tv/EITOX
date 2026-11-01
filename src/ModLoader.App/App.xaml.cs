@@ -27,7 +27,7 @@ public partial class App : Application
 
         if (Arg(args, "--render-icon") is { } icoPath)
         {
-            IconRenderer.WriteIco((DrawingImage)Resources["LogoImage"], icoPath);
+            IconRenderer.WriteIco((ImageSource)Resources["LogoImage"], icoPath);
             Shutdown(0);
             return;
         }
@@ -44,7 +44,7 @@ public partial class App : Application
         _single = new Mutex(true, @"Local\ModLoader.SingleInstance", out var isNew);
         if (!isNew && Arg(args, "--screenshots") is null)
         {
-            MessageBox.Show("ModLoader ya está abierto.", "ModLoader", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show("EITOX ya está abierto.", "EITOX", MessageBoxButton.OK, MessageBoxImage.None);
             Shutdown(0);
             return;
         }
@@ -133,7 +133,7 @@ public partial class App : Application
 /// <summary>Renders the vector logo into a multi-size .ico (PNG-compressed entries) for the executable and installer.</summary>
 public static class IconRenderer
 {
-    public static void WriteIco(DrawingImage logo, string path)
+    public static void WriteIco(ImageSource logo, string path)
     {
         ArgumentNullException.ThrowIfNull(logo);
         int[] sizes = [16, 24, 32, 48, 64, 128, 256];
@@ -197,27 +197,57 @@ public static class ScreenshotMode
         foreach (var page in main.Pages)
         {
             main.Current = page; // OnCurrentChanged already calls OnShownAsync
-            await Task.Delay(700);
-            await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
-            var root = (FrameworkElement)window.Content;
-            var bounds = new Rect(0, 0, root.ActualWidth, root.ActualHeight);
-            var composed = new DrawingVisual();
-            using (var dc = composed.RenderOpen())
-            {
-                // The window background is not part of its content tree; paint it so the capture matches the screen.
-                dc.DrawRectangle(window.Background, null, bounds);
-                dc.DrawRectangle(new VisualBrush(root), null, bounds);
-            }
+            await CaptureAsync(window, Path.Combine(dir, $"{main.Pages.IndexOf(page) + 1}-{page.GetType().Name.Replace("ViewModel", string.Empty, StringComparison.Ordinal)}.png"));
+        }
 
-            var bmp = new RenderTargetBitmap((int)bounds.Width, (int)bounds.Height, 96, 96, PixelFormats.Pbgra32);
-            bmp.Render(composed);
-            var enc = new PngBitmapEncoder();
-            enc.Frames.Add(BitmapFrame.Create(bmp));
-            await using var fs = File.Create(Path.Combine(dir, $"{main.Pages.IndexOf(page) + 1}-{page.GetType().Name.Replace("ViewModel", string.Empty, StringComparison.Ordinal)}.png"));
-            enc.Save(fs);
+        // The library under each compatibility filter, so every status and its explanation can be reviewed.
+        main.Current = main.Library;
+        foreach (var filter in new[] { CompatFilter.Incompatible, CompatFilter.CampaignOnly, CompatFilter.Warnings, CompatFilter.Conflicts })
+        {
+            main.Library.ShowCompatCommand.Execute(filter);
+            await CaptureAsync(window, Path.Combine(dir, $"library-{filter}.png"));
+        }
+
+        main.Library.ShowCompatCommand.Execute(CompatFilter.All);
+
+        // The conflicts window for the current package (planning only: nothing is written).
+        if (main.State.Context.GameServices is { } gs && main.State.Mods.Any(m => m.Mounted))
+        {
+            var plan = await Task.Run(() => gs.Engine.PlanVersus([], [], main.State.Mods));
+            var conflicts = new Views.ConflictsWindow(new ConflictResolutionViewModel(plan))
+            {
+                WindowStartupLocation = WindowStartupLocation.Manual,
+                Left = -20000,
+                ShowActivated = false,
+            };
+            conflicts.Show();
+            await CaptureAsync(conflicts, Path.Combine(dir, "conflicts-window.png"));
+            conflicts.Close();
         }
 
         main.State.Context.Log.Info("screenshots", $"Capturas guardadas en {dir}");
         window.Close();
+    }
+
+    private static async Task CaptureAsync(Window window, string file)
+    {
+        await Task.Delay(700);
+        await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
+        var root = (FrameworkElement)window.Content;
+        var bounds = new Rect(0, 0, root.ActualWidth, root.ActualHeight);
+        var composed = new DrawingVisual();
+        using (var dc = composed.RenderOpen())
+        {
+            // The window background is not part of its content tree; paint it so the capture matches the screen.
+            dc.DrawRectangle(window.Background, null, bounds);
+            dc.DrawRectangle(new VisualBrush(root), null, bounds);
+        }
+
+        var bmp = new RenderTargetBitmap((int)bounds.Width, (int)bounds.Height, 96, 96, PixelFormats.Pbgra32);
+        bmp.Render(composed);
+        var enc = new PngBitmapEncoder();
+        enc.Frames.Add(BitmapFrame.Create(bmp));
+        await using var fs = File.Create(file);
+        enc.Save(fs);
     }
 }

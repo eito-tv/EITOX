@@ -55,6 +55,10 @@ public sealed partial class ToolsViewModel : PageViewModel
     public override string Title => "Herramientas";
     public override string Glyph => "";
 
+    /// <summary>Open tab (0 Autoexec, 1 Mira, 2 Cámara, 3 Visual, 4 Sprays); set from the home page cards.</summary>
+    [ObservableProperty]
+    private int _selectedTab;
+
     public ObservableCollection<CvarItem> Crosshair { get; } = [];
     public ObservableCollection<CvarItem> Visual { get; } = [];
     public ObservableCollection<string> Presets { get; } = [];

@@ -245,25 +245,42 @@ public sealed class SeverityToBrushConverter : IValueConverter
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => throw new NotSupportedException();
 }
 
-/// <summary>Tag chip colours: parameter "bg" gives the soft background, otherwise the text colour.</summary>
+/// <summary>
+/// Status colours. Parameter "bg" gives the soft background, "line" a soft outline, "glyph" the status icon (so a state
+/// never depends on colour alone); otherwise the text colour.
+/// </summary>
 public sealed class TagToneToBrushConverter : IValueConverter
 {
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
     {
-        var key = value switch
+        var tone = value is ModLoader.Services.Tone t ? t : ModLoader.Services.Tone.Info;
+        if (parameter is "glyph")
         {
-            ModLoader.App.ViewModels.TagTone.Good => "Ok",
-            ModLoader.App.ViewModels.TagTone.Warn => "Warn",
-            ModLoader.App.ViewModels.TagTone.Bad => "Danger",
-            _ => "TextDim",
+            return tone switch
+            {
+                ModLoader.Services.Tone.Good => "",
+                ModLoader.Services.Tone.Warn => "",
+                ModLoader.Services.Tone.Campaign => "",
+                ModLoader.Services.Tone.Bad => "",
+                _ => "",
+            };
+        }
+
+        var key = tone switch
+        {
+            ModLoader.Services.Tone.Good => "Ok",
+            ModLoader.Services.Tone.Warn => "Warn",
+            ModLoader.Services.Tone.Campaign => "Orange",
+            ModLoader.Services.Tone.Bad => "Danger",
+            _ => "Blue",
         };
         var brush = (SolidColorBrush)Application.Current.Resources[key];
-        if (parameter is not "bg")
+        if (parameter is not ("bg" or "line"))
         {
             return brush;
         }
 
-        var soft = new SolidColorBrush(Color.FromArgb(0x2E, brush.Color.R, brush.Color.G, brush.Color.B));
+        var soft = new SolidColorBrush(Color.FromArgb(parameter is "bg" ? (byte)0x24 : (byte)0x66, brush.Color.R, brush.Color.G, brush.Color.B));
         soft.Freeze();
         return soft;
     }

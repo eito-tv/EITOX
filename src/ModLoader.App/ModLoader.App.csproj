@@ -8,8 +8,13 @@
     <RootNamespace>ModLoader.App</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon Condition="Exists('..\..\assets\modloader.ico')">..\..\assets\modloader.ico</ApplicationIcon>
-    <Description>ModLoader — gestor de mods para Left 4 Dead 2</Description>
+    <Description>EITOX — Gaming Suite para Left 4 Dead 2</Description>
+    <Product>EITOX</Product>
   </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\**\*" />
+  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />

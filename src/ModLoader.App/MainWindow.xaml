@@ -1,28 +1,62 @@
 <Window x:Class="ModLoader.App.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="ModLoader" Width="1280" Height="800" MinWidth="1040" MinHeight="640"
+        xmlns:vm="clr-namespace:ModLoader.App.ViewModels"
+        Title="EITOX" Width="1400" Height="860" MinWidth="1140" MinHeight="680"
         Style="{StaticResource AppWindow}" WindowStartupLocation="CenterScreen"
         Icon="{StaticResource LogoImage}">
     <Grid>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="228"/>
+            <ColumnDefinition Width="236"/>
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
 
+        <!-- ===== Sidebar ===== -->
         <Border Background="{StaticResource Surface}" BorderBrush="{StaticResource Border}" BorderThickness="0,0,1,0">
             <DockPanel>
-                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="20,22,20,26">
-                    <Image Source="{StaticResource LogoImage}" Width="34" Height="34"/>
-                    <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
-                        <TextBlock Text="ModLoader" FontFamily="{StaticResource DisplayFont}" FontSize="18" FontWeight="SemiBold"/>
-                        <TextBlock Text="Left 4 Dead 2" Foreground="{StaticResource TextDim}" FontSize="11"/>
-                    </StackPanel>
-                </StackPanel>
-
-                <Border DockPanel.Dock="Bottom" Margin="14" Padding="12,10" CornerRadius="8" Background="{StaticResource Surface2}">
+                <Button DockPanel.Dock="Top" Style="{StaticResource Ghost}" Margin="12,16,12,18" Padding="6" HorizontalContentAlignment="Left"
+                        Command="{Binding NavigateCommand}" CommandParameter="{Binding Home}" AutomationProperties.Name="Inicio de EITOX">
                     <StackPanel Orientation="Horizontal">
-                        <Ellipse Width="8" Height="8" VerticalAlignment="Center" Margin="0,0,10,0">
+                        <Image Source="{StaticResource LogoImage}" Width="48" Height="48" RenderOptions.BitmapScalingMode="HighQuality"/>
+                        <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+                            <TextBlock FontFamily="{StaticResource DisplayFont}" FontSize="24" FontWeight="Bold" Foreground="{StaticResource Text}">
+                                <Run Text="EITO"/><Run Text="X" Foreground="{StaticResource Violet}"/>
+                            </TextBlock>
+                            <TextBlock Text="Gaming Suite L4D2" Foreground="{StaticResource TextDim}" FontSize="11" Margin="1,-2,0,0"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Button>
+
+                <!-- Launcher and game status -->
+                <StackPanel DockPanel.Dock="Bottom" Margin="12,6,12,14">
+                    <Button Style="{StaticResource CardButton}" Command="{Binding LaunchGameCommand}" IsEnabled="{Binding State.GameFound}" Padding="12,10"
+                            BorderBrush="#3B4F86" AutomationProperties.Name="Jugar Left 4 Dead 2" ToolTip="Inicia Left 4 Dead 2 a través de Steam">
+                        <Button.Background>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                <GradientStop Color="#1B2A55" Offset="0"/>
+                                <GradientStop Color="#13203F" Offset="1"/>
+                            </LinearGradientBrush>
+                        </Button.Background>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="40"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid Width="36" Height="36">
+                                <TextBlock Text="&#xE7FC;" Style="{StaticResource Icon}" FontSize="22" Foreground="{StaticResource Accent}" HorizontalAlignment="Center"
+                                           Visibility="{Binding GameIcon, Converter={StaticResource Vis}, ConverterParameter=invert}"/>
+                                <Image Source="{Binding GameIcon}" RenderOptions.BitmapScalingMode="HighQuality"/>
+                            </Grid>
+                            <StackPanel Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center">
+                                <TextBlock Text="Jugar" FontWeight="SemiBold" FontSize="14"/>
+                                <TextBlock Text="Left 4 Dead 2" Foreground="{StaticResource TextDim}" FontSize="11"/>
+                            </StackPanel>
+                            <TextBlock Grid.Column="2" Text="&#xE768;" Style="{StaticResource Icon}" FontSize="14" Foreground="{StaticResource Accent}"/>
+                        </Grid>
+                    </Button>
+                    <StackPanel Orientation="Horizontal" Margin="6,10,0,0">
+                        <Ellipse Width="8" Height="8" VerticalAlignment="Center" Margin="0,0,8,0">
                             <Ellipse.Style>
                                 <Style TargetType="Ellipse">
                                     <Setter Property="Fill" Value="{StaticResource Danger}"/>
@@ -34,11 +68,25 @@
                                 </Style>
                             </Ellipse.Style>
                         </Ellipse>
-                        <TextBlock Text="{Binding State.GameStatus}" Foreground="{StaticResource TextDim}" FontSize="12" TextTrimming="CharacterEllipsis" MaxWidth="160"/>
+                        <TextBlock Text="{Binding State.GameStatus}" Foreground="{StaticResource TextDim}" FontSize="11" TextTrimming="CharacterEllipsis" MaxWidth="180"/>
                     </StackPanel>
-                </Border>
+                    <TextBlock Text="{x:Static vm:MainViewModel.Version}" Foreground="#5D6B94" FontSize="11" Margin="22,4,0,0"/>
+                </StackPanel>
 
-                <ItemsControl ItemsSource="{Binding Pages}" Focusable="False">
+                <!-- Eito, apart from the tools -->
+                <StackPanel DockPanel.Dock="Bottom">
+                    <Border Height="1" Background="{StaticResource Border}" Margin="18,6,18,6"/>
+                    <RadioButton Style="{StaticResource NavItem}" GroupName="nav" DataContext="{Binding Eito}"
+                                 Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                 CommandParameter="{Binding}" AutomationProperties.Name="Eito" Loaded="NavItem_Loaded">
+                        <StackPanel Orientation="Horizontal">
+                            <Image Source="{StaticResource LogoImage}" Width="22" Height="22" RenderOptions.BitmapScalingMode="HighQuality"/>
+                            <TextBlock Text="Eito" Margin="10,0,0,0" FontSize="14" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </RadioButton>
+                </StackPanel>
+
+                <ItemsControl ItemsSource="{Binding NavPages}" Focusable="False">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
                             <RadioButton Style="{StaticResource NavItem}" GroupName="nav"
@@ -56,14 +104,69 @@
             </DockPanel>
         </Border>
 
-        <Grid Grid.Column="1">
-            <ContentControl Content="{Binding Current}" Focusable="False" IsEnabled="{Binding State.IsIdle}"/>
-            <ProgressBar VerticalAlignment="Top" Height="3" IsIndeterminate="True" Foreground="{StaticResource Accent}" Background="Transparent" BorderThickness="0"
+        <!-- ===== Page ===== -->
+        <Grid Grid.Column="1" ClipToBounds="True">
+            <ContentControl Content="{Binding Current, NotifyOnTargetUpdated=True}" Focusable="False" IsEnabled="{Binding State.IsIdle}">
+                <ContentControl.RenderTransform>
+                    <TranslateTransform/>
+                </ContentControl.RenderTransform>
+                <ContentControl.Triggers>
+                    <EventTrigger RoutedEvent="Binding.TargetUpdated">
+                        <BeginStoryboard>
+                            <Storyboard>
+                                <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0" To="1" Duration="0:0:0.22"/>
+                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)" From="12" To="0" Duration="0:0:0.24">
+                                    <DoubleAnimation.EasingFunction>
+                                        <CubicEase EasingMode="EaseOut"/>
+                                    </DoubleAnimation.EasingFunction>
+                                </DoubleAnimation>
+                            </Storyboard>
+                        </BeginStoryboard>
+                    </EventTrigger>
+                </ContentControl.Triggers>
+            </ContentControl>
+            <ProgressBar VerticalAlignment="Top" Style="{StaticResource Thin}" IsIndeterminate="True"
                          Visibility="{Binding Current.IsBusy, Converter={StaticResource BoolVis}}"/>
-            <Border VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="20" Padding="12,6" CornerRadius="6" Background="{StaticResource Surface3}"
+            <Border VerticalAlignment="Top" HorizontalAlignment="Center" Margin="0,14,0,0" Padding="14,8" CornerRadius="10"
+                    Background="{StaticResource Surface3}" BorderBrush="#3A4B80" BorderThickness="1"
                     Visibility="{Binding Current.Status, Converter={StaticResource Vis}}">
-                <TextBlock Text="{Binding Current.Status}" Foreground="{StaticResource Text}" FontSize="12" MaxWidth="520" TextTrimming="CharacterEllipsis"/>
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="&#xE946;" Style="{StaticResource Icon}" FontSize="13" Foreground="{StaticResource Accent}" Margin="0,0,8,0"/>
+                    <TextBlock Text="{Binding Current.Status}" Foreground="{StaticResource Text}" FontSize="12" MaxWidth="560" TextTrimming="CharacterEllipsis"
+                               ToolTip="{Binding Current.Status}"/>
+                </StackPanel>
             </Border>
+        </Grid>
+
+        <!-- ===== Loading screen (first scan) ===== -->
+        <Grid Grid.ColumnSpan="2" Background="{StaticResource Bg}" Visibility="{Binding IsLoading, Converter={StaticResource BoolVis}}">
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                <Image Source="{StaticResource LogoImage}" Width="132" Height="132" RenderOptions.BitmapScalingMode="HighQuality" RenderTransformOrigin="0.5,0.5">
+                    <Image.RenderTransform>
+                        <ScaleTransform/>
+                    </Image.RenderTransform>
+                    <Image.Triggers>
+                        <EventTrigger RoutedEvent="Loaded">
+                            <BeginStoryboard>
+                                <Storyboard>
+                                    <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0" To="1" Duration="0:0:0.35"/>
+                                    <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" From="0.85" To="1" Duration="0:0:0.45">
+                                        <DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.3"/></DoubleAnimation.EasingFunction>
+                                    </DoubleAnimation>
+                                    <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" From="0.85" To="1" Duration="0:0:0.45">
+                                        <DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.3"/></DoubleAnimation.EasingFunction>
+                                    </DoubleAnimation>
+                                </Storyboard>
+                            </BeginStoryboard>
+                        </EventTrigger>
+                    </Image.Triggers>
+                </Image>
+                <TextBlock HorizontalAlignment="Center" Margin="0,18,0,0" FontFamily="{StaticResource DisplayFont}" FontSize="30" FontWeight="Bold">
+                    <Run Text="EITO"/><Run Text="X" Foreground="{StaticResource Violet}"/>
+                </TextBlock>
+                <TextBlock Text="Analizando tu biblioteca de mods…" Foreground="{StaticResource TextDim}" HorizontalAlignment="Center" Margin="0,4,0,14"/>
+                <ProgressBar Style="{StaticResource Thin}" IsIndeterminate="True" Width="220"/>
+            </StackPanel>
         </Grid>
     </Grid>
 </Window>

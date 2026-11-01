@@ -205,7 +205,7 @@ public sealed class ModLoaderContext : IDisposable
     private static HttpClient CreateHttp()
     {
         var http = new HttpClient { Timeout = TimeSpan.FromSeconds(60) };
-        http.DefaultRequestHeaders.UserAgent.ParseAdd("ModLoader/0.2 (+https://github.com/)");
+        http.DefaultRequestHeaders.UserAgent.ParseAdd("ModLoader/0.3 (+https://github.com/)");
         return http;
     }
 }

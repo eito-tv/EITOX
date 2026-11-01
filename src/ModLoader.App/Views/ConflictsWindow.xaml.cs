@@ -11,6 +11,12 @@ public partial class ConflictsWindow : Window
         DataContext = viewModel;
     }
 
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        Infrastructure.TitleBar.ApplyDark(this, (System.Windows.Media.Color)FindResource("BgColor"));
+    }
+
     private void OnAccept(object sender, RoutedEventArgs e) => DialogResult = true;
 
     private void OnCancel(object sender, RoutedEventArgs e) => DialogResult = false;

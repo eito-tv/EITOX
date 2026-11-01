@@ -13,7 +13,7 @@ public sealed partial class ProfilesViewModel : PageViewModel
         : base(state) => State.LibraryReloaded += Reload;
 
     public override string Title => "Perfiles";
-    public override string Glyph => "";
+    public override string Glyph => "";
 
     public ObservableCollection<Profile> Profiles { get; } = [];
 
