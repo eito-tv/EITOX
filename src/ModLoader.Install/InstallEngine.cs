@@ -43,17 +43,37 @@ public sealed record InstallPlan(
 
 public sealed record MountState(bool LinePresent, bool FolderPresent, bool FolderOwned, IReadOnlyList<string> ModIds, IReadOnlyList<SearchPathLine> ForeignLines)
 {
+    /// <summary>The package is ModLoader's, but its marker file or the "// ModLoader" comment was removed from outside.</summary>
+    public bool MarksLost { get; init; }
+
     public bool IsMounted => LinePresent && FolderPresent && FolderOwned;
     public bool IsInconsistent => LinePresent != FolderPresent;
 }
 
 public sealed record MountResult(VpkMergeResult Merge, string PakPath);
 
-/// <summary>Outcome of <see cref="InstallEngine.ApplyVersusSet"/>, for the summary shown to the user.</summary>
+/// <summary>
+/// What gameinfo.txt's SearchPaths contain, split by owner. Only <see cref="Obsolete"/> lines and the legacy folder belong
+/// to ModLoader and are cleaned automatically; foreign lines are the user's or other tools' and are only reported.
+/// </summary>
+public sealed record GameInfoAudit(
+    IReadOnlyList<SearchPathLine> Valve,
+    SearchPathLine? Current,
+    IReadOnlyList<SearchPathLine> Obsolete,
+    IReadOnlyList<(SearchPathLine Line, bool FolderExists)> Foreign,
+    IReadOnlyList<string> DuplicatedValues,
+    bool LegacyFolderPresent)
+{
+    /// <summary>An unmarked "Game mods" (left by the reference loader) that points at the folder ModLoader manages.</summary>
+    public bool HasAdoptableLine => Foreign.Any(f => f.Line.Value.Equals(InstallEngine.MountFolderName, StringComparison.OrdinalIgnoreCase));
+
+    public bool HasModLoaderLeftovers => Obsolete.Count > 0 || LegacyFolderPresent;
+}
+
+/// <summary>Outcome of <see cref="InstallEngine.ApplyVersusPlan"/>, for the summary shown to the user.</summary>
 public sealed record VersusActivation(
     IReadOnlyList<ModRecord> Mounted,
-    IReadOnlyList<ModRecord> CampaignOnly,
-    IReadOnlyList<ModRecord> Skipped,
+    IReadOnlyList<ExcludedMod> Excluded,
     VpkMergeResult? Merge,
     string? PakPath);
 
@@ -82,7 +102,53 @@ public sealed class InstallEngine(
     /// <summary>Files the reference loader leaves in the same folder; moved to the trash when ModLoader takes it over.</summary>
     private static readonly string[] ForeignMountFiles = [PakName, ".l4d2_mod_loader_managed", "active_mods.json"];
 
+    /// <summary>Plain-text list of the packaged mods in load order, so the folder explains itself when opened.</summary>
+    public const string ContentsFileName = "ModLoader - mods incluidos.txt";
+
+    /// <summary>Folder used by ModLoader 0.1.0 before it adopted the reference layout; cleaned up when found.</summary>
+    public const string LegacyMountFolderName = "modloader_mount";
+
+    private const string BuildingSuffix = ".modloader-building";
+
     public string MountDir => Path.Combine(game.Root, MountFolderName);
+
+    private string LegacyMountDir => Path.Combine(game.Root, LegacyMountFolderName);
+
+    /// <summary>Deletes only the files ModLoader writes into a package folder; the folder goes only if it ends up empty.</summary>
+    private void DeleteOwnPackage(string dir)
+    {
+        foreach (var name in new[] { PakName, MountMarkerName, ContentsFileName, PakName + BuildingSuffix })
+        {
+            var file = Path.Combine(dir, name);
+            if (File.Exists(file))
+            {
+                AtomicFile.ClearReadOnly(file);
+                File.Delete(file);
+            }
+        }
+
+        if (Directory.Exists(dir) && !Directory.EnumerateFileSystemEntries(dir).Any())
+        {
+            Directory.Delete(dir);
+        }
+
+        ownership.Unregister(dir);
+    }
+
+    private static string DescribePackage(IReadOnlyList<ModRecord> mods, VpkMergeResult merged)
+    {
+        var sb = new System.Text.StringBuilder();
+        sb.AppendLine("Paquete Versus generado por ModLoader. No edites ni muevas estos archivos: usa ModLoader para cambiarlos.");
+        sb.AppendLine(System.Globalization.CultureInfo.InvariantCulture, $"Generado: {DateTimeOffset.Now:yyyy-MM-dd HH:mm} · {mods.Count} mod(s) · {merged.FileCount} archivo(s) · {merged.Collisions.Count} archivo(s) repetidos resueltos por prioridad");
+        sb.AppendLine();
+        sb.AppendLine("Orden de carga (el primero gana cuando dos mods traen el mismo archivo):");
+        for (var i = 0; i < mods.Count; i++)
+        {
+            sb.AppendLine(System.Globalization.CultureInfo.InvariantCulture, $"{i + 1,3}. {mods[i].DisplayTitle}  [{mods[i].AddonListKey}]");
+        }
+
+        return sb.ToString();
+    }
 
     // ---------- Install / uninstall of single VPKs (official addons system) ----------
 
@@ -260,11 +326,108 @@ public sealed class InstallEngine(
     public MountState GetMountState()
     {
         var editor = GameInfoEditor.Load(game.GameInfoPath);
-        var line = editor.HasModLoaderPath(MountFolderName);
-        // The folder may exist without being ours (left by another tool, empty): only ModLoader's marker counts.
-        var folder = File.Exists(Path.Combine(MountDir, MountMarkerName));
+        // The folder may exist without being ours (left by another tool, empty): only ModLoader's marker, or its own
+        // record of the package it wrote, makes it ours.
+        var marker = ReadMarker();
+        var folder = marker is not null;
         var foreign = editor.Entries.Where(e => e.Owner == SearchPathOwner.Foreign).ToList();
-        return new MountState(line, folder, folder && ownership.IsOwned(MountDir), ReadMarker()?.ModIds ?? [], foreign);
+        var line = editor.HasModLoaderPath(MountFolderName);
+        var unmarkedLine = folder && !line && foreign.Any(IsMountLine);
+        if (unmarkedLine)
+        {
+            // Our package, loaded by a "Game mods" whose ModLoader comment was stripped: still our line.
+            foreign = [.. foreign.Where(f => !IsMountLine(f))];
+        }
+
+        var marksLost = folder && (unmarkedLine || !File.Exists(Path.Combine(MountDir, MountMarkerName)));
+        return new MountState(line || unmarkedLine, folder, folder && ownership.IsOwned(MountDir), marker?.ModIds ?? [], foreign) { MarksLost = marksLost };
+    }
+
+    private static bool IsMountLine(SearchPathLine l) => l.Value.Equals(MountFolderName, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Writes back the marker file and the "// ModLoader" comment when something outside ModLoader removed them.</summary>
+    public void RepairMountMarks()
+    {
+        var state = GetMountState();
+        if (!state.MarksLost || ReadMarker() is not { } marker)
+        {
+            return;
+        }
+
+        EnsureGameClosed();
+        using var tx = journal.Begin("Restaurar marcas del paquete Versus", [game.GameInfoPath]);
+        tx.Step("escribir marcador", () => AtomicFile.WriteAllText(Path.Combine(MountDir, MountMarkerName), JsonSerializer.Serialize(marker)));
+        tx.Step("marcar línea de gameinfo.txt", () => WriteMountLine());
+        tx.Commit();
+        log.Info("mount", "Marcas del paquete Versus restauradas.");
+    }
+
+    /// <summary>Leaves exactly one marked "Game mods", first in SearchPaths; drops older ModLoader lines and an unmarked "Game mods".</summary>
+    private void WriteMountLine()
+    {
+        var editor = GameInfoEditor.Load(game.GameInfoPath);
+        editor.RemoveModLoaderPaths();
+        while (editor.RemoveForeignPath(MountFolderName))
+        {
+        }
+
+        editor.AddModLoaderPath(MountFolderName);
+        var text = editor.Serialize();
+        if (text != File.ReadAllText(game.GameInfoPath))
+        {
+            AtomicFile.WriteAllText(game.GameInfoPath, text);
+        }
+    }
+
+    public GameInfoAudit AuditGameInfo()
+    {
+        var entries = GameInfoEditor.Load(game.GameInfoPath).Entries;
+        var ours = entries.Where(e => e.Owner == SearchPathOwner.ModLoader).ToList();
+        var current = ours.FirstOrDefault(e => e.Value.Equals(MountFolderName, StringComparison.OrdinalIgnoreCase));
+        var duplicated = entries.Where(e => e.Owner != SearchPathOwner.ModLoader)
+            .GroupBy(e => $"{e.Key} {e.Value}", StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1).Select(g => g.Key).ToList();
+        return new GameInfoAudit(
+            [.. entries.Where(e => e.Owner == SearchPathOwner.Valve)],
+            current,
+            [.. ours.Where(e => e != current)],
+            [.. entries.Where(e => e.Owner == SearchPathOwner.Foreign).Select(e => (e, Directory.Exists(Path.Combine(game.Root, e.Value))))],
+            duplicated,
+            File.Exists(Path.Combine(LegacyMountDir, MountMarkerName)));
+    }
+
+    /// <summary>Removes only what earlier ModLoader versions left behind (extra marked lines, the legacy folder). Idempotent.</summary>
+    public void CleanModLoaderLeftovers()
+    {
+        var audit = AuditGameInfo();
+        if (!audit.HasModLoaderLeftovers)
+        {
+            return;
+        }
+
+        EnsureGameClosed();
+        using var tx = journal.Begin("Limpiar restos de versiones anteriores de ModLoader", [game.GameInfoPath], baseline: true);
+        if (audit.Obsolete.Count > 0)
+        {
+            tx.Step("editar gameinfo.txt", () =>
+            {
+                var editor = GameInfoEditor.Load(game.GameInfoPath);
+                editor.RemoveModLoaderPaths();
+                if (audit.Current is not null)
+                {
+                    editor.AddModLoaderPath(MountFolderName);
+                }
+
+                AtomicFile.WriteAllText(game.GameInfoPath, editor.Serialize());
+            });
+        }
+
+        if (audit.LegacyFolderPresent)
+        {
+            tx.Step("eliminar paquete antiguo", () => DeleteOwnPackage(LegacyMountDir));
+        }
+
+        tx.Commit();
+        log.Info("gameinfo", $"Restos de ModLoader eliminados: {audit.Obsolete.Count} línea(s){(audit.LegacyFolderPresent ? " y la carpeta modloader_mount" : string.Empty)}.");
     }
 
     /// <summary>
@@ -282,7 +445,10 @@ public sealed class InstallEngine(
         var path = Path.Combine(MountDir, MountMarkerName);
         if (!File.Exists(path))
         {
-            return null;
+            // Marker deleted from the game folder: the package is still ours if it is exactly the one ModLoader recorded.
+            return ownership.Package is { } record && record.Matches(Path.Combine(MountDir, PakName))
+                ? new MountMarker { ModIds = record.ModIds, DisabledKeys = record.DisabledKeys }
+                : null;
         }
 
         var text = File.ReadAllText(path);
@@ -326,7 +492,14 @@ public sealed class InstallEngine(
             throw new ModLoaderException(ErrorCode.InsufficientSpace, "No hay espacio suficiente para el paquete combinado.");
         }
 
+        if (plan.TotalBytes > VersusPlan.MaxPackageBytes)
+        {
+            throw new ModLoaderException(ErrorCode.Unsupported,
+                $"El paquete ocuparía {plan.TotalBytes / 1024d / 1024 / 1024:0.0} GB y el formato VPK de un solo archivo admite como máximo 4 GB. Quita algunos mods.");
+        }
+
         var pak = Path.Combine(MountDir, PakName);
+        var building = pak + BuildingSuffix;
         // The merged pak is generated, reproducible content: it is written atomically but deliberately NOT copied
         // into the backup store (a multi-GB copy per remount would fill the disk). Only gameinfo.txt is backed up.
         using var tx = journal.Begin("Montar ruta de carga", [game.GameInfoPath, game.AddonListPath], baseline: true);
@@ -344,12 +517,38 @@ public sealed class InstallEngine(
             });
         }
 
+        if (Directory.Exists(LegacyMountDir) && File.Exists(Path.Combine(LegacyMountDir, MountMarkerName)))
+        {
+            tx.Step("limpiar instalación anterior de ModLoader", () => DeleteOwnPackage(LegacyMountDir));
+        }
+
         VpkMergeResult merged = plan;
         var disabledKeys = new List<string>();
-        tx.Step("combinar VPK", () =>
+        tx.Step("combinar y verificar VPK", () =>
         {
             Directory.CreateDirectory(MountDir);
-            merged = VpkMerger.Merge([.. modsByPriority.Select(m => m.FullPath)], pak);
+            try
+            {
+                // Built next to the live pak and swapped in only once verified: a failure never leaves a half package
+                // where the game would load it.
+                merged = VpkMerger.Merge([.. modsByPriority.Select(m => m.FullPath)], building);
+                var v = VpkValidator.Validate(building, verifyCrc: true);
+                var count = v.IsValid ? VpkArchive.Open(building).Entries.Count : -1;
+                if (!v.IsValid || count != merged.FileCount)
+                {
+                    throw new ModLoaderException(ErrorCode.IntegrityMismatch,
+                        $"El paquete combinado no superó la verificación ({(v.IsValid ? $"{count} de {merged.FileCount} archivos" : string.Join("; ", v.Errors))}). No se ha cambiado nada.");
+                }
+
+                File.Move(building, pak, overwrite: true);
+            }
+            finally
+            {
+                if (File.Exists(building))
+                {
+                    File.Delete(building);
+                }
+            }
         });
         tx.Step("evitar carga doble en addonlist.txt", () => UpdateAddonList(a =>
         {
@@ -375,30 +574,24 @@ public sealed class InstallEngine(
                 a.Set(m.AddonListKey, true);
             }
         }));
-        tx.Step("escribir marcador", () => AtomicFile.WriteAllText(Path.Combine(MountDir, MountMarkerName),
-            JsonSerializer.Serialize(new MountMarker { ModIds = [.. modsByPriority.Select(m => m.Id)], DisabledKeys = disabledKeys })));
-        tx.Step("validar paquete", () =>
+        tx.Step("escribir marcador", () =>
         {
-            var v = VpkValidator.Validate(pak, verifyCrc: true);
-            if (!v.IsValid)
-            {
-                throw new ModLoaderException(ErrorCode.IntegrityMismatch, "El paquete combinado no superó la validación.");
-            }
+            AtomicFile.WriteAllText(Path.Combine(MountDir, MountMarkerName),
+                JsonSerializer.Serialize(new MountMarker { ModIds = [.. modsByPriority.Select(m => m.Id)], DisabledKeys = disabledKeys }));
+            AtomicFile.WriteAllText(Path.Combine(MountDir, ContentsFileName), DescribePackage(modsByPriority, merged));
         });
-        tx.Step("editar gameinfo.txt", () =>
-        {
-            // Exactly one "Game mods" line, first in SearchPaths (highest priority): drop older ModLoader lines and an
-            // unmarked "Game mods" left by another tool before adding the marked one.
-            var editor = GameInfoEditor.Load(game.GameInfoPath);
-            editor.RemoveModLoaderPaths();
-            while (editor.RemoveForeignPath(MountFolderName))
-            {
-            }
+        tx.Step("editar gameinfo.txt", WriteMountLine);
 
-            editor.AddModLoaderPath(MountFolderName);
-            AtomicFile.WriteAllText(game.GameInfoPath, editor.Serialize());
-        });
+        // Visible in Explorer: the reference loader hides this folder, which only makes it harder to find or check.
+        var attributes = File.GetAttributes(MountDir);
+        if (attributes.HasFlag(FileAttributes.Hidden))
+        {
+            File.SetAttributes(MountDir, attributes & ~FileAttributes.Hidden);
+        }
+
         ownership.Register(MountDir, "mount-folder");
+        var written = new FileInfo(pak);
+        ownership.SetPackage(new PackageRecord(pak, written.Length, written.LastWriteTimeUtc, [.. modsByPriority.Select(m => m.Id)], disabledKeys));
         tx.Commit();
         log.Info("mount", $"Ruta de carga montada con {modsByPriority.Count} mod(s), {merged.Collisions.Count} colisión(es).");
         return new MountResult(merged, pak);
@@ -414,6 +607,7 @@ public sealed class InstallEngine(
         var state = GetMountState();
         if (!state.LinePresent && !state.FolderPresent)
         {
+            CleanModLoaderLeftovers();
             if ((addonListOn?.Count ?? 0) + (addonListOff?.Count ?? 0) > 0)
             {
                 ApplyEnabledSet(addonListOn ?? [], addonListOff ?? [], "Activar mods de campaña");
@@ -427,7 +621,14 @@ public sealed class InstallEngine(
         tx.Step("editar gameinfo.txt", () =>
         {
             var editor = GameInfoEditor.Load(game.GameInfoPath);
-            if (editor.RemoveModLoaderPaths() > 0)
+            var removed = editor.RemoveModLoaderPaths();
+            // A "Game mods" that lost its comment still loads the package being removed: it goes too.
+            while (state.FolderPresent && editor.RemoveForeignPath(MountFolderName))
+            {
+                removed++;
+            }
+
+            if (removed > 0)
             {
                 AtomicFile.WriteAllText(game.GameInfoPath, editor.Serialize());
             }
@@ -458,82 +659,70 @@ public sealed class InstallEngine(
         {
             // Generated by ModLoader and rebuildable from the mods themselves: removed, not sent to the trash. Only
             // ModLoader's own files are deleted; the folder goes only if nothing else was put in it.
-            tx.Step("eliminar paquete generado", () =>
-            {
-                File.Delete(Path.Combine(MountDir, PakName));
-                File.Delete(Path.Combine(MountDir, MountMarkerName));
-                if (!Directory.EnumerateFileSystemEntries(MountDir).Any())
-                {
-                    Directory.Delete(MountDir);
-                }
-            });
-            ownership.Unregister(MountDir);
+            tx.Step("eliminar paquete generado", () => DeleteOwnPackage(MountDir));
+            ownership.SetPackage(null);
+        }
+
+        if (File.Exists(Path.Combine(LegacyMountDir, MountMarkerName)))
+        {
+            tx.Step("eliminar paquete antiguo", () => DeleteOwnPackage(LegacyMountDir));
         }
 
         tx.Commit();
     }
 
     /// <summary>
-    /// Activation used by the library, equivalent to the reference loader's "mods in Versus": the Versus-compatible mods
-    /// already mounted plus <paramref name="enable"/>, minus <paramref name="disable"/>, are merged into mods/pak01_dir.vpk
-    /// and mounted with "Game mods". Mods with VScripts cannot work in Versus, so they are only enabled in addonlist.txt
-    /// (local campaign). An empty result removes the load path. Mounted mods keep their order and win collisions.
+    /// Plans the library activation (the reference loader's "mods in Versus") without touching any file: the Versus-compatible
+    /// mods already packaged plus <paramref name="enable"/>, minus <paramref name="disable"/>, in priority order (packaged
+    /// mods first unless <paramref name="priority"/> says otherwise), with exclusions and file conflicts explained.
     /// </summary>
-    public VersusActivation ApplyVersusSet(IReadOnlyCollection<ModRecord> enable, IReadOnlyCollection<ModRecord> disable, IReadOnlyList<ModRecord> library)
+    public VersusPlan PlanVersus(
+        IReadOnlyCollection<ModRecord> enable,
+        IReadOnlyCollection<ModRecord> disable,
+        IReadOnlyList<ModRecord> library,
+        IReadOnlyList<string>? priority = null,
+        IReadOnlySet<string>? removed = null)
     {
-        ArgumentNullException.ThrowIfNull(enable);
-        ArgumentNullException.ThrowIfNull(disable);
-        ArgumentNullException.ThrowIfNull(library);
+        var state = GetMountState();
+        return VersusPlanner.Plan(state.IsMounted ? state.ModIds : [], enable, disable, library, priority, removed);
+    }
+
+    /// <summary>
+    /// Applies a <see cref="VersusPlan"/>: merges <see cref="VersusPlan.Included"/> into mods/pak01_dir.vpk and mounts it with
+    /// "Game mods", or removes the load path when nothing is left. Excluded mods are never packaged and their addonlist.txt
+    /// state is left as the user had it; mods being deactivated are switched off there too.
+    /// </summary>
+    public VersusActivation ApplyVersusPlan(VersusPlan plan)
+    {
+        ArgumentNullException.ThrowIfNull(plan);
         EnsureGameClosed();
         var state = GetMountState();
-        var byId = library.GroupBy(m => m.Id).ToDictionary(g => g.Key, g => g.First());
-        var dropIds = disable.Select(m => m.Id).ToHashSet();
-        var wanted = new List<ModRecord>();
-        var skipped = new List<ModRecord>();
-        foreach (var id in state.IsMounted ? state.ModIds : [])
+        if (plan.Included.Count == 0)
         {
-            // Mods whose VPK disappeared since the last mount simply drop out of the merged pak.
-            if (!dropIds.Contains(id) && byId.TryGetValue(id, out var m) && m.VersusCompatible && wanted.All(w => w.Id != id))
-            {
-                wanted.Add(m);
-            }
-        }
-
-        foreach (var m in enable.Where(m => !dropIds.Contains(m.Id)))
-        {
-            if (m.VersusCompatible)
-            {
-                if (wanted.All(w => w.Id != m.Id))
-                {
-                    wanted.Add(m);
-                }
-            }
-            else if (!m.IsValid)
-            {
-                skipped.Add(m);
-            }
-        }
-
-        var campaignOnly = enable.Where(m => m.IsValid && m.UsesVScript && !dropIds.Contains(m.Id)).ToList();
-        if (wanted.Count == 0)
-        {
-            Unmount(campaignOnly, disable);
-            log.Info("versus", $"Ruta de carga Versus vacía; {campaignOnly.Count} mod(s) solo de campaña activados.");
-            return new VersusActivation([], campaignOnly, skipped, null, null);
+            Unmount(null, plan.Disable);
+            log.Info("versus", "Paquete Versus vacío: ruta de carga quitada.");
+            return new VersusActivation([], plan.Excluded, null, null);
         }
 
         var pak = Path.Combine(MountDir, PakName);
-        if (state.IsMounted && File.Exists(pak) && state.ModIds.SequenceEqual(wanted.Select(m => m.Id))
-            && wanted.All(m => m.ModifiedUtc <= File.GetLastWriteTimeUtc(pak)))
+        if (state.IsMounted && File.Exists(pak) && state.ModIds.SequenceEqual(plan.Included.Select(m => m.Id))
+            && plan.Included.All(m => m.ModifiedUtc <= File.GetLastWriteTimeUtc(pak)))
         {
-            // Same set, same order, no VPK updated since: the merged pak is already right; only addonlist.txt may change.
-            ApplyEnabledSet(campaignOnly, disable, "Activar mods de campaña");
-            return new VersusActivation(wanted, campaignOnly, skipped, null, pak);
+            // Same set, same order, no VPK updated since: the package is already right; only addonlist.txt may change.
+            ApplyEnabledSet([], plan.Disable, "Desactivar mods");
+            return new VersusActivation(plan.Included, plan.Excluded, null, pak);
         }
 
-        var result = Mount(wanted, campaignOnly, disable);
-        log.Info("versus", $"Mods en Versus: {wanted.Count} en {pak}; solo campaña: {campaignOnly.Count}; omitidos: {skipped.Count}.");
-        return new VersusActivation(wanted, campaignOnly, skipped, result.Merge, result.PakPath);
+        var result = Mount(plan.Included, null, plan.Disable);
+        log.Info("versus", $"Paquete Versus: {plan.Included.Count} mod(s) en {pak}; excluidos: {plan.Excluded.Count}; conflictos: {plan.Conflicts.Count}.");
+        return new VersusActivation(plan.Included, plan.Excluded, result.Merge, result.PakPath);
+    }
+
+    /// <summary>Plan and apply in one call, with the default priority (CLI and scripted use).</summary>
+    public VersusActivation ApplyVersusSet(IReadOnlyCollection<ModRecord> enable, IReadOnlyCollection<ModRecord> disable, IReadOnlyList<ModRecord> library)
+    {
+        EnsureGameClosed();
+        return ApplyVersusPlan(PlanVersus(enable, disable, library));
     }
 
     /// <summary>Puts gameinfo.txt and addonlist.txt back to the very first state ModLoader saw (user-confirmed).</summary>

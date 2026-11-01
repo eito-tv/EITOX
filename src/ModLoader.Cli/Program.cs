@@ -1,5 +1,6 @@
 ﻿using System.Globalization;
 using ModLoader.Core;
+using ModLoader.Library;
 using ModLoader.Steam;
 using ModLoader.Vpk;
 
@@ -19,7 +20,7 @@ internal static class Program
                 "diagnose" => Diagnose(),
                 "library" => Library(),
                 "download" when args.Length >= 2 => Download(args[1]),
-                "versus" => Versus(args.Contains("--activate-enabled"), args.Contains("--deactivate")),
+                "versus" => Versus(args.Contains("--activate-enabled"), args.Contains("--deactivate"), args.Contains("--activate-compatible")),
                 _ => Usage(),
             };
         }
@@ -40,11 +41,12 @@ internal static class Program
         Console.WriteLine("  download <id|enlace>   Descarga y verifica un elemento del Workshop (no lo instala)");
         Console.WriteLine("  versus                 Compatibilidad Versus/VScript y estado de la ruta de carga (solo lectura)");
         Console.WriteLine("  versus --activate-enabled  Carga en Versus los mods activados (como el botón «Activar»)");
+        Console.WriteLine("  versus --activate-compatible  Carga en Versus todos los mods compatibles de la biblioteca");
         Console.WriteLine("  versus --deactivate    Quita la ruta de carga Versus (mods\\pak01_dir.vpk y la línea de gameinfo.txt)");
         return 1;
     }
 
-    private static int Versus(bool activateEnabled, bool deactivate)
+    private static int Versus(bool activateEnabled, bool deactivate, bool activateCompatible)
     {
         using var ctx = Services.ModLoaderContext.Create();
         var engine = ctx.RequireGame().Engine;
@@ -53,21 +55,31 @@ internal static class Program
         {
             engine.Unmount();
         }
-        else if (activateEnabled)
+        else if (activateEnabled || activateCompatible)
         {
-            var result = engine.ApplyVersusSet([.. mods.Where(m => m.IsActive)], [], mods);
-            Console.WriteLine($"Cargados en Versus: {result.Mounted.Count} · solo campaña: {result.CampaignOnly.Count} · omitidos: {result.Skipped.Count} · colisiones: {result.Merge?.Collisions.Count ?? 0}");
+            var plan = engine.PlanVersus([.. mods.Where(m => activateCompatible ? m.VersusCompatible : m.IsActive)], [], mods);
+            Console.WriteLine($"Plan: {plan.Included.Count} mod(s), {plan.Excluded.Count} excluido(s), {plan.Conflicts.Count} grupo(s) en conflicto, {plan.TotalBytes / 1024 / 1024} MB");
+            foreach (var g in plan.Conflicts)
+            {
+                Console.WriteLine($"  conflicto: {string.Join(" ↔ ", g.Mods.Select(m => m.DisplayTitle))} · {g.Files.Count} archivo(s) · gana {g.Winner.DisplayTitle}");
+            }
+
+            var result = engine.ApplyVersusPlan(plan);
+            Console.WriteLine($"Cargados en Versus: {result.Mounted.Count} · excluidos: {result.Excluded.Count} · colisiones: {result.Merge?.Collisions.Count ?? 0}");
             mods = ctx.LoadLibraryAsync().GetAwaiter().GetResult();
         }
 
-        foreach (var m in mods.OrderBy(m => m.VersusCompatible).ThenBy(m => m.DisplayTitle, StringComparer.CurrentCultureIgnoreCase))
+        foreach (var m in mods.OrderBy(m => m.Versus?.Verdict).ThenBy(m => m.DisplayTitle, StringComparer.CurrentCultureIgnoreCase))
         {
             var state = m.Mounted ? "VERSUS" : m.EnabledInAddonList == true ? "addon " : "  -   ";
-            Console.WriteLine($"{state} {m.VersusLabel,-24} {m.DisplayTitle}");
+            var why = m.Versus?.Findings.Where(f => f.Tag is not (VersusTag.Compatible or VersusTag.Incompatible or VersusTag.CampaignOnly)).Select(f => f.Reason).FirstOrDefault();
+            Console.WriteLine($"{state} {m.VersusLabel,-26} {m.DisplayTitle}{(why is null ? string.Empty : $"  ← {why}")}");
         }
 
         var mount = engine.GetMountState();
-        Console.WriteLine($"Compatibles con Versus: {mods.Count(m => m.VersusCompatible)} · solo campaña (VScript): {mods.Count(m => m.IsValid && m.UsesVScript)} · dañados: {mods.Count(m => !m.IsValid)}");
+        var audit = engine.AuditGameInfo();
+        Console.WriteLine(string.Join(" · ", Enum.GetValues<VersusVerdict>().Select(v => $"{v}: {mods.Count(m => m.Versus?.Verdict == v)}")) + $" · dañados: {mods.Count(m => !m.IsValid)}");
+        Console.WriteLine($"gameinfo.txt: Valve {audit.Valve.Count} · ModLoader {(audit.Current is null ? 0 : 1)} · restos antiguos {audit.Obsolete.Count} · ajenas {string.Join(", ", audit.Foreign.Select(f => f.Line.Value + (f.FolderExists ? string.Empty : " (no existe)")))} · repetidas {audit.DuplicatedValues.Count}");
         Console.WriteLine(mount.IsMounted
             ? $"Ruta de carga: activa, {mount.ModIds.Count} mod(s) en {engine.MountDir}\\{ModLoader.Install.InstallEngine.PakName}"
             : $"Ruta de carga: inactiva (línea={mount.LinePresent}, paquete={mount.FolderPresent})");

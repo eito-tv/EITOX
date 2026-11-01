@@ -148,6 +148,8 @@ public class MountStorageTests
         f.AddInstalled("a.vpk", b => b.AddText("a.txt", "1"));
         f.Engine.Mount(f.Scan());
         File.Delete(Path.Combine(f.Engine.MountDir, InstallEngine.MountMarkerName));
+        // Rewritten by someone else: no longer the package ModLoader recorded, so it is not ours to delete.
+        File.AppendAllText(Path.Combine(f.Engine.MountDir, InstallEngine.PakName), "x");
         f.Engine.Unmount();
         Assert.False(f.Engine.GetMountState().LinePresent);
         Assert.True(File.Exists(Path.Combine(f.Engine.MountDir, InstallEngine.PakName)));

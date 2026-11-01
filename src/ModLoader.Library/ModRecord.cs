@@ -46,16 +46,25 @@ public sealed record ModRecord
     /// <summary>Loaded by the game in some way: through the Versus load path or the official addons system.</summary>
     public bool IsActive => Mounted || EnabledInAddonList == true;
 
+    /// <summary>Versus classification from the files inside the VPK (see <see cref="VersusClassifier"/>).</summary>
+    public VersusAssessment? Versus { get; init; }
+
     /// <summary>
     /// Ships VScripts (scripts/vscripts/*.nut|.nuc). VScripts only run on the server that hosts the match, so in Versus
     /// (dedicated or official servers) they never run for the player: these mods only work in a local campaign.
     /// </summary>
-    public bool UsesVScript => Info?.Content.HasFlag(AddonContent.Script) == true;
+    public bool UsesVScript => Versus?.Has(VersusTag.VScript) ?? Info?.Content.HasFlag(AddonContent.Script) == true;
 
-    /// <summary>Client-side content (models, materials, sounds, HUD, maps…) that the Versus load path can serve.</summary>
-    public bool VersusCompatible => IsValid && !UsesVScript;
+    /// <summary>May go into the Versus package: valid, and classified compatible (or unknown, with a warning).</summary>
+    public bool VersusCompatible => IsValid && (Versus?.Selectable ?? !UsesVScript);
 
-    public string VersusLabel => !IsValid ? "Dañado" : UsesVScript ? "Solo campaña (VScript)" : "Versus";
+    public string VersusLabel => !IsValid ? "Dañado" : Versus?.Label ?? (UsesVScript ? "Exclusivo de campaña" : "Compatible con Versus");
+
+    /// <summary>Why the mod cannot go into the Versus package (null when it can).</summary>
+    public string? VersusBlockReason => !IsValid ? "VPK dañado o incompleto."
+        : VersusCompatible ? null
+        : Versus?.Findings.FirstOrDefault(f => f.Tag is VersusTag.VScript or VersusTag.Gameplay or VersusTag.Map)?.Reason
+          ?? (Versus is { Findings.Count: > 0 } v ? v.Findings[^1].Reason : null) ?? "Usa VScript: solo funciona en campaña local.";
 
     /// <summary>Key used in addonlist.txt (relative to addons/).</summary>
     public string AddonListKey => Source == ModSource.Workshop ? $"workshop\\{FileName}" : FileName;

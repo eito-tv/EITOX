@@ -1,0 +1,161 @@
+using ModLoader.Core;
+using ModLoader.Library;
+
+namespace ModLoader.Install;
+
+public sealed record ExcludedMod(ModRecord Mod, string Reason);
+
+/// <summary>Mods that ship the same game files. <see cref="Winner"/> is the one whose files end up in the package.</summary>
+public sealed record ConflictGroup(IReadOnlyList<ModRecord> Mods, IReadOnlyList<FileConflict> Files, ModRecord Winner)
+{
+    public IReadOnlyList<ConflictKind> Kinds => [.. Files.Select(f => f.Kind).Distinct().Order()];
+
+    /// <summary>Plain-language consequence of the overlap, by the kind of files involved.</summary>
+    public string Consequence
+    {
+        get
+        {
+            var losers = string.Join(", ", Mods.Where(m => m.Id != Winner.Id).Select(m => m.DisplayTitle));
+            var parts = new List<string> { $"Se usará la versión de «{Winner.DisplayTitle}»; de «{losers}» se pierden esos {Files.Count} archivo(s)." };
+            if (Kinds.Contains(ConflictKind.Model) && Kinds.Contains(ConflictKind.Material))
+            {
+                parts.Add("Mezclar el modelo de uno con las texturas de otro puede verse mal (texturas moradas, negras o desplazadas).");
+            }
+            else if (Kinds.Contains(ConflictKind.Model))
+            {
+                parts.Add("Solo se verá uno de los modelos; animaciones o texturas pensadas para el otro pueden no encajar.");
+            }
+
+            if (Kinds.Contains(ConflictKind.Sound))
+            {
+                parts.Add("Sonará la versión del mod ganador.");
+            }
+
+            if (Kinds.Contains(ConflictKind.Interface) || Kinds.Contains(ConflictKind.Script))
+            {
+                parts.Add("Si son archivos de interfaz o scripts, mezclarlos puede descolocar o romper el HUD o los menús.");
+            }
+
+            return string.Join(" ", parts);
+        }
+    }
+}
+
+/// <summary>
+/// Everything that will happen to the Versus package, computed before writing anything: what goes in and in which priority
+/// (first wins every shared file), what is left out and why, and every file overlap with its winner.
+/// </summary>
+public sealed record VersusPlan(
+    IReadOnlyList<ModRecord> Included,
+    IReadOnlyList<ExcludedMod> Excluded,
+    IReadOnlyList<ConflictGroup> Conflicts,
+    IReadOnlyList<ModRecord> Disable,
+    long TotalBytes)
+{
+    /// <summary>VPK v1 single-file offsets are 32-bit: the merged data cannot exceed 4 GiB.</summary>
+    public const long MaxPackageBytes = uint.MaxValue;
+
+    public bool TooLarge => TotalBytes > MaxPackageBytes;
+}
+
+/// <summary>Pure planning logic for the Versus package; no file is written here, so it is cheap to re-run while the user decides.</summary>
+public static class VersusPlanner
+{
+    /// <param name="mountedIds">Mods currently in the package, in their current priority.</param>
+    /// <param name="priority">Explicit order chosen by the user (ids); mods not listed keep their relative order after it.</param>
+    /// <param name="removed">Mods the user chose to leave out while resolving conflicts.</param>
+    public static VersusPlan Plan(
+        IReadOnlyList<string> mountedIds,
+        IReadOnlyCollection<ModRecord> enable,
+        IReadOnlyCollection<ModRecord> disable,
+        IReadOnlyList<ModRecord> library,
+        IReadOnlyList<string>? priority = null,
+        IReadOnlySet<string>? removed = null)
+    {
+        ArgumentNullException.ThrowIfNull(mountedIds);
+        ArgumentNullException.ThrowIfNull(enable);
+        ArgumentNullException.ThrowIfNull(disable);
+        ArgumentNullException.ThrowIfNull(library);
+        var byId = library.GroupBy(m => m.Id).ToDictionary(g => g.Key, g => g.First());
+        var dropIds = disable.Select(m => m.Id).ToHashSet();
+        var candidates = new List<ModRecord>();
+        var excluded = new List<ExcludedMod>();
+        var disableList = disable.ToList();
+
+        void Consider(ModRecord m)
+        {
+            if (dropIds.Contains(m.Id) || candidates.Any(c => c.Id == m.Id) || excluded.Any(e => e.Mod.Id == m.Id))
+            {
+                return;
+            }
+
+            if (removed?.Contains(m.Id) == true)
+            {
+                excluded.Add(new ExcludedMod(m, "Quitado al resolver un conflicto."));
+                if (disableList.All(d => d.Id != m.Id))
+                {
+                    disableList.Add(m);
+                }
+            }
+            else if (!m.VersusCompatible)
+            {
+                excluded.Add(new ExcludedMod(m, m.VersusBlockReason ?? "No es compatible con Versus."));
+            }
+            else
+            {
+                candidates.Add(m);
+            }
+        }
+
+        // Mods whose VPK disappeared since the last mount simply drop out of the package.
+        foreach (var id in mountedIds)
+        {
+            if (byId.TryGetValue(id, out var m))
+            {
+                Consider(m);
+            }
+        }
+
+        foreach (var m in enable)
+        {
+            Consider(byId.GetValueOrDefault(m.Id, m));
+        }
+
+        var ordered = Order(candidates, priority);
+
+        // Byte-identical copies (same addon installed twice) would only collide with themselves.
+        foreach (var dup in ConflictDetector.FindDuplicates(ordered))
+        {
+            foreach (var extra in ordered.Where(m => dup.ModIds.Contains(m.Id)).Skip(1).ToList())
+            {
+                var keeper = ordered.First(m => dup.ModIds.Contains(m.Id));
+                ordered.Remove(extra);
+                excluded.Add(new ExcludedMod(extra, $"Copia idéntica de «{keeper.DisplayTitle}»."));
+            }
+        }
+
+        var rank = ordered.Select((m, i) => (m.Id, i)).ToDictionary(x => x.Id, x => x.i);
+        var groups = ConflictDetector.FindConflicts(ordered)
+            .GroupBy(c => string.Join("|", c.ModIds.OrderBy(id => rank[id])))
+            .Select(g =>
+            {
+                var mods = g.First().ModIds.OrderBy(id => rank[id]).Select(id => ordered[rank[id]]).ToList();
+                return new ConflictGroup(mods, [.. g], mods[0]);
+            })
+            .OrderByDescending(g => g.Files.Count)
+            .ToList();
+
+        return new VersusPlan(ordered, excluded, groups, disableList, ordered.Sum(m => m.SizeBytes));
+    }
+
+    private static List<ModRecord> Order(List<ModRecord> mods, IReadOnlyList<string>? priority)
+    {
+        if (priority is null || priority.Count == 0)
+        {
+            return [.. mods];
+        }
+
+        var index = priority.Select((id, i) => (id, i)).GroupBy(x => x.id).ToDictionary(g => g.Key, g => g.First().i);
+        return [.. mods.Select((m, i) => (m, i)).OrderBy(x => index.TryGetValue(x.m.Id, out var p) ? p : priority.Count + x.i).Select(x => x.m)];
+    }
+}

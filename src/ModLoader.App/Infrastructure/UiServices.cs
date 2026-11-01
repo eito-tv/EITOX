@@ -21,6 +21,9 @@ public interface IDialogService
     IReadOnlyList<string> OpenFiles(string filter);
     string? SaveFile(string filter, string defaultName);
     string? PickFolder(string title);
+
+    /// <summary>Shows the conflicts and load-order window; true when the user accepts (choices are left in the view model).</summary>
+    bool ResolveConflicts(ModLoader.App.ViewModels.ConflictResolutionViewModel resolution);
 }
 
 public sealed class DialogService : IDialogService
@@ -32,15 +35,20 @@ public sealed class DialogService : IDialogService
         return dispatcher.CheckAccess() ? show() : dispatcher.Invoke(show);
     }
 
+    // MessageBoxImage.None on purpose: the Warning/Error/Information icons play Windows' alert sounds. Dialogs stay silent;
+    // the text itself says when something is dangerous ("⚠" prefix).
     public bool Confirm(string title, string message, bool danger = false) => OnUi(() =>
-        MessageBox.Show(Application.Current.MainWindow, message, title, MessageBoxButton.YesNo,
-            danger ? MessageBoxImage.Warning : MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes);
+        MessageBox.Show(Application.Current.MainWindow, danger ? "⚠ " + message : message, title, MessageBoxButton.YesNo,
+            MessageBoxImage.None, MessageBoxResult.No) == MessageBoxResult.Yes);
 
     public void Info(string title, string message) => OnUi(() =>
-        MessageBox.Show(Application.Current.MainWindow, message, title, MessageBoxButton.OK, MessageBoxImage.Information));
+        MessageBox.Show(Application.Current.MainWindow, message, title, MessageBoxButton.OK, MessageBoxImage.None));
 
     public void ShowError(string title, string message) => OnUi(() =>
-        MessageBox.Show(Application.Current.MainWindow, message, title, MessageBoxButton.OK, MessageBoxImage.Error));
+        MessageBox.Show(Application.Current.MainWindow, "✖ " + message, title, MessageBoxButton.OK, MessageBoxImage.None));
+
+    public bool ResolveConflicts(ModLoader.App.ViewModels.ConflictResolutionViewModel resolution) => OnUi(() =>
+        new ModLoader.App.Views.ConflictsWindow(resolution) { Owner = Application.Current.MainWindow }.ShowDialog() == true);
 
     public string? OpenFile(string filter) => OnUi(() =>
     {
@@ -237,11 +245,37 @@ public sealed class SeverityToBrushConverter : IValueConverter
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => throw new NotSupportedException();
 }
 
+/// <summary>Tag chip colours: parameter "bg" gives the soft background, otherwise the text colour.</summary>
+public sealed class TagToneToBrushConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+    {
+        var key = value switch
+        {
+            ModLoader.App.ViewModels.TagTone.Good => "Ok",
+            ModLoader.App.ViewModels.TagTone.Warn => "Warn",
+            ModLoader.App.ViewModels.TagTone.Bad => "Danger",
+            _ => "TextDim",
+        };
+        var brush = (SolidColorBrush)Application.Current.Resources[key];
+        if (parameter is not "bg")
+        {
+            return brush;
+        }
+
+        var soft = new SolidColorBrush(Color.FromArgb(0x2E, brush.Color.R, brush.Color.G, brush.Color.B));
+        soft.Freeze();
+        return soft;
+    }
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => throw new NotSupportedException();
+}
+
 public sealed class NullToCollapsedConverter : IValueConverter
 {
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
     {
-        var visible = !(value is null || (value is string s && s.Length == 0) || (value is bool b && !b));
+        var visible = !(value is null || (value is string s && s.Length == 0) || (value is bool b && !b) || (value is int n && n == 0));
         if (parameter is "invert")
         {
             visible = !visible;

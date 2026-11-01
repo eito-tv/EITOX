@@ -1,8 +1,8 @@
-; ModLoader installer (Inno Setup 6). Build with: ISCC.exe installer\ModLoader.iss
+﻿; ModLoader installer (Inno Setup 6). Build with: ISCC.exe installer\ModLoader.iss
 ; Installs per-user by default (no admin), with an option to install for all users.
 
 #define AppName "ModLoader"
-#define AppVersion "0.1.0"
+#define AppVersion "0.2.0"
 #define AppPublisher "ModLoader contributors"
 #define PublishDir "..\build\publish\ModLoader"
 

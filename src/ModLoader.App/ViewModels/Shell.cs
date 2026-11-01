@@ -73,11 +73,16 @@ public abstract partial class PageViewModel(AppState state) : ObservableObject
     {
         IsBusy = true;
         State.RunningOperations++;
-        Status = label + "…";
+        var working = label + "…";
+        Status = working;
         try
         {
             await action();
-            Status = string.Empty;
+            // A result message set by the action stays visible (silent notification); only the "working…" text is cleared.
+            if (Status == working)
+            {
+                Status = string.Empty;
+            }
         }
         catch (ModLoaderException ex) when (ex.Code == ErrorCode.Cancelled)
         {

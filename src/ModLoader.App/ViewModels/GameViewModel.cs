@@ -45,9 +45,26 @@ public sealed partial class GameViewModel(AppState state) : PageViewModel(state)
             MountText = m.IsMounted ? $"Mods en Versus activos: {m.ModIds.Count} mod(s) en {gs.Engine.MountDir}\\{InstallEngine.PakName} (línea «Game {InstallEngine.MountFolderName}» en gameinfo.txt)."
                 : m.IsInconsistent ? "Ruta de carga incompleta: revisa Diagnóstico."
                 : "Sin mods en Versus (solo addons oficiales, que Versus no carga).";
-            if (m.ForeignLines.Count > 0)
+            if (m.MarksLost)
             {
-                MountText += $"\nRutas ajenas en gameinfo.txt: {string.Join(", ", m.ForeignLines.Select(l => l.Value))}";
+                MountText += "\n⚠ Algo ajeno a ModLoader quitó sus marcas; se restauran al volver a activar (o en Diagnóstico).";
+            }
+
+            var audit = gs.Engine.AuditGameInfo();
+            MountText += $"\ngameinfo.txt: {audit.Valve.Count} rutas de Valve · {(audit.Current is null ? "sin" : "1")} línea de ModLoader";
+            if (audit.Foreign.Count > 0)
+            {
+                MountText += $" · tuyas o de otros programas (no se tocan): {string.Join(", ", audit.Foreign.Select(f => f.Line.Value + (f.FolderExists ? string.Empty : " ✖ no existe")))}";
+            }
+
+            if (audit.HasModLoaderLeftovers)
+            {
+                MountText += "\n⚠ Hay restos de una versión anterior de ModLoader: se limpian al activar o desde Diagnóstico.";
+            }
+
+            if (Context.Backups.List().FirstOrDefault(b => b.IsBaseline && b.Entries.Any(e => e.OriginalPath.EndsWith("gameinfo.txt", StringComparison.OrdinalIgnoreCase))) is { } original)
+            {
+                MountText += $"\nCopia del gameinfo.txt original: guardada el {original.CreatedAt:g} («Restaurar originales» la devuelve).";
             }
         }
 

@@ -14,7 +14,7 @@ public sealed class LibraryScanner(AppDataPaths paths, IOperationLog log)
 {
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = false };
 
-    private sealed record CacheEntry(long Size, DateTime ModifiedUtc, AddonInfo? Info, bool IsValid, List<string> Errors);
+    private sealed record CacheEntry(long Size, DateTime ModifiedUtc, AddonInfo? Info, bool IsValid, List<string> Errors, VersusAssessment? Versus = null);
 
     private string CacheFile => Path.Combine(paths.Library, "scan-cache.json");
 
@@ -25,6 +25,8 @@ public sealed class LibraryScanner(AppDataPaths paths, IOperationLog log)
         var addonList = AddonListFile.Load(game.AddonListPath);
         var subscribed = subscribedIds is null ? [] : new HashSet<ulong>(subscribedIds);
         var records = new List<ModRecord>();
+        // The stock paks are only opened when some mod needs a comparison (weapon scripts, maps).
+        var stock = new Lazy<StockGameIndex?>(() => StockGameIndex.TryOpen(game));
 
         foreach (var (file, source) in EnumerateVpks(game))
         {
@@ -33,7 +35,12 @@ public sealed class LibraryScanner(AppDataPaths paths, IOperationLog log)
             ulong? workshopId = source == ModSource.Workshop && ulong.TryParse(Path.GetFileNameWithoutExtension(file), out var wid) ? wid : null;
             if (!cache.TryGetValue(file, out var cached) || cached.Size != fi.Length || cached.ModifiedUtc != fi.LastWriteTimeUtc)
             {
-                cached = ReadMetadata(file, fi);
+                cached = ReadMetadata(file, fi, stock);
+                cache[file] = cached;
+            }
+            else if (cached.IsValid && (cached.Versus is null || cached.Versus.Rules != VersusAssessment.RulesVersion))
+            {
+                cached = cached with { Versus = Assess(file, stock) };
                 cache[file] = cached;
             }
 
@@ -50,6 +57,7 @@ public sealed class LibraryScanner(AppDataPaths paths, IOperationLog log)
                 Info = cached.Info,
                 IsValid = cached.IsValid,
                 Errors = cached.Errors,
+                Versus = cached.Versus,
                 PreviewPath = FindPreview(file),
             };
             records.Add(record with { EnabledInAddonList = addonList.Get(record.AddonListKey) });
@@ -92,13 +100,14 @@ public sealed class LibraryScanner(AppDataPaths paths, IOperationLog log)
         return File.Exists(jpg) ? jpg : null;
     }
 
-    private CacheEntry ReadMetadata(string file, FileInfo fi)
+    private CacheEntry ReadMetadata(string file, FileInfo fi, Lazy<StockGameIndex?> stock)
     {
         try
         {
             var archive = VpkArchive.Open(file);
             var validation = VpkValidator.Validate(file);
-            return new CacheEntry(fi.Length, fi.LastWriteTimeUtc, AddonInfo.Read(archive), validation.IsValid, [.. validation.Errors]);
+            var versus = validation.IsValid ? Classify(archive, stock) : null;
+            return new CacheEntry(fi.Length, fi.LastWriteTimeUtc, AddonInfo.Read(archive), validation.IsValid, [.. validation.Errors], versus);
         }
         catch (Exception ex) when (ex is ModLoaderException or IOException or UnauthorizedAccessException)
         {
@@ -106,6 +115,25 @@ public sealed class LibraryScanner(AppDataPaths paths, IOperationLog log)
             return new CacheEntry(fi.Length, fi.LastWriteTimeUtc, null, false, [ex.Message]);
         }
     }
+
+    private VersusAssessment? Assess(string file, Lazy<StockGameIndex?> stock)
+    {
+        try
+        {
+            return Classify(VpkArchive.Open(file), stock);
+        }
+        catch (Exception ex) when (ex is ModLoaderException or IOException or UnauthorizedAccessException)
+        {
+            log.Warn("library", $"No se pudo clasificar {Path.GetFileName(file)}: {ex.Message}");
+            return null;
+        }
+    }
+
+    private static VersusAssessment Classify(VpkArchive archive, Lazy<StockGameIndex?> stock) =>
+        VersusClassifier.Classify(archive, NeedsStock(archive) ? stock.Value : null);
+
+    private static bool NeedsStock(VpkArchive archive) =>
+        archive.Entries.Any(e => VersusClassifier.IsGameplayScript(e.Path) || e.Path.EndsWith(".bsp", StringComparison.Ordinal));
 
     private Dictionary<string, CacheEntry> LoadCache()
     {

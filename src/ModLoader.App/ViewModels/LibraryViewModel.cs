@@ -1,17 +1,90 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
+using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ModLoader.Library;
+using ModLoader.Modpacks;
 
 namespace ModLoader.App.ViewModels;
+
+/// <summary>Colour family of a tag chip: good (green), info (neutral), warn (amber), bad (red).</summary>
+public enum TagTone
+{
+    Good,
+    Info,
+    Warn,
+    Bad,
+}
+
+public sealed record TagChip(string Text, TagTone Tone, string Reason);
 
 public sealed partial class ModItemViewModel(ModRecord mod, LibraryStore store, Action? favoriteChanged = null) : ObservableObject
 {
     public ModRecord Mod { get; } = mod;
     public string Title => Mod.DisplayTitle;
-    public string Subtitle => string.Join(" · ", new[] { Mod.VersusLabel, LoadedBy, Mod.Info?.Author, CategoryName, Size, Mod.Source == ModSource.Workshop ? "Workshop" : "Local" }.Where(s => !string.IsNullOrEmpty(s)));
-    public string? LoadedBy => Mod.Mounted ? "cargado en Versus" : Mod.EnabledInAddonList == true ? "addon (campaña)" : null;
+    public string Subtitle => string.Join(" · ", new[] { LoadedBy, Mod.Info?.Author, CategoryName, Size, Mod.Source == ModSource.Workshop ? "Workshop" : "Local" }.Where(s => !string.IsNullOrEmpty(s)));
+    public string? LoadedBy => Mod.Mounted ? "en el paquete Versus" : Mod.EnabledInAddonList == true ? "addon activado" : null;
+
+    /// <summary>Incompatible or campaign-only mods cannot be ticked for the Versus package.</summary>
+    public bool CanSelect => Mod.VersusCompatible;
+
+    /// <summary>Titles of active mods that ship some of the same files (set by the library page).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Tags), nameof(Reasons))]
+    private string? _conflictsWith;
+
+    public IReadOnlyList<TagChip> Tags
+    {
+        get
+        {
+            var chips = new List<TagChip>();
+            if (!Mod.IsValid)
+            {
+                return [new("Dañado", TagTone.Bad, "El VPK está dañado o incompleto: no se puede usar.")];
+            }
+
+            var v = Mod.Versus;
+            var first = v is { Findings.Count: > 0 } ? v.Findings[0].Reason : string.Empty;
+            chips.Add(v?.Verdict switch
+            {
+                VersusVerdict.Compatible => new("Versus ✓", TagTone.Good, first),
+                VersusVerdict.CampaignOnly => new("Solo campaña", TagTone.Warn, Mod.VersusBlockReason ?? first),
+                VersusVerdict.Incompatible => new("Incompatible", TagTone.Bad, Mod.VersusBlockReason ?? first),
+                VersusVerdict.Unknown => new("¿Desconocido?", TagTone.Info, v.Findings.FirstOrDefault(f => f.Tag == VersusTag.Unknown)?.Reason ?? first),
+                _ => new(Mod.UsesVScript ? "Solo campaña" : "Sin analizar", TagTone.Info, "Pulsa «Actualizar» para analizar este mod."),
+            });
+            foreach (var f in v?.Findings ?? [])
+            {
+                var chip = f.Tag switch
+                {
+                    VersusTag.VScript => new TagChip("VScript", TagTone.Warn, f.Reason),
+                    VersusTag.Map => new TagChip("Mapa", TagTone.Info, f.Reason),
+                    VersusTag.Gameplay => new TagChip("Daño/habilidades", TagTone.Bad, f.Reason),
+                    _ => null,
+                };
+                if (chip is not null && chips.All(c => c.Text != chip.Text))
+                {
+                    chips.Add(chip);
+                }
+            }
+
+            if (ConflictsWith is not null)
+            {
+                chips.Add(new("Conflicto", TagTone.Warn, $"Comparte archivos con: {ConflictsWith}"));
+            }
+
+            return chips;
+        }
+    }
+
+    /// <summary>Short, one line per reason, for the detail pane.</summary>
+    public string Reasons => string.Join(Environment.NewLine,
+        (Mod.Versus?.Findings ?? []).Select(f => $"• {f.Reason}{(f.Evidence is null ? string.Empty : $"{Environment.NewLine}   archivo: {f.Evidence}")}")
+        .Append(ConflictsWith is null ? null : $"• Comparte archivos con: {ConflictsWith}")
+        .Append(Mod.IsValid ? null : "• El VPK está dañado o incompleto.")
+        .OfType<string>()
+        .Distinct());
     public string CategoryName => LibraryViewModel.CategoryLabel(store.CategoryOf(Mod));
     public string Size => Mod.SizeBytes >= 1024 * 1024 ? $"{Mod.SizeBytes / 1024d / 1024:0.0} MB" : $"{Math.Max(1, Mod.SizeBytes / 1024)} KB";
     public bool Enabled => Mod.IsActive;
@@ -22,6 +95,14 @@ public sealed partial class ModItemViewModel(ModRecord mod, LibraryStore store, 
 
     [ObservableProperty]
     private bool _isSelected;
+
+    partial void OnIsSelectedChanged(bool value)
+    {
+        if (value && !CanSelect)
+        {
+            IsSelected = false;
+        }
+    }
 
     [ObservableProperty]
     private bool _isFavorite = store.IsFavorite(mod.Id);
@@ -43,7 +124,7 @@ public sealed partial class LibraryViewModel : PageViewModel
     public LibraryViewModel(AppState state)
         : base(state)
     {
-        State.LibraryReloaded += Rebuild;
+        State.LibraryReloaded += OnLibraryReloaded;
         Categories = [new(null, "Todas"), .. Enum.GetValues<ModCategory>().Select(c => new CategoryOption(c, CategoryLabel(c)))];
         _category = Categories[0];
     }
@@ -119,14 +200,45 @@ public sealed partial class LibraryViewModel : PageViewModel
         Items.Clear();
         foreach (var m in store.Query(State.Mods, query))
         {
-            Items.Add(new ModItemViewModel(m, store, OnFavoriteToggled));
+            Items.Add(new ModItemViewModel(m, store, OnFavoriteToggled) { ConflictsWith = _conflicts.GetValueOrDefault(m.Id) });
         }
 
         Selected = Items.FirstOrDefault(i => i.Mod.Id == selectedId) ?? Items.FirstOrDefault();
-        Summary = string.Format(CultureInfo.CurrentCulture, "{0} de {1} mods · {2} activados ({3} en Versus) · {4} solo campaña (VScript)",
-            Items.Count, State.Mods.Count, State.Mods.Count(m => m.IsActive), State.Mods.Count(m => m.Mounted), State.Mods.Count(m => m.UsesVScript));
+        var mods = State.Mods;
+        Summary = string.Format(CultureInfo.CurrentCulture, "{0} de {1} · {2} en el paquete Versus · ✓ {3} compatibles · {4} solo campaña · {5} incompatibles · {6} con conflicto",
+            Items.Count, mods.Count, mods.Count(m => m.Mounted), mods.Count(m => m.Versus?.Verdict == VersusVerdict.Compatible),
+            mods.Count(m => m.Versus?.Verdict == VersusVerdict.CampaignOnly), mods.Count(m => m.Versus?.Verdict == VersusVerdict.Incompatible || !m.IsValid), _conflicts.Count);
     }
 
+    /// <summary>Mod id → titles of the packaged/active mods it shares files with. Recomputed in the background after each scan.</summary>
+    private Dictionary<string, string> _conflicts = [];
+
+    private async void OnLibraryReloaded()
+    {
+        Rebuild();
+        var active = State.Mods.Where(m => m.IsActive && m.VersusCompatible).ToList();
+        var titles = State.Mods.ToDictionary(m => m.Id, m => m.DisplayTitle);
+        try
+        {
+            var found = await Task.Run(() => ConflictDetector.FindConflicts(active));
+            _conflicts = found.SelectMany(c => c.ModIds.Select(id => (id, others: c.ModIds.Where(o => o != id))))
+                .GroupBy(x => x.id)
+                .ToDictionary(g => g.Key, g => string.Join(", ", g.SelectMany(x => x.others).Distinct().Select(o => titles.GetValueOrDefault(o, o))));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _conflicts = [];
+        }
+
+        foreach (var item in Items)
+        {
+            item.ConflictsWith = _conflicts.GetValueOrDefault(item.Mod.Id);
+        }
+
+        Rebuild();
+    }
+
+    /// <summary>Ticked mods; with nothing ticked, the highlighted one (which may be a blocked mod, so it can be deactivated).</summary>
     private List<ModRecord> Chosen() =>
         Items.Where(i => i.IsSelected).Select(i => i.Mod).DefaultIfEmpty(Selected?.Mod).OfType<ModRecord>().ToList();
 
@@ -140,10 +252,10 @@ public sealed partial class LibraryViewModel : PageViewModel
     private Task Disable() => Toggle(false);
 
     /// <summary>
-    /// Versus-compatible mods go into the Versus load path (mods/pak01_dir.vpk + "Game mods" in gameinfo.txt), the
-    /// official addons system is ignored in Versus. VScript mods can only run in a local campaign: enabled as addons.
+    /// Versus-compatible mods go into the Versus package (mods/pak01_dir.vpk + "Game mods" in gameinfo.txt); the official
+    /// addons system is not applied in Versus. Blocked mods are never packaged. Conflicts are shown before anything is written.
     /// </summary>
-    private Task Toggle(bool on) => RunAsync(on ? "Activando para Versus" : "Desactivando", async () =>
+    private Task Toggle(bool on) => RunAsync(on ? "Preparando el paquete Versus" : "Desactivando", async () =>
     {
         var mods = Chosen();
         if (mods.Count == 0)
@@ -151,46 +263,37 @@ public sealed partial class LibraryViewModel : PageViewModel
             return;
         }
 
-        var vscript = mods.Where(m => m.IsValid && m.UsesVScript).ToList();
-        if (on && vscript.Count > 0 && !Dialogs.Confirm("Mods solo de campaña",
-                $"{vscript.Count} mod(s) usan VScript. Los VScripts solo se ejecutan en el servidor que aloja la partida, así que no funcionan en Versus:{Environment.NewLine}" +
-                string.Join(Environment.NewLine, vscript.Take(8).Select(m => $"• {m.DisplayTitle}")) + (vscript.Count > 8 ? $"{Environment.NewLine}…" : string.Empty) +
-                $"{Environment.NewLine}{Environment.NewLine}Se activarán como addons normales (campaña) y NO se incluirán en el paquete de Versus. ¿Continuar?"))
-        {
-            return;
-        }
-
+        var engine = Context.RequireGame().Engine;
         var library = State.Mods;
-        var result = await Task.Run(() => Context.RequireGame().Engine.ApplyVersusSet(on ? mods : [], on ? [] : mods, library));
-        await State.ReloadLibraryAsync();
-        if (!on)
+        var enable = on ? mods.Where(m => m.VersusCompatible).ToList() : [];
+        if (on && enable.Count == 0)
         {
-            Status = result.Mounted.Count == 0 ? "Ruta de carga Versus quitada." : $"Quedan {result.Mounted.Count} mod(s) en Versus.";
+            Status = $"«{mods[0].DisplayTitle}» no se puede usar en Versus: {mods[0].VersusBlockReason}";
             return;
         }
 
-        var lines = new List<string>
+        var plan = await Task.Run(() => engine.PlanVersus(enable, on ? [] : mods, library));
+        if (on && plan.Conflicts.Count > 0)
         {
-            result.Mounted.Count == 0 ? "Ningún mod compatible con Versus quedó activado." : $"Cargados en Versus: {result.Mounted.Count} mod(s) en {result.PakPath}",
-        };
-        if (result.Merge is { Collisions.Count: > 0 } merge)
-        {
-            lines.Add($"Archivos repetidos entre mods: {merge.Collisions.Count} (gana el mod activado primero).");
+            var resolution = new ConflictResolutionViewModel(plan);
+            if (!Dialogs.ResolveConflicts(resolution))
+            {
+                Status = "Cancelado: no se ha cambiado nada.";
+                return;
+            }
+
+            plan = await Task.Run(() => engine.PlanVersus(enable, [], library, resolution.Priority, resolution.Removed));
         }
 
-        if (result.CampaignOnly.Count > 0)
-        {
-            lines.Add($"Solo campaña (VScript), activados como addons: {result.CampaignOnly.Count}.");
-        }
-
-        if (result.Skipped.Count > 0)
-        {
-            lines.Add($"Omitidos por estar dañados: {string.Join(", ", result.Skipped.Select(m => m.DisplayTitle))}.");
-        }
-
-        lines.Add(string.Empty);
-        lines.Add("Cierra el juego si estaba abierto y vuelve a iniciarlo. Para comprobarlo, escribe «path» en la consola: debe aparecer …\\mods\\pak01_dir.vpk.");
-        Dialogs.Info("Mods activados", string.Join(Environment.NewLine, lines));
+        Status = on ? $"Generando el paquete con {plan.Included.Count} mod(s)…" : Status;
+        var result = await Task.Run(() => engine.ApplyVersusPlan(plan));
+        await State.ReloadLibraryAsync();
+        Status = result.Mounted.Count == 0
+            ? "✓ Paquete Versus quitado."
+            : $"✓ {result.Mounted.Count} mod(s) en el paquete Versus" +
+              (result.Excluded.Count > 0 ? $" · {result.Excluded.Count} no incluido(s)" : string.Empty) +
+              (result.Merge is { Collisions.Count: > 0 } merge ? $" · {merge.Collisions.Count} archivo(s) repetidos resueltos por prioridad" : string.Empty) +
+              ". Reinicia el juego para verlo.";
     });
 
     [RelayCommand]
@@ -300,6 +403,27 @@ public sealed partial class LibraryViewModel : PageViewModel
     [RelayCommand]
     private Task FindConflicts() => RunAsync("Buscando conflictos", async () =>
     {
+        var engine = Context.RequireGame().Engine;
+        var library = State.Mods;
+        if (library.Any(m => m.Mounted))
+        {
+            // The current package: let the user review overlaps and change the load order, then rebuild only if it changed.
+            var plan = await Task.Run(() => engine.PlanVersus([], [], library));
+            var resolution = new ConflictResolutionViewModel(plan);
+            if (!Dialogs.ResolveConflicts(resolution) || !resolution.Changed)
+            {
+                ConflictText = plan.Conflicts.Count == 0 ? "Sin conflictos en el paquete Versus." : $"{plan.Conflicts.Count} grupo(s) de mods comparten archivos; orden sin cambios.";
+                return;
+            }
+
+            var updated = await Task.Run(() => engine.PlanVersus([], [], library, resolution.Priority, resolution.Removed));
+            var result = await Task.Run(() => engine.ApplyVersusPlan(updated));
+            await State.ReloadLibraryAsync();
+            ConflictText = string.Empty;
+            Status = $"✓ Paquete regenerado con el nuevo orden ({result.Mounted.Count} mods).";
+            return;
+        }
+
         var active = State.Mods.Where(m => m.IsActive).ToList();
         var conflicts = await Task.Run(() => ConflictDetector.FindConflicts(active));
         var dups = await Task.Run(() => ConflictDetector.FindDuplicates(State.Mods));
@@ -323,10 +447,36 @@ public sealed partial class LibraryViewModel : PageViewModel
     [RelayCommand]
     private void SelectAllVisible()
     {
-        var target = !Items.All(i => i.IsSelected);
-        foreach (var i in Items)
+        var selectable = Items.Where(i => i.CanSelect).ToList();
+        var target = !selectable.All(i => i.IsSelected);
+        foreach (var i in selectable)
         {
             i.IsSelected = target;
         }
     }
+
+    /// <summary>Shares the current Versus package as a .mlpack (list of mods, optionally with their VPKs and hashes).</summary>
+    [RelayCommand]
+    private Task ExportPackage() => RunAsync("Exportando el paquete", async () =>
+    {
+        var packaged = State.Mods.Where(m => m.Mounted).ToList();
+        var state = Context.RequireGame().Engine.GetMountState();
+        var ordered = state.ModIds.Select(id => packaged.FirstOrDefault(m => m.Id == id)).OfType<ModRecord>().ToList();
+        if (ordered.Count == 0)
+        {
+            Status = "No hay paquete Versus que exportar: activa primero algunos mods.";
+            return;
+        }
+
+        var path = Dialogs.SaveFile($"Paquete de ModLoader (*{PackArchive.Extension})|*{PackArchive.Extension}", $"Versus {DateTime.Now:yyyy-MM-dd}{PackArchive.Extension}");
+        if (path is null)
+        {
+            return;
+        }
+
+        var include = Dialogs.Confirm("Exportar paquete", $"¿Incluir los {ordered.Count} VPK dentro del archivo? (Sí = completo, para compartir sin Workshop · No = solo la lista y el orden)");
+        var profile = new Profile { Name = Path.GetFileNameWithoutExtension(path), Mode = LoadMode.SearchPath, Mods = [.. ordered.Select(m => ModRef.From(m, withHash: true))] };
+        await Task.Run(() => PackArchive.Export(profile, State.Mods, path, include));
+        Status = $"✓ Paquete exportado: {path}";
+    });
 }

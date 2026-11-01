@@ -12,6 +12,57 @@ public class DiagnosticsTests
         new(f.Game, f.Engine, f.Journal, f.Backups, new LibraryScanner(f.Paths, f.Log), f.Monitor, f.Log);
 
     [Fact]
+    public void NamesThePackagedModWhoseModelTheGameRejected()
+    {
+        using var f = new EngineFixture();
+        f.AddInstalled("smg.vpk", b => b.AddText("models/v_models/v_smg.mdl", "m").AddText("models/v_models/v_smg.vvd", "v"));
+        f.AddInstalled("other.vpk", b => b.AddText("models/other.mdl", "o"));
+        var mods = f.Scan();
+        f.Engine.ApplyVersusSet(mods, [], mods);
+        File.WriteAllText(f.Game.ConsoleLogPath, "Error Vertex File for 'v_models\\v_smg.mdl' checksum -1112020251 should be -205901091\n");
+
+        var issue = Assert.Single(Service(f).Run(f.Scan()).Issues, i => i.Id.StartsWith("model:rejected:", StringComparison.Ordinal));
+        Assert.Equal("model:rejected:local/smg.vpk", issue.Id);
+    }
+
+    [Fact]
+    public void RenamedInfectedVisionIsReportedAndOnlyRestoredOnConfirmation()
+    {
+        using var f = new EngineFixture();
+        var dir = Path.Combine(f.Game.GameDir, "materials", "correction");
+        Directory.CreateDirectory(dir);
+        File.WriteAllBytes(Path.Combine(dir, "infected.raw.disabled"), new byte[98304]);
+        File.WriteAllBytes(Path.Combine(dir, "ghost.raw"), new byte[98304]);
+        File.WriteAllBytes(Path.Combine(dir, "ghost.pwl.raw"), new byte[98304]);
+        File.WriteAllBytes(Path.Combine(dir, "infected.pwl.raw"), new byte[98304]);
+        var svc = Service(f);
+
+        var issue = Assert.Single(svc.Run().Issues, i => i.Id == "vision:disabled");
+        Assert.True(issue.RequiresConfirmation);
+        Assert.Throws<ModLoaderException>(() => svc.Repair(issue, userConfirmed: false));
+        Assert.False(File.Exists(Path.Combine(dir, "infected.raw")));
+
+        svc.Repair(issue, userConfirmed: true);
+        Assert.True(File.Exists(Path.Combine(dir, "infected.raw")));
+        Assert.DoesNotContain(svc.Run().Issues, i => i.Id == "vision:disabled");
+    }
+
+    [Fact]
+    public void LostMarksAreReportedAndRepairedAutomatically()
+    {
+        using var f = new EngineFixture();
+        f.AddInstalled("a.vpk", b => b.AddText("models/a.mdl", "a"));
+        var mods = f.Scan();
+        f.Engine.ApplyVersusSet(mods, [], mods);
+        File.Delete(Path.Combine(f.Engine.MountDir, InstallEngine.MountMarkerName));
+        var svc = Service(f);
+
+        var issue = Assert.Single(svc.Run().Issues, i => i.Id == "mount:marks-lost");
+        svc.Repair(issue, userConfirmed: false);
+        Assert.DoesNotContain(svc.Run().Issues, i => i.Id == "mount:marks-lost");
+    }
+
+    [Fact]
     public void CleanInstallIsHealthy()
     {
         using var f = new EngineFixture();

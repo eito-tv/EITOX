@@ -4,6 +4,7 @@ using ModLoader.Core;
 using ModLoader.Install;
 using ModLoader.Library;
 using ModLoader.Logging;
+using ModLoader.Vpk;
 
 namespace ModLoader.Diagnostics;
 
@@ -46,9 +47,11 @@ public sealed partial class DiagnosticsService(
         CheckInterrupted(issues);
         CheckGameInfo(issues);
         CheckAddonList(issues);
+        CheckInfectedVision(issues);
         var mods = library ?? scanner.Scan(game);
         CheckVpks(issues, mods);
         CheckConflicts(issues, mods);
+        CheckRejectedModels(issues, mods);
         CheckEnvironment(issues);
         issues.AddRange(CrashAnalyzer.Analyze(game));
         log.Info("diagnostics", $"Diagnóstico: {issues.Count(i => i.Severity == Severity.Error)} error(es), {issues.Count(i => i.Severity == Severity.Warning)} aviso(s).");
@@ -110,6 +113,27 @@ public sealed partial class DiagnosticsService(
                 $"Existe {InstallEngine.MountFolderName}\\{InstallEngine.PakName} de ModLoader, pero gameinfo.txt no lo carga.", "Eliminar el paquete", engine.Unmount, RequiresConfirmation: false));
         }
 
+        if (state.MarksLost)
+        {
+            issues.Add(new DiagnosticIssue("mount:marks-lost", Severity.Warning, "El paquete Versus perdió sus marcas",
+                "Algo ajeno a ModLoader borró su marcador o el comentario «// ModLoader» de gameinfo.txt. ModLoader reconoce el paquete por su registro interno.",
+                "Restaurar marcas", engine.RepairMountMarks, RequiresConfirmation: false));
+        }
+
+        var audit = engine.AuditGameInfo();
+        if (audit.HasModLoaderLeftovers)
+        {
+            issues.Add(new DiagnosticIssue("gameinfo:modloader-leftovers", Severity.Warning, "Restos de una versión anterior de ModLoader",
+                $"{audit.Obsolete.Count} línea(s) antiguas en gameinfo.txt{(audit.LegacyFolderPresent ? $" y la carpeta {InstallEngine.LegacyMountFolderName}" : string.Empty)}. Son de ModLoader y no se usan.",
+                "Limpiar", engine.CleanModLoaderLeftovers, RequiresConfirmation: false));
+        }
+
+        foreach (var dup in audit.DuplicatedValues)
+        {
+            issues.Add(new DiagnosticIssue($"gameinfo:duplicate:{dup}", Severity.Info, $"Línea repetida en gameinfo.txt: '{dup}'",
+                "La misma ruta aparece más de una vez. No es de ModLoader; el juego la carga una sola vez, así que no hace falta tocarla."));
+        }
+
         foreach (var foreign in state.ForeignLines)
         {
             var folder = Path.Combine(game.Root, foreign.Value);
@@ -140,6 +164,97 @@ public sealed partial class DiagnosticsService(
             }
         });
         tx.Commit();
+    }
+
+    /// <summary>
+    /// The game's own evidence from the last session: "Error Vertex File for 'x.mdl' checksum A should be B" means the engine
+    /// paired a mod's vertex file with a different (usually stock) model. Observed on VAC-secured servers, which keep the stock
+    /// .mdl of some weapons (docs/hallazgos.md H14): those mods look broken in online Versus.
+    /// </summary>
+    private void CheckRejectedModels(List<DiagnosticIssue> issues, IReadOnlyList<ModRecord> mods)
+    {
+        if (!File.Exists(game.ConsoleLogPath))
+        {
+            return;
+        }
+
+        var models = File.ReadLines(game.ConsoleLogPath)
+            .Select(l => VertexMismatchRegex().Match(l))
+            .Where(m => m.Success)
+            .Select(m => "models/" + m.Groups["mdl"].Value.Replace('\\', '/').ToLowerInvariant())
+            .ToHashSet(StringComparer.Ordinal);
+        if (models.Count == 0)
+        {
+            return;
+        }
+
+        var packaged = engine.GetMountState().ModIds.ToHashSet(StringComparer.Ordinal);
+        foreach (var mod in mods.Where(m => (m.IsActive || packaged.Contains(m.Id)) && m.IsValid))
+        {
+            List<string> hit;
+            try
+            {
+                var archive = VpkArchive.Open(mod.FullPath);
+                hit = [.. models.Where(p => archive.Find(p) is not null)];
+            }
+            catch (Exception ex) when (ex is ModLoaderException or IOException)
+            {
+                continue;
+            }
+
+            if (hit.Count > 0)
+            {
+                issues.Add(new DiagnosticIssue($"model:rejected:{mod.Id}", Severity.Warning, $"«{mod.DisplayTitle}» puede verse roto en Versus online",
+                    $"En la última partida el juego usó el modelo original con los vértices de este mod ({string.Join(", ", hit.Select(Path.GetFileName))}). " +
+                    "Pasa en servidores seguros (VAC), que conservan el modelo original de algunas armas. Puedes quitarlo del paquete."));
+            }
+        }
+    }
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"Error Vertex File for '(?<mdl>[^']+\.mdl)' checksum -?\d+ should be -?\d+")]
+    private static partial System.Text.RegularExpressions.Regex VertexMismatchRegex();
+
+    private static readonly string[] VisionTables =["infected.raw", "infected.pwl.raw", "ghost.raw", "ghost.pwl.raw"];
+
+    /// <summary>
+    /// The infected/ghost colour corrections renamed out of the way (".disabled", "_VISION_OFF"…). ModLoader never does this;
+    /// it is reported because it is an unfair advantage in Versus, and only put back with the user's confirmation.
+    /// </summary>
+    private void CheckInfectedVision(List<DiagnosticIssue> issues)
+    {
+        var dir = Path.Combine(game.GameDir, "materials", "correction");
+        if (!Directory.Exists(dir))
+        {
+            return;
+        }
+
+        var renamed = VisionTables
+            .Where(t => !File.Exists(Path.Combine(dir, t)))
+            .Select(t => (Table: t, Moved: Directory.EnumerateFiles(dir, t + "*").FirstOrDefault(f => !f.Equals(Path.Combine(dir, t), StringComparison.OrdinalIgnoreCase))))
+            .Where(x => x.Moved is not null)
+            .ToList();
+        if (renamed.Count == 0)
+        {
+            return;
+        }
+
+        issues.Add(new DiagnosticIssue("vision:disabled", Severity.Warning, "Visión de infectado desactivada",
+            $"{string.Join(", ", renamed.Select(r => Path.GetFileName(r.Moved!)))}: alguien renombró estos archivos del juego (no fue ModLoader). " +
+            "Sin ellos los infectados ven distinto: es una ventaja injusta en Versus y algunos servidores lo sancionan.",
+            "Restaurar archivos originales", () =>
+            {
+                engine.EnsureGameClosed();
+                foreach (var (table, moved) in renamed)
+                {
+                    var target = Path.Combine(dir, table);
+                    if (!File.Exists(target))
+                    {
+                        File.Move(moved!, target);
+                    }
+                }
+
+                log.Info("diagnostics", $"Visión de infectado restaurada ({renamed.Count} archivo(s)).");
+            }));
     }
 
     private void CheckAddonList(List<DiagnosticIssue> issues)

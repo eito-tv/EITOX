@@ -346,11 +346,12 @@ public class MountTests
         Assert.True(mods["skin.vpk"].VersusCompatible);
         Assert.False(mods["script.vpk"].VersusCompatible);
         Assert.False(mods["compiled.vpk"].VersusCompatible);
-        Assert.Equal("Solo campaña (VScript)", mods["script.vpk"].VersusLabel);
+        Assert.Equal("Exclusivo de campaña", mods["script.vpk"].VersusLabel);
+        Assert.True(mods["script.vpk"].Versus!.Has(VersusTag.VScript));
     }
 
     [Fact]
-    public void VersusActivationMountsCompatibleAndEnablesVScriptAsAddon()
+    public void VersusActivationMountsCompatibleAndLeavesVScriptOut()
     {
         using var f = new EngineFixture();
         f.AddInstalled("workshop/111111.vpk", b => b.AddText("models/a.mdl", "a"));
@@ -361,14 +362,14 @@ public class MountTests
         var result = f.Engine.ApplyVersusSet(mods, [], mods);
 
         Assert.Equal(2, result.Mounted.Count);
-        Assert.Equal("workshop/333333.vpk", Assert.Single(result.CampaignOnly).Id);
+        Assert.Equal("workshop/333333.vpk", Assert.Single(result.Excluded).Mod.Id);
         var state = f.Engine.GetMountState();
         Assert.True(state.IsMounted);
         Assert.Equal("mods", GameInfoEditor.Load(f.Game.GameInfoPath).Entries[0].Value);
         var pak = VpkArchive.Open(Path.Combine(f.Game.Root, "mods", InstallEngine.PakName));
         Assert.Equal(["models/a.mdl", "sound/b.wav"], pak.Entries.Select(e => e.Path).Order(StringComparer.Ordinal));
         var list = AddonListFile.Load(f.Game.AddonListPath);
-        Assert.True(list.Get("workshop\\333333.vpk"));
+        Assert.Null(list.Get("workshop\\333333.vpk")); // blocked mods are not switched on anywhere
         Assert.NotEqual(true, list.Get("workshop\\111111.vpk")); // served by the pak, not loaded twice
     }
 
