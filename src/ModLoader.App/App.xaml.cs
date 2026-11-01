@@ -230,6 +230,16 @@ public static class ScreenshotMode
 
         main.Library.ShowCompatCommand.Execute(CompatFilter.All);
 
+        // Ticked rows (violet) and a ticked row with a warning (amber); only the selection changes, nothing is written.
+        foreach (var item in main.Library.Items.Where(i => i.CanSelect && !i.NeedsAttention).Take(2)
+                     .Concat(main.Library.Items.Where(i => i.CanSelect && i.NeedsAttention).Take(1)))
+        {
+            item.IsSelected = true;
+        }
+
+        await CaptureAsync(window, Path.Combine(dir, "library-selected.png"));
+        main.Library.ClearSelectionCommand.Execute(null);
+
         // The conflicts window for the current package (planning only: nothing is written).
         if (main.State.Context.GameServices is { } gs && main.State.Mods.Any(m => m.Mounted))
         {

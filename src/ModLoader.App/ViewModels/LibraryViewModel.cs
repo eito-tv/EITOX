@@ -45,7 +45,7 @@ public sealed partial class ModItemViewModel(ModRecord mod, LibraryStore store, 
 
     /// <summary>Titles of active mods that ship some of the same files with different content (set by the library page).</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Status), nameof(StatusLabel), nameof(StatusShort), nameof(StatusTone), nameof(Headline), nameof(Explanation), nameof(Points), nameof(Problems), nameof(Recommendation), nameof(Tags))]
+    [NotifyPropertyChangedFor(nameof(Status), nameof(StatusLabel), nameof(StatusShort), nameof(StatusTone), nameof(Headline), nameof(Explanation), nameof(Points), nameof(Problems), nameof(Recommendation), nameof(Tags), nameof(NeedsAttention))]
     private string? _conflictsWith;
 
     /// <summary>Another copy of this mod in the library (same file, or same Workshop number with other content).</summary>
@@ -57,6 +57,12 @@ public sealed partial class ModItemViewModel(ModRecord mod, LibraryStore store, 
     public string StatusLabel => ModPresentation.Label(Status);
     public string StatusShort => ModPresentation.ShortLabel(Status);
     public Tone StatusTone => ModPresentation.ToneOf(Status);
+
+    /// <summary>Usable, but with a warning or a conflict: a ticked row is drawn amber instead of violet.</summary>
+    public bool NeedsAttention => Status is CompatStatus.CompatibleWithWarnings or CompatStatus.Unknown or CompatStatus.NotAnalyzed;
+
+    /// <summary>The classifier read its scripts and found no game-value changes, VScript or replaced official map.</summary>
+    public bool KeepsGameplay => Mod.Versus is { Verdict: VersusVerdict.Compatible } v && !v.Has(VersusTag.Gameplay) && !v.Has(VersusTag.VScript) && !v.Has(VersusTag.Map);
     public string Headline => ModPresentation.Headline(Status, ConflictsWith is not null);
     public string Explanation => ModPresentation.Explanation(Mod, Status, ConflictsWith);
     public IReadOnlyList<CompatPoint> Points => ModPresentation.Points(Mod, ConflictsWith);
@@ -145,6 +151,13 @@ public sealed partial class ModItemViewModel(ModRecord mod, LibraryStore store, 
     [ObservableProperty]
     private string _fileList = string.Empty;
 
+    /// <summary>"Los brazos de los personajes", "las texturas de las armas"… as a checklist (from the file paths).</summary>
+    [ObservableProperty]
+    private IReadOnlyList<string> _changeAreas = [];
+
+    [ObservableProperty]
+    private string _fileCount = "—";
+
     private bool _filesLoaded;
 
     public async Task LoadFilesAsync()
@@ -160,6 +173,8 @@ public sealed partial class ModItemViewModel(ModRecord mod, LibraryStore store, 
         {
             var paths = await Task.Run(() => VpkArchive.Open(Mod.FullPath).Entries.Select(e => e.Path).Order(StringComparer.Ordinal).ToList());
             var areas = ModPresentation.DescribeFiles(paths);
+            ChangeAreas = [.. areas.Take(6).Select(a => char.ToUpperInvariant(a[0]) + a[1..])];
+            FileCount = paths.Count.ToString(CultureInfo.CurrentCulture);
             if (areas.Count > 0)
             {
                 WhatItChanges = $"Este mod modifica {ModPresentation.JoinEs([.. areas.Take(4)])}{(areas.Count > 4 ? " y más" : string.Empty)}.";
@@ -329,6 +344,19 @@ public sealed partial class LibraryViewModel : PageViewModel
     private int _selectedCount;
 
     [ObservableProperty]
+    private int _compatibleCount;
+
+    [ObservableProperty]
+    private int _warningCount;
+
+    [ObservableProperty]
+    private int _incompatibleCount;
+
+    /// <summary>"8 mods" and "186.3 MB" for the package bar.</summary>
+    [ObservableProperty]
+    private string _selectedSizeText = "0 KB";
+
+    [ObservableProperty]
     private string _selectionText = "ninguno";
 
     [ObservableProperty]
@@ -448,6 +476,9 @@ public sealed partial class LibraryViewModel : PageViewModel
         }
 
         TotalCount = mods.Count;
+        CompatibleCount = mods.Count(m => StatusOf(m) == CompatStatus.Compatible);
+        WarningCount = mods.Count(m => MatchesCompat(m, CompatFilter.Warnings));
+        IncompatibleCount = mods.Count(m => MatchesCompat(m, CompatFilter.Incompatible));
         PackagedCount = mods.Count(m => m.Mounted);
         ConflictCount = _conflicts.Count;
         var locals = mods.Count(m => m.Source == ModSource.Local);
@@ -464,6 +495,7 @@ public sealed partial class LibraryViewModel : PageViewModel
     {
         var chosen = State.Mods.Where(m => _checked.Contains(m.Id)).ToList();
         SelectedCount = chosen.Count;
+        SelectedSizeText = ModItemViewModel.FormatSize(chosen.Sum(m => m.SizeBytes));
         var warn = chosen.Count(m => StatusOf(m) != CompatStatus.Compatible);
         SelectionText = chosen.Count == 0
             ? "ninguno"
@@ -658,6 +690,14 @@ public sealed partial class LibraryViewModel : PageViewModel
         _chosenRemoved = null;
         UpdateSelection();
     }
+
+    /// <summary>«Guía»: the three steps of the page in plain words.</summary>
+    [RelayCommand]
+    private void ShowGuide() => Dialogs.Info("Cómo crear tu paquete Versus",
+        "1. Marca los mods que quieres usar. Los verdes funcionan en Versus; los amarillos también, pero lee su advertencia.\n\n" +
+        "2. Si dos mods cambian lo mismo, pulsa «Resolver conflictos» y arrastra el que prefieras arriba.\n\n" +
+        "3. Pulsa «Crear e instalar paquete». Verás un resumen y nada cambia hasta que aceptes. El paquete se guarda también en «Paquetes de mods».\n\n" +
+        "Los mods de pantallas de carga y del menú pueden instalarse como local, sin paquete.");
 
     [RelayCommand]
     private void ShowCompat(CompatFilter filter)

@@ -13,7 +13,14 @@ public sealed partial class PriorityItemViewModel(ModRecord mod, Action changed)
     public string Title => Mod.DisplayTitle;
     public string? Preview => Mod.PreviewPath;
 
+    /// <summary>What it changes, so the user knows what each place in the order keeps.</summary>
+    public string Changes => ModLoader.Services.ModPresentation.WhatItDoes(Mod.Info?.Content ?? ModLoader.Vpk.AddonContent.None);
+
+    /// <summary>First in the list: its files win every shared file («Mayor prioridad»).</summary>
+    public bool IsTop => Position == 1;
+
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsTop))]
     private int _position;
 
     /// <summary>Unticked = left out of the package.</summary>
