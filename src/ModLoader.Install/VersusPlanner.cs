@@ -168,6 +168,19 @@ public static class VersusPlanner
         };
     }
 
+    /// <summary>
+    /// Whole package order after reordering only some of its mods (the ones in a conflict): those mods take, in their new
+    /// order, the places they already had; every other mod keeps its own place.
+    /// </summary>
+    public static IReadOnlyList<string> MergePriority(IReadOnlyList<string> fullOrder, IReadOnlyList<string> reordered)
+    {
+        ArgumentNullException.ThrowIfNull(fullOrder);
+        ArgumentNullException.ThrowIfNull(reordered);
+        var moving = reordered.ToHashSet(StringComparer.Ordinal);
+        using var next = reordered.Where(fullOrder.Contains).GetEnumerator();
+        return [.. fullOrder.Select(id => moving.Contains(id) && next.MoveNext() ? next.Current : id)];
+    }
+
     private static List<ModRecord> Order(List<ModRecord> mods, IReadOnlyList<string>? priority)
     {
         if (priority is null || priority.Count == 0)

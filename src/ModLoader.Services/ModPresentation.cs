@@ -13,6 +13,9 @@ public enum CompatStatus
     CampaignOnly,
     Incompatible,
     Damaged,
+
+    /// <summary>A menu/loading mod the game already loads as a local addon; kept out of packages meanwhile.</summary>
+    InstalledLocal,
 }
 
 /// <summary>Colour family: Good green, Info blue, Warn amber, Campaign orange, Bad red.</summary>
@@ -57,6 +60,11 @@ public static class ModPresentation
             return CompatStatus.Damaged;
         }
 
+        if (mod.InstalledAsLocal)
+        {
+            return CompatStatus.InstalledLocal;
+        }
+
         return mod.Versus?.Verdict switch
         {
             VersusVerdict.Compatible => hasConflict || mod.Versus.Has(VersusTag.Warning) ? CompatStatus.CompatibleWithWarnings : CompatStatus.Compatible,
@@ -79,6 +87,7 @@ public static class ModPresentation
         CompatStatus.NotAnalyzed => "Sin analizar",
         CompatStatus.CampaignOnly => "Solo campaña",
         CompatStatus.Incompatible => "Incompatible con Versus",
+        CompatStatus.InstalledLocal => "Instalado como local",
         _ => "Archivo dañado",
     };
 
@@ -90,6 +99,7 @@ public static class ModPresentation
         CompatStatus.NotAnalyzed => "Sin analizar",
         CompatStatus.CampaignOnly => "Solo campaña",
         CompatStatus.Incompatible => "Incompatible",
+        CompatStatus.InstalledLocal => "Local",
         _ => "Dañado",
     };
 
@@ -97,7 +107,7 @@ public static class ModPresentation
     {
         CompatStatus.Compatible => Tone.Good,
         CompatStatus.CompatibleWithWarnings => Tone.Warn,
-        CompatStatus.Unknown or CompatStatus.NotAnalyzed => Tone.Info,
+        CompatStatus.Unknown or CompatStatus.NotAnalyzed or CompatStatus.InstalledLocal => Tone.Info,
         CompatStatus.CampaignOnly => Tone.Campaign,
         _ => Tone.Bad,
     };
@@ -112,6 +122,7 @@ public static class ModPresentation
         CompatStatus.NotAnalyzed => "Todavía no se ha analizado.",
         CompatStatus.CampaignOnly => "Este mod es para campaña.",
         CompatStatus.Incompatible => "No se puede usar en el paquete Versus.",
+        CompatStatus.InstalledLocal => "Ya funciona como mod local.",
         _ => "El archivo de este mod está dañado.",
     };
 
@@ -134,6 +145,7 @@ public static class ModPresentation
             CompatStatus.NotAnalyzed => $"{head} Pulsa «Volver a analizar» en Más acciones.",
             CompatStatus.CampaignOnly => $"{head} {reason} Fuera del paquete sigue funcionando por separado en las partidas que tú alojas.",
             CompatStatus.Incompatible => $"{head} {reason}",
+            CompatStatus.InstalledLocal => $"{head} El juego lo carga desde tu carpeta addons, también en el menú. Mientras esté así no se añade a ningún paquete, para que no se cargue dos veces.",
             _ => $"{head} No se puede usar; vuelve a descargarlo.",
         };
     }
@@ -224,6 +236,7 @@ public static class ModPresentation
         CompatStatus.NotAnalyzed => "Pulsa «Volver a analizar» en Más acciones.",
         CompatStatus.CampaignOnly => "Úsalo en campaña; no se añade al paquete Versus.",
         CompatStatus.Incompatible => "No se puede añadir al paquete Versus.",
+        CompatStatus.InstalledLocal => "No tienes que hacer nada. Si prefieres meterlo en un paquete, pulsa «Quitar instalación local».",
         _ => "Vuelve a descargarlo o suscríbete de nuevo desde el Workshop.",
     };
 
@@ -232,6 +245,8 @@ public static class ModPresentation
     {
         ArgumentNullException.ThrowIfNull(mod);
         return mod.Mounted ? "Ya está en tu paquete Versus."
+            : mod.LocalCopyPath is not null ? $"Instalado como local: EITOX lo copió a addons ({Path.GetFileName(mod.LocalCopyPath)}). La copia del Workshop queda desactivada; tu suscripción no cambia."
+            : mod.LocalCopyOf is not null ? "Copia local de un mod del Workshop, instalada por EITOX."
             : mod.EnabledInAddonList == true && mod.Source == ModSource.Local ? "Este mod ya está instalado en tu carpeta del juego y se carga por separado."
             : mod.EnabledInAddonList == true ? "Activado como complemento del juego (se carga por separado)."
             : mod.Source == ModSource.Local ? "Está en tu carpeta addons, pero desactivado."
@@ -349,6 +364,20 @@ public static class ModPresentation
         {
             list.Add(text);
         }
+    }
+
+    /// <summary>"Pantallas de carga y música del menú": what makes a mod installable as local, from its files.</summary>
+    public static string LocalResourcesText(ModRecord mod)
+    {
+        ArgumentNullException.ThrowIfNull(mod);
+        var kinds = mod.LocalResources?.Kinds ?? [];
+        if (kinds.Count == 0)
+        {
+            return string.Empty;
+        }
+
+        var text = JoinEs([.. kinds.Select(LocalResourceClassifier.Label)]);
+        return char.ToUpperInvariant(text[0]) + text[1..];
     }
 
     public static string JoinEs(IReadOnlyList<string> parts)

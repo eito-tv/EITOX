@@ -23,6 +23,12 @@ public sealed record PackageRecord(string PakPath, long Length, DateTime WriteUt
     }
 }
 
+/// <summary>
+/// A Workshop mod EITOX copied into addons/ as a local addon. <see cref="SourceWasEnabled"/> is the Workshop entry's
+/// addonlist.txt state before the copy, given back when the copy is removed.
+/// </summary>
+public sealed record LocalCopyRecord(string SourceId, string SourceKey, string LocalPath, string LocalKey, string Sha256, bool? SourceWasEnabled, DateTimeOffset CreatedAt);
+
 /// <summary>Every file or folder ModLoader creates inside the game is recorded here. Nothing else may be removed by ModLoader without explicit confirmation.</summary>
 public sealed class OwnershipRegistry
 {
@@ -99,6 +105,33 @@ public sealed class OwnershipRegistry
 
         AtomicFile.WriteAllText(PackageFile, JsonSerializer.Serialize(record with { PakPath = System.IO.Path.GetFullPath(record.PakPath) }, Json));
     }
+
+    public IReadOnlyList<LocalCopyRecord> LocalCopies
+    {
+        get
+        {
+            try
+            {
+                return File.Exists(LocalCopiesFile) ? JsonSerializer.Deserialize<List<LocalCopyRecord>>(File.ReadAllText(LocalCopiesFile), Json) ?? [] : [];
+            }
+            catch (JsonException)
+            {
+                return [];
+            }
+        }
+    }
+
+    public void AddLocalCopy(LocalCopyRecord record)
+    {
+        ArgumentNullException.ThrowIfNull(record);
+        SaveLocalCopies([.. LocalCopies.Where(r => r.SourceId != record.SourceId), record with { LocalPath = System.IO.Path.GetFullPath(record.LocalPath) }]);
+    }
+
+    public void RemoveLocalCopy(string sourceId) => SaveLocalCopies([.. LocalCopies.Where(r => r.SourceId != sourceId)]);
+
+    private void SaveLocalCopies(List<LocalCopyRecord> records) => AtomicFile.WriteAllText(LocalCopiesFile, JsonSerializer.Serialize(records, Json));
+
+    private string LocalCopiesFile => System.IO.Path.Combine(System.IO.Path.GetDirectoryName(_file)!, "local-copies.json");
 
     private string PackageFile => System.IO.Path.Combine(System.IO.Path.GetDirectoryName(_file)!, "versus-package.json");
 

@@ -321,6 +321,172 @@ public sealed class InstallEngine(
         tx.Commit();
     }
 
+    // ---------- Menu/loading mods installed as local addons ----------
+
+    /// <summary>
+    /// Installs a menu/loading mod (<see cref="ModRecord.CanInstallLocally"/>) as a local addon. A local mod is simply switched
+    /// on in addonlist.txt. A Workshop mod is copied (hash-verified) to addons/ and switched on there, and its Workshop entry is
+    /// switched off so it never loads twice; the subscription is not touched. Refuses duplicates and mods in the package.
+    /// </summary>
+    /// <returns>The local file that the game now loads.</returns>
+    public string InstallAsLocal(ModRecord mod, IReadOnlyList<ModRecord> library)
+    {
+        ArgumentNullException.ThrowIfNull(mod);
+        ArgumentNullException.ThrowIfNull(library);
+        if (!mod.CanInstallLocally)
+        {
+            throw new ModLoaderException(ErrorCode.Unsupported, mod.LocalResources?.Blocker is { } file
+                ? $"«{mod.DisplayTitle}» no se puede instalar como local: incluye {file}, que no es un recurso del menú ni de la pantalla de carga."
+                : $"«{mod.DisplayTitle}» no se puede instalar como local: solo se admiten pantallas de carga, fondos, música y sonidos del menú.");
+        }
+
+        if (mod.Mounted)
+        {
+            throw new ModLoaderException(ErrorCode.Conflict, $"«{mod.DisplayTitle}» está en tu paquete Versus. Sácalo del paquete antes de instalarlo como local.");
+        }
+
+        if (mod.InstalledAsLocal)
+        {
+            throw new ModLoaderException(ErrorCode.Conflict, $"«{mod.DisplayTitle}» ya está instalado como local.");
+        }
+
+        EnsureGameClosed();
+        if (mod.Source == ModSource.Local)
+        {
+            PathGuard.EnsureWithin(game.AddonsDir, mod.FullPath);
+            ApplyEnabledSet([mod], [], $"Instalar como local {mod.FileName}");
+            log.Info("local", $"{mod.DisplayTitle} se carga como addon local.");
+            return mod.FullPath;
+        }
+
+        var target = PathGuard.EnsureWithin(game.AddonsDir, mod.FileName);
+        var sourceHash = AtomicFile.Sha256(mod.FullPath);
+        if (File.Exists(target))
+        {
+            throw new ModLoaderException(ErrorCode.Conflict, AtomicFile.Sha256(target) == sourceHash
+                ? $"Ya hay una copia local idéntica ({mod.FileName}) en addons. No se instala dos veces."
+                : $"Ya existe otro archivo llamado {mod.FileName} en addons. No se sobrescribe.");
+        }
+
+        if (library.FirstOrDefault(m => m.Source == ModSource.Local && m.SizeBytes == mod.SizeBytes && AtomicFile.Sha256(m.FullPath) == sourceHash) is { } twin)
+        {
+            throw new ModLoaderException(ErrorCode.Conflict, $"«{twin.FileName}» ya es una copia local idéntica de este mod. No se instala dos veces.");
+        }
+
+        var preview = Path.ChangeExtension(mod.FullPath, ".jpg");
+        var previewTarget = Path.ChangeExtension(target, ".jpg");
+        var copyPreview = File.Exists(preview) && !File.Exists(previewTarget);
+        bool? sourceWasEnabled = null;
+        using var tx = journal.Begin($"Instalar como local {mod.DisplayTitle}", [game.AddonListPath], baseline: true);
+        tx.TrackCreated(target);
+        tx.Step("copiar VPK", () =>
+        {
+            var temp = target + ".modloader.part";
+            File.Copy(mod.FullPath, temp, overwrite: true);
+            if (AtomicFile.Sha256(temp) != sourceHash)
+            {
+                File.Delete(temp);
+                throw new ModLoaderException(ErrorCode.IntegrityMismatch, "La copia del VPK no coincide con el original.");
+            }
+
+            File.Move(temp, target, overwrite: false);
+        });
+        if (copyPreview)
+        {
+            tx.TrackCreated(previewTarget);
+            tx.Step("copiar imagen", () => File.Copy(preview, previewTarget, overwrite: false));
+        }
+
+        tx.Step("actualizar addonlist.txt", () => UpdateAddonList(a =>
+        {
+            sourceWasEnabled = a.Get(mod.AddonListKey);
+            a.Set(mod.AddonListKey, false);
+            a.Set(mod.FileName, true);
+        }));
+        ownership.Register(target, "local-copy");
+        if (copyPreview)
+        {
+            ownership.Register(previewTarget, "local-copy");
+        }
+
+        ownership.AddLocalCopy(new LocalCopyRecord(mod.Id, mod.AddonListKey, target, mod.FileName, sourceHash, sourceWasEnabled, DateTimeOffset.Now));
+        tx.Commit();
+        log.Info("local", $"{mod.DisplayTitle} instalado como local en {target}; la entrada del Workshop queda desactivada (suscripción intacta).");
+        return target;
+    }
+
+    /// <summary>
+    /// Undoes <see cref="InstallAsLocal"/>: an EITOX local copy goes to the recoverable trash and the Workshop entry gets back
+    /// its previous addonlist.txt state; a mod that was already local is only switched off. Accepts either side of a copy.
+    /// </summary>
+    public void RemoveLocalInstall(ModRecord mod)
+    {
+        ArgumentNullException.ThrowIfNull(mod);
+        var record = ownership.LocalCopies.FirstOrDefault(r => r.SourceId == mod.Id
+            || string.Equals(r.LocalPath, Path.GetFullPath(mod.FullPath), StringComparison.OrdinalIgnoreCase));
+        EnsureGameClosed();
+        if (record is null)
+        {
+            if (mod.Source != ModSource.Local || !mod.InstalledAsLocal)
+            {
+                throw new ModLoaderException(ErrorCode.NotFound, $"«{mod.DisplayTitle}» no está instalado como local.");
+            }
+
+            ApplyEnabledSet([], [mod], $"Quitar instalación local {mod.FileName}");
+            return;
+        }
+
+        var local = PathGuard.EnsureWithin(game.AddonsDir, record.LocalPath);
+        var preview = Path.ChangeExtension(local, ".jpg");
+        using var tx = journal.Begin($"Quitar copia local {Path.GetFileName(local)}", [game.AddonListPath]);
+        tx.Step("actualizar addonlist.txt", () => UpdateAddonList(a =>
+        {
+            a.Remove(record.LocalKey);
+            if (record.SourceWasEnabled is { } was)
+            {
+                a.Set(record.SourceKey, was);
+            }
+            else
+            {
+                a.Remove(record.SourceKey);
+            }
+        }));
+        if (File.Exists(local))
+        {
+            tx.Step("mover copia a la papelera", () => trash.Move(local, "copia local quitada"));
+        }
+
+        if (File.Exists(preview) && ownership.IsOwned(preview))
+        {
+            tx.Step("mover imagen a la papelera", () => trash.Move(preview, "copia local quitada"));
+        }
+
+        ownership.Unregister(local);
+        ownership.Unregister(preview);
+        ownership.RemoveLocalCopy(record.SourceId);
+        tx.Commit();
+        log.Info("local", $"Copia local {Path.GetFileName(local)} quitada; la entrada del Workshop vuelve a como estaba.");
+    }
+
+    /// <summary>Links each Workshop mod with the local copy EITOX installed for it (copies deleted from outside are ignored).</summary>
+    public static IReadOnlyList<ModRecord> LinkLocalCopies(IReadOnlyList<ModRecord> mods, IEnumerable<LocalCopyRecord> records)
+    {
+        ArgumentNullException.ThrowIfNull(mods);
+        ArgumentNullException.ThrowIfNull(records);
+        var copies = records.Where(r => File.Exists(r.LocalPath)).ToList();
+        if (copies.Count == 0)
+        {
+            return mods;
+        }
+
+        var bySource = copies.GroupBy(r => r.SourceId, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.Last(), StringComparer.Ordinal);
+        var byLocal = copies.GroupBy(r => Path.GetFullPath(r.LocalPath), StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.Last(), StringComparer.OrdinalIgnoreCase);
+        return [.. mods.Select(m =>
+            bySource.TryGetValue(m.Id, out var src) ? m with { LocalCopyPath = src.LocalPath }
+            : byLocal.TryGetValue(Path.GetFullPath(m.FullPath), out var loc) ? m with { LocalCopyOf = loc.SourceId }
+            : m)];
+    }
+
     // ---------- Optional SearchPath mode (merged VPK + one marked gameinfo line) ----------
 
     public MountState GetMountState()

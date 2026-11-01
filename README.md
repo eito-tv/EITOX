@@ -5,7 +5,8 @@ Gestor de mods para **Left 4 Dead 2** en Windows. Es una implementación indepen
 ## Qué hace
 - **Biblioteca:** detecta tus addons locales y del Workshop y lee los VPK (metadatos, contenido y validez). Incluye búsqueda sin acentos, categorías, favoritos, vistas previas, conflictos y duplicados.
 - **Instalación segura:** valida cada VPK con CRC, avisa de conflictos, nunca sobrescribe y desinstala a una papelera recuperable.
-- **Perfiles (modpacks):** se activan con un clic. Paquetes `.mlpack` con manifiesto propio y SHA-256 por archivo, dependencias, accesos directos de escritorio.
+- **Paquetes de mods** (antes «Perfiles»): combinaciones con nombre, portada, descripción, orden de prioridad, tamaño, fecha y estado. Se activan, desactivan y cambian con un clic usando el mismo motor Versus; cada paquete creado en el ModLoader se guarda solo y nunca se sobrescribe otro. Exportación `.mlpack` (con portada), dependencias y accesos directos de escritorio.
+- **Mods locales inteligentes:** detecta por sus archivos los mods que solo cambian pantallas de carga, fondos, música o sonidos del menú y ofrece «Instalar como local» (copia verificada en `addons`, con respaldo); mientras están así no entran en paquetes.
 - **Workshop oficial:** metadatos de la Web API de Steam y descarga directa por HTTPS con verificación de tamaño, estructura y CRC.
 - **Juego:** detección por Steam, copias de seguridad automáticas, «estado original» que nunca se borra, restauración y recuperación de operaciones interrumpidas.
 - **Herramientas:** gestor de `autoexec.cfg` por bloques, mira, cámara en tercera persona, ajustes visuales y conversor de sprays a VTF (DXT1/DXT5, GIF animados).
@@ -38,7 +39,7 @@ powershell -ExecutionPolicy Bypass -File build.ps1
 Ejecuta las pruebas y genera:
 - `build/publish/ModLoader/ModLoader.exe` (app autónoma, sin dependencias);
 - `build/publish/ModLoader/modloader-cli.exe` (CLI);
-- `build/installer/ModLoader-Setup-0.1.0.exe` (instalador por usuario).
+- `build/installer/ModLoader-Setup-0.5.0.exe` (instalador por usuario).
 
 ## CLI
 ```

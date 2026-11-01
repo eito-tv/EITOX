@@ -35,7 +35,8 @@ public partial class App : Application
         _context = ModLoaderContext.Create();
         DispatcherUnhandledException += OnUnhandled;
 
-        if (Arg(args, "--activate-profile") is { } profileName)
+        // --activate-package is what new shortcuts use; --activate-profile keeps shortcuts made by older versions working.
+        if ((Arg(args, "--activate-package") ?? Arg(args, "--activate-profile")) is { } profileName)
         {
             Shutdown(await ActivateHeadlessAsync(profileName, args.Contains("--launch")));
             return;
@@ -44,7 +45,7 @@ public partial class App : Application
         _single = new Mutex(true, @"Local\ModLoader.SingleInstance", out var isNew);
         if (!isNew && Arg(args, "--screenshots") is null)
         {
-            MessageBox.Show("EITOX ya está abierto.", "EITOX", MessageBoxButton.OK, MessageBoxImage.None);
+            Views.EitoxDialog.Show(null, Views.DialogKind.Info, "EITOX ya está abierto", "Busca la ventana de EITOX en la barra de tareas.", "Entendido", cancel: null);
             Shutdown(0);
             return;
         }
@@ -85,19 +86,37 @@ public partial class App : Application
         }
     }
 
-    /// <summary>Desktop shortcut entry point: activate a profile without opening the main window, then optionally start the game.</summary>
+    /// <summary>Desktop shortcut entry point: activate a mod package without opening the main window, then optionally start the game.</summary>
     private async Task<int> ActivateHeadlessAsync(string profileName, bool launch)
     {
         try
         {
             var gs = _context!.RequireGame();
             var profile = _context.Profiles.Find(profileName)
-                ?? throw new ModLoaderException(ErrorCode.NotFound, $"No existe el perfil «{profileName}».");
+                ?? throw new ModLoaderException(ErrorCode.NotFound, $"No existe el paquete «{profileName}». Puede que lo hayas renombrado o eliminado.");
             var mods = await _context.LoadLibraryAsync();
+            if (ModPackageService.IsVersusPackage(profile))
+            {
+                // Same engine path as the «Paquetes de mods» page; missing or blocked mods are left out, never forced in.
+                var versus = await Task.Run(() => gs.Packages.PlanActivation(profile, mods));
+                if (versus.TooLarge)
+                {
+                    throw new ModLoaderException(ErrorCode.Unsupported, $"«{profileName}» ocupa más de 4 GB. Ábrelo en EITOX para quitar algunos mods.");
+                }
+
+                await Task.Run(() => gs.Packages.Activate(profile, versus));
+                if (launch)
+                {
+                    Process.Start(new ProcessStartInfo("steam://rungameid/550") { UseShellExecute = true })?.Dispose();
+                }
+
+                return 0;
+            }
+
             var plan = ProfileActivator.Plan(profile, mods);
             if (!plan.CanApply)
             {
-                throw new ModLoaderException(ErrorCode.NotFound, $"El perfil «{profileName}» está incompleto: faltan {plan.Resolved.Missing.Count} mod(s). Ábrelo en ModLoader para revisarlo.");
+                throw new ModLoaderException(ErrorCode.NotFound, $"El paquete «{profileName}» está incompleto: faltan {plan.Resolved.Missing.Count} mod(s). Ábrelo en EITOX para revisarlo.");
             }
 
             await Task.Run(() => gs.Activator.Activate(plan));
@@ -111,7 +130,7 @@ public partial class App : Application
         catch (ModLoaderException ex)
         {
             _context!.Log.Error("headless", ex.Message, ex);
-            MessageBox.Show(ex.Message, "ModLoader", MessageBoxButton.OK, MessageBoxImage.Warning);
+            Views.EitoxDialog.Show(null, Views.DialogKind.Warning, "No se pudo activar el paquete", ex.Message, "Entendido", cancel: null);
             return 2;
         }
     }
@@ -119,8 +138,9 @@ public partial class App : Application
     private void OnUnhandled(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
         _context?.Log.Error("crash", "Excepción no controlada en la interfaz", e.Exception);
-        MessageBox.Show($"Se produjo un error inesperado y se ha registrado en la carpeta de registros.\n\n{e.Exception.Message}", "ModLoader", MessageBoxButton.OK, MessageBoxImage.Error);
         e.Handled = true;
+        Views.EitoxDialog.Show(MainWindow, Views.DialogKind.Error, "Algo ha fallado",
+            $"El error se ha guardado en los registros de EITOX.\n\n{e.Exception.Message}", "Entendido", cancel: null);
     }
 
     private static string? Arg(string[] args, string name)
@@ -202,7 +222,7 @@ public static class ScreenshotMode
 
         // The library under each compatibility filter, so every status and its explanation can be reviewed.
         main.Current = main.Library;
-        foreach (var filter in new[] { CompatFilter.Incompatible, CompatFilter.CampaignOnly, CompatFilter.Warnings, CompatFilter.Conflicts })
+        foreach (var filter in new[] { CompatFilter.Incompatible, CompatFilter.CampaignOnly, CompatFilter.Warnings, CompatFilter.Conflicts, CompatFilter.LocalCapable })
         {
             main.Library.ShowCompatCommand.Execute(filter);
             await CaptureAsync(window, Path.Combine(dir, $"library-{filter}.png"));
@@ -224,6 +244,32 @@ public static class ScreenshotMode
             await CaptureAsync(conflicts, Path.Combine(dir, "conflicts-window.png"));
             conflicts.Close();
         }
+
+        // An EITOX notice and the package editor (shown only; nothing is saved).
+        var notice = new Views.EitoxDialog(Views.DialogKind.Question, "Instalar como local",
+            "«Scenic Loading Screens» solo contiene pantallas de carga.\n\nSe copiará a tu carpeta addons y el juego lo cargará desde ahí. Tu suscripción del Workshop no cambia.", "Instalar como local")
+        {
+            WindowStartupLocation = WindowStartupLocation.Manual,
+            Left = -20000,
+            ShowActivated = false,
+        };
+        notice.Show();
+        await CaptureAsync(notice, Path.Combine(dir, "notice.png"));
+        notice.Close();
+
+        var mods = main.State.Mods;
+        var saved = main.State.Context.Profiles.List();
+        var sample = (saved.Count > 0 ? saved[0] : null)
+            ?? new Profile { Name = "Ejemplo", Mode = LoadMode.SearchPath, Mods = [.. mods.Where(m => m.VersusCompatible).Take(6).Select(m => ModRef.From(m))] };
+        var editor = new Views.PackageEditorWindow(new PackageEditorViewModel(sample, mods, main.State.Context.Profiles.CoverPath(sample)))
+        {
+            WindowStartupLocation = WindowStartupLocation.Manual,
+            Left = -20000,
+            ShowActivated = false,
+        };
+        editor.Show();
+        await CaptureAsync(editor, Path.Combine(dir, "package-editor.png"));
+        editor.Close();
 
         main.State.Context.Log.Info("screenshots", $"Capturas guardadas en {dir}");
         window.Close();

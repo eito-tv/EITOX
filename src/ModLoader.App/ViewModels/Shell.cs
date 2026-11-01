@@ -116,13 +116,13 @@ public sealed partial class MainViewModel : ObservableObject
     {
         State = state;
         Library = new LibraryViewModel(state);
-        Profiles = new ProfilesViewModel(state);
+        Packages = new PackagesViewModel(state);
         Game = new GameViewModel(state);
         Tools = new ToolsViewModel(state);
         Diagnostics = new DiagnosticsViewModel(state);
         Home = new HomeViewModel(state, this);
         Eito = new EitoViewModel(state);
-        NavPages = [Home, Library, Profiles, Tools, Game, Diagnostics, new ActivityViewModel(state)];
+        NavPages = [Home, Library, Packages, Tools, Game, Diagnostics, new ActivityViewModel(state)];
         Pages = [.. NavPages, Eito];
         _current = Home;
     }
@@ -130,7 +130,7 @@ public sealed partial class MainViewModel : ObservableObject
     public AppState State { get; }
     public HomeViewModel Home { get; }
     public LibraryViewModel Library { get; }
-    public ProfilesViewModel Profiles { get; }
+    public PackagesViewModel Packages { get; }
     public GameViewModel Game { get; }
     public ToolsViewModel Tools { get; }
     public DiagnosticsViewModel Diagnostics { get; }

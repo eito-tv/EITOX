@@ -41,13 +41,13 @@ public sealed partial class HomeViewModel : PageViewModel
             new("Eito", "Conoce a Eito y sigue sus redes.", "", "VioletHover", Go(() => _shell.Current = _shell.Eito)),
         ];
 
-        // Only «Personalizado» exists today (the user's own mod profiles); the presets are not implemented yet.
+        // Only «Personalizado» exists today (the user's own mod packages); the presets are not implemented yet.
         Profiles =
         [
             new("Casual", "Equilibrado y sencillo.", "", "Blue", null),
             new("Rendimiento FPS", "Máximos FPS y menos lag.", "", "Ok", null),
             new("Competitivo", "Mayor claridad y respuesta.", string.Empty, "Violet", null, CrosshairIcon: true),
-            new("Personalizado", "Tus perfiles de mods guardados.", "", "Accent", Go(() => _shell.Current = _shell.Profiles)),
+            new("Personalizado", "Tus paquetes de mods guardados.", "", "Accent", Go(() => _shell.Current = _shell.Packages)),
         ];
 
         QuickActions =
@@ -95,7 +95,7 @@ public sealed partial class HomeViewModel : PageViewModel
         PackageText = State.GameFound ? mods.Count(m => m.Mounted).ToString(System.Globalization.CultureInfo.CurrentCulture) : "—";
         CompatibleText = State.GameFound ? mods.Count(m => m.Versus?.Verdict == VersusVerdict.Compatible).ToString(System.Globalization.CultureInfo.CurrentCulture) : "—";
         var count = Context.Profiles.List().Count;
-        ProfilesText = count == 0 ? "Aún no tienes perfiles" : count == 1 ? "1 perfil guardado" : $"{count} perfiles guardados";
+        ProfilesText = count == 0 ? "Aún no tienes paquetes de mods" : count == 1 ? "1 paquete de mods guardado" : $"{count} paquetes de mods guardados";
     }
 
     [RelayCommand]

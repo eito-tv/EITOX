@@ -328,6 +328,38 @@
                                             </ItemsControl.ItemsPanel>
                                         </ItemsControl>
 
+                                        <!-- Menu/loading mods: can load from addons on their own, without a package -->
+                                        <Border CornerRadius="10" Padding="12,10" Margin="0,10,0,0" BorderThickness="1" Background="#1AA855F7" BorderBrush="#55A855F7"
+                                                Visibility="{Binding CanInstallLocally, Converter={StaticResource BoolVis}}">
+                                            <StackPanel>
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock Text="&#xE8B7;" Style="{StaticResource Icon}" FontSize="14" Foreground="{StaticResource VioletHover}" Margin="0,0,8,0"/>
+                                                    <TextBlock Text="Puede instalarse como local" FontWeight="SemiBold" Foreground="{StaticResource VioletHover}"/>
+                                                </StackPanel>
+                                                <TextBlock TextWrapping="Wrap" FontSize="12" Margin="0,6,0,8">
+                                                    <Run Text="{Binding LocalResourcesText, Mode=OneWay}" FontWeight="SemiBold"/><Run Text=". Solo cambia el menú o la pantalla de carga, así que el juego lo puede cargar desde tu carpeta addons sin meterlo en un paquete."/>
+                                                </TextBlock>
+                                                <Button Command="{Binding DataContext.InstallLocalCommand, RelativeSource={RelativeSource AncestorType=ScrollViewer}}" HorizontalAlignment="Left" Margin="0"
+                                                        AutomationProperties.Name="Instalar como local" ToolTip="Se guarda una copia de addonlist.txt antes. Tu suscripción del Workshop no cambia.">
+                                                    <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE896;" Style="{StaticResource Icon}" FontSize="12" Foreground="{StaticResource VioletHover}" Margin="0,0,6,0"/><TextBlock Text="Instalar como local"/></StackPanel>
+                                                </Button>
+                                            </StackPanel>
+                                        </Border>
+                                        <Border CornerRadius="10" Padding="12,10" Margin="0,10,0,0" BorderThickness="1" Background="#1A60A5FA" BorderBrush="#5560A5FA"
+                                                Visibility="{Binding InstalledAsLocal, Converter={StaticResource BoolVis}}">
+                                            <StackPanel>
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock Text="&#xE73E;" Style="{StaticResource Icon}" FontSize="14" Foreground="{StaticResource Blue}" Margin="0,0,8,0"/>
+                                                    <TextBlock Text="Instalado como local" FontWeight="SemiBold" Foreground="{StaticResource Blue}"/>
+                                                </StackPanel>
+                                                <TextBlock Text="El juego lo carga desde addons. Mientras esté así no se puede añadir a paquetes, para que no se cargue dos veces." TextWrapping="Wrap" FontSize="12" Margin="0,6,0,8"/>
+                                                <Button Command="{Binding DataContext.RemoveLocalCommand, RelativeSource={RelativeSource AncestorType=ScrollViewer}}" HorizontalAlignment="Left" Margin="0"
+                                                        AutomationProperties.Name="Quitar instalación local">
+                                                    <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE711;" Style="{StaticResource Icon}" FontSize="11" Margin="0,0,6,0"/><TextBlock Text="Quitar instalación local"/></StackPanel>
+                                                </Button>
+                                            </StackPanel>
+                                        </Border>
+
                                         <TextBlock Text="QUÉ MODIFICA" Style="{StaticResource SectionLabel}" Margin="0,16,0,4"/>
                                         <TextBlock Text="{Binding WhatItChanges}" TextWrapping="Wrap"/>
 

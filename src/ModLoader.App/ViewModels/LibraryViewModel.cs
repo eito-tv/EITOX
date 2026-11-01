@@ -35,6 +35,14 @@ public sealed partial class ModItemViewModel(ModRecord mod, LibraryStore store, 
     /// <summary>Same rule as the engine: only these can go into the Versus package.</summary>
     public bool CanSelect => Mod.VersusCompatible;
 
+    /// <summary>Only menu/loading resources, not installed that way yet: «Instalar como local» is offered.</summary>
+    public bool CanInstallLocally => Mod.CanInstallLocally && !Mod.InstalledAsLocal && !Mod.Mounted;
+
+    public bool InstalledAsLocal => Mod.InstalledAsLocal;
+
+    /// <summary>"Pantallas de carga y música del menú" (empty when the mod is not a menu/loading mod).</summary>
+    public string LocalResourcesText => ModPresentation.LocalResourcesText(Mod);
+
     /// <summary>Titles of active mods that ship some of the same files with different content (set by the library page).</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Status), nameof(StatusLabel), nameof(StatusShort), nameof(StatusTone), nameof(Headline), nameof(Explanation), nameof(Points), nameof(Problems), nameof(Recommendation), nameof(Tags))]
@@ -80,6 +88,11 @@ public sealed partial class ModItemViewModel(ModRecord mod, LibraryStore store, 
             if (ConflictsWith is not null)
             {
                 chips.Add(new("Conflicto", Tone.Warn, $"Modifica archivos que también utiliza: {ConflictsWith}"));
+            }
+
+            if (CanInstallLocally)
+            {
+                chips.Add(new("Puede instalarse como local", Tone.Info, $"Solo contiene {LocalResourcesText.ToLowerInvariant()}: el juego los carga desde addons, sin paquete."));
             }
 
             if (DuplicateNote is not null)
@@ -194,6 +207,7 @@ public enum CompatFilter
     VScript,
     Conflicts,
     Packaged,
+    LocalCapable,
 }
 
 /// <summary>A compatibility filter with its live count ("Funcionan en Versus (75)").</summary>
@@ -243,6 +257,7 @@ public sealed partial class LibraryViewModel : PageViewModel
             new(CompatFilter.Unknown, "No determinados"),
             new(CompatFilter.Conflicts, "Con conflicto"),
             new(CompatFilter.Packaged, "En el paquete"),
+            new(CompatFilter.LocalCapable, "Instalables como local"),
             new(CompatFilter.Maps, "Mapas"),
             new(CompatFilter.VScript, "Con VScript"),
         ];
@@ -384,6 +399,7 @@ public sealed partial class LibraryViewModel : PageViewModel
         CompatFilter.VScript => m.UsesVScript,
         CompatFilter.Conflicts => _conflicts.ContainsKey(m.Id),
         CompatFilter.Packaged => m.Mounted,
+        CompatFilter.LocalCapable => m.CanInstallLocally,
         _ => true,
     };
 
@@ -574,12 +590,26 @@ public sealed partial class LibraryViewModel : PageViewModel
         _checked.Clear();
         _chosenPriority = null;
         _chosenRemoved = null;
+
+        // Every package generated here is also kept in «Paquetes de mods» (an identical one is reused, none is overwritten).
+        var saved = string.Empty;
+        var packages = Context.RequireGame().Packages;
+        if (result.Mounted.Count > 0)
+        {
+            var (package, created) = await Task.Run(() => packages.RecordGenerated(result.Mounted, library));
+            saved = created ? $" Guardado en «Paquetes de mods» como «{package.Name}»." : $" Coincide con tu paquete «{package.Name}».";
+        }
+        else
+        {
+            packages.ClearActive();
+        }
+
         await State.ReloadLibraryAsync();
         Status = result.Mounted.Count == 0
             ? "✓ Paquete Versus quitado: el juego vuelve a como estaba."
             : $"✓ Paquete instalado con {result.Mounted.Count} mod(s)" +
               (result.Excluded.Count > 0 ? $" · {result.Excluded.Count} no incluido(s)" : string.Empty) +
-              ". Reinicia el juego para verlo.";
+              "." + saved + " Reinicia el juego para verlo.";
     }
 
     [RelayCommand]
@@ -813,6 +843,51 @@ public sealed partial class LibraryViewModel : PageViewModel
         Status = ConflictText.Split(Environment.NewLine)[0];
     });
 
+    /// <summary>«Instalar como local»: menu/loading mods load from addons/ on their own, outside any package.</summary>
+    [RelayCommand]
+    private Task InstallLocal() => RunAsync("Instalando como local", async () =>
+    {
+        if (Selected?.Mod is not { } mod)
+        {
+            return;
+        }
+
+        var how = mod.Source == ModSource.Workshop
+            ? "Se copiará a tu carpeta addons y el juego lo cargará desde ahí, también en el menú. La versión del Workshop se desactiva para que no se cargue dos veces; tu suscripción no cambia."
+            : "Se activará en tu carpeta addons y el juego lo cargará desde ahí, también en el menú.";
+        if (!Dialogs.Confirm("Instalar como local",
+                $"«{mod.DisplayTitle}» solo contiene {ModPresentation.LocalResourcesText(mod).ToLowerInvariant()}.{Environment.NewLine}{Environment.NewLine}{how}{Environment.NewLine}{Environment.NewLine}Antes se guarda una copia de addonlist.txt. Mientras esté instalado así, no se podrá añadir a paquetes.",
+                confirmText: "Instalar como local"))
+        {
+            return;
+        }
+
+        await Task.Run(() => Context.RequireGame().Engine.InstallAsLocal(mod, State.Mods));
+        await State.ReloadLibraryAsync();
+        Status = $"✓ «{mod.DisplayTitle}» instalado como local.";
+    });
+
+    [RelayCommand]
+    private Task RemoveLocal() => RunAsync("Quitando la instalación local", async () =>
+    {
+        if (Selected?.Mod is not { } mod)
+        {
+            return;
+        }
+
+        var copy = mod.LocalCopyPath is not null || mod.LocalCopyOf is not null;
+        if (!Dialogs.Confirm("Quitar instalación local", copy
+                ? "La copia local se moverá a la papelera de EITOX (se puede recuperar) y la versión del Workshop volverá a cargarse como antes."
+                : "Se desactivará en addonlist.txt; el archivo no se borra. Después podrás añadirlo a un paquete.", confirmText: "Quitar"))
+        {
+            return;
+        }
+
+        await Task.Run(() => Context.RequireGame().Engine.RemoveLocalInstall(mod));
+        await State.ReloadLibraryAsync();
+        Status = $"✓ «{mod.DisplayTitle}» ya no está instalado como local.";
+    });
+
     [RelayCommand]
     private void OpenInSteam()
     {
@@ -861,7 +936,14 @@ public sealed partial class LibraryViewModel : PageViewModel
             return;
         }
 
-        var include = Dialogs.Confirm("Exportar paquete", $"¿Incluir los {ordered.Count} VPK dentro del archivo? (Sí = completo, para compartir sin Workshop · No = solo la lista y el orden)");
+        var choice = Dialogs.Choose("Exportar paquete",
+            $"¿Qué quieres guardar en el archivo?{Environment.NewLine}{Environment.NewLine}Completo: incluye los {ordered.Count} VPK (para compartir sin Workshop).{Environment.NewLine}Solo la lista: nombres y orden.",
+            "Completo", "Solo la lista");
+        if (choice is not { } include)
+        {
+            return;
+        }
+
         var profile = new Profile { Name = Path.GetFileNameWithoutExtension(path), Mode = LoadMode.SearchPath, Mods = [.. ordered.Select(m => ModRef.From(m, withHash: true))] };
         await Task.Run(() => PackArchive.Export(profile, State.Mods, path, include));
         Status = $"✓ Paquete exportado: {path}";

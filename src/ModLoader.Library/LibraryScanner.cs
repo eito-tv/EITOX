@@ -14,7 +14,8 @@ public sealed class LibraryScanner(AppDataPaths paths, IOperationLog log)
 {
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = false };
 
-    private sealed record CacheEntry(long Size, DateTime ModifiedUtc, AddonInfo? Info, bool IsValid, List<string> Errors, VersusAssessment? Versus = null);
+    private sealed record CacheEntry(long Size, DateTime ModifiedUtc, AddonInfo? Info, bool IsValid, List<string> Errors, VersusAssessment? Versus = null,
+        LocalResourceAssessment? Local = null);
 
     private string CacheFile => Path.Combine(paths.Library, "scan-cache.json");
 
@@ -27,6 +28,7 @@ public sealed class LibraryScanner(AppDataPaths paths, IOperationLog log)
         var records = new List<ModRecord>();
         // The stock paks are only opened when some mod needs a comparison (weapon scripts, maps).
         var stock = new Lazy<StockGameIndex?>(() => StockGameIndex.TryOpen(game));
+        bool InGame(string path) => File.Exists(Path.Combine(game.GameDir, path)) || File.Exists(Path.Combine(game.Root, "update", path)) || stock.Value?.Contains(path) == true;
 
         foreach (var (file, source) in EnumerateVpks(game))
         {
@@ -35,12 +37,17 @@ public sealed class LibraryScanner(AppDataPaths paths, IOperationLog log)
             ulong? workshopId = WorkshopIdFromName(file, source);
             if (!cache.TryGetValue(file, out var cached) || cached.Size != fi.Length || cached.ModifiedUtc != fi.LastWriteTimeUtc)
             {
-                cached = ReadMetadata(file, fi, stock);
+                cached = ReadMetadata(file, fi, stock, InGame);
                 cache[file] = cached;
             }
             else if (cached.IsValid && (cached.Versus is null || cached.Versus.Rules != VersusAssessment.RulesVersion))
             {
-                cached = cached with { Versus = Assess(file, stock) };
+                cached = cached with { Versus = Assess(file, stock), Local = AssessLocal(file, InGame) };
+                cache[file] = cached;
+            }
+            else if (cached.IsValid && (cached.Local is null || cached.Local.Rules != LocalResourceAssessment.RulesVersion))
+            {
+                cached = cached with { Local = AssessLocal(file, InGame) };
                 cache[file] = cached;
             }
 
@@ -58,6 +65,7 @@ public sealed class LibraryScanner(AppDataPaths paths, IOperationLog log)
                 IsValid = cached.IsValid,
                 Errors = cached.Errors,
                 Versus = cached.Versus,
+                LocalResources = cached.Local,
                 PreviewPath = FindPreview(file) ?? ExtractPreview(file, cached.Info),
             };
             records.Add(record with { EnabledInAddonList = addonList.Get(record.AddonListKey) });
@@ -175,14 +183,15 @@ public sealed class LibraryScanner(AppDataPaths paths, IOperationLog log)
         return File.Exists(jpg) ? jpg : null;
     }
 
-    private CacheEntry ReadMetadata(string file, FileInfo fi, Lazy<StockGameIndex?> stock)
+    private CacheEntry ReadMetadata(string file, FileInfo fi, Lazy<StockGameIndex?> stock, Func<string, bool> inGame)
     {
         try
         {
             var archive = VpkArchive.Open(file);
             var validation = VpkValidator.Validate(file);
             var versus = validation.IsValid ? Classify(archive, stock) : null;
-            return new CacheEntry(fi.Length, fi.LastWriteTimeUtc, AddonInfo.Read(archive), validation.IsValid, [.. validation.Errors], versus);
+            var local = validation.IsValid ? LocalResourceClassifier.Classify(archive.Entries.Select(e => e.Path), inGame) : null;
+            return new CacheEntry(fi.Length, fi.LastWriteTimeUtc, AddonInfo.Read(archive), validation.IsValid, [.. validation.Errors], versus, local);
         }
         catch (Exception ex) when (ex is ModLoaderException or IOException or UnauthorizedAccessException)
         {
@@ -200,6 +209,19 @@ public sealed class LibraryScanner(AppDataPaths paths, IOperationLog log)
         catch (Exception ex) when (ex is ModLoaderException or IOException or UnauthorizedAccessException)
         {
             log.Warn("library", $"No se pudo clasificar {Path.GetFileName(file)}: {ex.Message}");
+            return null;
+        }
+    }
+
+    private LocalResourceAssessment? AssessLocal(string file, Func<string, bool> inGame)
+    {
+        try
+        {
+            return LocalResourceClassifier.Classify(VpkArchive.Open(file).Entries.Select(e => e.Path), inGame);
+        }
+        catch (Exception ex) when (ex is ModLoaderException or IOException or UnauthorizedAccessException)
+        {
+            log.Warn("library", $"No se pudo comprobar si {Path.GetFileName(file)} se puede instalar como local: {ex.Message}");
             return null;
         }
     }

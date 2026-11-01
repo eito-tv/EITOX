@@ -55,13 +55,32 @@ public sealed record ModRecord
     /// </summary>
     public bool UsesVScript => Versus?.Has(VersusTag.VScript) ?? Info?.Content.HasFlag(AddonContent.Script) == true;
 
-    /// <summary>May go into the Versus package: valid, and classified compatible (or unknown, with a warning).</summary>
-    public bool VersusCompatible => IsValid && (Versus?.Selectable ?? !UsesVScript);
+    /// <summary>Menu/loading resources only (see <see cref="LocalResourceClassifier"/>); null until analysed.</summary>
+    public LocalResourceAssessment? LocalResources { get; init; }
 
-    public string VersusLabel => !IsValid ? "Dañado" : Versus?.Label ?? (UsesVScript ? "Exclusivo de campaña" : "Compatible con Versus");
+    /// <summary>Made only of menu and loading resources: it can be installed as a local addon instead of being packaged.</summary>
+    public bool CanInstallLocally => IsValid && LocalResources?.Eligible == true;
+
+    /// <summary>For a Workshop mod: the local copy EITOX installed in addons/ (null when there is none).</summary>
+    public string? LocalCopyPath { get; init; }
+
+    /// <summary>For a local addon: the Workshop mod it is EITOX's local copy of (its id).</summary>
+    public string? LocalCopyOf { get; init; }
+
+    /// <summary>
+    /// A menu/loading mod that the game already loads as a local addon (it is in addons/ and switched on, or it has a local
+    /// copy). It is kept out of packages while it stays installed that way, so it never loads twice.
+    /// </summary>
+    public bool InstalledAsLocal => CanInstallLocally && ((Source == ModSource.Local && EnabledInAddonList == true) || LocalCopyPath is not null);
+
+    /// <summary>May go into the Versus package: valid, not installed as local, and classified compatible (or unknown, with a warning).</summary>
+    public bool VersusCompatible => IsValid && !InstalledAsLocal && (Versus?.Selectable ?? !UsesVScript);
+
+    public string VersusLabel => !IsValid ? "Dañado" : InstalledAsLocal ? "Instalado como local" : Versus?.Label ?? (UsesVScript ? "Exclusivo de campaña" : "Compatible con Versus");
 
     /// <summary>Why the mod cannot go into the Versus package (null when it can).</summary>
     public string? VersusBlockReason => !IsValid ? "VPK dañado o incompleto."
+        : InstalledAsLocal ? "Está instalado como local: el juego ya lo carga desde addons, así que no hace falta en el paquete. Quita la instalación local si prefieres añadirlo."
         : VersusCompatible ? null
         : Versus?.Findings.FirstOrDefault(f => f.Tag is VersusTag.Incompatible or VersusTag.CampaignOnly)?.Reason
           ?? (Versus is { Findings.Count: > 0 } v ? v.Findings[^1].Reason : null) ?? "Usa VScript: solo funciona en campaña local.";

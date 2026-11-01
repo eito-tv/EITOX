@@ -47,6 +47,7 @@ public sealed class GameServices
         Game = game;
         Engine = new InstallEngine(game, ctx.Journal, ctx.Backups, ctx.Trash, ctx.Ownership, ctx.Monitor, ctx.Log);
         Activator = new ProfileActivator(Engine, ctx.Paths, ctx.Log);
+        Packages = new ModPackageService(ctx.Profiles, Engine, ctx.Paths, ctx.Log);
         Config = new ConfigManager(game, ctx.Paths, ctx.Journal, ctx.Log);
         Sprays = new SprayInstaller(game, ctx.Paths, ctx.Journal, ctx.Trash, ctx.Log);
         Diagnostics = new DiagnosticsService(game, Engine, ctx.Journal, ctx.Backups, ctx.Scanner, ctx.Monitor, ctx.Log);
@@ -55,6 +56,10 @@ public sealed class GameServices
     public GameInstallation Game { get; }
     public InstallEngine Engine { get; }
     public ProfileActivator Activator { get; }
+
+    /// <summary>«Paquetes de mods»: saved Versus packages, activated through <see cref="Engine"/>.</summary>
+    public ModPackageService Packages { get; }
+
     public ConfigManager Config { get; }
     public SprayInstaller Sprays { get; }
     public DiagnosticsService Diagnostics { get; }
@@ -164,7 +169,7 @@ public sealed class ModLoaderContext : IDisposable
         }
         catch (HttpRequestException ex)
         {
-            Log.Warn("workshop", $"Sin conexiÃ³n con la Web API de Steam; se usan solo datos locales. {ex.Message}");
+            Log.Warn("workshop", $"Sin conexión con la Web API de Steam; se usan solo datos locales. {ex.Message}");
             return mods;
         }
         catch (TaskCanceledException)
@@ -176,6 +181,7 @@ public sealed class ModLoaderContext : IDisposable
     /// <summary>Flags the mods served by the Versus load path (mods/pak01_dir.vpk), so the library shows them as active.</summary>
     private IReadOnlyList<ModRecord> MarkMounted(GameServices services, IReadOnlyList<ModRecord> mods)
     {
+        mods = MarkLocalCopies(mods);
         try
         {
             var state = services.Engine.GetMountState();
@@ -194,6 +200,8 @@ public sealed class ModLoaderContext : IDisposable
         }
     }
 
+    private IReadOnlyList<ModRecord> MarkLocalCopies(IReadOnlyList<ModRecord> mods) => InstallEngine.LinkLocalCopies(mods, Ownership.LocalCopies);
+
     public void Dispose()
     {
         if (_ownsHttp)
@@ -205,7 +213,7 @@ public sealed class ModLoaderContext : IDisposable
     private static HttpClient CreateHttp()
     {
         var http = new HttpClient { Timeout = TimeSpan.FromSeconds(60) };
-        http.DefaultRequestHeaders.UserAgent.ParseAdd("ModLoader/0.4 (+https://github.com/)");
+        http.DefaultRequestHeaders.UserAgent.ParseAdd("ModLoader/0.5 (+https://github.com/)");
         return http;
     }
 }

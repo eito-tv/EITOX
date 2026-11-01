@@ -88,6 +88,12 @@ public static class PackageGuide
             }
         }
 
+        // A local copy installed by EITOX is not a stray duplicate: the Workshop entry is switched off while it exists.
+        foreach (var m in mods.Where(m => m.LocalCopyOf is not null || m.LocalCopyPath is not null))
+        {
+            notes.Remove(m.Id);
+        }
+
         return notes;
     }
 

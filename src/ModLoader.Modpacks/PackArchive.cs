@@ -37,8 +37,10 @@ public static class PackArchive
     private const long MaxManifestBytes = 1024 * 1024;
     private const long MaxTotalBytes = 16L * 1024 * 1024 * 1024;
     private const int MaxEntries = 2000;
+    private const long MaxCoverBytes = 16L * 1024 * 1024;
 
-    public static void Export(Profile profile, IEnumerable<ModRecord> library, string outputPath, bool includeVpks)
+    /// <param name="coverPath">The package's cover, stored as preview.png/jpg so an import keeps it.</param>
+    public static void Export(Profile profile, IEnumerable<ModRecord> library, string outputPath, bool includeVpks, string? coverPath = null)
     {
         ArgumentNullException.ThrowIfNull(profile);
         var resolved = ProfileStore.Resolve(profile, library);
@@ -78,6 +80,12 @@ public static class PackArchive
             {
                 var src = resolved.Present.First(p => string.Equals(p.FileName, m.FileName, StringComparison.OrdinalIgnoreCase));
                 zip.CreateEntryFromFile(src.FullPath, $"mods/{m.FileName}", CompressionLevel.Fastest);
+            }
+
+            if (coverPath is not null && File.Exists(coverPath))
+            {
+                var ext = string.Equals(Path.GetExtension(coverPath), ".png", StringComparison.OrdinalIgnoreCase) ? "png" : "jpg";
+                zip.CreateEntryFromFile(coverPath, $"preview.{ext}", CompressionLevel.Fastest);
             }
         });
     }
@@ -223,7 +231,16 @@ public static class PackArchive
             Mode = manifest.Mode,
             Mods = [.. manifest.Mods.Select(m => new ModRef(m.FileName, m.WorkshopId, m.Title, m.Sha256, m.Size))],
         };
-        profiles.Save(profile);
+        profiles.Create(profile);
+        using (var zip = ZipFile.OpenRead(packPath))
+        {
+            if ((zip.GetEntry("preview.png") ?? zip.GetEntry("preview.jpg")) is { Length: <= MaxCoverBytes } cover)
+            {
+                using var s = cover.Open();
+                profiles.SetCover(profile, s, "." + cover.Name.Split('.')[^1]);
+            }
+        }
+
         return new PackImport(profile, extracted, manifest);
     }
 

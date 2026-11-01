@@ -7,6 +7,7 @@ using System.Windows.Data;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Microsoft.Win32;
+using ModLoader.App.Views;
 using ModLoader.Sprays;
 
 namespace ModLoader.App.Infrastructure;
@@ -14,9 +15,12 @@ namespace ModLoader.App.Infrastructure;
 /// <summary>All user-facing prompts go through here so view models stay testable and destructive actions always ask.</summary>
 public interface IDialogService
 {
-    bool Confirm(string title, string message, bool danger = false);
+    bool Confirm(string title, string message, bool danger = false, string? confirmText = null);
     void Info(string title, string message);
     void ShowError(string title, string message);
+
+    /// <summary>Two real answers plus Cancel: true = <paramref name="primary"/>, false = <paramref name="secondary"/>, null = cancelled.</summary>
+    bool? Choose(string title, string message, string primary, string secondary);
     string? OpenFile(string filter);
     IReadOnlyList<string> OpenFiles(string filter);
     string? SaveFile(string filter, string defaultName);
@@ -30,6 +34,9 @@ public interface IDialogService
 
     /// <summary>Asks for one line of text; null when cancelled.</summary>
     string? Prompt(string title, string message, string placeholder);
+
+    /// <summary>«Editar contenido» of a mod package; null when cancelled (nothing is saved by the window itself).</summary>
+    ModLoader.App.ViewModels.PackageEditResult? EditPackage(ModLoader.App.ViewModels.PackageEditorViewModel editor);
 }
 
 public sealed class DialogService : IDialogService
@@ -41,17 +48,24 @@ public sealed class DialogService : IDialogService
         return dispatcher.CheckAccess() ? show() : dispatcher.Invoke(show);
     }
 
-    // MessageBoxImage.None on purpose: the Warning/Error/Information icons play Windows' alert sounds. Dialogs stay silent;
-    // the text itself says when something is dangerous ("⚠" prefix).
-    public bool Confirm(string title, string message, bool danger = false) => OnUi(() =>
-        MessageBox.Show(Application.Current.MainWindow, danger ? "⚠ " + message : message, title, MessageBoxButton.YesNo,
-            MessageBoxImage.None, MessageBoxResult.No) == MessageBoxResult.Yes);
+    // EITOX's own notices (Views/EitoxDialog): silent, themed, and the safe answer is the default on destructive ones.
+    public bool Confirm(string title, string message, bool danger = false, string? confirmText = null) => OnUi(() =>
+        EitoxDialog.Show(Application.Current.MainWindow, danger ? DialogKind.Danger : DialogKind.Question, title, message,
+            confirmText ?? (danger ? "Sí, continuar" : "Continuar")) == DialogChoice.Primary);
 
     public void Info(string title, string message) => OnUi(() =>
-        MessageBox.Show(Application.Current.MainWindow, message, title, MessageBoxButton.OK, MessageBoxImage.None));
+        EitoxDialog.Show(Application.Current.MainWindow, DialogKind.Info, title, message, "Entendido", cancel: null));
 
     public void ShowError(string title, string message) => OnUi(() =>
-        MessageBox.Show(Application.Current.MainWindow, "✖ " + message, title, MessageBoxButton.OK, MessageBoxImage.None));
+        EitoxDialog.Show(Application.Current.MainWindow, DialogKind.Error, title, message, "Entendido", cancel: null));
+
+    public bool? Choose(string title, string message, string primary, string secondary) => OnUi<bool?>(() =>
+        EitoxDialog.Show(Application.Current.MainWindow, DialogKind.Question, title, message, primary, secondary) switch
+        {
+            DialogChoice.Primary => true,
+            DialogChoice.Secondary => false,
+            _ => null,
+        });
 
     public bool ResolveConflicts(ModLoader.App.ViewModels.ConflictResolutionViewModel resolution) => OnUi(() =>
         new ModLoader.App.Views.ConflictsWindow(resolution) { Owner = Application.Current.MainWindow }.ShowDialog() == true);
@@ -64,6 +78,9 @@ public sealed class DialogService : IDialogService
         var w = new ModLoader.App.Views.PromptWindow(title, message, placeholder) { Owner = Application.Current.MainWindow };
         return w.ShowDialog() == true ? w.Value : null;
     });
+
+    public ModLoader.App.ViewModels.PackageEditResult? EditPackage(ModLoader.App.ViewModels.PackageEditorViewModel editor) => OnUi(() =>
+        new PackageEditorWindow(editor) { Owner = Application.Current.MainWindow }.ShowDialog() == true ? editor.Result() : null);
 
     public string? OpenFile(string filter) => OnUi(() =>
     {
@@ -195,7 +212,7 @@ public static class ShortcutService
     {
         var desktop = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
         var safe = string.Concat(name.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c));
-        var lnk = Path.Combine(desktop, $"ModLoader - {safe}.lnk");
+        var lnk = Path.Combine(desktop, $"EITOX - {safe}.lnk");
         var link = (IShellLinkW)new ShellLink();
         try
         {

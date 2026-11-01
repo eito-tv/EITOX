@@ -35,6 +35,9 @@ public sealed record ModRef(string FileName, ulong? WorkshopId, string? Title, s
 public sealed class Profile
 {
     public required string Name { get; set; }
+
+    /// <summary>The mod package's name as the user sees it (profiles are shown as «Paquetes de mods»).</summary>
+    public override string ToString() => Name;
     public string? Description { get; set; }
     public string? Author { get; set; }
     public LoadMode Mode { get; set; } = LoadMode.Addons;
@@ -46,6 +49,12 @@ public sealed class Profile
     public string? LinkedConfig { get; set; }
 
     public DateTimeOffset CreatedAt { get; init; } = DateTimeOffset.Now;
+
+    /// <summary>Last time its name, cover, description or mods changed (null: never since it was created).</summary>
+    public DateTimeOffset? UpdatedAt { get; set; }
+
+    /// <summary>File name of its cover image inside the profiles' covers folder (null: the first mod's preview is shown).</summary>
+    public string? Cover { get; set; }
 }
 
 public sealed record ResolvedProfile(Profile Profile, IReadOnlyList<ModRecord> Present, IReadOnlyList<ModRef> Missing, IReadOnlyList<ModRecord> Invalid)
@@ -76,7 +85,7 @@ public sealed class ProfileStore(AppDataPaths paths)
         ArgumentNullException.ThrowIfNull(profile);
         if (string.IsNullOrWhiteSpace(profile.Name))
         {
-            throw new ModLoaderException(ErrorCode.InvalidFormat, "El perfil necesita un nombre.");
+            throw new ModLoaderException(ErrorCode.InvalidFormat, "El paquete necesita un nombre.");
         }
 
         AtomicFile.WriteAllText(FileFor(profile.Name), JsonSerializer.Serialize(profile, Json));
@@ -84,10 +93,104 @@ public sealed class ProfileStore(AppDataPaths paths)
 
     public bool Exists(string name) => File.Exists(FileFor(name));
 
+    /// <summary>Saves a new package; refuses a name already in use, so another package is never overwritten.</summary>
+    public void Create(Profile profile)
+    {
+        ArgumentNullException.ThrowIfNull(profile);
+        if (Exists(profile.Name))
+        {
+            throw new ModLoaderException(ErrorCode.Conflict, $"Ya existe un paquete llamado «{profile.Name}». Elige otro nombre.");
+        }
+
+        Save(profile);
+    }
+
+    /// <summary>Renames a package. Refuses a name another package already uses (never overwrites it).</summary>
+    public Profile Rename(string oldName, string newName)
+    {
+        var profile = Find(oldName) ?? throw new ModLoaderException(ErrorCode.NotFound, $"No existe el paquete «{oldName}».");
+        var name = newName?.Trim() ?? string.Empty;
+        if (name.Length == 0)
+        {
+            throw new ModLoaderException(ErrorCode.InvalidFormat, "El paquete necesita un nombre.");
+        }
+
+        var sameFile = string.Equals(FileFor(name), FileFor(oldName), StringComparison.OrdinalIgnoreCase);
+        if (!sameFile && Exists(name))
+        {
+            throw new ModLoaderException(ErrorCode.Conflict, $"Ya existe un paquete llamado «{name}». Elige otro nombre.");
+        }
+
+        profile.Name = name;
+        profile.UpdatedAt = DateTimeOffset.Now;
+        Save(profile);
+        if (!sameFile)
+        {
+            File.Delete(FileFor(oldName));
+        }
+
+        return profile;
+    }
+
+    public string CoversDir => Directory.CreateDirectory(Path.Combine(paths.Profiles, "covers")).FullName;
+
+    /// <summary>Full path of the package's own cover, or null when it has none (or the file is gone).</summary>
+    public string? CoverPath(Profile profile)
+    {
+        ArgumentNullException.ThrowIfNull(profile);
+        if (profile.Cover is not { Length: > 0 } cover || !PathGuard.IsSafeRelativeEntry(cover) || cover.Contains('/', StringComparison.Ordinal) || cover.Contains('\\', StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        var path = Path.Combine(CoversDir, cover);
+        return File.Exists(path) ? path : null;
+    }
+
+    public static readonly string[] CoverExtensions = [".png", ".jpg", ".jpeg"];
+    private const long MaxCoverBytes = 16L * 1024 * 1024;
+
+    /// <summary>Copies an image into EITOX's covers folder and makes it the package's cover (the previous one is deleted).</summary>
+    public void SetCover(Profile profile, string imagePath)
+    {
+        ArgumentNullException.ThrowIfNull(profile);
+        ArgumentNullException.ThrowIfNull(imagePath);
+        var ext = Path.GetExtension(imagePath).ToLowerInvariant();
+        if (!CoverExtensions.Contains(ext))
+        {
+            throw new ModLoaderException(ErrorCode.InvalidFormat, "La portada debe ser una imagen PNG o JPG.");
+        }
+
+        if (!File.Exists(imagePath) || new FileInfo(imagePath).Length > MaxCoverBytes)
+        {
+            throw new ModLoaderException(ErrorCode.InvalidFormat, "La imagen no existe o es demasiado grande (máximo 16 MB).");
+        }
+
+        using var source = File.OpenRead(imagePath);
+        SetCover(profile, source, ext);
+    }
+
+    /// <summary>Stores <paramref name="image"/> as the package's cover (used by imports).</summary>
+    public void SetCover(Profile profile, Stream image, string extension)
+    {
+        ArgumentNullException.ThrowIfNull(profile);
+        ArgumentNullException.ThrowIfNull(image);
+        var name = $"{Guid.NewGuid():N}{(extension == ".jpeg" ? ".jpg" : extension)}";
+        AtomicFile.Write(Path.Combine(CoversDir, name), s => image.CopyTo(s));
+        var previous = CoverPath(profile);
+        profile.Cover = name;
+        profile.UpdatedAt = DateTimeOffset.Now;
+        Save(profile);
+        if (previous is not null)
+        {
+            File.Delete(previous);
+        }
+    }
+
     /// <summary>Returns a free name ("Pack", "Pack (2)", ...) so imports never overwrite an existing profile.</summary>
     public string UniqueName(string desired)
     {
-        var name = string.IsNullOrWhiteSpace(desired) ? "Perfil" : desired.Trim();
+        var name = string.IsNullOrWhiteSpace(desired) ? "Paquete" : desired.Trim();
         var candidate = name;
         for (var i = 2; Exists(candidate); i++)
         {
@@ -101,7 +204,12 @@ public sealed class ProfileStore(AppDataPaths paths)
     {
         if (!userConfirmed)
         {
-            throw new ModLoaderException(ErrorCode.Cancelled, "Eliminar un perfil requiere confirmación.");
+            throw new ModLoaderException(ErrorCode.Cancelled, "Eliminar un paquete requiere confirmación.");
+        }
+
+        if (Find(name) is { } profile && CoverPath(profile) is { } cover)
+        {
+            File.Delete(cover);
         }
 
         File.Delete(FileFor(name));

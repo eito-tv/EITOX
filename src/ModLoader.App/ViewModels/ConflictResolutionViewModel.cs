@@ -43,6 +43,9 @@ public sealed class ConflictGroupViewModel(ConflictGroup group)
     public string Consequence { get; private set; } = string.Empty;
     public bool Resolved { get; private set; }
 
+    /// <summary>"Gana «X»": the mod whose files the game will use, in one glance.</summary>
+    public string WinnerText { get; private set; } = string.Empty;
+
     internal void Evaluate(IReadOnlyList<PriorityItemViewModel> order)
     {
         var included = order.Where(p => p.Included).Select(p => p.Mod.Id).ToList();
@@ -51,6 +54,7 @@ public sealed class ConflictGroupViewModel(ConflictGroup group)
         Mods = [.. inGroup.Select(m => new ConflictModViewModel(m, m.Id == winner?.Id, included.Contains(m.Id)))];
         var remaining = inGroup.Count(m => included.Contains(m.Id));
         Resolved = remaining < 2;
+        WinnerText = winner is null ? "Ninguno se incluye" : remaining < 2 ? $"Queda «{winner.DisplayTitle}»" : $"Gana «{winner.DisplayTitle}»";
         Consequence = remaining < 2
             ? "Resuelto: solo queda uno de estos mods en el paquete."
             : (Group with { Winner = winner!, Mods = [.. inGroup.Where(m => included.Contains(m.Id))] }).Consequence;
@@ -71,7 +75,8 @@ public sealed class ConflictGroupViewModel(ConflictGroup group)
 
 /// <summary>
 /// Shown before writing a package that has overlapping files: which mods collide, on what, what will happen, and controls
-/// to pick the mod to keep, reorder priorities or leave a mod out. Nothing is overwritten silently.
+/// to pick the mod to keep, reorder priorities or leave a mod out. Only the mods involved in a conflict are listed; the rest
+/// of the package keeps its order. Nothing is overwritten silently.
 /// </summary>
 public sealed partial class ConflictResolutionViewModel : ObservableObject
 {
@@ -81,12 +86,16 @@ public sealed partial class ConflictResolutionViewModel : ObservableObject
     {
         ArgumentNullException.ThrowIfNull(plan);
         Plan = plan;
-        foreach (var m in plan.Included)
+        var involved = plan.Conflicts.SelectMany(c => c.Mods.Select(m => m.Id))
+            .Concat(plan.ModelMixes.SelectMany(x => x.ModIds))
+            .ToHashSet(StringComparer.Ordinal);
+        foreach (var m in plan.Included.Where(m => involved.Contains(m.Id)))
         {
             Order.Add(new PriorityItemViewModel(m, Refresh));
         }
 
         _initialOrder = [.. plan.Included.Select(m => m.Id)];
+        InvolvedText = $"{Order.Count} mod(s) implicados de {plan.Included.Count} en el paquete. Los demás no se ven afectados y mantienen su orden.";
         foreach (var g in plan.Conflicts)
         {
             Groups.Add(new ConflictGroupViewModel(g));
@@ -118,7 +127,15 @@ public sealed partial class ConflictResolutionViewModel : ObservableObject
     [ObservableProperty]
     private PriorityItemViewModel? _selectedItem;
 
-    public IReadOnlyList<string> Priority => [.. Order.Select(o => o.Mod.Id)];
+    /// <summary>"3 mod(s) implicados de 40": the list shows only the mods that matter here.</summary>
+    public string InvolvedText { get; }
+
+    /// <summary>
+    /// The whole package order: the involved mods take, in their new order, the places they already had; every other mod keeps
+    /// its own place.
+    /// </summary>
+    public IReadOnlyList<string> Priority => VersusPlanner.MergePriority(_initialOrder, [.. Order.Select(o => o.Mod.Id)]);
+
     public IReadOnlySet<string> Removed => Order.Where(o => !o.Included).Select(o => o.Mod.Id).ToHashSet();
     public bool Changed => Removed.Count > 0 || !Priority.SequenceEqual(_initialOrder);
 
@@ -163,6 +180,22 @@ public sealed partial class ConflictResolutionViewModel : ObservableObject
         Refresh();
     }
 
+    /// <summary>Drag and drop in the list: puts <paramref name="item"/> at <paramref name="index"/>.</summary>
+    public void MoveTo(PriorityItemViewModel item, int index)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        var from = Order.IndexOf(item);
+        var to = Math.Clamp(index, 0, Order.Count - 1);
+        if (from < 0 || from == to)
+        {
+            return;
+        }
+
+        Order.Move(from, to);
+        SelectedItem = item;
+        Refresh();
+    }
+
     private int IndexOf(string id) => Order.ToList().FindIndex(o => o.Mod.Id == id);
 
     private void Refresh()
@@ -187,7 +220,7 @@ public sealed partial class ConflictResolutionViewModel : ObservableObject
 
         var open = Groups.Count(g => !g.Resolved);
         Headline = open == 0
-            ? $"Sin conflictos pendientes · {Order.Count(o => o.Included)} mod(s) en el paquete"
-            : $"{open} conflicto(s): elige qué mod conservar o cambia el orden · {Order.Count(o => o.Included)} mod(s) en el paquete";
+            ? $"Sin conflictos pendientes · {Plan.Included.Count - Removed.Count} mod(s) en el paquete"
+            : $"{open} conflicto(s): elige qué mod conservar o cambia el orden · {Plan.Included.Count - Removed.Count} mod(s) en el paquete";
     }
 }

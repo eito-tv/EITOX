@@ -9,6 +9,7 @@ public partial class ConflictsWindow : Window
     {
         InitializeComponent();
         DataContext = viewModel;
+        Infrastructure.ListReorder.Enable(OrderList, (item, index) => viewModel.MoveTo((PriorityItemViewModel)item, index));
     }
 
     protected override void OnSourceInitialized(EventArgs e)
