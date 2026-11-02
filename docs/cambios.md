@@ -18,7 +18,8 @@ Claude Code (Opus 5.5) para Eito · main · «Reorganización (opción A)…», 
 - Reorganización sin mover código: builds antiguos, duplicados y copias paralelas a `_archive/`; material de DCE y registros de pruebas a `reference/` (ambos fuera de git). Detalle y forma de deshacerlo en `docs/MOVES_LOG.md`; copia previa en `_backup_2026-11-02_1512/` (local).
 - Nuevos: `docs/EITOX_HANDOFF.md`, `EITOX_BEHAVIOR.md`, `EITOX_REVERSE_ENGINEERING.md`, `EITOX_REPORT.md`, `WORKFLOW.md`, `docs/examples/` (generados con el motor), `docs/screenshots/LEEME.md` y `CHANGELOG.md` (raíz).
 - Validación: `dotnet build` sin errores y `dotnet test` 298/298 después de mover; los documentos se revisaron en busca de rutas personales y secretos (ninguno). No se tocó la instalación del juego.
-- Pendiente: capturas de la app real; borrar `_backup_2026-11-02_1512` cuando el dueño lo confirme; actualizar `docs/paridad.md` a la 0.5.0; decidir si el ejecutable y el instalador pasan a llamarse EITOX.
+- `_backup_2026-11-02_1512` eliminado con autorización del dueño, tras comprobar que los 14 destinos están intactos (1,5 GB liberados).
+- Pendiente: capturas de la app real; actualizar `docs/paridad.md` a la 0.5.0; decidir si el ejecutable y el instalador pasan a llamarse EITOX.
 
 ## 2026-11-01 — Vista en cuadrícula y barra del paquete compacta
 Claude Code (Opus 5.5) para Eito · main · «EITOX 0.5.0: vista en cuadrícula y barra del paquete compacta»

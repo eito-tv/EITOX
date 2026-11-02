@@ -31,4 +31,4 @@ Reorganización de la carpeta de trabajo (opción A: el código no se mueve). La
 
 **Verificación:** `dotnet build` sin errores y `dotnet test` 298/298 después de mover.
 
-**Cómo deshacerlo:** cada elemento está intacto en `_backup_2026-11-02_1512\NN_<nombre>`; basta con devolverlo a su origen. La copia se puede eliminar cuando se confirme que todo funciona.
+**Cómo deshacerlo:** devolver cada destino de la tabla a su origen (`Move-Item`). La copia previa `_backup_2026-11-02_1512` se eliminó el 2026-11-02 con autorización del dueño, después de comprobar que los 14 destinos coincidían con ella en número de archivos y bytes.
