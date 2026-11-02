@@ -1,0 +1,20 @@
+"GameInfo"
+{
+	game	"Left 4 Dead 2"	// Window title
+	type multiplayer_only
+	FileSystem
+	{
+		SteamAppId				550
+		ToolsAppId				563
+		SearchPaths
+		{
+			Game				mods	// ModLoader
+			Game				update
+			Game				left4dead2_dlc3
+			Game				left4dead2_dlc2
+			Game				left4dead2_dlc1
+			Game				|gameinfo_path|.
+			Game				hl2
+		}
+	}
+}

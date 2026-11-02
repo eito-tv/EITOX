@@ -1,0 +1,23 @@
+{
+  "Format": "modloader-pack",
+  "Version": 1,
+  "Name": "Ejemplo Versus",
+  "Description": "Paquete de ejemplo para la documentaci\u00F3n",
+  "Mode": "SearchPath",
+  "CreatedAt": "2026-11-02T15:16:00.3337956-06:00",
+  "Mods": [
+    {
+      "FileName": "1183980067.vpk",
+      "WorkshopId": 1183980067,
+      "Title": "Scenic Loading Screens (1920x1080)",
+      "Included": false,
+      "Size": 36389766
+    },
+    {
+      "FileName": "mi_mod_local.vpk",
+      "Title": "Mod local de ejemplo",
+      "Included": false,
+      "Size": 1048576
+    }
+  ]
+}
