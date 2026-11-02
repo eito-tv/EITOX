@@ -1,6 +1,6 @@
 # Matriz de paridad funcional
 
-Referencia: `analisis_DCE_Mods_Loader/INFORME_TECNICO.md`. **Estado:**
+Referencia: `reference/DCE/analisis/INFORME_TECNICO.md` (solo en local, fuera de git). **Estado:**
 - ✅ implementado y probado
 - 🟡 implementado, pendiente de comprobar en el juego
 - ⛔ excluido a propósito

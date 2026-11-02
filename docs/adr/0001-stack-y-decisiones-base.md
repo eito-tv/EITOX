@@ -3,7 +3,7 @@
 **Estado:** aceptada (autorizada por el usuario el 2026-10-31)
 
 ## Contexto
-ModLoader es una implementación independiente de un gestor de mods para Left 4 Dead 2. La referencia funcional es el informe de ingeniería inversa `analisis_DCE_Mods_Loader/INFORME_TECNICO.md`. No se reutiliza código, recursos ni textos del programa analizado.
+ModLoader es una implementación independiente de un gestor de mods para Left 4 Dead 2. La referencia funcional es el informe de ingeniería inversa `reference/DCE/analisis/INFORME_TECNICO.md` (solo en local, fuera de git). No se reutiliza código, recursos ni textos del programa analizado.
 
 ## Decisiones
 

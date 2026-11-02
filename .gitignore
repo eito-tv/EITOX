@@ -4,3 +4,8 @@ logs/*
 *.user
 .vs/
 TestResults/
+
+# Local only (docs/WORKFLOW.md): archived versions, pre-move backups and third-party reverse-engineering material.
+_archive/
+_backup_*/
+reference/
