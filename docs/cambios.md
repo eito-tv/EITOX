@@ -13,6 +13,13 @@ Agente · Rama · Commits
 
 ---
 
+## 2026-11-01 — Vista en cuadrícula y barra del paquete compacta
+Claude Code (Opus 5.5) para Eito · main · «EITOX 0.5.0: vista en cuadrícula y barra del paquete compacta»
+- ModLoader: interruptor lista/cuadrícula (tarjetas con vista previa, casilla, favorito, distintivos, tamaño y estado; la lista sigue virtualizada) y barra del paquete en una sola línea.
+- Validación: `dotnet test` 298/298; `build.ps1` completo (ejecutable autónomo e instalador 0.5.0 generados en local, **no publicados**); capturas en sandbox con `MODLOADER_DATA` revisadas. Instalación real: solo lecturas; `gameinfo.txt` igual por SHA-256.
+- Aviso: `addonlist.txt` real cambió a las 16:31 tras un montaje hecho desde la app a las 16:27 (registros de EITOX); no lo causaron las pruebas.
+- Pendiente: probar a mano la cuadrícula y el arrastre de prioridades con ratón; el commit anterior de esta sesión se creó con `git add -A` (solo contenía archivos propios), antes de existir estas reglas.
+
 ## 2026-11-01 — Flujo de trabajo en equipo
 Claude Code (Opus 5.5) para Juan · main · ver el commit «Flujo de trabajo en equipo»
 - Nuevos: `CLAUDE.md`, `AGENTS.md`, `AGENTES.md`, `ESTADO.md`, `DUDAS.md`, `docs-proyecto/` (LEEME, FLUJO_TRABAJO, PARA_JUAN_FLUJO, MENSAJE_EQUIPO) y esta bitácora.
