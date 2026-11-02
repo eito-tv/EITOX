@@ -312,6 +312,17 @@ public sealed partial class LibraryViewModel : PageViewModel
     [ObservableProperty]
     private int _sortIndex;
 
+    /// <summary>Cards with large previews instead of rows (the choice lasts while EITOX is open).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsListView))]
+    private bool _isGridView;
+
+    public bool IsListView
+    {
+        get => !IsGridView;
+        set => IsGridView = !value;
+    }
+
     [ObservableProperty]
     private string _workshopInput = string.Empty;
 

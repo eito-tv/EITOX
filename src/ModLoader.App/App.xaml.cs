@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Media;
@@ -238,6 +238,9 @@ public static class ScreenshotMode
         }
 
         await CaptureAsync(window, Path.Combine(dir, "library-selected.png"));
+        main.Library.IsGridView = true;
+        await CaptureAsync(window, Path.Combine(dir, "library-grid.png"));
+        main.Library.IsGridView = false;
         main.Library.ClearSelectionCommand.Execute(null);
 
         // The conflicts window for the current package (planning only: nothing is written).
