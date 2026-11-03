@@ -15,7 +15,7 @@ public sealed record SearchPathLine(int LineIndex, string Key, string Value, Sea
 
 /// <summary>
 /// Line-preserving editor for the SearchPaths block of gameinfo.txt. It never re-serialises the file:
-/// only lines that carry ModLoader's marker comment are added or removed, everything else is kept byte-for-byte.
+/// only lines that carry ModLoader's marker comment are added or removed, everything else (line endings included) is kept byte-for-byte.
 /// </summary>
 public sealed partial class GameInfoEditor
 {
@@ -28,11 +28,13 @@ public sealed partial class GameInfoEditor
     };
 
     private readonly List<string> _lines;
-    private readonly string _newLine;
+    private readonly List<string> _endings; // each line's own terminator, so mixed CRLF/LF files round-trip
+    private readonly string _newLine; // only for lines ModLoader adds
 
-    private GameInfoEditor(List<string> lines, string newLine)
+    private GameInfoEditor(List<string> lines, List<string> endings, string newLine)
     {
         _lines = lines;
+        _endings = endings;
         _newLine = newLine;
     }
 
@@ -40,8 +42,10 @@ public sealed partial class GameInfoEditor
     {
         ArgumentNullException.ThrowIfNull(text);
         var newLine = text.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
-        var lines = text.Split('\n').Select(l => l.TrimEnd('\r')).ToList();
-        var editor = new GameInfoEditor(lines, newLine);
+        var raw = text.Split('\n');
+        var lines = raw.Select(l => l.TrimEnd('\r')).ToList();
+        var endings = raw.Select((l, i) => l[lines[i].Length..] + (i < raw.Length - 1 ? "\n" : "")).ToList();
+        var editor = new GameInfoEditor(lines, endings, newLine);
         _ = editor.FindBlock() ?? throw new ModLoaderException(ErrorCode.InvalidFormat, "gameinfo.txt no contiene un bloque SearchPaths.");
         return editor;
     }
@@ -93,6 +97,7 @@ public sealed partial class GameInfoEditor
         var entries = Entries;
         var indent = entries.Count > 0 ? entries[0].Raw[..(entries[0].Raw.Length - entries[0].Raw.TrimStart().Length)] : "\t\t\t";
         _lines.Insert(open + 1, $"{indent}Game\t\t\t\t{value}\t{Marker}");
+        _endings.Insert(open + 1, _newLine);
     }
 
     /// <summary>Removes only ModLoader-marked lines. Returns how many were removed.</summary>
@@ -102,6 +107,7 @@ public sealed partial class GameInfoEditor
         foreach (var i in owned)
         {
             _lines.RemoveAt(i);
+            _endings.RemoveAt(i);
         }
 
         return owned.Count;
@@ -117,10 +123,11 @@ public sealed partial class GameInfoEditor
         }
 
         _lines.RemoveAt(line.LineIndex);
+        _endings.RemoveAt(line.LineIndex);
         return true;
     }
 
-    public string Serialize() => string.Join(_newLine, _lines);
+    public string Serialize() => string.Concat(_lines.Zip(_endings, (line, end) => line + end));
 
     private (int Open, int Close)? FindBlock()
     {

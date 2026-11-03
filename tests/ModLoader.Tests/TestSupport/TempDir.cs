@@ -52,7 +52,8 @@ public sealed class TempDir : IDisposable
 /// <summary>Builds a fake Steam + L4D2 layout mirroring the real formats observed on the user's machine.</summary>
 public static class FakeSteam
 {
-    public const string StockGameInfo = """
+    // LF whatever line endings git checked this file out with.
+    public static readonly string StockGameInfo = """
         "GameInfo"
         {
         	game	"Left 4 Dead 2"	// Window title
@@ -72,7 +73,7 @@ public static class FakeSteam
         		}
         	}
         }
-        """;
+        """.ReplaceLineEndings("\n");
 
     public static string CreateSteam(TempDir dir, params string[] extraLibraries)
     {

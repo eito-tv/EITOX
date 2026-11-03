@@ -140,6 +140,25 @@ public class VersusInstallScenarioTests
     }
 
     [Fact]
+    public void MixedLineEndingsSurviveMountAndUnmountByteForByte()
+    {
+        using var f = new EngineFixture();
+        // CRLF file with one line saved as LF by another tool.
+        var mixed = FakeSteam.StockGameInfo.ReplaceLineEndings("\r\n")
+            .Replace("left4dead2_dlc2\r\n", "left4dead2_dlc2\n", StringComparison.Ordinal);
+        var original = System.Text.Encoding.UTF8.GetBytes(mixed);
+        File.WriteAllBytes(f.Game.GameInfoPath, original);
+        f.AddInstalled("a.vpk", b => b.AddText("sound/a.wav", "a"));
+        var mods = f.Scan();
+
+        f.Engine.ApplyVersusSet(mods, [], mods);
+        Assert.True(f.Engine.GetMountState().LinePresent);
+        f.Engine.Unmount();
+
+        Assert.Equal(original, File.ReadAllBytes(f.Game.GameInfoPath));
+    }
+
+    [Fact]
     public void PreviousModLoaderInstallsAreCleanedButNothingElse()
     {
         using var f = new EngineFixture();
