@@ -3,22 +3,21 @@
 param([switch]$SkipTests)
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
-$dotnet = 'C:\Program Files\dotnet\dotnet.exe'
 $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
 
 if (-not $SkipTests) {
-    & $dotnet test "$root\ModLoader.sln" -c Release --nologo -v q
+    & dotnet test "$root\ModLoader.sln" -c Release --nologo -v q -p:EitoxCopyBuild=true
     if ($LASTEXITCODE -ne 0) { throw 'Tests failed; not publishing.' }
 }
 
 $publish = Join-Path $root 'build\publish\ModLoader'
 if (Test-Path $publish) { Remove-Item $publish -Recurse -Force }
 
-& $dotnet publish "$root\src\ModLoader.App\ModLoader.App.csproj" -c Release -r win-x64 --self-contained true `
+& dotnet publish "$root\src\ModLoader.App\ModLoader.App.csproj" -c Release -r win-x64 --self-contained true `
     -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none -o $publish --nologo -v q
 if ($LASTEXITCODE -ne 0) { throw 'App publish failed.' }
 
-& $dotnet publish "$root\src\ModLoader.Cli\ModLoader.Cli.csproj" -c Release -r win-x64 --self-contained true `
+& dotnet publish "$root\src\ModLoader.Cli\ModLoader.Cli.csproj" -c Release -r win-x64 --self-contained true `
     -p:PublishSingleFile=true -p:DebugType=none -o $publish --nologo -v q
 if ($LASTEXITCODE -ne 0) { throw 'CLI publish failed.' }
 

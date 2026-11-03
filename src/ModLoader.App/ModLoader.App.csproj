@@ -24,14 +24,14 @@
     <ProjectReference Include="..\ModLoader.Services\ModLoader.Services.csproj" />
   </ItemGroup>
 
-  <!-- `dotnet build -c Release` leaves the ready-to-use app in Desktop\EITOX_Builds\EITOX-<version> (replaced on every build).
-       Publishes (with a runtime identifier) are left to build.ps1. Disable with -p:EitoxCopyBuild=false. -->
+  <!-- `dotnet build -c Release -p:EitoxCopyBuild=true` leaves the ready-to-use app in Desktop\EITOX_Builds\EITOX-<version> (replaced on every build).
+       Opt-in (build.ps1 passes the flag to its test step); publishes (with a runtime identifier) are left to build.ps1. -->
   <PropertyGroup>
     <EitoxBuildsDir Condition="'$(EitoxBuildsDir)' == ''">$([System.Environment]::GetFolderPath(SpecialFolder.Desktop))\EITOX_Builds</EitoxBuildsDir>
     <EitoxBuildDir>$(EitoxBuildsDir)\EITOX-$(Version)</EitoxBuildDir>
   </PropertyGroup>
 
-  <Target Name="CopyEitoxBuild" AfterTargets="Build" Condition="'$(Configuration)' == 'Release' And '$(RuntimeIdentifier)' == '' And '$(EitoxCopyBuild)' != 'false'">
+  <Target Name="CopyEitoxBuild" AfterTargets="Build" Condition="'$(Configuration)' == 'Release' And '$(RuntimeIdentifier)' == '' And '$(EitoxCopyBuild)' == 'true'">
     <ItemGroup>
       <EitoxBuildFile Include="$(OutDir)**\*" Exclude="$(OutDir)**\*.pdb;$(OutDir)win-*\**" />
     </ItemGroup>
