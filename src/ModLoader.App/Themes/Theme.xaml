@@ -731,6 +731,42 @@
         <Setter Property="Foreground" Value="{StaticResource TextDim}"/>
     </Style>
 
+    <!-- On/off switch (label on the left, track on the right), like the system settings switches. -->
+    <Style TargetType="ToggleButton" x:Key="ToggleSwitch">
+        <Setter Property="Foreground" Value="{StaticResource TextDim}"/>
+        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ToggleButton">
+                    <DockPanel Background="Transparent">
+                        <Grid DockPanel.Dock="Right" Width="40" Height="22" VerticalAlignment="Center" Margin="10,0,0,0">
+                            <Border x:Name="Track" CornerRadius="11" Background="{StaticResource Surface3}" BorderBrush="{StaticResource Border}" BorderThickness="1"/>
+                            <Ellipse x:Name="Knob" Width="16" Height="16" Fill="{StaticResource TextDim}" HorizontalAlignment="Left" Margin="3,0"/>
+                        </Grid>
+                        <ContentPresenter VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}"/>
+                    </DockPanel>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Track" Property="Background" Value="{StaticResource Violet}"/>
+                            <Setter TargetName="Track" Property="BorderBrush" Value="{StaticResource VioletHover}"/>
+                            <Setter TargetName="Knob" Property="Fill" Value="White"/>
+                            <Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right"/>
+                            <Setter Property="Foreground" Value="{StaticResource Text}"/>
+                        </Trigger>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Track" Property="BorderBrush" Value="{StaticResource VioletHover}"/>
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Track" Property="BorderBrush" Value="{StaticResource Accent}"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <Style TargetType="ProgressBar" x:Key="Thin">
         <Setter Property="Height" Value="3"/>
         <Setter Property="Foreground" Value="{StaticResource Accent}"/>

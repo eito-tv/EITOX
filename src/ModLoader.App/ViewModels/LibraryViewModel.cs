@@ -14,6 +14,9 @@ namespace ModLoader.App.ViewModels;
 
 public sealed record TagChip(string Text, Tone Tone, string Reason);
 
+/// <summary>A mod in a visual confirmation list: thumbnail, title and a short state pill (reason on hover).</summary>
+public sealed record ModPill(string Title, string? Preview, string Pill, Tone Tone, string Reason);
+
 public sealed partial class ModItemViewModel(ModRecord mod, LibraryStore store, Action? favoriteChanged = null, Action<ModItemViewModel>? selectionChanged = null) : ObservableObject
 {
     public ModRecord Mod { get; } = mod;
@@ -231,35 +234,21 @@ public enum CompatFilter
     CampaignOnly,
     Incompatible,
     Unknown,
-    Maps,
-    VScript,
     Conflicts,
     Packaged,
     LocalCapable,
 }
 
-/// <summary>What «Crear paquete» does with the current ticks.</summary>
-public enum PackageAction
-{
-    Create,
-    Update,
-    Vanilla,
-    UpToDate,
-}
-
-/// <summary>A compatibility filter with its live count ("Funcionan en Versus (75)").</summary>
-public sealed partial class CompatFilterOption(CompatFilter value, string label) : ObservableObject
+/// <summary>A compatibility filter of the side panel with its live count and colour dot (none for «Todas»).</summary>
+public sealed partial class CompatFilterOption(CompatFilter value, string label, Tone? tone) : ObservableObject
 {
     public CompatFilter Value { get; } = value;
     public string Label { get; } = label;
+    public Tone? Tone { get; } = tone;
+    public bool HasTone => Tone is not null;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Display))]
-    private int _count = -1;
-
-    public string Display => Count < 0 || Value == CompatFilter.All ? Label : $"{Label} ({Count})";
-
-    public override string ToString() => Display;
+    private int _count;
 }
 
 public sealed partial class LibraryViewModel : PageViewModel
@@ -272,7 +261,7 @@ public sealed partial class LibraryViewModel : PageViewModel
         {
             if (e.PropertyName == nameof(AppState.GameRunning))
             {
-                RefreshAction();
+                RefreshActions();
             }
         };
         CategoryFilters =
@@ -293,17 +282,15 @@ public sealed partial class LibraryViewModel : PageViewModel
         _selectedCategory = CategoryFilters[0];
         CompatFilters =
         [
-            new(CompatFilter.All, "Toda compatibilidad"),
-            new(CompatFilter.Compatible, "Funcionan en Versus"),
-            new(CompatFilter.Warnings, "Con advertencias"),
-            new(CompatFilter.CampaignOnly, "Solo campaña"),
-            new(CompatFilter.Incompatible, "Incompatibles"),
-            new(CompatFilter.Unknown, "No determinados"),
-            new(CompatFilter.Conflicts, "Con conflicto"),
-            new(CompatFilter.Packaged, "En el paquete"),
-            new(CompatFilter.LocalCapable, "Instalables como local"),
-            new(CompatFilter.Maps, "Mapas"),
-            new(CompatFilter.VScript, "Con VScript"),
+            new(CompatFilter.All, "Todas", null),
+            new(CompatFilter.Compatible, "Funcionan en Versus", Tone.Good),
+            new(CompatFilter.CampaignOnly, "Solo campaña", Tone.Campaign),
+            new(CompatFilter.Warnings, "Con advertencias", Tone.Warn),
+            new(CompatFilter.Packaged, "En el paquete", Tone.Info),
+            new(CompatFilter.Incompatible, "Incompatibles", Tone.Bad),
+            new(CompatFilter.Unknown, "No determinados", Tone.Info),
+            new(CompatFilter.Conflicts, "Con conflicto", Tone.Warn),
+            new(CompatFilter.LocalCapable, "Instalables como local", Tone.Info),
         ];
         _compat = CompatFilters[0];
     }
@@ -314,8 +301,10 @@ public sealed partial class LibraryViewModel : PageViewModel
     public ObservableCollection<ModItemViewModel> Items { get; } = [];
     public IReadOnlyList<CategoryFilter> CategoryFilters { get; }
     public IReadOnlyList<CompatFilterOption> CompatFilters { get; }
-    public IReadOnlyList<string> Origins { get; } = ["Workshop y locales", "Solo Workshop", "Solo locales"];
-    public IReadOnlyList<string> Sorts { get; } = ["Ordenar: título", "Ordenar: recientes", "Ordenar: tamaño", "Ordenar: categoría"];
+    public IReadOnlyList<string> Origins { get; } = ["Todos", "Workshop", "Locales"];
+
+    /// <summary>Same order as <see cref="LibrarySort"/>.</summary>
+    public IReadOnlyList<string> Sorts { get; } = ["Título", "Fecha", "Tamaño", "Categoría"];
 
     [ObservableProperty]
     private string _query = string.Empty;
@@ -341,10 +330,10 @@ public sealed partial class LibraryViewModel : PageViewModel
     [ObservableProperty]
     private int _sortIndex;
 
-    /// <summary>Cards with large previews instead of rows (the choice lasts while EITOX is open).</summary>
+    /// <summary>Cards with large previews (default) or rows; the choice lasts while EITOX is open.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsListView))]
-    private bool _isGridView;
+    private bool _isGridView = true;
 
     public bool IsListView
     {
@@ -396,62 +385,50 @@ public sealed partial class LibraryViewModel : PageViewModel
     [ObservableProperty]
     private string _selectedSizeText = "0 KB";
 
-    /// <summary>Size of the ticked mods, for the capacity bar (warning above 2 GB, blocked above the 4 GB VPK limit).</summary>
+    /// <summary>Size of the ticked mods for the weight bar: amber near the limit, red and blocked above the recommended 2.5 GB.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CapacityPercent), nameof(CapacityPercentText), nameof(Capacity), nameof(CapacityWarning))]
     private long _selectedBytes;
 
-    public double CapacityPercent => Math.Min(100, SelectedBytes * 100d / VersusPlan.MaxPackageBytes);
-    public string CapacityPercentText => $"{CapacityPercent:0}%";
+    public double CapacityPercent => Math.Min(100, SelectedBytes * 100d / PackageGuide.MaxRecommendedBytes);
+    public string CapacityPercentText => $"{SelectedBytes * 100d / PackageGuide.MaxRecommendedBytes:0}%";
     public CapacityLevel Capacity => PackageGuide.Capacity(SelectedBytes);
     public string? CapacityWarning => PackageGuide.CapacityWarning(SelectedBytes);
 
-    /// <summary>What the main button does with the ticks: create, update or empty the package, or nothing (already up to date).</summary>
-    public PackageAction Action
-    {
-        get
-        {
-            var mounted = State.Mods.Where(m => m.Mounted).Select(m => m.Id).ToHashSet(StringComparer.Ordinal);
-            return mounted.Count == 0 ? PackageAction.Create
-                : _checked.Count == 0 ? PackageAction.Vanilla
-                : !_checked.SetEquals(mounted) || _chosenPriority is not null || _packageOutdated ? PackageAction.Update
-                : PackageAction.UpToDate;
-        }
-    }
+    private bool HasPackage => State.Mods.Any(m => m.Mounted);
 
-    /// <summary>Protected mode: nothing is installed while the game is open or the package would not fit in a VPK.</summary>
-    public bool CanCreatePackage => !State.GameRunning && Capacity != CapacityLevel.TooLarge && Action != PackageAction.UpToDate;
+    /// <summary>The ticks differ from the installed package (or its order or a mod's files changed): «Actualizar» has work to do.</summary>
+    private bool PackageChanged =>
+        !_checked.SetEquals(State.Mods.Where(m => m.Mounted).Select(m => m.Id)) || _chosenPriority is not null || _packageOutdated;
 
-    public string CreateLabel => State.GameRunning ? "Cierra L4D2 para instalar"
-        : Capacity == CapacityLevel.TooLarge ? "Paquete demasiado grande"
-        : Action switch
-        {
-            PackageAction.Update => "Actualizar paquete",
-            PackageAction.Vanilla => "Instalar Vanilla (Vaciar paquete)",
-            PackageAction.UpToDate => "Paquete al día",
-            _ => "Crear paquete de mods",
-        };
+    /// <summary>Protected mode and weight limit, shared by «Crear» and «Actualizar».</summary>
+    private bool CanWrite => !State.GameRunning && Capacity != CapacityLevel.TooLarge && _checked.Count > 0;
 
-    public string CreateTip => Action switch
-    {
-        PackageAction.Update => "Rehace tu paquete con exactamente los mods marcados. Antes verás un resumen y nada cambia hasta que aceptes.",
-        PackageAction.Vanilla => "Has desmarcado todo: el paquete se quita y el juego vuelve a como estaba antes de EITOX.",
-        PackageAction.UpToDate => "Tu paquete ya tiene exactamente los mods marcados. Marca o desmarca alguno para cambiarlo.",
-        _ => "Crea tu paquete Versus con los mods marcados. Antes verás un resumen y nada cambia hasta que aceptes.",
-    };
+    public bool CanCreate => CanWrite && !HasPackage;
+    public bool CanUpdate => CanWrite && HasPackage && PackageChanged;
+    public bool CanVanilla => !State.GameRunning && HasPackage;
+
+    /// <summary>Why nothing can be installed right now (empty when it can), shown above the action buttons.</summary>
+    public string BlockedText => State.GameRunning ? "Cierra L4D2 para instalar"
+        : Capacity == CapacityLevel.TooLarge ? "Supera el límite de 2.5 GB: quita algunos mods"
+        : HasPackage && _checked.Count > 0 && !PackageChanged ? "Tu paquete ya tiene exactamente los mods marcados"
+        : string.Empty;
 
     /// <summary>A packaged mod was updated (Workshop) after the package was built: rebuilding picks the new files up.</summary>
     private bool _packageOutdated;
 
-    /// <summary>Re-evaluates the main button after the ticks, the package or the game state change.</summary>
-    private void RefreshAction()
+    /// <summary>Re-evaluates the action buttons after the ticks, the package or the game state change.</summary>
+    private void RefreshActions()
     {
-        OnPropertyChanged(nameof(Action));
-        OnPropertyChanged(nameof(CanCreatePackage));
-        OnPropertyChanged(nameof(CreateLabel));
-        OnPropertyChanged(nameof(CreateTip));
-        EnableCommand.NotifyCanExecuteChanged();
+        OnPropertyChanged(nameof(BlockedText));
+        CreateCommand.NotifyCanExecuteChanged();
+        UpdateCommand.NotifyCanExecuteChanged();
+        VanillaCommand.NotifyCanExecuteChanged();
     }
+
+    /// <summary>The (i) next to the weight: why the limit is 2.5 GB.</summary>
+    [RelayCommand]
+    private void ShowLimitInfo() => Dialogs.Info("Límite de peso del paquete", PackageGuide.LimitInfo);
 
     [ObservableProperty]
     private string _selectionText = "ninguno";
@@ -520,8 +497,6 @@ public sealed partial class LibraryViewModel : PageViewModel
         CompatFilter.CampaignOnly => StatusOf(m) == CompatStatus.CampaignOnly,
         CompatFilter.Incompatible => StatusOf(m) is CompatStatus.Incompatible or CompatStatus.Damaged,
         CompatFilter.Unknown => StatusOf(m) is CompatStatus.Unknown or CompatStatus.NotAnalyzed,
-        CompatFilter.Maps => m.Versus?.Has(VersusTag.Map) == true || GroupOf(m) == ModGroup.Maps,
-        CompatFilter.VScript => m.UsesVScript,
         CompatFilter.Conflicts => _conflicts.ContainsKey(m.Id),
         CompatFilter.Packaged => m.Mounted,
         CompatFilter.LocalCapable => m.CanInstallLocally,
@@ -598,7 +573,7 @@ public sealed partial class LibraryViewModel : PageViewModel
         SelectionText = chosen.Count == 0
             ? "Ningún mod marcado"
             : $"{chosen.Count} marcado(s) ({SelectedSizeText})" + (warn > 0 ? $" · {warn} con advertencias" : string.Empty);
-        RefreshAction();
+        RefreshActions();
     }
 
     private void UpdatePackage()
@@ -653,24 +628,25 @@ public sealed partial class LibraryViewModel : PageViewModel
     [RelayCommand]
     private Task Refresh() => RunAsync("Analizando la biblioteca", State.ReloadLibraryAsync);
 
-    /// <summary>«Crear paquete de mods» / «Actualizar paquete» / «Instalar Vanilla»: the package becomes exactly the ticked mods.</summary>
-    [RelayCommand(CanExecute = nameof(CanCreatePackage))]
-    private Task Enable() => RunAsync("Preparando el paquete Versus", async () =>
-    {
-        var action = Action;
-        var chosen = Chosen().Where(m => m.VersusCompatible).ToList();
-        if (chosen.Count == 0 && action != PackageAction.Vanilla)
-        {
-            Status = "Marca primero los mods que quieres añadir (o usa «Seleccionar todos»).";
-            return;
-        }
+    /// <summary>«Crear paquete»: the first package, made of the ticked mods.</summary>
+    [RelayCommand(CanExecute = nameof(CanCreate))]
+    private Task Create() => RunAsync("Preparando el paquete Versus", () => InstallTicksAsync("Creando e instalando el paquete"));
 
+    /// <summary>«Actualizar paquete»: the installed package becomes exactly the ticked mods.</summary>
+    [RelayCommand(CanExecute = nameof(CanUpdate))]
+    private Task Update() => RunAsync("Preparando el paquete Versus", () => InstallTicksAsync("Actualizando el paquete"));
+
+    /// <summary>«Dejar juego vanilla»: removes the package; every mod goes back to how it loaded before, whatever is ticked.</summary>
+    [RelayCommand(CanExecute = nameof(CanVanilla))]
+    private Task Vanilla() => RunAsync("Dejando el juego vanilla", () => BuildPackageAsync([], [], [], "Quitando el paquete", cleanInstall: true));
+
+    private Task InstallTicksAsync(string working)
+    {
         // Mods already packaged keep the load order they had (and the conflicts it settled); new ones go after them.
         List<string> order = [.. Context.RequireGame().Engine.GetMountState().ModIds];
-        var enable = chosen.OrderBy(m => order.IndexOf(m.Id) is var i and >= 0 ? i : order.Count).ToList();
-        var working = action == PackageAction.Vanilla ? "Vaciando el paquete" : "Creando e instalando el paquete";
-        await BuildPackageAsync(enable, [], [], working, cleanInstall: true);
-    });
+        var enable = Chosen().Where(m => m.VersusCompatible).OrderBy(m => order.IndexOf(m.Id) is var i and >= 0 ? i : order.Count).ToList();
+        return BuildPackageAsync(enable, [], [], working, cleanInstall: true);
+    }
 
     /// <summary>Old «Desactivar»: takes the ticked (or highlighted) mods out of the package and keeps them switched off.</summary>
     [RelayCommand]
@@ -757,12 +733,9 @@ public sealed partial class LibraryViewModel : PageViewModel
         var safe = candidates.Where(m => m.VersusCompatible && !ModItemViewModel.IsHostOnly(m) && m.Source != ModSource.Local && !m.InstalledAsLocal);
         var pick = PackageGuide.SelectAllCompatible(safe, _conflicts.Keys.ToHashSet(StringComparer.Ordinal));
         var targets = pick.Automatic.ToList();
-        if (pick.NeedConfirmation.Count > 0 && Dialogs.Confirm("Mods con advertencias",
-                $"Se marcarán {pick.Automatic.Count} mod(s) que funcionan en Versus.{Environment.NewLine}{Environment.NewLine}" +
-                $"Otros {pick.NeedConfirmation.Count} funcionan pero tienen alguna advertencia o no se pudo determinar si funcionan:{Environment.NewLine}" +
-                string.Join(Environment.NewLine, pick.NeedConfirmation.Take(10).Select(m => $"• {m.DisplayTitle}: {ModPresentation.Headline(StatusOf(m), _conflicts.ContainsKey(m.Id))}")) +
-                (pick.NeedConfirmation.Count > 10 ? $"{Environment.NewLine}… y {pick.NeedConfirmation.Count - 10} más" : string.Empty) +
-                $"{Environment.NewLine}{Environment.NewLine}¿Marcarlos también?"))
+        if (pick.NeedConfirmation.Count > 0 && Dialogs.ConfirmMods("Mods con advertencias",
+                $"Se marcarán {pick.Automatic.Count} mod(s) seguros. Estos {pick.NeedConfirmation.Count} también funcionan, pero conviene revisarlos:",
+                [.. pick.NeedConfirmation.Select(PillOf)], "Marcarlos también", "Solo los seguros"))
         {
             targets.AddRange(pick.NeedConfirmation);
         }
@@ -792,6 +765,23 @@ public sealed partial class LibraryViewModel : PageViewModel
 
         Status = (targets.Count == 0 ? "No hay mods nuevos seguros para marcar." : $"✓ {targets.Count} mod(s) marcados.")
             + (skipped.Count > 0 ? $" Sin marcar: {string.Join(" y ", skipped)}; márcalos a mano si los quieres." : string.Empty);
+    }
+
+    /// <summary>One row of the warnings list: thumbnail, title and a short pill; the full reason only on hover.</summary>
+    private ModPill PillOf(ModRecord m)
+    {
+        var status = StatusOf(m);
+        var content = m.Info?.Content ?? AddonContent.None;
+        var (text, tone) = m.Versus?.Has(VersusTag.Silence) == true ? ("Advertencia de sonido", Tone.Warn)
+            : _conflicts.ContainsKey(m.Id) ? ("Conflicto", Tone.Warn)
+            : status is CompatStatus.Unknown or CompatStatus.NotAnalyzed ? ("Revisar", Tone.Info)
+            : m.Versus?.Has(VersusTag.VScript) == true ? ("Script", Tone.Info)
+            : m.Versus?.Has(VersusTag.Map) == true ? ("Mapa", Tone.Info)
+            : (content & (AddonContent.Material | AddonContent.Particle | AddonContent.Model)) != 0 ? ("Efecto visual", Tone.Warn)
+            : ("Advertencia", Tone.Warn);
+        var reason = m.Versus?.Findings.FirstOrDefault(f => f.Tag is VersusTag.Warning or VersusTag.Unknown)?.Reason
+            ?? ModPresentation.Headline(status, _conflicts.ContainsKey(m.Id));
+        return new ModPill(m.DisplayTitle, m.PreviewPath, text, tone, reason);
     }
 
     /// <summary>«Desmarcar todos»: unticks everything except the mods already in the package (those are unticked one by one).</summary>

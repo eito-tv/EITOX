@@ -79,16 +79,15 @@ public class CleanPackageTests
 
     [Theory]
     [InlineData(1L * 1024 * 1024 * 1024, CapacityLevel.Ok)]
-    [InlineData(3L * 1024 * 1024 * 1024, CapacityLevel.Large)]
-    [InlineData(5L * 1024 * 1024 * 1024, CapacityLevel.TooLarge)]
-    public void PackageSizeIsWarnedAbove2GbAndBlockedAbove4Gb(long bytes, CapacityLevel expected)
+    [InlineData(2300L * 1024 * 1024, CapacityLevel.Large)]
+    [InlineData(PackageGuide.MaxRecommendedBytes, CapacityLevel.Large)]
+    [InlineData(PackageGuide.MaxRecommendedBytes + 1, CapacityLevel.TooLarge)]
+    [InlineData(3L * 1024 * 1024 * 1024, CapacityLevel.TooLarge)]
+    public void PackageSizeIsWarnedAbove2GbAndBlockedAbove2Point5Gb(long bytes, CapacityLevel expected)
     {
         Assert.Equal(expected, PackageGuide.Capacity(bytes));
         Assert.Equal(expected == CapacityLevel.Ok, PackageGuide.CapacityWarning(bytes) is null);
-        if (expected == CapacityLevel.Large)
-        {
-            Assert.Contains("fallos de sonido", PackageGuide.CapacityWarning(bytes), StringComparison.Ordinal);
-        }
+        Assert.Equal(expected == CapacityLevel.TooLarge, PackageGuide.Summarize(new VersusPlan([], [], [], [], bytes), []).Blocker is not null);
     }
 
     [Fact]

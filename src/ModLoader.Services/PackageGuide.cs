@@ -25,7 +25,7 @@ public sealed record PackageSummary(
     public bool HasWarnings => Warnings.Count > 0 || Conflicts.Any(c => c.Tone != Tone.Info);
 }
 
-/// <summary>How full the package would be: fine, big enough to risk sound problems, or over the VPK format's 4 GB.</summary>
+/// <summary>How full the package would be: fine, close to the limit, or over the recommended 2.5 GB.</summary>
 public enum CapacityLevel
 {
     Ok,
@@ -36,17 +36,25 @@ public enum CapacityLevel
 /// <summary>Rules the library applies on top of the engine's plan; pure functions so they can be tested without the UI.</summary>
 public static class PackageGuide
 {
-    /// <summary>Above this the game may run out of sound memory with very big packages (warning only).</summary>
+    /// <summary>From here the bar turns amber: the package is getting close to the limit.</summary>
     public const long LargePackageBytes = 2L * 1024 * 1024 * 1024;
 
+    /// <summary>
+    /// Recommended maximum (2.5 GB): bigger packages make L4D2 run out of memory (sound failures, crashes). EITOX does not create
+    /// them. Stricter than the VPK format limit (<see cref="VersusPlan.MaxPackageBytes"/>, 4 GB), which the engine enforces.
+    /// </summary>
+    public const long MaxRecommendedBytes = 5L * 512 * 1024 * 1024;
+
+    public const string LimitInfo = "⚠️ Límite recomendado: 2.5 GB. Superar este tamaño puede causar fallos de sonido y crasheos por falta de memoria en Left 4 Dead 2.";
+
     public static CapacityLevel Capacity(long bytes) =>
-        bytes > VersusPlan.MaxPackageBytes ? CapacityLevel.TooLarge : bytes > LargePackageBytes ? CapacityLevel.Large : CapacityLevel.Ok;
+        bytes > MaxRecommendedBytes ? CapacityLevel.TooLarge : bytes > LargePackageBytes ? CapacityLevel.Large : CapacityLevel.Ok;
 
     /// <summary>Text for the capacity bar (null when the size is fine).</summary>
     public static string? CapacityWarning(long bytes) => Capacity(bytes) switch
     {
-        CapacityLevel.Large => "Paquete grande (>2 GB). Puede causar fallos de sonido",
-        CapacityLevel.TooLarge => "Paquete demasiado grande (>4 GB). Quita algunos mods para poder crearlo",
+        CapacityLevel.Large => "Cerca del límite de 2.5 GB",
+        CapacityLevel.TooLarge => "Supera 2.5 GB: quita algunos mods para poder crearlo",
         _ => null,
     };
 
@@ -163,8 +171,8 @@ public static class PackageGuide
                 "Se cargaba por separado: al añadirlo al paquete se desactiva esa carga para que no se cargue dos veces. El archivo no se mueve ni se borra, y puedes devolverlo como estaba."))
             .ToList();
 
-        var blocker = plan.TooLarge
-            ? $"El paquete ocuparía {plan.TotalBytes / 1024d / 1024 / 1024:0.0} GB y el máximo es 4 GB. Quita algunos mods."
+        var blocker = Capacity(plan.TotalBytes) == CapacityLevel.TooLarge
+            ? $"El paquete ocuparía {plan.TotalBytes / 1024d / 1024 / 1024:0.00} GB y el límite recomendado es 2.5 GB. Quita algunos mods."
             : plan.Included.FirstOrDefault(m => !m.VersusCompatible) is { } bad
                 ? $"«{bad.DisplayTitle}» no se puede usar en Versus: {bad.VersusBlockReason}"
                 : null;

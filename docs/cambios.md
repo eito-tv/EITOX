@@ -13,6 +13,17 @@ Agente · Rama · Commits
 
 ---
 
+## 2026-11-03 — Rediseño visual del ModLoader
+Claude Code (Opus 5.5) para Eito · main · «ModLoader: rediseño visual» (rebasado sobre «Activar hooks de Claude Code» de Juan)
+- Motor intacto (`VersusPlanner`, `InstallEngine`). Cambios en vistas, ViewModels, `Theme.xaml` y las reglas de presentación de `PackageGuide`.
+- Barra lateral única: Categorías, Compatibilidad (sustituye al desplegable), Origen (selector segmentado) y, abajo, «Ordenar por» y el interruptor «Ver solo marcados» (estilo `ToggleSwitch` nuevo en el tema). Se quitan los tres desplegables superiores; la cuadrícula es la vista por defecto.
+- Barra inferior: «Crear paquete», «Actualizar paquete», «Dejar juego vanilla» (quita el paquete sin desmarcar nada) y «Ver conflictos», cada uno habilitado solo cuando tiene sentido.
+- Límite de peso: 2,5 GB recomendado (`PackageGuide.MaxRecommendedBytes`), con botón (i) explicativo; por encima, la barra se pone roja y crear o actualizar se bloquea (también en el resumen). `VersusPlan.MaxPackageBytes` (4 GB, formato VPK) no se toca para no cambiar el motor.
+- Conflictos: duelo de tarjetas grandes con «Mantener este»; la descartada se atenúa y se tacha. Rutas, consecuencias y orden de carga quedan en «Ver detalles técnicos» (cerrado por defecto).
+- Advertencias de «Seleccionar todos»: ventana nueva `ModListWindow` con miniatura, título y píldora corta (sonido, efecto visual, revisar…); el motivo completo solo al pasar el ratón.
+- Validación: compilación sin avisos, `dotnet test` 307/307. Pasada visual con UI Automation sobre copia del juego: filtros laterales, interruptor, aviso de límite, lista de advertencias, duelo de conflictos y habilitación de los cuatro botones. Instalación real sin cambios.
+- Pendiente: probarlo en el juego real.
+
 ## 2026-11-03 — Hooks de Claude Code activados
 Claude Code (Opus 5.5) para Juan · main · «Activar hooks de Claude Code»
 - Nuevo `.claude/settings.json`: al empezar hace `git fetch` y `git status -sb`; al final de cada respuesta avisa si hay cambios sin commit. Cierra DU4.

@@ -35,6 +35,9 @@ public interface IDialogService
     /// <summary>Asks for one line of text; null when cancelled.</summary>
     string? Prompt(string title, string message, string placeholder);
 
+    /// <summary>A visual list of mods (thumbnail, title, short pill) with two answers; true = <paramref name="confirmText"/>.</summary>
+    bool ConfirmMods(string title, string intro, IReadOnlyList<ModLoader.App.ViewModels.ModPill> mods, string confirmText, string cancelText);
+
     /// <summary>«Editar contenido» of a mod package; null when cancelled (nothing is saved by the window itself).</summary>
     ModLoader.App.ViewModels.PackageEditResult? EditPackage(ModLoader.App.ViewModels.PackageEditorViewModel editor);
 }
@@ -72,6 +75,9 @@ public sealed class DialogService : IDialogService
 
     public bool ConfirmPackage(ModLoader.Services.PackageSummary summary) => OnUi(() =>
         new ModLoader.App.Views.PackageSummaryWindow(summary) { Owner = Application.Current.MainWindow }.ShowDialog() == true);
+
+    public bool ConfirmMods(string title, string intro, IReadOnlyList<ModLoader.App.ViewModels.ModPill> mods, string confirmText, string cancelText) => OnUi(() =>
+        new ModListWindow(title, intro, mods, confirmText, cancelText) { Owner = Application.Current.MainWindow }.ShowDialog() == true);
 
     public string? Prompt(string title, string message, string placeholder) => OnUi(() =>
     {

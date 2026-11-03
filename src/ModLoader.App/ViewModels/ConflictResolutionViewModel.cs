@@ -34,7 +34,8 @@ public sealed record ConflictModViewModel(ModRecord Mod, bool IsWinner, bool Inc
 {
     public string Title => Mod.DisplayTitle;
     public string? Preview => Mod.PreviewPath;
-    public string Badge => !Included ? "Excluido" : IsWinner ? "Se conserva" : "Se pierde";
+    public string Badge => !Included ? "Fuera del paquete" : IsWinner ? "Se mantiene" : "Se pierde";
+    public string Size => ModItemViewModel.FormatSize(Mod.SizeBytes);
 
     /// <summary>What this mod changes, so the user knows what each choice keeps.</summary>
     public string Changes => ModLoader.Services.ModPresentation.WhatItDoes(Mod.Info?.Content ?? ModLoader.Vpk.AddonContent.None);
