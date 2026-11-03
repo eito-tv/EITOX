@@ -3,6 +3,85 @@
                     xmlns:vm="clr-namespace:ModLoader.App.ViewModels"
                     xmlns:inf="clr-namespace:ModLoader.App.Infrastructure">
 
+    <!-- Package bar buttons: solid colour blocks with a light overlay on hover (green = add, red = remove, amber = review). -->
+    <Style x:Key="BarAction" TargetType="Button">
+        <Setter Property="Foreground" Value="White"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="Padding" Value="14,8"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid>
+                        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="10"/>
+                        <Border x:Name="Hover" Background="#22FFFFFF" CornerRadius="10" Visibility="Collapsed"/>
+                        <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}"/>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Hover" Property="Visibility" Value="Visible"/>
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter Property="BorderBrush" Value="White"/>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.45"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="BarSelectAll" TargetType="Button" BasedOn="{StaticResource BarAction}">
+        <Setter Property="Background" Value="#123B27"/>
+        <Setter Property="BorderBrush" Value="#22C55E"/>
+        <Setter Property="Foreground" Value="#86EFAC"/>
+    </Style>
+    <Style x:Key="BarClearAll" TargetType="Button" BasedOn="{StaticResource BarAction}">
+        <Setter Property="Background" Value="#3B1418"/>
+        <Setter Property="BorderBrush" Value="#EF4444"/>
+        <Setter Property="Foreground" Value="#FCA5A5"/>
+    </Style>
+    <Style x:Key="BarConflicts" TargetType="Button" BasedOn="{StaticResource BarAction}">
+        <Setter Property="Background" Value="#2E2410"/>
+        <Setter Property="BorderBrush" Value="#F59E0B"/>
+        <Setter Property="Foreground" Value="#FCD34D"/>
+        <Setter Property="FontSize" Value="16"/>
+        <Setter Property="Padding" Value="18,13"/>
+    </Style>
+    <!-- Main action: green to create, blue to update, red to empty the package (by LibraryViewModel.Action). -->
+    <Style x:Key="BarMain" TargetType="Button" BasedOn="{StaticResource BarAction}">
+        <Setter Property="FontSize" Value="16"/>
+        <Setter Property="Padding" Value="18,13"/>
+        <Setter Property="BorderBrush" Value="#4ADE80"/>
+        <Setter Property="Background">
+            <Setter.Value>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#15803D" Offset="0"/><GradientStop Color="#22C55E" Offset="1"/></LinearGradientBrush>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding Action}" Value="Update">
+                <Setter Property="BorderBrush" Value="#60A5FA"/>
+                <Setter Property="Background">
+                    <Setter.Value>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#1D4ED8" Offset="0"/><GradientStop Color="#3B82F6" Offset="1"/></LinearGradientBrush>
+                    </Setter.Value>
+                </Setter>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Action}" Value="Vanilla">
+                <Setter Property="BorderBrush" Value="#F87171"/>
+                <Setter Property="Background">
+                    <Setter.Value>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#991B1B" Offset="0"/><GradientStop Color="#DC2626" Offset="1"/></LinearGradientBrush>
+                    </Setter.Value>
+                </Setter>
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+
     <!-- Status chip: icon + text in the tone colour; the full reason shows on hover. -->
     <DataTemplate x:Key="TagChipTemplate" DataType="{x:Type vm:TagChip}">
         <Border CornerRadius="9" Padding="7,1,8,1" Margin="0,3,5,0" BorderThickness="1"
@@ -615,88 +694,89 @@
             </Grid>
 
             <!-- Package bar -->
-            <Border Grid.Row="3" Style="{StaticResource Card}" Margin="0,12,0,0" Padding="14,10" BorderBrush="#3B2F6B">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
+            <Border Grid.Row="3" Style="{StaticResource Card}" Margin="0,12,0,0" Padding="14,12" BorderBrush="#3B2F6B">
+                <StackPanel>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
 
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" ToolTip="{Binding PackagePath}">
-                        <Grid Width="42" Height="42" VerticalAlignment="Center">
-                            <Border CornerRadius="11" Background="{StaticResource VioletSoft}" BorderBrush="#7C4DDB" BorderThickness="1"/>
-                            <TextBlock Text="&#xE7B8;" Style="{StaticResource Icon}" FontSize="20" Foreground="{StaticResource VioletHover}" HorizontalAlignment="Center"/>
-                        </Grid>
-                        <StackPanel Margin="12,0,16,0" VerticalAlignment="Center">
-                            <TextBlock Text="Paquete Versus" FontWeight="SemiBold" FontSize="14"/>
-                            <TextBlock Text="{Binding PackageText}" Foreground="{StaticResource TextDim}" FontSize="12" TextTrimming="CharacterEllipsis" MaxWidth="210"/>
+                        <!-- Bulk ticks: neither touches the mods already in the package -->
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button Style="{StaticResource BarSelectAll}" Command="{Binding SelectCompatibleCommand}" Margin="0,0,8,0" AutomationProperties.Name="Seleccionar todos"
+                                    ToolTip="Marca los mods del Workshop que funcionan en Versus y no cambian valores de juego. No marca los «Solo si eres Host» ni los locales; los de tu paquete se quedan como están.">
+                                <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE73A;" Style="{StaticResource Icon}" FontSize="14" Margin="0,0,8,0"/><TextBlock Text="Seleccionar todos"/></StackPanel>
+                            </Button>
+                            <Button Style="{StaticResource BarClearAll}" Command="{Binding ClearSelectionCommand}" AutomationProperties.Name="Desmarcar todos"
+                                    ToolTip="Desmarca todo menos los mods que ya están en tu paquete. Para quitar uno del paquete, desmárcalo en su casilla.">
+                                <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE739;" Style="{StaticResource Icon}" FontSize="14" Margin="0,0,8,0"/><TextBlock Text="Desmarcar todos"/></StackPanel>
+                            </Button>
                         </StackPanel>
-                    </StackPanel>
 
-                    <!-- What is ticked right now, and whether something needs a decision -->
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" ClipToBounds="True">
-                        <Border Style="{StaticResource BarPill}" Background="#141D3A" BorderBrush="#2B3F78" Padding="12,5"
-                                ToolTip="Mods marcados y tamaño del paquete. Hasta 2 GB va bien; por encima puede fallar el sonido y el máximo es 4 GB.">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="&#xE946;" Style="{StaticResource Icon}" FontSize="13" Foreground="{StaticResource Blue}" Margin="0,0,8,0" VerticalAlignment="Center"/>
-                                <StackPanel Width="190">
-                                    <TextBlock x:Name="CapacityText" FontSize="12">
-                                        <Run Text="Marcados: " Foreground="{StaticResource TextDim}"/><Run Text="{Binding SelectedCount, Mode=OneWay}" FontWeight="SemiBold"/><Run Text="  ·  " Foreground="{StaticResource TextDim}"/><Run Text="{Binding SelectedSizeText, Mode=OneWay}" FontWeight="SemiBold"/><Run Text=" de 4 GB" Foreground="{StaticResource TextDim}"/>
-                                    </TextBlock>
-                                    <ProgressBar x:Name="CapacityBar" Style="{StaticResource Thin}" Height="4" Margin="0,4,0,0" Maximum="100" Value="{Binding CapacityPercent, Mode=OneWay}"
-                                                 Background="{StaticResource Surface3}" Foreground="{StaticResource Blue}" AutomationProperties.Name="Capacidad del paquete"/>
-                                    <TextBlock Text="{Binding CapacityWarning}" FontSize="11" Foreground="{StaticResource Warn}" TextWrapping="Wrap" Margin="0,3,0,0"
-                                               Visibility="{Binding CapacityWarning, Converter={StaticResource Vis}}"/>
-                                </StackPanel>
-                            </StackPanel>
-                        </Border>
-                        <Button Command="{Binding FindConflictsCommand}" Padding="12,7" Background="#2A2412" BorderBrush="#8A6A12" Foreground="{StaticResource Warn}"
-                                Visibility="{Binding ConflictCount, Converter={StaticResource Vis}}" AutomationProperties.Name="Conflictos por resolver"
-                                ToolTip="Mods activos que comparten archivos con contenido distinto. Pulsa para elegir cuál prevalece.">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="&#xE7BA;" Style="{StaticResource Icon}" FontSize="12" Margin="0,0,8,0"/>
-                                <TextBlock FontSize="12"><Run Text="{Binding ConflictCount, Mode=OneWay}" FontWeight="SemiBold"/><Run Text=" en conflicto"/></TextBlock>
-                            </StackPanel>
-                        </Button>
-                        <Button Command="{Binding FindConflictsCommand}" AutomationProperties.Name="Resolver conflictos" Padding="12,7"
-                                Visibility="{Binding ConflictCount, Converter={StaticResource Vis}, ConverterParameter=invert}"
-                                ToolTip="Muestra qué mods comparten archivos y te deja elegir cuál se conserva y en qué orden se cargan">
-                            <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE7BA;" Style="{StaticResource Icon}" FontSize="12" Foreground="{StaticResource Warn}" Margin="0,0,6,0"/><TextBlock Text="Conflictos" FontSize="12"/></StackPanel>
-                        </Button>
-                    </StackPanel>
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="16,0" ToolTip="{Binding PackagePath}">
+                            <TextBlock Text="{Binding SelectionText}" FontWeight="SemiBold" FontSize="13" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock Text="{Binding PackageText}" Foreground="{StaticResource TextDim}" FontSize="12" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                        </StackPanel>
 
-                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                        <Button Command="{Binding SelectCompatibleCommand}" AutomationProperties.Name="Seleccionar compatibles"
-                                ToolTip="Marca los mods que funcionan en Versus. Los que tienen advertencias se marcan solo si aceptas; los de campaña e incompatibles nunca.">
-                            <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE762;" Style="{StaticResource Icon}" FontSize="13" Foreground="{StaticResource Ok}" Margin="0,0,8,0"/><TextBlock Text="Seleccionar compatibles"/></StackPanel>
-                        </Button>
-                        <Button Command="{Binding ClearSelectionCommand}" AutomationProperties.Name="Limpiar selección" ToolTip="Desmarca todos los mods" Padding="10,7">
-                            <TextBlock Text="&#xE894;" Style="{StaticResource Icon}" FontSize="12"/>
-                        </Button>
-                        <Grid Margin="6,0,4,0">
-                            <Button Style="{StaticResource Cta}" Command="{Binding EnableCommand}" Margin="0" AutomationProperties.Name="Crear e instalar paquete"
-                                    ToolTip="Crea tu paquete Versus con exactamente los mods marcados. Antes verás un resumen y nada cambia hasta que aceptes."
-                                    ToolTipService.ShowOnDisabled="True">
+                        <!-- Capacity: amber above 2 GB (sound problems), red and blocked above the 4 GB VPK limit -->
+                        <StackPanel Grid.Column="2" VerticalAlignment="Center" Width="300"
+                                    ToolTip="Tamaño del paquete con los mods marcados. Hasta 2 GB va bien; por encima puede fallar el sonido y el máximo es 4 GB.">
+                            <DockPanel>
+                                <TextBlock Text="&#xE7B8;" Style="{StaticResource Icon}" FontSize="15" Foreground="{StaticResource Ok}" Margin="0,0,8,0"/>
+                                <TextBlock x:Name="CapacityPercentText" DockPanel.Dock="Right" Text="{Binding CapacityPercentText}" FontWeight="SemiBold" Foreground="{StaticResource Ok}" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="CapacityText" FontSize="13" VerticalAlignment="Center" Foreground="{StaticResource Ok}">
+                                    <Run Text="Peso del paquete: " Foreground="{StaticResource TextDim}"/><Run Text="{Binding SelectedSizeText, Mode=OneWay}" FontWeight="SemiBold"/><Run Text=" / 4.00 GB" Foreground="{StaticResource TextDim}"/>
+                                </TextBlock>
+                            </DockPanel>
+                            <ProgressBar x:Name="CapacityBar" Style="{StaticResource Thin}" Height="8" Margin="0,6,0,0" Maximum="100" Value="{Binding CapacityPercent, Mode=OneWay}"
+                                         Background="{StaticResource Surface3}" Foreground="{StaticResource Ok}" AutomationProperties.Name="Capacidad del paquete"/>
+                            <TextBlock Text="{Binding CapacityWarning}" FontSize="11" Foreground="{StaticResource Warn}" TextWrapping="Wrap" Margin="0,4,0,0"
+                                       Visibility="{Binding CapacityWarning, Converter={StaticResource Vis}}"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <Grid Margin="0,12,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="3*"/>
+                            <ColumnDefinition Width="2*"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid Margin="0,0,10,0">
+                            <Button Style="{StaticResource BarMain}" Command="{Binding EnableCommand}" AutomationProperties.Name="{Binding CreateLabel}"
+                                    ToolTip="{Binding CreateTip}" ToolTipService.ShowOnDisabled="True">
                                 <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="&#xE7B8;" Style="{StaticResource Icon}" FontSize="17" Margin="0,0,10,0"/>
-                                    <TextBlock Text="{Binding CreateLabel}" FontSize="15"/>
+                                    <TextBlock Text="&#xE7B8;" Style="{StaticResource Icon}" FontSize="19" Margin="0,0,12,0"/>
+                                    <TextBlock Text="{Binding CreateLabel}"/>
                                 </StackPanel>
                             </Button>
-                            <ProgressBar VerticalAlignment="Bottom" Margin="10,0,10,-7" Style="{StaticResource Thin}" IsIndeterminate="True"
+                            <ProgressBar VerticalAlignment="Bottom" Margin="14,0,14,2" Style="{StaticResource Thin}" IsIndeterminate="True"
                                          Visibility="{Binding IsBusy, Converter={StaticResource BoolVis}}"/>
                         </Grid>
-                    </StackPanel>
-                </Grid>
+                        <Button Grid.Column="1" Style="{StaticResource BarConflicts}" Command="{Binding FindConflictsCommand}" AutomationProperties.Name="Ver conflictos de mods"
+                                ToolTip="Muestra qué mods marcados comparten archivos y te deja elegir cuál se conserva y en qué orden se cargan. Se calcula solo al pulsar.">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE7BA;" Style="{StaticResource Icon}" FontSize="18" Margin="0,0,12,0"/>
+                                <TextBlock Text="Ver conflictos de mods"/>
+                                <Border CornerRadius="9" Background="#F59E0B" Padding="7,0" Margin="10,0,0,0" VerticalAlignment="Center"
+                                        Visibility="{Binding ConflictCount, Converter={StaticResource Vis}}">
+                                    <TextBlock Text="{Binding ConflictCount}" FontSize="12" FontWeight="Bold" Foreground="#1F1300"/>
+                                </Border>
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+                </StackPanel>
             </Border>
         </Grid>
         <DataTemplate.Triggers>
             <DataTrigger Binding="{Binding Capacity}" Value="Large">
                 <Setter TargetName="CapacityText" Property="Foreground" Value="{StaticResource Warn}"/>
+                <Setter TargetName="CapacityPercentText" Property="Foreground" Value="{StaticResource Warn}"/>
                 <Setter TargetName="CapacityBar" Property="Foreground" Value="{StaticResource Warn}"/>
             </DataTrigger>
             <DataTrigger Binding="{Binding Capacity}" Value="TooLarge">
                 <Setter TargetName="CapacityText" Property="Foreground" Value="{StaticResource Danger}"/>
+                <Setter TargetName="CapacityPercentText" Property="Foreground" Value="{StaticResource Danger}"/>
                 <Setter TargetName="CapacityBar" Property="Foreground" Value="{StaticResource Danger}"/>
             </DataTrigger>
         </DataTemplate.Triggers>

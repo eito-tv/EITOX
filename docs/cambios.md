@@ -13,6 +13,15 @@ Agente · Rama · Commits
 
 ---
 
+## 2026-11-03 — Barra del paquete y selección inteligente
+Claude Code (Opus 5.5) para Eito · main · «ModLoader: barra del paquete y selección inteligente» (local, sin push)
+- Solo `LibraryViewModel.cs` y `LibraryPage.xaml`; `VersusPlanner` e `InstallEngine` sin tocar.
+- Barra inferior según la referencia: «Seleccionar todos» (verde) y «Desmarcar todos» (rojo), «Peso del paquete» con barra y porcentaje, y botones grandes: principal (verde «Crear paquete de mods», azul «Actualizar paquete», rojo «Instalar Vanilla (Vaciar paquete)», apagado «Paquete al día») y «Ver conflictos de mods» (ámbar, con contador).
+- Ninguno de los dos botones masivos toca los mods del paquete instalado; solo se quitan desmarcando su casilla. Al actualizar, los mods que ya estaban conservan su orden de carga y los nuevos van detrás.
+- «Seleccionar todos» no marca mods con valores de juego (etiqueta nueva «Solo si eres Host»), locales ni incompatibles; el estado dice cuántos dejó sin marcar.
+- Validación: compilación Release sin avisos, `dotnet test` 305/305. E2E con UI Automation sobre copia del juego (texto copiado, VPK enlazados, incluidos los `pak01` originales para comparar scripts): 66 marcados y «x3 DAMAGE» sin marcar como «Solo si eres Host»; crear → «Paquete al día»; los botones masivos respetan el paquete; desmarcar uno → «Actualizar»; desmarcar todos → «Instalar Vanilla», que quita el paquete y la carpeta `mods`. Instalación real sin cambios.
+- Pendiente: probarlo en el juego real.
+
 ## 2026-11-03 — Paquete estricto y limpio (refactorización del ModLoader)
 Claude Code (Opus 5.5) para Eito · main · «ModLoader: paquete estricto, limpio y protegido», «Bitácora: paquete estricto» (solo en local, **sin push** por petición del dueño)
 - Selección: lo marcado es el paquete. Al cargar la biblioteca se marcan los mods montados; `Chosen()` devuelve solo lo marcado; ya no se resalta un mod por defecto al filtrar. Las casillas bloqueadas (instalado como local, mapa, campaña/VScript, dañado) muestran el motivo en lenguaje casual (`ModPresentation.LockReason`).
