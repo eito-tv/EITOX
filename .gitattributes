@@ -1,2 +1,18 @@
+* text=auto
+
 # Los hooks de git deben tener finales de línea LF para ejecutarse en Linux y en Git Bash.
 .githooks/* text eol=lf
+
+*.cs      text eol=crlf
+*.xaml    text eol=crlf
+*.csproj  text eol=crlf
+*.props   text eol=crlf
+*.sln     text eol=crlf
+
+*.png binary
+*.ico binary
+*.jpg binary
+*.vpk binary
+*.exe binary
+*.dll binary
+*.zip binary
