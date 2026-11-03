@@ -1,0 +1,37 @@
+# Independiente del resto del CI: falla si algún commit del PR tiene coautoría de Claude o Anthropic.
+name: Autoría de commits
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  revisar:
+    name: Sin coautoría de Claude o Anthropic
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Revisar mensajes de los commits del PR
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          # La lógica va aquí y no en .githooks/commit-msg para que un PR no pueda desactivarla editando el hook.
+          fallo=0
+          for c in $(git rev-list "$BASE..$HEAD"); do
+            lineas=$(git log -1 --format=%B "$c" | grep -v '^#' | grep -iE '^[[:space:]]*co-authored-by:.*(claude|anthropic)' || true)
+            if [ -n "$lineas" ]; then
+              echo "::error::Commit $(git log -1 --format='%h %s' "$c") tiene coautoría prohibida: $lineas"
+              fallo=1
+            fi
+          done
+          if [ "$fallo" -ne 0 ]; then
+            echo "Quita las líneas Co-Authored-By de Claude o Anthropic (ver AGENTS.md, «Commits y autoría»)."
+            exit 1
+          fi
+          echo "Ningún commit del PR tiene coautoría de Claude o Anthropic."

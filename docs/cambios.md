@@ -13,6 +13,12 @@ Agente · Rama · Commits
 
 ---
 
+## 2026-11-03 — Sin coautoría de IA en commits
+Claude Code para Juan · chore/sin-coautoria-ia · «Prohibir coautoría de IA en commits y PR» (sin merge)
+- `attribution` vacío en `.claude/settings.json`, hook `.githooks/commit-msg` (LF por `.gitattributes`, modo 100755), workflow «Autoría de commits», regla en `AGENTS.md`, `CLAUDE.md`, `FLUJO_TRABAJO.md`, `README.md` y ADR 0003.
+- Validación: hook probado en un repositorio desechable (2 trailers rechazados; normal, coautor humano, mención en el cuerpo y línea comentada aceptados). YAML válido; lógica simulada contra las ramas reales.
+- Pendiente: los 23 commits existentes llevan el trailer; reescribirlos solo con autorización. Cada integrante debe correr `git config core.hooksPath .githooks`.
+
 ## 2026-11-03 — Rediseño visual del ModLoader
 Claude Code (Opus 5.5) para Eito · main · «ModLoader: rediseño visual» (rebasado sobre «Activar hooks de Claude Code» de Juan)
 - Motor intacto (`VersusPlanner`, `InstallEngine`). Cambios en vistas, ViewModels, `Theme.xaml` y las reglas de presentación de `PackageGuide`.
