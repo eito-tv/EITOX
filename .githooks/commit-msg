@@ -1,0 +1,15 @@
+#!/bin/sh
+# Rechaza commits con coautoría de Claude o Anthropic (ver AGENTS.md, «Commits y autoría»).
+# Se ignoran las líneas comentadas y lo que va tras la línea de tijeras de `git commit -v`.
+msg="$1"
+
+found=$(awk '/^# -+ >8 -+$/ { exit } /^#/ { next } { print }' "$msg" \
+  | grep -inE '^[[:space:]]*co-authored-by:.*(claude|anthropic)')
+
+if [ -n "$found" ]; then
+  echo "ERROR: el mensaje del commit incluye coautoría de Claude o Anthropic:" >&2
+  echo "$found" >&2
+  echo "En este repositorio está prohibido. Quita esa línea y vuelve a hacer el commit." >&2
+  exit 1
+fi
+exit 0

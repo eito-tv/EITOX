@@ -1,4 +1,5 @@
 {
+  "attribution": { "commit": "", "pr": "", "sessionUrl": false },
   "hooks": {
     "SessionStart": [
       { "hooks": [ { "type": "command", "command": "git fetch -q; git status -sb" } ] }

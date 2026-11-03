@@ -6,6 +6,7 @@ Varias personas, cada una con su agente de IA, trabajan en EITOX a la vez. Estas
 - Un commit por cambio lógico, solo con tus archivos: `git add <ruta>`, nunca `git add -A` ni `git add .`.
 - Prohibido: `git push --force`, `git reset --hard` y descartar cambios ajenos. Si hay cambios de otro sin commit, no se incluyen ni se borran: se avisa.
 - Con cambios locales, primero commit y después `git pull --ff-only`. Si el pull no es fast-forward, `git pull --rebase` sobre tus commits sin publicar o se pregunta; nunca se borra la carpeta para volver a clonar.
+- Sin coautoría de Claude o Anthropic en commits ni PR, y sin cambiar autor ni correo: ver «Commits y autoría» en [AGENTS.md](../AGENTS.md). Tras clonar: `git config core.hooksPath .githooks`.
 - Nada de secretos, IDs de cuentas (Steam ID, claves de la Web API) ni nombres de cuentas de prueba en git: se tapan (`ID_REDACTADO`, `User_<id de la cuenta de prueba>`). Tampoco rutas personales (`C:\Users\<nombre>`). No se reescribe el historial para quitarlos; se quitan de ahí en adelante.
 
 ## Al empezar cada sesión
