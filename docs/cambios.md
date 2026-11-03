@@ -13,6 +13,13 @@ Agente · Rama · Commits
 
 ---
 
+## 2026-11-03 — gameinfo.txt conserva sus finales de línea
+Claude Code (Opus 5.5) para Juan · fix/gameinfo-eol · «test: gameinfo con finales mezclados…», «fix: GameInfoEditor conserva el final de línea…», «test: StockGameInfo siempre en LF»
+- `GameInfoEditor` guarda el final de cada línea; antes un `gameinfo.txt` con CRLF y LF mezclados volvía entero en CRLF al montar o desmontar. Prueba nueva de ida y vuelta byte a byte.
+- `FakeSteam.StockGameInfo` en LF siempre: con `core.autocrlf=true` heredaba CRLF del `.cs` y `CustomGameInfoKeepsTheUsersLinesInPlace` fallaba (también en `main`).
+- Validación: `dotnet test -c Release -p:EitoxCopyBuild=false` 308/308. La prueba nueva falla sin el arreglo del motor y pasa con él. `InstallEngine.cs` sin tocar.
+- Pendiente: fusionar antes que `chore/infra-ci` (su `.gitattributes` saca los `.cs` en CRLF).
+
 ## 2026-11-03 — Sin coautoría de IA en commits
 Claude Code para Juan · chore/sin-coautoria-ia · «Prohibir coautoría de IA en commits y PR» (sin merge)
 - `attribution` vacío en `.claude/settings.json`, hook `.githooks/commit-msg` (LF por `.gitattributes`, modo 100755), workflow «Autoría de commits», regla en `AGENTS.md`, `CLAUDE.md`, `FLUJO_TRABAJO.md`, `README.md` y ADR 0003.
