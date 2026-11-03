@@ -13,6 +13,11 @@ Agente · Rama · Commits
 
 ---
 
+## 2026-11-03 — Hooks de Claude Code activados
+Claude Code (Opus 5.5) para Juan · main · «Activar hooks de Claude Code»
+- Nuevo `.claude/settings.json`: al empezar hace `git fetch` y `git status -sb`; al final de cada respuesta avisa si hay cambios sin commit. Cierra DU4.
+- Validación: los dos comandos probados en Git Bash con el árbol limpio y con cambios. Que Claude Code los cargue se ve al abrir la próxima sesión.
+
 ## 2026-11-03 — Barra del paquete y selección inteligente
 Claude Code (Opus 5.5) para Eito · main · «ModLoader: barra del paquete y selección inteligente» (local, sin push)
 - Solo `LibraryViewModel.cs` y `LibraryPage.xaml`; `VersusPlanner` e `InstallEngine` sin tocar.

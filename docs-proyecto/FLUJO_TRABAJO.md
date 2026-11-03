@@ -59,19 +59,7 @@ Varias personas, cada una con su agente de IA, trabajan en EITOX a la vez. Estas
 - Avisar en el canal y publicar una sola vez, con los cambios de todos.
 - Revisar los errores después de publicar (registros de la app y `console.log` del juego).
 
-## Hooks de Claude Code (propuestos, NO activos)
-Se activarían creando `.claude/settings.json` en la raíz del repo con este contenido. Pendiente del OK de Juan (DU4).
-```json
-{
-  "hooks": {
-    "SessionStart": [
-      { "hooks": [ { "type": "command", "command": "git fetch -q; git status -sb" } ] }
-    ],
-    "Stop": [
-      { "hooks": [ { "type": "command", "command": "test -z \"$(git status --porcelain)\" || echo '{\"systemMessage\":\"Hay cambios sin commit. Antes de cerrar: commit, entrada en docs/cambios.md y push.\"}'" } ] }
-    ]
-  }
-}
-```
+## Hooks de Claude Code (activos)
+Están en [.claude/settings.json](../.claude/settings.json) del repo (activados por Juan, DU4). Solo los usa Claude Code; con otro agente, haz los pasos a mano.
 - `SessionStart`: la salida entra en el contexto del agente, que ve si va por detrás de `origin`.
 - `Stop`: se ejecuta al final de cada respuesta y solo muestra el aviso si hay cambios sin commit.
