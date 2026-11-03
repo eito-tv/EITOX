@@ -126,6 +126,31 @@ public static class ModPresentation
         _ => "El archivo de este mod está dañado.",
     };
 
+    /// <summary>Why the package checkbox is locked, in casual words (null when the mod can be ticked).</summary>
+    public static string? LockReason(ModRecord mod)
+    {
+        ArgumentNullException.ThrowIfNull(mod);
+        if (mod.VersusCompatible)
+        {
+            return null;
+        }
+
+        if (!mod.IsValid)
+        {
+            return "Este archivo está dañado: vuelve a descargarlo para poder usarlo.";
+        }
+
+        if (mod.InstalledAsLocal)
+        {
+            return "Ya lo tienes instalado como local y el juego lo carga solo: no hace falta meterlo al paquete.";
+        }
+
+        var v = mod.Versus;
+        return v?.Has(VersusTag.Map) == true ? "Es un mapa o campaña: solo se juega en partidas locales, no va en el paquete Versus."
+            : mod.UsesVScript || v?.Verdict == VersusVerdict.CampaignOnly ? "Es solo para campaña o modos de zombis: en Versus no funcionaría."
+            : $"No funciona en Versus. {mod.VersusBlockReason}";
+    }
+
     /// <summary>The headline plus why, in a short paragraph (the reasons come from the files the classifier read).</summary>
     public static string Explanation(ModRecord mod, CompatStatus status, string? conflictsWith)
     {

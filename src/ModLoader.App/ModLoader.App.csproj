@@ -24,4 +24,20 @@
     <ProjectReference Include="..\ModLoader.Services\ModLoader.Services.csproj" />
   </ItemGroup>
 
+  <!-- `dotnet build -c Release` leaves the ready-to-use app in Desktop\EITOX_Builds\EITOX-<version> (replaced on every build).
+       Publishes (with a runtime identifier) are left to build.ps1. Disable with -p:EitoxCopyBuild=false. -->
+  <PropertyGroup>
+    <EitoxBuildsDir Condition="'$(EitoxBuildsDir)' == ''">$([System.Environment]::GetFolderPath(SpecialFolder.Desktop))\EITOX_Builds</EitoxBuildsDir>
+    <EitoxBuildDir>$(EitoxBuildsDir)\EITOX-$(Version)</EitoxBuildDir>
+  </PropertyGroup>
+
+  <Target Name="CopyEitoxBuild" AfterTargets="Build" Condition="'$(Configuration)' == 'Release' And '$(RuntimeIdentifier)' == '' And '$(EitoxCopyBuild)' != 'false'">
+    <ItemGroup>
+      <EitoxBuildFile Include="$(OutDir)**\*" Exclude="$(OutDir)**\*.pdb;$(OutDir)win-*\**" />
+    </ItemGroup>
+    <RemoveDir Directories="$(EitoxBuildDir)" />
+    <Copy SourceFiles="@(EitoxBuildFile)" DestinationFiles="@(EitoxBuildFile->'$(EitoxBuildDir)\%(RecursiveDir)%(Filename)%(Extension)')" Retries="2" />
+    <Message Importance="high" Text="EITOX listo para usar: $(EitoxBuildDir)\$(AssemblyName).exe" />
+  </Target>
+
 </Project>

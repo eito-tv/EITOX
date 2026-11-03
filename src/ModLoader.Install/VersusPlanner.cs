@@ -77,6 +77,10 @@ public static class VersusPlanner
     /// <param name="priority">Explicit order chosen by the user (ids); mods not listed keep their relative order after it.</param>
     /// <param name="removed">Mods the user chose to leave out while resolving conflicts.</param>
     /// <param name="release">Mods taken out of the package that must load on their own again, as before they were packaged.</param>
+    /// <param name="cleanInstall">
+    /// Build the package from <paramref name="enable"/> alone: the mods in <paramref name="mountedIds"/> are not carried over and
+    /// the ones not chosen again leave the package (back to how they loaded before, see <see cref="VersusPlan.Released"/>).
+    /// </param>
     public static VersusPlan Plan(
         IReadOnlyList<string> mountedIds,
         IReadOnlyCollection<ModRecord> enable,
@@ -84,7 +88,8 @@ public static class VersusPlanner
         IReadOnlyList<ModRecord> library,
         IReadOnlyList<string>? priority = null,
         IReadOnlySet<string>? removed = null,
-        IReadOnlyCollection<ModRecord>? release = null)
+        IReadOnlyCollection<ModRecord>? release = null,
+        bool cleanInstall = false)
     {
         ArgumentNullException.ThrowIfNull(mountedIds);
         ArgumentNullException.ThrowIfNull(enable);
@@ -122,7 +127,8 @@ public static class VersusPlanner
         }
 
         // Mods whose VPK disappeared since the last mount simply drop out of the package.
-        foreach (var id in mountedIds)
+        IReadOnlyList<string> carried = cleanInstall ? [] : mountedIds;
+        foreach (var id in carried)
         {
             if (byId.TryGetValue(id, out var m))
             {
@@ -160,11 +166,14 @@ public static class VersusPlanner
             .OrderByDescending(g => g.Files.Count)
             .ToList();
 
+        IEnumerable<ModRecord> leaving = cleanInstall
+            ? mountedIds.Where(id => !rank.ContainsKey(id) && !dropIds.Contains(id) && excluded.All(e => e.Mod.Id != id)).Select(byId.GetValueOrDefault).OfType<ModRecord>()
+            : [];
         return new VersusPlan(ordered, excluded, groups, disableList, ordered.Sum(m => m.SizeBytes))
         {
             IdenticalFiles = shared.Identical,
             ModelMixes = shared.ModelMixes,
-            Released = [.. (release ?? []).Where(m => mountedIds.Contains(m.Id))],
+            Released = [.. (release ?? []).Where(m => mountedIds.Contains(m.Id)), .. leaving],
         };
     }
 

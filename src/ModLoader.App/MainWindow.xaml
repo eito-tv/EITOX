@@ -29,8 +29,9 @@
 
                 <!-- Launcher and game status -->
                 <StackPanel DockPanel.Dock="Bottom" Margin="12,6,12,14">
-                    <Button Style="{StaticResource CardButton}" Command="{Binding LaunchGameCommand}" IsEnabled="{Binding State.GameFound}" Padding="12,10"
-                            BorderBrush="#A855F7" Effect="{StaticResource SoftGlow}" AutomationProperties.Name="Jugar Left 4 Dead 2" ToolTip="Inicia Left 4 Dead 2 a través de Steam">
+                    <Button Style="{StaticResource CardButton}" Command="{Binding State.LaunchGameCommand}" Padding="12,10"
+                            BorderBrush="#A855F7" Effect="{StaticResource SoftGlow}" AutomationProperties.Name="Jugar Left 4 Dead 2"
+                            ToolTip="{Binding State.LaunchHint}" ToolTipService.ShowOnDisabled="True">
                         <Button.Background>
                             <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
                                 <GradientStop Color="#1B2A55" Offset="0"/>

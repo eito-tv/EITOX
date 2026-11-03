@@ -22,6 +22,16 @@
                            Text="Dos mods «en conflicto» traen el mismo archivo del juego con contenido distinto: solo se verá uno. Elige cuál conservar o cambia el orden (arriba = gana). Nada cambia hasta que aceptes."/>
                 <TextBlock Text="{Binding HarmlessNote}" Foreground="{StaticResource Ok}" FontSize="12" Margin="0,4,0,0" TextWrapping="Wrap"
                            Visibility="{Binding HarmlessNote, Converter={StaticResource Vis}}"/>
+                <WrapPanel Margin="0,8,0,0">
+                    <Button Command="{Binding ResolveAllCommand}" Style="{StaticResource Primary}" Padding="12,6" Margin="0,0,6,0" AutomationProperties.Name="Resolver todo automáticamente"
+                            ToolTip="En cada conflicto gana el mod más completo (el más grande; si empatan, el más reciente). No se quita ningún mod. Puedes cambiarlo antes de aceptar.">
+                        <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE945;" Style="{StaticResource Icon}" FontSize="12" Margin="0,0,8,0"/><TextBlock Text="Resolver todo automáticamente"/></StackPanel>
+                    </Button>
+                    <Button Command="{Binding PreferNewestCommand}" Padding="12,6" AutomationProperties.Name="Priorizar más recientes"
+                            ToolTip="Ordena los mods del más actualizado al más antiguo: en cada conflicto gana el más reciente.">
+                        <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE823;" Style="{StaticResource Icon}" FontSize="12" Margin="0,0,8,0"/><TextBlock Text="Priorizar más recientes"/></StackPanel>
+                    </Button>
+                </WrapPanel>
             </StackPanel>
         </DockPanel>
 

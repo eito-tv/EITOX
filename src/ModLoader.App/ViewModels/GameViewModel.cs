@@ -120,10 +120,6 @@ public sealed partial class GameViewModel(AppState state) : PageViewModel(state)
     }
 
     [RelayCommand]
-    private void LaunchGame() =>
-        Process.Start(new ProcessStartInfo("steam://rungameid/550") { UseShellExecute = true })?.Dispose();
-
-    [RelayCommand]
     private Task Unmount() => RunAsync("Desmontando ruta de carga", async () =>
     {
         await Task.Run(() => Context.RequireGame().Engine.Unmount());

@@ -30,7 +30,43 @@ public sealed partial class AppState : ObservableObject
     private string _gameStatus = string.Empty;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanLaunch), nameof(LaunchHint))]
+    [NotifyCanExecuteChangedFor(nameof(LaunchGameCommand))]
     private bool _gameFound;
+
+    /// <summary>left4dead2.exe is open (checked every few seconds by <see cref="WatchGameAsync"/>); nothing is installed meanwhile.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanLaunch), nameof(LaunchHint))]
+    [NotifyCanExecuteChangedFor(nameof(LaunchGameCommand))]
+    private bool _gameRunning;
+
+    /// <summary>A Versus package is installed (some mod of the last scan is in it).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanLaunch), nameof(LaunchHint))]
+    [NotifyCanExecuteChangedFor(nameof(LaunchGameCommand))]
+    private bool _hasPackage;
+
+    public bool CanLaunch => GameFound && HasPackage && !GameRunning;
+
+    public string LaunchHint => !GameFound ? "No se ha encontrado Left 4 Dead 2."
+        : GameRunning ? "Left 4 Dead 2 ya está abierto."
+        : !HasPackage ? "Crea primero tu paquete en ModLoader."
+        : "Inicia Left 4 Dead 2 a través de Steam";
+
+    [RelayCommand(CanExecute = nameof(CanLaunch))]
+    private void LaunchGame() =>
+        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("steam://rungameid/550") { UseShellExecute = true })?.Dispose();
+
+    /// <summary>Keeps <see cref="GameRunning"/> current while EITOX is open (started once, on the UI thread).</summary>
+    public async Task WatchGameAsync()
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(2));
+        do
+        {
+            GameRunning = await Task.Run(Context.Monitor.IsGameRunning);
+        }
+        while (await timer.WaitForNextTickAsync());
+    }
 
     /// <summary>Operations currently running from any page. While non-zero, page actions are disabled.</summary>
     [ObservableProperty]
@@ -47,13 +83,14 @@ public sealed partial class AppState : ObservableObject
         GameFound = game is not null;
         GameStatus = game is null ? "Juego no encontrado" : $"Left 4 Dead 2 · {game.Source switch { GameSource.Custom => "ruta personalizada", GameSource.Environment => "L4D2_DIR", _ => "Steam" }}";
         Mods = game is null ? [] : await Context.LoadLibraryAsync();
+        HasPackage = Mods.Any(m => m.Mounted);
         LibraryReloaded?.Invoke();
     }
 }
 
 public abstract partial class PageViewModel(AppState state) : ObservableObject
 {
-    protected AppState State { get; } = state;
+    public AppState State { get; } = state;
     protected ModLoaderContext Context => State.Context;
     protected IDialogService Dialogs => State.Dialogs;
 
@@ -174,13 +211,10 @@ public sealed partial class MainViewModel : ObservableObject
         Current = Tools;
     }
 
-    [RelayCommand]
-    private void LaunchGame() =>
-        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("steam://rungameid/550") { UseShellExecute = true })?.Dispose();
-
     public async Task InitializeAsync()
     {
         IsLoading = true;
+        _ = State.WatchGameAsync();
         try
         {
             await State.ReloadLibraryAsync();

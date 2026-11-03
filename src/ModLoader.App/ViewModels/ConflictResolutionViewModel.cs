@@ -89,6 +89,9 @@ public sealed partial class ConflictResolutionViewModel : ObservableObject
 {
     private readonly IReadOnlyList<string> _initialOrder;
 
+    /// <summary>A batch button set the order: the conflicts left are decided, not pending.</summary>
+    private bool _decided;
+
     public ConflictResolutionViewModel(VersusPlan plan)
     {
         ArgumentNullException.ThrowIfNull(plan);
@@ -187,6 +190,39 @@ public sealed partial class ConflictResolutionViewModel : ObservableObject
         Refresh();
     }
 
+    /// <summary>«Priorizar más recientes»: the most recently updated mod wins every conflict it is in.</summary>
+    [RelayCommand]
+    private void PreferNewest() => Reorder(Order.OrderByDescending(o => Updated(o.Mod)));
+
+    /// <summary>
+    /// «Resolver todo automáticamente»: every conflict goes to the most complete mod (the biggest one, the newest on a tie), so
+    /// a whole replacement is not mixed with pieces of another. Every mod stays in the package.
+    /// </summary>
+    [RelayCommand]
+    private void ResolveAll()
+    {
+        foreach (var o in Order)
+        {
+            o.Included = true;
+        }
+
+        Reorder(Order.OrderByDescending(o => o.Mod.SizeBytes).ThenByDescending(o => Updated(o.Mod)));
+    }
+
+    private static DateTime Updated(ModRecord m) => m.Workshop?.TimeUpdated?.UtcDateTime ?? m.ModifiedUtc;
+
+    private void Reorder(IEnumerable<PriorityItemViewModel> sorted)
+    {
+        var list = sorted.ToList();
+        for (var i = 0; i < list.Count; i++)
+        {
+            Order.Move(Order.IndexOf(list[i]), i);
+        }
+
+        _decided = true;
+        Refresh();
+    }
+
     /// <summary>Drag and drop in the list: puts <paramref name="item"/> at <paramref name="index"/>.</summary>
     public void MoveTo(PriorityItemViewModel item, int index)
     {
@@ -226,8 +262,9 @@ public sealed partial class ConflictResolutionViewModel : ObservableObject
         }
 
         var open = Groups.Count(g => !g.Resolved);
-        Headline = open == 0
-            ? $"Sin conflictos pendientes · {Plan.Included.Count - Removed.Count} mod(s) en el paquete"
-            : $"{open} conflicto(s): elige qué mod conservar o cambia el orden · {Plan.Included.Count - Removed.Count} mod(s) en el paquete";
+        var count = Plan.Included.Count - Removed.Count;
+        Headline = open == 0 ? $"Sin conflictos pendientes · {count} mod(s) en el paquete"
+            : _decided ? $"{open} conflicto(s) decididos: en cada uno gana el mod de más arriba. Revísalo y acepta · {count} mod(s) en el paquete"
+            : $"{open} conflicto(s): elige qué mod conservar o cambia el orden · {count} mod(s) en el paquete";
     }
 }

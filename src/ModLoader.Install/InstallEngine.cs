@@ -135,6 +135,40 @@ public sealed class InstallEngine(
         ownership.Unregister(dir);
     }
 
+    /// <summary>
+    /// Removes the .tmp/.bak files an interrupted write left in the package folder (runs at the start of every mount and
+    /// unmount, under the operation lock). ModLoader's own temporaries are deleted; anything else goes to the recoverable trash.
+    /// </summary>
+    private void CleanOrphans()
+    {
+        if (!Directory.Exists(MountDir))
+        {
+            return;
+        }
+
+        foreach (var file in Directory.EnumerateFiles(MountDir).ToList())
+        {
+            var name = Path.GetFileName(file);
+            var ours = name.EndsWith(BuildingSuffix, StringComparison.OrdinalIgnoreCase)
+                || (name.StartsWith('.') && name.EndsWith(".tmp", StringComparison.OrdinalIgnoreCase));
+            if (ours)
+            {
+                AtomicFile.ClearReadOnly(file);
+                File.Delete(file);
+            }
+            else if (name.EndsWith(".tmp", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".bak", StringComparison.OrdinalIgnoreCase))
+            {
+                trash.Move(file, "archivo temporal huérfano en la carpeta mods");
+            }
+            else
+            {
+                continue;
+            }
+
+            log.Info("mount", $"Temporal huérfano retirado de la carpeta mods: {name}.");
+        }
+    }
+
     private static string DescribePackage(IReadOnlyList<ModRecord> mods, VpkMergeResult merged)
     {
         var sb = new System.Text.StringBuilder();
@@ -669,6 +703,7 @@ public sealed class InstallEngine(
         // The merged pak is generated, reproducible content: it is written atomically but deliberately NOT copied
         // into the backup store (a multi-GB copy per remount would fill the disk). Only gameinfo.txt is backed up.
         using var tx = journal.Begin("Montar ruta de carga", [game.GameInfoPath, game.AddonListPath], baseline: true);
+        tx.Step("limpiar temporales huérfanos", CleanOrphans);
         var previous = ReadMarker();
         tx.TrackCreated(MountDir);
         if (previous is null && Directory.Exists(MountDir))
@@ -784,6 +819,7 @@ public sealed class InstallEngine(
 
         var marker = ReadMarker();
         using var tx = journal.Begin("Desmontar ruta de carga", [game.GameInfoPath, game.AddonListPath]);
+        tx.Step("limpiar temporales huérfanos", CleanOrphans);
         tx.Step("editar gameinfo.txt", () =>
         {
             var editor = GameInfoEditor.Load(game.GameInfoPath);
@@ -848,10 +884,11 @@ public sealed class InstallEngine(
         IReadOnlyList<ModRecord> library,
         IReadOnlyList<string>? priority = null,
         IReadOnlySet<string>? removed = null,
-        IReadOnlyCollection<ModRecord>? release = null)
+        IReadOnlyCollection<ModRecord>? release = null,
+        bool cleanInstall = false)
     {
         var state = GetMountState();
-        return VersusPlanner.Plan(state.IsMounted ? state.ModIds : [], enable, disable, library, priority, removed, release);
+        return VersusPlanner.Plan(state.IsMounted ? state.ModIds : [], enable, disable, library, priority, removed, release, cleanInstall);
     }
 
     /// <summary>

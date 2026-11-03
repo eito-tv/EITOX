@@ -1,0 +1,106 @@
+using ModLoader.Install;
+using ModLoader.Library;
+using ModLoader.Services;
+
+namespace ModLoader.Tests.Install;
+
+/// <summary>v0.5 strict package: clean installs, no leftovers in the mods folder, size limits and the lock reasons.</summary>
+public class CleanPackageTests
+{
+    private static readonly string[] OnlyB = ["local/b.vpk"];
+    private static readonly string[] OnlyC = ["local/c.vpk"];
+    private static readonly string[] AllThree = ["local/a.vpk", "local/b.vpk", "local/c.vpk"];
+
+    private static IReadOnlyList<ModRecord> ThreeMods(EngineFixture f)
+    {
+        f.AddInstalled("a.vpk", b => b.AddText("models/a.mdl", "A"));
+        f.AddInstalled("b.vpk", b => b.AddText("models/b.mdl", "B"));
+        f.AddInstalled("c.vpk", b => b.AddText("models/c.mdl", "C"));
+        return f.Scan();
+    }
+
+    [Fact]
+    public void CleanInstallIgnoresThePreviousPackageAndReportsWhatLeavesIt()
+    {
+        using var f = new EngineFixture();
+        var mods = ThreeMods(f);
+        var byId = mods.ToDictionary(m => m.Id);
+        string[] mounted = ["local/a.vpk", "local/b.vpk"];
+
+        var incremental = VersusPlanner.Plan(mounted, [byId["local/c.vpk"]], [], mods);
+        Assert.Equal(AllThree, incremental.Included.Select(m => m.Id));
+
+        var clean = VersusPlanner.Plan(mounted, [byId["local/b.vpk"]], [], mods, cleanInstall: true);
+        Assert.Equal(OnlyB, clean.Included.Select(m => m.Id));
+        Assert.Equal("local/a.vpk", Assert.Single(clean.Released).Id);
+        Assert.Equal("a", Assert.Single(PackageGuide.Summarize(clean, mounted).Removed).Title);
+    }
+
+    [Fact]
+    public void CleanInstallReplacesTheInstalledPackage()
+    {
+        using var f = new EngineFixture();
+        var mods = ThreeMods(f);
+        f.Engine.ApplyVersusPlan(f.Engine.PlanVersus([.. mods.Where(m => m.Id != "local/c.vpk")], [], mods));
+
+        var after = f.Scan();
+        f.Engine.ApplyVersusPlan(f.Engine.PlanVersus([after.Single(m => m.Id == "local/c.vpk")], [], after, cleanInstall: true));
+
+        Assert.Equal(OnlyC, f.Engine.GetMountState().ModIds);
+        var pak = ModLoader.Vpk.VpkArchive.Open(Path.Combine(f.Engine.MountDir, InstallEngine.PakName));
+        Assert.Null(pak.Find("models/a.mdl"));
+        Assert.NotNull(pak.Find("models/c.mdl"));
+    }
+
+    [Fact]
+    public void MountingRemovesOrphanTemporariesAndKeepsNoCopyOfThePreviousPackage()
+    {
+        using var f = new EngineFixture();
+        var mods = ThreeMods(f);
+        f.Engine.ApplyVersusPlan(f.Engine.PlanVersus(mods, [], mods));
+        var ownTemp = Path.Combine(f.Engine.MountDir, ".pak01_dir.vpk.0123456789abcdef.tmp");
+        var building = Path.Combine(f.Engine.MountDir, "pak01_dir.vpk.modloader-building");
+        var foreignBak = Path.Combine(f.Engine.MountDir, "pak01_dir.vpk.bak");
+        foreach (var file in new[] { ownTemp, building, foreignBak })
+        {
+            File.WriteAllText(file, "x");
+        }
+
+        var after = f.Scan();
+        f.Engine.ApplyVersusPlan(f.Engine.PlanVersus([after[0]], [], after, cleanInstall: true));
+
+        Assert.False(File.Exists(ownTemp));
+        Assert.False(File.Exists(building));
+        Assert.False(File.Exists(foreignBak));
+        Assert.Contains(f.Trash.List(), t => Path.GetFileName(t.OriginalPath) == "pak01_dir.vpk.bak");
+        Assert.Empty(Directory.EnumerateFiles(f.Paths.Backups, "*.vpk", SearchOption.AllDirectories));
+        Assert.DoesNotContain(f.Trash.List(), t => Path.GetFileName(t.OriginalPath) == InstallEngine.PakName);
+    }
+
+    [Theory]
+    [InlineData(1L * 1024 * 1024 * 1024, CapacityLevel.Ok)]
+    [InlineData(3L * 1024 * 1024 * 1024, CapacityLevel.Large)]
+    [InlineData(5L * 1024 * 1024 * 1024, CapacityLevel.TooLarge)]
+    public void PackageSizeIsWarnedAbove2GbAndBlockedAbove4Gb(long bytes, CapacityLevel expected)
+    {
+        Assert.Equal(expected, PackageGuide.Capacity(bytes));
+        Assert.Equal(expected == CapacityLevel.Ok, PackageGuide.CapacityWarning(bytes) is null);
+        if (expected == CapacityLevel.Large)
+        {
+            Assert.Contains("fallos de sonido", PackageGuide.CapacityWarning(bytes), StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
+    public void LockedModsExplainWhyInCasualWords()
+    {
+        using var f = new EngineFixture();
+        f.AddInstalled("ok.vpk", b => b.AddText("models/ok.mdl", "x"));
+        f.AddInstalled("bots.vpk", b => b.AddText("scripts/vscripts/director_base_addon.nut", "Convars.SetValue(\"sb_all_bot_game\", \"1\");"));
+        var mods = f.Scan().ToDictionary(m => m.FileName);
+
+        Assert.Null(ModPresentation.LockReason(mods["ok.vpk"]));
+        Assert.Contains("campaña", ModPresentation.LockReason(mods["bots.vpk"]), StringComparison.Ordinal);
+        Assert.Contains("dañado", ModPresentation.LockReason(mods["ok.vpk"] with { IsValid = false }), StringComparison.Ordinal);
+    }
+}

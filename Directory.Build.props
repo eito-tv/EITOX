@@ -9,7 +9,8 @@
     <Company>ModLoader</Company>
     <Product>ModLoader</Product>
     <Copyright>ModLoader contributors</Copyright>
-    <BaseOutputPath>$(MSBuildThisFileDirectory)build\bin\$(MSBuildProjectName)\</BaseOutputPath>
+    <!-- WPF compiles XAML through a temporary "<name>_<random>_wpftmp" project: map it back so it does not leave a new folder per build. -->
+    <BaseOutputPath>$(MSBuildThisFileDirectory)build\bin\$([System.Text.RegularExpressions.Regex]::Replace($(MSBuildProjectName), '_[^_]+_wpftmp$', ''))\</BaseOutputPath>
     <BaseIntermediateOutputPath>$(MSBuildThisFileDirectory)build\obj\$(MSBuildProjectName)\</BaseIntermediateOutputPath>
   </PropertyGroup>
 </Project>

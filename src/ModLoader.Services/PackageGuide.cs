@@ -25,9 +25,31 @@ public sealed record PackageSummary(
     public bool HasWarnings => Warnings.Count > 0 || Conflicts.Any(c => c.Tone != Tone.Info);
 }
 
+/// <summary>How full the package would be: fine, big enough to risk sound problems, or over the VPK format's 4 GB.</summary>
+public enum CapacityLevel
+{
+    Ok,
+    Large,
+    TooLarge,
+}
+
 /// <summary>Rules the library applies on top of the engine's plan; pure functions so they can be tested without the UI.</summary>
 public static class PackageGuide
 {
+    /// <summary>Above this the game may run out of sound memory with very big packages (warning only).</summary>
+    public const long LargePackageBytes = 2L * 1024 * 1024 * 1024;
+
+    public static CapacityLevel Capacity(long bytes) =>
+        bytes > VersusPlan.MaxPackageBytes ? CapacityLevel.TooLarge : bytes > LargePackageBytes ? CapacityLevel.Large : CapacityLevel.Ok;
+
+    /// <summary>Text for the capacity bar (null when the size is fine).</summary>
+    public static string? CapacityWarning(long bytes) => Capacity(bytes) switch
+    {
+        CapacityLevel.Large => "Paquete grande (>2 GB). Puede causar fallos de sonido",
+        CapacityLevel.TooLarge => "Paquete demasiado grande (>4 GB). Quita algunos mods para poder crearlo",
+        _ => null,
+    };
+
     /// <summary>
     /// Plain compatible mods are ticked straight away. Mods with warnings, conflicts or an unknown result are only ticked after
     /// the user agrees; campaign-only, incompatible and damaged mods are never ticked.
