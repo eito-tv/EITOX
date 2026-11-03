@@ -13,6 +13,17 @@ Agente · Rama · Commits
 
 ---
 
+## 2026-11-03 — Paquete estricto y limpio (refactorización del ModLoader)
+Claude Code (Opus 5.5) para Eito · main · «ModLoader: paquete estricto, limpio y protegido», «Bitácora: paquete estricto» (solo en local, **sin push** por petición del dueño)
+- Selección: lo marcado es el paquete. Al cargar la biblioteca se marcan los mods montados; `Chosen()` devuelve solo lo marcado; ya no se resalta un mod por defecto al filtrar. Las casillas bloqueadas (instalado como local, mapa, campaña/VScript, dañado) muestran el motivo en lenguaje casual (`ModPresentation.LockReason`).
+- «Crear e instalar paquete» = instalación limpia (`VersusPlanner.Plan(..., cleanInstall: true)`): el paquete se rehace solo con lo marcado y lo que sale vuelve a cargarse como antes. El ModLoader ya no guarda paquetes en «Paquetes de mods».
+- Conflictos solo bajo demanda (botón «Conflictos»); nada se calcula al arrancar. Ventana de conflictos con «Resolver todo automáticamente» (gana el mod más completo) y «Priorizar más recientes».
+- Motor: al montar o desmontar se retiran los `.tmp`/`.bak` huérfanos de `<juego>\mods` (los temporales propios se borran; los ajenos van a la papelera). Comprobado que el `pak01_dir.vpk` anterior no se copia a respaldos ni a la papelera.
+- Barra de capacidad (ámbar >2 GB «Puede causar fallos de sonido», bloqueo >4 GB) y modo protegido: con L4D2 abierto el botón dice «Cierra L4D2 para instalar». «Jugar» único (`AppState.LaunchGameCommand`): solo con paquete instalado y el juego cerrado.
+- Compilación: `dotnet build -c Release` deja la app en `Escritorio\EITOX_Builds\EITOX-<versión>` (desactivable con `-p:EitoxCopyBuild=false`); las carpetas `*_wpftmp` ya no se acumulan en `build/bin` (51 vacías eliminadas). Las versiones 0.1–0.4 ya estaban en `_archive/`.
+- Validación: `dotnet test` 305/305 (7 nuevas en `CleanPackageTests`). E2E con UI Automation sobre una copia del juego (texto copiado, VPK con enlaces duros) y `MODLOADER_DATA` temporal: 68 mods, 2 conflictos resueltos en lote, paquete instalado, al reabrir los 68 salen marcados, sin temporales en `mods`; modo protegido probado con un proceso falso `left4dead2.exe`. Instalación real: solo lecturas, SHA-256 de `gameinfo.txt`, `addonlist.txt` y marcador iguales antes y después.
+- Pendiente: probar a mano en el juego real; decidir si se publica (push) y si sube la versión.
+
 ## 2026-11-02 — Reorganización, documentación de comportamiento e ingeniería inversa
 Claude Code (Opus 5.5) para Eito · main · «Reorganización (opción A)…», «Documentación: handoff, comportamiento, ingeniería inversa e informe», «Política de trabajo limpio y CHANGELOG»
 - Reorganización sin mover código: builds antiguos, duplicados y copias paralelas a `_archive/`; material de DCE y registros de pruebas a `reference/` (ambos fuera de git). Detalle y forma de deshacerlo en `docs/MOVES_LOG.md`; copia previa en `_backup_2026-11-02_1512/` (local).
