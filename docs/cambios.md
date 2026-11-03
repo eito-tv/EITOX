@@ -13,6 +13,14 @@ Agente · Rama · Commits
 
 ---
 
+## 2026-11-03 — CI, global.json y .gitattributes
+Claude Code (Opus 5.5) para Juan · chore/infra-ci · «docs: auditorías visibles y hallazgos abiertos en ESTADO.md», «chore: CI, global.json, .gitattributes y copia al Escritorio opcional»
+- Auditorías en `docs/` y tabla de hallazgos abiertos (H-1…H-15, N-1…N-6) en `ESTADO.md`, sin corregirlos.
+- CI en `windows-latest` (`dotnet test -c Release`), `global.json` con 10.0.403 y `latestFeature`, `.gitattributes` (conserva la regla LF de `.githooks/*`). La copia a `Escritorio\EITOX_Builds` pasa a opt-in con `EitoxCopyBuild=true`, que `build.ps1` pasa en su paso de pruebas; `build.ps1` usa `dotnet` del PATH.
+- Sin commit de normalización: `git add --renormalize .` no cambia ningún archivo (el índice ya está en LF).
+- Validación: `dotnet test -c Release -p:EitoxCopyBuild=false` 308/308; Escritorio sin cambios.
+- Pendiente: un `dotnet build -c Release` a mano ya no copia al Escritorio; para eso, `-p:EitoxCopyBuild=true` o `build.ps1`.
+
 ## 2026-11-03 — gameinfo.txt conserva sus finales de línea
 Claude Code (Opus 5.5) para Juan · fix/gameinfo-eol · «test: gameinfo con finales mezclados…», «fix: GameInfoEditor conserva el final de línea…», «test: StockGameInfo siempre en LF»
 - `GameInfoEditor` guarda el final de cada línea; antes un `gameinfo.txt` con CRLF y LF mezclados volvía entero en CRLF al montar o desmontar. Prueba nueva de ida y vuelta byte a byte.
