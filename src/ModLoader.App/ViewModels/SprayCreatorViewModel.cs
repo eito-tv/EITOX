@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.IO;
+using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
@@ -8,6 +9,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ModLoader.App.Infrastructure;
 using ModLoader.Core;
+using ModLoader.Services;
 using ModLoader.Sprays;
 
 namespace ModLoader.App.ViewModels;
@@ -24,6 +26,10 @@ public sealed partial class SprayEntry(SprayFile file) : ObservableObject
 
     [ObservableProperty]
     private BitmapSource? _thumbnail;
+
+    /// <summary>True for a moment after the spray is saved, so the list makes it blink.</summary>
+    [ObservableProperty]
+    private bool _isFlashing;
 }
 
 /// <summary>
@@ -51,6 +57,15 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
     private Rect _gestureStart;
     private int _buildVersion;
 
+    /// <summary>Name of the spray of «Mis Sprays» open on the canvas (null for a new image): saving under it replaces that spray.</summary>
+    private string? _editingName;
+
+    /// <summary>Set while the selection is changed by code (after saving or clearing), so the canvas is not reloaded.</summary>
+    private bool _selectingByCode;
+
+    [GeneratedRegex("\"?animatedtextureframerate\"?\\s+\"?(\\d+)", RegexOptions.IgnoreCase)]
+    private static partial Regex FrameRateLine();
+
     public SprayCreatorViewModel(AppState state)
         : base(state)
     {
@@ -70,10 +85,10 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
     public ObservableCollection<SprayEntry> Library { get; } = [];
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(FileHint))]
     private string _sprayName = string.Empty;
 
     [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(InstallCommand))]
     private bool _hasImage;
 
     /// <summary>A GIF with more than one frame: only then the FPS slider is shown.</summary>
@@ -116,12 +131,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
     private string _resultText = "Sin imagen";
 
     [ObservableProperty]
-    private string _formatText = "Formato: automático (DXT1 o DXT5)";
-
-    [ObservableProperty]
-    private bool _isTransparent;
-
-    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(InstallCommand))]
     private bool _isOverLimit;
 
     [ObservableProperty]
@@ -133,7 +143,28 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
     [ObservableProperty]
     private string _libraryHint = string.Empty;
 
-    public string FileHint => $"Se guardará como {SprayBuilder.SanitizeName(SprayName)}.vtf";
+    /// <summary>The spray picked in «Mis Sprays»; picking one opens it on the canvas.</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(EquipCommand))]
+    private SprayEntry? _selectedEntry;
+
+    // Guides shown while the image is moved or scaled, and the guide lines it is snapped to (canvas pixels).
+    [ObservableProperty]
+    private bool _isGesturing;
+
+    [ObservableProperty]
+    private double _snapX;
+
+    [ObservableProperty]
+    private bool _showSnapX;
+
+    [ObservableProperty]
+    private double _snapY;
+
+    [ObservableProperty]
+    private bool _showSnapY;
+
+    private bool CanInstall => HasImage && !IsOverLimit;
 
     public static bool IsSupportedImage(string path) => ImageExtensions.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase);
 
@@ -180,6 +211,8 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
             Fps = fps;
         }
 
+        _editingName = null;
+        SelectWithoutLoading(null);
         SprayName = SprayBuilder.SanitizeName(Path.GetFileNameWithoutExtension(path));
         var frames = AutoTrim ? ImageOps.TrimTransparent(_original) : _original;
         SetWorking(frames, fit: true);
@@ -197,16 +230,76 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
             throw new ModLoaderException(ErrorCode.InvalidFormat, $"No se pudo leer la imagen: {ex.Message}");
         }
 
-        var first = loaded.Frames[0];
+        return loaded with { Frames = LimitSize(loaded.Frames) };
+    }
+
+    private static IReadOnlyList<RgbaImage> LimitSize(IReadOnlyList<RgbaImage> frames)
+    {
+        var first = frames[0];
         var edge = Math.Max(first.Width, first.Height);
         if (edge <= MaxSourceEdge)
         {
-            return loaded;
+            return frames;
         }
 
         var w = Math.Max(1, (int)Math.Round(first.Width * (double)MaxSourceEdge / edge));
         var h = Math.Max(1, (int)Math.Round(first.Height * (double)MaxSourceEdge / edge));
-        return loaded with { Frames = [.. loaded.Frames.Select(f => ImageOps.Fit(f, w, h, FitMode.Stretch))] };
+        return [.. frames.Select(f => ImageOps.Fit(f, w, h, FitMode.Stretch))];
+    }
+
+    partial void OnSelectedEntryChanged(SprayEntry? value)
+    {
+        if (!_selectingByCode && value is not null)
+        {
+            _ = LoadEntryAsync(value);
+        }
+    }
+
+    private void SelectWithoutLoading(SprayEntry? entry)
+    {
+        _selectingByCode = true;
+        try
+        {
+            SelectedEntry = entry;
+        }
+        finally
+        {
+            _selectingByCode = false;
+        }
+    }
+
+    /// <summary>Opens a spray of «Mis Sprays» on the canvas as it is (no trimming), to rename, move or clean it and save it again.</summary>
+    private Task LoadEntryAsync(SprayEntry entry) => RunAsync("Abriendo spray", async () =>
+    {
+        var path = entry.File.Path;
+        var vmt = Context.GameServices is { } gs ? Path.Combine(gs.Sprays.CustomDir, entry.File.Name + ".vmt") : null;
+        var (frames, fps) = await Task.Run(() => (LimitSize(VtfFile.ReadFrames(System.IO.File.ReadAllBytes(path))), ReadFrameRate(vmt)));
+
+        _original = frames;
+        IsAnimated = frames.Count > 1;
+        if (fps is { } rate)
+        {
+            Fps = Math.Clamp(rate, 1, 30);
+        }
+
+        _editingName = entry.File.Name;
+        SprayName = entry.File.Name;
+        SetWorking(frames, fit: true);
+        Status = $"«{entry.FileName}» abierto en el lienzo. Guárdalo con el mismo nombre para reemplazarlo.";
+    });
+
+    /// <summary>Frame rate of an animated spray, from its game material (the VTF itself does not store it).</summary>
+    private static int? ReadFrameRate(string? vmt)
+    {
+        try
+        {
+            return vmt is not null && System.IO.File.Exists(vmt) && FrameRateLine().Match(System.IO.File.ReadAllText(vmt)) is { Success: true } m
+                && int.TryParse(m.Groups[1].Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var n) ? n : null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
     }
 
     // ---------- Editing ----------
@@ -263,6 +356,31 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         SetWorking(trimmed, fit: true);
     }
 
+    /// <summary>Empties the canvas and forgets the image (frames, preview, pending conversion): back to the drop hint.</summary>
+    [RelayCommand]
+    private void ClearImage()
+    {
+        _buildVersion++; // a conversion still running is dropped
+        _player.Stop();
+        _original = [];
+        _working = [];
+        _bitmaps = [];
+        _frame = 0;
+        _editingName = null;
+        CanvasImage = null;
+        HasImage = false;
+        IsAnimated = false;
+        IsBuilding = false;
+        IsOverLimit = false;
+        ResultText = "Sin imagen";
+        ResultHint = string.Empty;
+        SprayName = string.Empty;
+        ImageLeft = ImageTop = ImageWidth = ImageHeight = 0;
+        EndGesture();
+        SelectWithoutLoading(null);
+        Status = "Lienzo vacío.";
+    }
+
     /// <summary>Centres the whole image on the canvas at the largest size that fits.</summary>
     [RelayCommand]
     private void FitToCanvas()
@@ -306,19 +424,52 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
 
     // ---------- Canvas gestures (called by the view; coordinates in canvas pixels) ----------
 
-    public void BeginGesture() => _gestureStart = new Rect(ImageLeft, ImageTop, ImageWidth, ImageHeight);
-
-    /// <summary>Moves the image by the total drag since <see cref="BeginGesture"/>.</summary>
-    public void MoveBy(double dx, double dy)
+    public void BeginGesture()
     {
-        if (HasImage)
+        _gestureStart = new Rect(ImageLeft, ImageTop, ImageWidth, ImageHeight);
+        IsGesturing = HasImage;
+    }
+
+    public void EndGesture()
+    {
+        IsGesturing = false;
+        ShowSnap(null, null);
+    }
+
+    private void ShowSnap(double? x, double? y)
+    {
+        ShowSnapX = x is not null;
+        SnapX = x ?? 0;
+        ShowSnapY = y is not null;
+        SnapY = y ?? 0;
+    }
+
+    /// <summary>
+    /// Moves the image by the total drag since <see cref="BeginGesture"/>. With <paramref name="snap"/> its edges or centre
+    /// stick to the canvas guides (edges, thirds, centre) when they come close.
+    /// </summary>
+    public void MoveBy(double dx, double dy, bool snap = true)
+    {
+        if (!HasImage)
         {
-            SetRect(_gestureStart.X + dx, _gestureStart.Y + dy, _gestureStart.Width, _gestureStart.Height);
+            return;
         }
+
+        var x = _gestureStart.X + dx;
+        var y = _gestureStart.Y + dy;
+        double? gx = null, gy = null;
+        if (snap)
+        {
+            (x, gx) = CanvasSnap.SnapSpan(x, _gestureStart.Width, CanvasSize);
+            (y, gy) = CanvasSnap.SnapSpan(y, _gestureStart.Height, CanvasSize);
+        }
+
+        ShowSnap(gx, gy);
+        SetRect(x, y, _gestureStart.Width, _gestureStart.Height);
     }
 
     /// <summary>Scales from a corner (0 top-left, 1 top-right, 2 bottom-right, 3 bottom-left) keeping the aspect ratio; the opposite corner stays put.</summary>
-    public void ResizeCorner(int corner, Point at)
+    public void ResizeCorner(int corner, Point at, bool snap = true)
     {
         if (!HasImage)
         {
@@ -332,6 +483,25 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         var anchorY = top ? s.Bottom : s.Top;
         var f = Math.Max(Math.Abs(at.X - anchorX) / s.Width, Math.Abs(at.Y - anchorY) / s.Height);
         f = ClampScale(s.Width, f);
+        double? gx = null, gy = null;
+        if (snap)
+        {
+            // The moving edges are pulled onto a nearby guide; the closer of the two sets the scale (aspect ratio kept).
+            var hx = CanvasSnap.SnapEdge(left ? anchorX - (s.Width * f) : anchorX + (s.Width * f), anchorX, CanvasSize);
+            var hy = CanvasSnap.SnapEdge(top ? anchorY - (s.Height * f) : anchorY + (s.Height * f), anchorY, CanvasSize);
+            if (hx is { } sx && (hy is null || sx.Distance <= hy.Value.Distance))
+            {
+                f = ClampScale(s.Width, Math.Abs(sx.Guide - anchorX) / s.Width);
+                gx = sx.Guide;
+            }
+            else if (hy is { } sy)
+            {
+                f = ClampScale(s.Width, Math.Abs(sy.Guide - anchorY) / s.Height);
+                gy = sy.Guide;
+            }
+        }
+
+        ShowSnap(gx, gy);
         var w = s.Width * f;
         var h = s.Height * f;
         SetRect(left ? anchorX - w : anchorX, top ? anchorY - h : anchorY, w, h);
@@ -428,8 +598,6 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         var info = spray.Info;
         ResultText = string.Format(CultureInfo.CurrentCulture, "{0}×{1} · {2} · {3:0.0} KB{4}",
             info.Width, info.Height, FormatName(info.Format), spray.Vtf.Length / 1024d, info.Frames > 1 ? $" · {info.Frames} fotogramas" : string.Empty);
-        IsTransparent = info.Format == VtfFormat.Dxt5;
-        FormatText = IsTransparent ? "Formato detectado: DXT5 (con transparencia)" : "Formato detectado: DXT1 (sin transparencia)";
         IsOverLimit = spray.Vtf.Length > SprayBuilder.GameLimitBytes;
         ResultHint = output.Empty ? "El lienzo está vacío: mueve la imagen dentro del cuadro."
             : IsOverLimit ? "Supera 512 KB: el juego no mostrará este spray."
@@ -450,12 +618,12 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
 
     // ---------- Installing ----------
 
-    [RelayCommand]
-    private Task Install() => RunAsync("Instalando spray", async () =>
+    /// <summary>«Añadir a la carpeta de Sprays»: saves the canvas in the game format; a spray opened from the list is replaced.</summary>
+    [RelayCommand(CanExecute = nameof(CanInstall))]
+    private Task Install() => RunAsync("Guardando spray", async () =>
     {
         if (!HasImage)
         {
-            Dialogs.Info("Sprays", "Primero arrastra una imagen o haz clic en el recuadro para elegirla.");
             return;
         }
 
@@ -483,30 +651,117 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         }
 
         var replace = false;
+        var replaceForeign = false;
         if (gs.Sprays.Exists(spray.Name))
         {
-            if (!gs.Sprays.IsOwned(spray.Name))
+            var editingThis = string.Equals(_editingName, spray.Name, StringComparison.OrdinalIgnoreCase);
+            if (gs.Sprays.IsOwned(spray.Name))
             {
-                Dialogs.ShowError("Sprays", $"Ya hay un spray «{spray.Name}» que no instaló EITOX. Cambia el nombre para no sobrescribirlo.");
+                if (!Dialogs.Confirm("Reemplazar spray", $"Ya hay un spray de EITOX llamado «{spray.Name}». ¿Reemplazarlo por este? (Se guarda una copia antes.)", confirmText: "Reemplazar"))
+                {
+                    return;
+                }
+
+                replace = true;
+            }
+            else if (editingThis)
+            {
+                // A spray of another tool opened from the list: the original goes to the trash (recoverable), never overwritten in place.
+                if (!Dialogs.Confirm("Reemplazar spray",
+                    $"«{spray.Name}» no lo creó EITOX. Para guardar los cambios, el original se moverá a la papelera de EITOX (podrás recuperarlo desde la página Juego) y se guardará esta versión.",
+                    confirmText: "Reemplazar"))
+                {
+                    return;
+                }
+
+                replaceForeign = true;
+            }
+            else
+            {
+                Dialogs.ShowError("Sprays", $"Ya hay un spray «{spray.Name}» que no creó EITOX. Cambia el nombre para no sobrescribirlo.");
                 return;
             }
-
-            if (!Dialogs.Confirm("Reemplazar spray", $"Ya instalaste un spray llamado «{spray.Name}». ¿Reemplazarlo por el nuevo? (Se guarda una copia antes.)"))
-            {
-                return;
-            }
-
-            replace = true;
         }
 
-        var lines = await Task.Run(() => gs.Sprays.Install(spray, replaceOwn: replace));
-        await RefreshLibraryAsync();
-        Status = $"Spray «{spray.Name}» instalado.";
-        if (Dialogs.Confirm("Spray instalado", $"«{spray.Name}» ya aparece en el menú de sprays del juego (Opciones → Multijugador).\n\n¿Usarlo también como tu spray ahora? (cl_logofile en autoexec.cfg)", confirmText: "Usar ahora"))
+        var equipped = IsEquipped(gs, spray.Name);
+        await Task.Run(() =>
         {
-            gs.Config.ApplyBlock("spray", lines);
-        }
+            if (replaceForeign)
+            {
+                gs.Sprays.Remove(spray.Name, userConfirmed: true);
+            }
+
+            return gs.Sprays.Install(spray, replaceOwn: replace);
+        });
+        _editingName = spray.Name;
+        await RefreshLibraryAsync(highlight: spray.Name);
+        Status = equipped
+            ? $"«{spray.Name}» guardado; ya es tu spray en el juego."
+            : $"«{spray.Name}» guardado en Mis Sprays. Pulsa «Equipar en el juego» para usarlo.";
     });
+
+    /// <summary>«Equipar en el juego»: makes the selected spray yours (<c>cl_logofile</c> in autoexec.cfg).</summary>
+    [RelayCommand(CanExecute = nameof(CanEquip))]
+    private Task Equip() => RunAsync("Equipando spray", async () =>
+    {
+        if (SelectedEntry is not { } entry)
+        {
+            return;
+        }
+
+        var gs = Context.RequireGame();
+        var name = entry.File.Name;
+        if (!System.IO.File.Exists(Path.Combine(gs.Sprays.CustomDir, name + ".vtf")))
+        {
+            // Only in left4dead2\sprays: the game needs its own copy in materials/vgui/logos/custom first.
+            if (State.GameRunning)
+            {
+                Dialogs.Info("Sprays", "Cierra Left 4 Dead 2 para equipar este spray: antes hay que copiarlo al formato del juego.");
+                return;
+            }
+
+            if (entry.IsOverLimit)
+            {
+                Dialogs.ShowError("Sprays", "Este spray supera 512 KB y el juego no lo mostraría. Ábrelo en el lienzo y guárdalo de nuevo para reducirlo.");
+                return;
+            }
+
+            if (!Dialogs.Confirm("Equipar spray",
+                $"«{entry.FileName}» solo está en la carpeta sprays y el juego no puede usarlo así. EITOX lo copiará al formato del juego (materials/vgui/logos/custom y UI).\n\nEl archivo original se mueve antes a la papelera de EITOX y vuelve idéntico a su sitio.",
+                confirmText: "Copiar y equipar"))
+            {
+                return;
+            }
+
+            var path = entry.File.Path;
+            var fps = Fps;
+            await Task.Run(() =>
+            {
+                var data = System.IO.File.ReadAllBytes(path);
+                var info = VtfFile.ReadInfo(data);
+                int? rate = info.Frames > 1 ? fps : null;
+                var spray = new SprayResult(name, data, SprayBuilder.BuildVmt(name, info.Width, rate), SprayBuilder.BuildUiVmt(name, rate), info, []);
+                var owned = gs.Sprays.IsOwned(name);
+                if (!owned)
+                {
+                    gs.Sprays.Remove(name, userConfirmed: true);
+                }
+
+                gs.Sprays.Install(spray, replaceOwn: owned);
+            });
+        }
+
+        gs.Config.ApplyBlock("spray", [SprayInstaller.SelectionLine(name)]);
+        await RefreshLibraryAsync(highlight: name);
+        Status = State.GameRunning
+            ? $"«{entry.FileName}» equipado. Se aplicará la próxima vez que abras el juego."
+            : $"«{entry.FileName}» equipado: será tu spray al abrir el juego.";
+    });
+
+    private bool CanEquip => SelectedEntry is not null;
+
+    private static bool IsEquipped(GameServices gs, string name) =>
+        gs.Config.LoadAutoexec().GetBlock("spray") is { } block && block.Any(l => l.Contains($"/{name}.vtf", StringComparison.OrdinalIgnoreCase));
 
     // ---------- Mis Sprays ----------
 
@@ -534,9 +789,14 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         var gs = Context.RequireGame();
         var name = entry.File.Name;
         var moved = await Task.Run(() => gs.Sprays.Remove(name, userConfirmed: true));
-        if (gs.Config.LoadAutoexec().GetBlock("spray") is { } block && block.Any(l => l.Contains($"/{name}.vtf", StringComparison.OrdinalIgnoreCase)))
+        if (IsEquipped(gs, name))
         {
             gs.Config.RemoveBlock("spray");
+        }
+
+        if (string.Equals(_editingName, name, StringComparison.OrdinalIgnoreCase))
+        {
+            _editingName = null; // the canvas keeps the image; saving it now creates a new spray
         }
 
         await RefreshLibraryAsync();
@@ -552,7 +812,8 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         }
     }
 
-    private async Task RefreshLibraryAsync()
+    /// <summary>Reloads «Mis Sprays», keeping the selection; <paramref name="highlight"/> is selected and blinks for a second.</summary>
+    private async Task RefreshLibraryAsync(string? highlight = null)
     {
         if (Context.GameServices is not { } gs)
         {
@@ -562,6 +823,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
             return;
         }
 
+        var keep = highlight ?? SelectedEntry?.File.Name;
         var files = await Task.Run(gs.Sprays.ListLibrary);
         Library.Clear();
         foreach (var f in files)
@@ -571,12 +833,26 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
 
         LibraryCount = files.Count == 1 ? "1 archivo" : $"{files.Count} archivos";
         LibraryHint = files.Count == 0 ? "Aún no hay sprays en left4dead2\\sprays." : string.Empty;
+        var selected = keep is null ? null : Library.FirstOrDefault(e => string.Equals(e.File.Name, keep, StringComparison.OrdinalIgnoreCase));
+        SelectWithoutLoading(selected);
+        if (highlight is not null && selected is not null)
+        {
+            _ = FlashAsync(selected);
+        }
+
         foreach (var entry in Library.ToList())
         {
             var (thumb, details) = await Task.Run(() => ReadThumbnail(entry.File));
             entry.Thumbnail = thumb;
             entry.Details = details;
         }
+    }
+
+    private static async Task FlashAsync(SprayEntry entry)
+    {
+        entry.IsFlashing = true;
+        await Task.Delay(1100);
+        entry.IsFlashing = false;
     }
 
     private (BitmapSource? Thumb, string Details) ReadThumbnail(SprayFile file)

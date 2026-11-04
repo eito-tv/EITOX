@@ -160,7 +160,7 @@ public sealed partial class MainViewModel : ObservableObject
         Diagnostics = new DiagnosticsViewModel(state);
         Home = new HomeViewModel(state, this);
         Eito = new EitoViewModel(state);
-        NavPages = [Home, Library, Packages, Tools, Sprays, Game, Diagnostics, new ActivityViewModel(state)];
+        NavPages = [Home, Library, Packages, Sprays, Tools, Game, Diagnostics, new ActivityViewModel(state)];
         Pages = [.. NavPages, Eito];
         _current = Home;
     }

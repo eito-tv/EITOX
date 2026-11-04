@@ -18,6 +18,9 @@ public partial class SprayCreatorPage : UserControl
 
     private SprayCreatorViewModel? Vm => DataContext as SprayCreatorViewModel;
 
+    /// <summary>Holding Alt moves or scales freely, without the guides' magnet.</summary>
+    private static bool Snap => (Keyboard.Modifiers & ModifierKeys.Alt) == 0;
+
     private void OnMoveStarted(object sender, DragStartedEventArgs e)
     {
         Vm?.BeginGesture();
@@ -28,7 +31,7 @@ public partial class SprayCreatorPage : UserControl
     private void OnMoveDelta(object sender, DragDeltaEventArgs e)
     {
         var p = Mouse.GetPosition(Board);
-        Vm?.MoveBy(p.X - _dragStart.X, p.Y - _dragStart.Y);
+        Vm?.MoveBy(p.X - _dragStart.X, p.Y - _dragStart.Y, Snap);
     }
 
     private void OnCornerStarted(object sender, DragStartedEventArgs e) => Vm?.BeginGesture();
@@ -37,7 +40,18 @@ public partial class SprayCreatorPage : UserControl
     {
         if (sender is FrameworkElement { Tag: string tag } && int.TryParse(tag, out var corner))
         {
-            Vm?.ResizeCorner(corner, Mouse.GetPosition(Board));
+            Vm?.ResizeCorner(corner, Mouse.GetPosition(Board), Snap);
+        }
+    }
+
+    private void OnGestureCompleted(object sender, DragCompletedEventArgs e) => Vm?.EndGesture();
+
+    // A spray just saved or equipped is selected by the view model; bring it into view so its blink is seen.
+    private void OnSpraySelected(object sender, SelectionChangedEventArgs e)
+    {
+        if (SprayList.SelectedItem is { } item)
+        {
+            SprayList.ScrollIntoView(item);
         }
     }
 

@@ -13,6 +13,18 @@ Agente · Rama · Commits
 
 ---
 
+## 2026-11-04 — Sprays: pulido de UX (guías, edición desde la lista, equipar)
+Claude Code para Eito · main · «Sprays: guías con imán, edición desde la lista y equipar»
+- Menú: «Sprays» ahora va entre «Paquetes de mods» y «Herramientas».
+- Panel izquierdo sin textos técnicos («Se guardará como…», «Formato detectado»): «Mis Sprays» ocupa el resto del alto. Es una lista con selección; al hacer clic en un spray se abre en el lienzo tal cual (sin recorte; FPS leído de su VMT si es animado). Botón «Equipar en el juego» (`cl_logofile` en autoexec.cfg); si el spray solo está en `left4dead2\sprays`, pide confirmación, manda el original a la papelera y lo instala idéntico en el formato del juego.
+- Lienzo: guías tenues (tercios y centro) mientras se mueve o escala, e imán a bordes, tercios y centro (`ModLoader.Services/CanvasSnap`, umbral 6 px; Alt para mover libre). La guía usada se dibuja en cian.
+- «Eliminar Imagen» en la barra: vacía el lienzo y todo lo de la imagen en memoria y deshabilita el botón principal. «Auto-recorte» pasa a la cabecera del lienzo para que la barra quepa en una fila.
+- Abajo a la derecha, «Añadir a la carpeta de Sprays» (deshabilitado sin imagen o por encima de 512 KB) en lugar de la línea «256×256 · DXT5 · …» (ahora en su tooltip); el aviso rojo de 512 KB sigue a su izquierda. Ya no pregunta «¿Usarlo ahora?»: eso lo hace «Equipar». Al guardar, la lista selecciona el spray, lo desplaza a la vista y lo hace parpadear 1 s. Guardar un spray ajeno abierto desde la lista pide confirmación y manda el original a la papelera.
+- Sin cambios en la conversión VTF, `SprayInstaller` ni `InstallEngine` (solo se usan sus métodos públicos).
+- Validación: `dotnet build -c Release` sin avisos; `dotnet test` 340/340 (6 nuevas de `CanvasSnap`). UI Automation sobre la copia del juego: orden del menú, botón deshabilitado sin imagen y tras «Eliminar Imagen», arrastre real con guías e imán (capturas), guardar → seleccionado en la lista, abrir JunoRGB desde la lista, equiparlo (VTF idéntico + `cl_logofile`), editar y guardar bocchi (original en la papelera). Instalación real no tocada.
+- Entrega: `ModLoader.exe` autocontenido de un solo archivo en el Escritorio (y copia Release en `EITOX_Builds\EITOX-0.5.0`).
+- Pendiente: probar en partida un spray equipado así; revisar a mano el parpadeo (las capturas no lo pillan a mitad).
+
 ## 2026-11-04 — Creador de Sprays (página propia)
 Claude Code para Eito · main · «Sprays: creador con lienzo, quitar fondo y formato del juego»
 - Nueva entrada «Sprays» en el menú (entre Herramientas y Juego); se retira la pestaña Sprays de Herramientas. La tarjeta «Sprites» de Inicio abre la página nueva.
