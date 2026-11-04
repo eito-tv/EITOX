@@ -160,6 +160,8 @@ public static class PackageGuide
                 $"Comparten {c.Files.Count} archivo(s) distintos: se conserva la versión de «{c.Winner.DisplayTitle}»."))
             .Concat(plan.ModelMixes.Select(x => new SummaryItem(Tone.Warn, Path.GetFileName(x.Model),
                 $"Posible conflicto: piezas del mismo modelo vienen de mods distintos ({string.Join(", ", x.ModIds.Select(id => Title(plan, id)))}). Si se mezclan, el modelo puede verse roto; si pasa, cambia el orden de carga.")))
+            .Concat(plan.Leftovers.Select(kv => new SummaryItem(Tone.Info, Title(plan, kv.Key),
+                $"Se quitan {kv.Value.Count} archivo(s) suyos de lo que no se verá (texturas y piezas del mismo objeto), para que no se mezclen con el mod elegido.")))
             .ToList();
         if (plan.IdenticalFiles.Count > 0)
         {

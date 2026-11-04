@@ -13,6 +13,13 @@ Agente · Rama · Commits
 
 ---
 
+## 2026-11-03 — El mod que pierde un choque no deja piezas sueltas
+Claude Code para Eito · main · «Paquete: quitar del mod perdedor las piezas del ítem que pierde» (motor tocado con autorización del dueño)
+- `VersusPlanner.FindLeftovers` → `VersusPlan.Leftovers`: del mod que pierde un choque se quitan las demás piezas y la animación del modelo perdido (`v_knife.vvd`, `.ani`) y las texturas con el mismo nombre en esa carpeta (`knife.vtf` → `knife.vmt`, `knife_normal.vtf`). Se conservan sus otros ítems (`v_katana`, `knifeholder.vtf`) y todo lo que gana o comparte en otro choque.
+- Motor: solo se pasa la lista. `VpkMerger.Plan/Merge` aceptan `leftOut` opcional; `InstallEngine.PlanMount/Mount` lo traducen de id a ruta. Transacción, respaldos y verificación sin cambios. Un paquete con archivos quitados siempre se reconstruye al aplicarlo.
+- El resumen previo y la ventana «¿Qué prefieres ver?» explican qué se quita.
+- Validación: `dotnet test` 312/312 (3 nuevas: plan, VPK combinado real y orden inverso). Comprobación de solo lectura con la biblioteca real: sus 2 choques actuales afectan a las 3 piezas completas, así que no sobra nada.
+
 ## 2026-11-03 — UX amigable: mapas bloqueados, filtros desplegables y límite suave
 Claude Code para Eito · main · «ModLoader: UX amigable, mapas bloqueados y filtros desplegables»
 - Sin cambios en `TransactionJournal`, `InstallEngine`, `VersusPlanner` ni `ModLoader.Vpk`.

@@ -131,8 +131,8 @@
                                     </ItemsControl>
 
                                     <StackPanel Margin="10,8,0,0">
-                                        <TextBlock Text="El mod que elijas gana los archivos que comparten; el otro sigue aportando el resto de sus archivos."
-                                                   Style="{StaticResource Dim}" FontSize="12"/>
+                                        <TextBlock Text="El mod que elijas gana lo que comparten, y del otro se quitan las texturas y piezas de eso mismo para que no se mezclen. El otro sigue aportando todo lo demás."
+                                                   Style="{StaticResource Dim}" FontSize="12" TextWrapping="Wrap"/>
                                         <TextBlock Text="{Binding MixWarning}" Foreground="{StaticResource Warn}" FontSize="12" Margin="0,3,0,0"
                                                    Visibility="{Binding MixWarning, Converter={StaticResource Vis}}"/>
                                     </StackPanel>
