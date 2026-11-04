@@ -13,6 +13,15 @@ Agente · Rama · Commits
 
 ---
 
+## 2026-11-03 — Botón único, tarjetas con «Agregar al paquete» y cuadrícula adaptable
+Claude Code para Eito · main · «ModLoader: botón único, tarjetas y cuadrícula adaptable»
+- Un solo botón de paquete (`LibraryViewModel.Action`): «Crear paquete», «Actualizar paquete» o «Dejar Vanilla»; siempre instalación limpia.
+- `ModPresentation.CanPackage`: desde la biblioteca, los mods locales (VPK puestos a mano en addons) quedan bloqueados como los mapas. El planificador y «Paquetes de mods» no cambian.
+- «Seleccionar todos» sin ventanas: marca solo los compatibles sin advertencias; se retira `ModListWindow`. «Con advertencias» queda para Host-Only o choque con otro mod; silenciar sonidos ya no lo activa.
+- Tarjetas sin casilla: botón «Agregar al paquete» → «Añadido ✓» (verde suave, animado) o «Bloqueado» con candado; marcadas en cian. Cuadrícula adaptable (`CardWidthConverter`): columnas de ~230 px que llenan la fila. Filtros con casilla visual e iconos en Origen. Sin el texto «X de Y mods».
+- Motor: «Dejar Vanilla» conserva la carpeta `mods` (solo borra `pak01_dir.vpk` y sus dos notas, y la línea de `gameinfo.txt`). Pruebas de desmontaje actualizadas.
+- Validación: `dotnet test` 314/314. E2E con UI Automation sobre copia del juego: botón Crear → Actualizar → Dejar Vanilla, «Seleccionar todos» (73, sin ventanas), 2 añadidos a mano y paquete creado, vanilla con `mods` vacía conservada, cuadrícula a dos tamaños. Instalación real sin cambios.
+
 ## 2026-11-03 — El mod que pierde un choque no deja piezas sueltas
 Claude Code para Eito · main · «Paquete: quitar del mod perdedor las piezas del ítem que pierde» (motor tocado con autorización del dueño)
 - `VersusPlanner.FindLeftovers` → `VersusPlan.Leftovers`: del mod que pierde un choque se quitan las demás piezas y la animación del modelo perdido (`v_knife.vvd`, `.ani`) y las texturas con el mismo nombre en esa carpeta (`knife.vtf` → `knife.vmt`, `knife_normal.vtf`). Se conservan sus otros ítems (`v_katana`, `knifeholder.vtf`) y todo lo que gana o comparte en otro choque.

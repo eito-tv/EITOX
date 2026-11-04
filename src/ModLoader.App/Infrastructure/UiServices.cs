@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.ComTypes;
@@ -34,9 +34,6 @@ public interface IDialogService
 
     /// <summary>Asks for one line of text; null when cancelled.</summary>
     string? Prompt(string title, string message, string placeholder);
-
-    /// <summary>A visual list of mods (thumbnail, title, short pill) with two answers; true = <paramref name="confirmText"/>.</summary>
-    bool ConfirmMods(string title, string intro, IReadOnlyList<ModLoader.App.ViewModels.ModPill> mods, string confirmText, string cancelText);
 
     /// <summary>«Editar contenido» of a mod package; null when cancelled (nothing is saved by the window itself).</summary>
     ModLoader.App.ViewModels.PackageEditResult? EditPackage(ModLoader.App.ViewModels.PackageEditorViewModel editor);
@@ -75,9 +72,6 @@ public sealed class DialogService : IDialogService
 
     public bool ConfirmPackage(ModLoader.Services.PackageSummary summary) => OnUi(() =>
         new ModLoader.App.Views.PackageSummaryWindow(summary) { Owner = Application.Current.MainWindow }.ShowDialog() == true);
-
-    public bool ConfirmMods(string title, string intro, IReadOnlyList<ModLoader.App.ViewModels.ModPill> mods, string confirmText, string cancelText) => OnUi(() =>
-        new ModListWindow(title, intro, mods, confirmText, cancelText) { Owner = Application.Current.MainWindow }.ShowDialog() == true);
 
     public string? Prompt(string title, string message, string placeholder) => OnUi(() =>
     {
@@ -337,6 +331,32 @@ public sealed class NullToCollapsedConverter : IValueConverter
         }
 
         return visible ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => throw new NotSupportedException();
+}
+
+/// <summary>
+/// Width of each card in the library grid: as many columns of about <see cref="MinCard"/> px as fit in the available width,
+/// sharing what is left, so the row is always full whatever the window size.
+/// </summary>
+public sealed class CardWidthConverter : IValueConverter
+{
+    private const double MinCard = 230;
+
+    /// <summary>Room the list keeps for its vertical scrollbar and borders.</summary>
+    private const double Chrome = 24;
+
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+    {
+        if (value is not double listWidth || listWidth <= Chrome)
+        {
+            return double.NaN;
+        }
+
+        var width = listWidth - Chrome;
+        var columns = Math.Max(1, Math.Floor(width / MinCard));
+        return Math.Floor(width / columns);
     }
 
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => throw new NotSupportedException();

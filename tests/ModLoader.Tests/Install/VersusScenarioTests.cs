@@ -113,7 +113,7 @@ public class VersusInstallScenarioTests
 
         f.Engine.ApplyVersusSet([], mods, f.Scan());
         Assert.Equal(original, File.ReadAllText(f.Game.GameInfoPath));
-        Assert.False(Directory.Exists(f.Engine.MountDir));
+        Assert.Empty(Directory.EnumerateFileSystemEntries(f.Engine.MountDir)); // the mods folder stays, without EITOX's files
     }
 
     [Fact]

@@ -133,12 +133,13 @@ public class ModPresentationTests
         Mod(versus) with { Id = id, Mounted = mounted, EnabledInAddonList = enabled, Source = source };
 
     [Fact]
-    public void SelectAllCompatibleNeverTicksBlockedModsAndAsksBeforeWarnings()
+    public void SelectAllCompatibleNeverTicksBlockedModsAndLeavesWarningsAside()
     {
         var mods = new[]
         {
             Named("ok", Verdict(VersusVerdict.Compatible)),
-            Named("warn", Verdict(VersusVerdict.Compatible, new VersusFinding(VersusTag.Warning, "Silencia sonidos."))),
+            Named("mute", Verdict(VersusVerdict.Compatible, new VersusFinding(VersusTag.Warning, "Silencia sonidos."))),
+            Named("host", Verdict(VersusVerdict.Compatible, new VersusFinding(VersusTag.Gameplay, "Cambia el daño."))),
             Named("conflict", Verdict(VersusVerdict.Compatible)),
             Named("unknown", Verdict(VersusVerdict.Unknown)),
             Named("campaign", Verdict(VersusVerdict.CampaignOnly)),
@@ -147,9 +148,21 @@ public class ModPresentationTests
 
         var pick = PackageGuide.SelectAllCompatible(mods, new HashSet<string> { "conflict" });
 
-        Assert.Equal("ok", Assert.Single(pick.Automatic).Id);
-        Assert.Equal(["warn", "conflict", "unknown"], pick.NeedConfirmation.Select(m => m.Id));
+        Assert.Equal(["ok", "mute"], pick.Automatic.Select(m => m.Id));
+        Assert.Equal(["host", "conflict", "unknown"], pick.NeedConfirmation.Select(m => m.Id));
         Assert.Equal(2, pick.Blocked);
+    }
+
+    [Fact]
+    public void LocalModsAndMapsCannotBeAddedFromTheLibrary()
+    {
+        var workshop = Named("w", Verdict(VersusVerdict.Compatible));
+        var local = Named("l", Verdict(VersusVerdict.Compatible), source: ModSource.Local);
+
+        Assert.True(ModPresentation.CanPackage(workshop));
+        Assert.Null(ModPresentation.LockReason(workshop));
+        Assert.False(ModPresentation.CanPackage(local));
+        Assert.Contains("local", ModPresentation.LockReason(local), StringComparison.Ordinal);
     }
 
     [Fact]
