@@ -83,11 +83,28 @@ public class CleanPackageTests
     [InlineData(PackageGuide.MaxRecommendedBytes, CapacityLevel.Large)]
     [InlineData(PackageGuide.MaxRecommendedBytes + 1, CapacityLevel.TooLarge)]
     [InlineData(3L * 1024 * 1024 * 1024, CapacityLevel.TooLarge)]
-    public void PackageSizeIsWarnedAbove2GbAndBlockedAbove2Point5Gb(long bytes, CapacityLevel expected)
+    public void PackageSizeIsWarnedAbove2GbAndOver2Point5GbWithoutBlocking(long bytes, CapacityLevel expected)
     {
+        var summary = PackageGuide.Summarize(new VersusPlan([], [], [], [], bytes), []);
+
         Assert.Equal(expected, PackageGuide.Capacity(bytes));
         Assert.Equal(expected == CapacityLevel.Ok, PackageGuide.CapacityWarning(bytes) is null);
-        Assert.Equal(expected == CapacityLevel.TooLarge, PackageGuide.Summarize(new VersusPlan([], [], [], [], bytes), []).Blocker is not null);
+        Assert.True(summary.CanCreate);
+        Assert.Equal(expected == CapacityLevel.TooLarge, summary.Warnings.Any(w => w.Detail == PackageGuide.LimitInfo));
+    }
+
+    [Fact]
+    public void AMapNeverGoesIntoThePackageEvenWhenAskedFor()
+    {
+        using var f = new EngineFixture();
+        f.AddInstalled("skin.vpk", b => b.AddText("models/skin.mdl", "S"));
+        f.AddInstalled("mapa.vpk", b => b.AddText("maps/mi_mapa.bsp", "BSP"));
+        var mods = f.Scan();
+
+        var plan = VersusPlanner.Plan([], mods, [], mods, cleanInstall: true);
+
+        Assert.Equal("local/skin.vpk", Assert.Single(plan.Included).Id);
+        Assert.Contains("mapa", Assert.Single(plan.Excluded).Reason, StringComparison.Ordinal);
     }
 
     [Fact]

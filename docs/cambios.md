@@ -13,6 +13,17 @@ Agente · Rama · Commits
 
 ---
 
+## 2026-11-03 — UX amigable: mapas bloqueados, filtros desplegables y límite suave
+Claude Code para Eito · main · «ModLoader: UX amigable, mapas bloqueados y filtros desplegables»
+- Sin cambios en `TransactionJournal`, `InstallEngine`, `VersusPlanner` ni `ModLoader.Vpk`.
+- Mapas: `ModRecord.IsMap` (`.bsp` en `maps/`, `missions/` o mapa oficial reemplazado) los deja fuera de `VersusCompatible`: candado en la biblioteca, nunca en el paquete aunque el análisis sea «No determinado».
+- «Seleccionar todos» además ignora los mods con VScript; el estado dice cuántos dejó (Host, scripts, locales).
+- Ventana de elección: «¿Qué prefieres ver?», «Estos N mods cambian lo mismo…», botón «Elegir este», nota de que el otro sigue aportando el resto de sus archivos y aviso si se mezclan modelo y textura. Sin «VS», «Gana» ni «Conflicto».
+- Barra lateral: Categorías, Compatibilidad y Origen en acordeones cerrados que muestran lo elegido; selección múltiple (O dentro de cada sección, Y entre secciones), y si no queda nada marcado vuelve a «Todos».
+- Límite de 2,5 GB solo como aviso: naranja desde 2 GB, rojo desde 2,5 GB, aviso en el resumen; solo se bloquea por encima de 4 GB (límite del formato VPK). Botones masivos sin icono; mods marcados con advertencias en cian.
+- No hecho: quitar del paquete los archivos sobrantes del mod que pierde (exige pasar un filtro a `InstallEngine.Mount` y `VpkMerger.Merge`, que no se podían tocar). «Dejar vanilla» ya borra solo los archivos de EITOX y la línea de `gameinfo.txt`; la carpeta `mods` solo desaparece si queda vacía.
+- Validación: compilación sin avisos, `dotnet test` 309/309 (3 nuevas). Pasada con UI Automation sobre copia del juego: filtros múltiples (Armas + Personajes = 28), mapa con candado, «Seleccionar todos» (66 marcados) y ventana de elección. Instalación real sin cambios.
+
 ## 2026-11-03 — CI, global.json y .gitattributes
 Claude Code (Opus 5.5) para Juan · chore/infra-ci · «docs: auditorías visibles y hallazgos abiertos en ESTADO.md», «chore: CI, global.json, .gitattributes y copia al Escritorio opcional»
 - Auditorías en `docs/` y tabla de hallazgos abiertos (H-1…H-15, N-1…N-6) en `ESTADO.md`, sin corregirlos.

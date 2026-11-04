@@ -263,6 +263,6 @@ public class ModLoaderRefinementTests
         var huge = new ModRecord { Id = "x", FileName = "x.vpk", FullPath = "x.vpk", Source = ModSource.Local, SizeBytes = 5L * 1024 * 1024 * 1024, ModifiedUtc = DateTime.UtcNow };
         var summary = PackageGuide.Summarize(new VersusPlan([huge], [], [], [], huge.SizeBytes), []);
         Assert.False(summary.CanCreate);
-        Assert.Contains("2.5 GB", summary.Blocker, StringComparison.Ordinal);
+        Assert.Contains("4 GB", summary.Blocker, StringComparison.Ordinal);
     }
 }

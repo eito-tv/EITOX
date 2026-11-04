@@ -34,7 +34,7 @@ public sealed record ConflictModViewModel(ModRecord Mod, bool IsWinner, bool Inc
 {
     public string Title => Mod.DisplayTitle;
     public string? Preview => Mod.PreviewPath;
-    public string Badge => !Included ? "Fuera del paquete" : IsWinner ? "Se mantiene" : "Se pierde";
+    public string Badge => !Included ? "Fuera del paquete" : IsWinner ? "Se verá este" : "No se verá";
     public string Size => ModItemViewModel.FormatSize(Mod.SizeBytes);
 
     /// <summary>What this mod changes, so the user knows what each choice keeps.</summary>
@@ -51,7 +51,15 @@ public sealed class ConflictGroupViewModel(ConflictGroup group)
     public string Consequence { get; private set; } = string.Empty;
     public bool Resolved { get; private set; }
 
-    /// <summary>"Gana «X»": the mod whose files the game will use, in one glance.</summary>
+    /// <summary>"Estos 2 mods cambian lo mismo…": the question in plain words.</summary>
+    public string Intro => $"Estos {Group.Mods.Count} mods cambian lo mismo. Elige cuál quieres que se vea en el juego.";
+
+    /// <summary>One mod's model with another's textures: shown small, only when it applies.</summary>
+    public string? MixWarning => Group.Kinds.Contains(ConflictKind.Model) && Group.Kinds.Contains(ConflictKind.Material)
+        ? "Mezclar modelo y textura puede verse raro."
+        : null;
+
+    /// <summary>"Se verá «X»": the mod the game will show, in one glance.</summary>
     public string WinnerText { get; private set; } = string.Empty;
 
     internal void Evaluate(IReadOnlyList<PriorityItemViewModel> order)
@@ -62,7 +70,7 @@ public sealed class ConflictGroupViewModel(ConflictGroup group)
         Mods = [.. inGroup.Select(m => new ConflictModViewModel(m, m.Id == winner?.Id, included.Contains(m.Id)))];
         var remaining = inGroup.Count(m => included.Contains(m.Id));
         Resolved = remaining < 2;
-        WinnerText = winner is null ? "Ninguno se incluye" : remaining < 2 ? $"Queda «{winner.DisplayTitle}»" : $"Gana «{winner.DisplayTitle}»";
+        WinnerText = winner is null ? "Ninguno se incluye" : remaining < 2 ? $"Queda «{winner.DisplayTitle}»" : $"Se verá «{winner.DisplayTitle}»";
         Consequence = remaining < 2
             ? "Resuelto: solo queda uno de estos mods en el paquete."
             : (Group with { Winner = winner!, Mods = [.. inGroup.Where(m => included.Contains(m.Id))] }).Consequence;
@@ -264,8 +272,8 @@ public sealed partial class ConflictResolutionViewModel : ObservableObject
 
         var open = Groups.Count(g => !g.Resolved);
         var count = Plan.Included.Count - Removed.Count;
-        Headline = open == 0 ? $"Sin conflictos pendientes · {count} mod(s) en el paquete"
-            : _decided ? $"{open} conflicto(s) decididos: en cada uno gana el mod de más arriba. Revísalo y acepta · {count} mod(s) en el paquete"
-            : $"{open} conflicto(s): elige qué mod conservar o cambia el orden · {count} mod(s) en el paquete";
+        Headline = open == 0 ? $"Todo decidido · {count} mod(s) en el paquete"
+            : _decided ? $"Ya elegimos por ti en {open} caso(s). Revísalo y acepta · {count} mod(s) en el paquete"
+            : $"{open} caso(s) en los que dos mods cambian lo mismo · {count} mod(s) en el paquete";
     }
 }

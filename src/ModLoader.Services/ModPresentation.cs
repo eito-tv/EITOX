@@ -65,6 +65,12 @@ public static class ModPresentation
             return CompatStatus.InstalledLocal;
         }
 
+        // Maps are locked out of the package (see ModRecord.IsMap), even when the analysis could not tell.
+        if (mod.IsMap)
+        {
+            return CompatStatus.CampaignOnly;
+        }
+
         return mod.Versus?.Verdict switch
         {
             VersusVerdict.Compatible => hasConflict || mod.Versus.Has(VersusTag.Warning) ? CompatStatus.CompatibleWithWarnings : CompatStatus.Compatible,
@@ -146,7 +152,7 @@ public static class ModPresentation
         }
 
         var v = mod.Versus;
-        return v?.Has(VersusTag.Map) == true ? "Es un mapa o campaña: solo se juega en partidas locales, no va en el paquete Versus."
+        return mod.IsMap ? "Es un mapa: los mapas no van en el paquete Versus. Siguen funcionando en las partidas que alojas tú."
             : mod.UsesVScript || v?.Verdict == VersusVerdict.CampaignOnly ? "Es solo para campaña o modos de zombis: en Versus no funcionaría."
             : $"No funciona en Versus. {mod.VersusBlockReason}";
     }

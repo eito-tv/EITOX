@@ -1,10 +1,10 @@
 <Window x:Class="ModLoader.App.Views.ConflictsWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="EITOX · Conflicto de mods" Width="1060" Height="760" MinWidth="820" MinHeight="540"
+        Title="EITOX · ¿Qué prefieres ver?" Width="1060" Height="760" MinWidth="820" MinHeight="540"
         Style="{StaticResource AppWindow}" WindowStartupLocation="CenterOwner" ShowInTaskbar="False" Icon="{StaticResource LogoImage}">
     <Window.Resources>
-        <!-- «Mantener este»: the green action of each card. -->
+        <!-- «Elegir este»: the green action of each card. -->
         <Style x:Key="KeepButton" TargetType="Button" BasedOn="{StaticResource BaseButton}">
             <Setter Property="Foreground" Value="White"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
@@ -30,27 +30,27 @@
         <DockPanel Margin="0,0,0,14">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                 <Button Command="{Binding PreferNewestCommand}" Padding="12,7" AutomationProperties.Name="Priorizar más recientes"
-                        ToolTip="En cada conflicto gana el mod actualizado más recientemente.">
+                        ToolTip="En cada caso se verá el mod actualizado más recientemente.">
                     <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE823;" Style="{StaticResource Icon}" FontSize="13" Margin="0,0,8,0"/><TextBlock Text="Priorizar más recientes"/></StackPanel>
                 </Button>
                 <Button Command="{Binding ResolveAllCommand}" Style="{StaticResource Primary}" Padding="12,7" Margin="0" AutomationProperties.Name="Resolver todo automáticamente"
-                        ToolTip="En cada conflicto gana el mod más completo (el más grande; si empatan, el más reciente). No se quita ningún mod.">
+                        ToolTip="En cada caso se verá el mod más completo (el más grande; si empatan, el más reciente). No se quita ningún mod.">
                     <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE945;" Style="{StaticResource Icon}" FontSize="13" Margin="0,0,8,0"/><TextBlock Text="Resolver todo automáticamente"/></StackPanel>
                 </Button>
             </StackPanel>
             <Grid Width="50" Height="50" VerticalAlignment="Center">
-                <Border CornerRadius="25" Background="#3A1218" BorderBrush="#EF4444" BorderThickness="1.5"/>
-                <TextBlock Text="&#xE8B1;" Style="{StaticResource Icon}" FontSize="22" Foreground="#F87171" HorizontalAlignment="Center"/>
+                <Border CornerRadius="25" Background="{StaticResource VioletSoft}" BorderBrush="{StaticResource VioletHover}" BorderThickness="1.5"/>
+                <TextBlock Text="&#xE7B3;" Style="{StaticResource Icon}" FontSize="22" Foreground="{StaticResource VioletHover}" HorizontalAlignment="Center"/>
             </Grid>
             <StackPanel Margin="14,0,16,0" VerticalAlignment="Center">
-                <TextBlock Text="Conflicto de mods" Style="{StaticResource Title}"/>
+                <TextBlock Text="¿Qué prefieres ver?" Style="{StaticResource Title}"/>
                 <TextBlock Text="{Binding Headline}" Style="{StaticResource Dim}" Margin="0,2,0,0"/>
             </StackPanel>
         </DockPanel>
 
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
             <StackPanel>
-                <!-- One face-off per conflict: big cards, «Mantener este» on each; the other one is dimmed and crossed out -->
+                <!-- One choice per overlap: big cards side by side, «Elegir este» on each; the other one is dimmed and crossed out -->
                 <ItemsControl ItemsSource="{Binding Groups}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
@@ -70,7 +70,7 @@
                                             </Border.Style>
                                             <TextBlock Text="{Binding WinnerText}" FontWeight="SemiBold" FontSize="12"/>
                                         </Border>
-                                        <TextBlock Text="¿Qué mod quieres mantener?" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                        <TextBlock Text="{Binding Intro}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap"/>
                                     </DockPanel>
 
                                     <ItemsControl ItemsSource="{Binding Mods}" HorizontalAlignment="Center">
@@ -80,9 +80,7 @@
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
                                                 <StackPanel Orientation="Horizontal">
-                                                    <TextBlock x:Name="Versus" Text="VS" FontFamily="{StaticResource DisplayFont}" FontSize="30" FontWeight="Black" FontStyle="Italic"
-                                                               Foreground="#F87171" VerticalAlignment="Center" Margin="10,0,16,0"/>
-                                                    <Border x:Name="Card" Width="300" Margin="0,0,0,6" CornerRadius="14" Background="{StaticResource Surface2}" Padding="10" BorderThickness="2"
+                                                    <Border x:Name="Card" Width="300" Margin="10,0,10,6" CornerRadius="14" Background="{StaticResource Surface2}" Padding="10" BorderThickness="2"
                                                             BorderBrush="{StaticResource Border}">
                                                         <StackPanel>
                                                             <Grid Height="170">
@@ -108,16 +106,13 @@
                                                                 <TextBlock Text="{Binding Size}" FontSize="12" Foreground="{StaticResource TextDim}"/>
                                                             </DockPanel>
                                                             <Button x:Name="Keep" Style="{StaticResource KeepButton}" Command="{Binding DataContext.KeepCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"
-                                                                    AutomationProperties.Name="Mantener este">
-                                                                <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE73E;" Style="{StaticResource Icon}" FontSize="14" Margin="0,0,8,0"/><TextBlock Text="Mantener este"/></StackPanel>
+                                                                    AutomationProperties.Name="Elegir este">
+                                                                <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE73E;" Style="{StaticResource Icon}" FontSize="14" Margin="0,0,8,0"/><TextBlock Text="Elegir este"/></StackPanel>
                                                             </Button>
                                                         </StackPanel>
                                                     </Border>
                                                 </StackPanel>
                                                 <DataTemplate.Triggers>
-                                                    <DataTrigger Binding="{Binding RelativeSource={RelativeSource PreviousData}}" Value="{x:Null}">
-                                                        <Setter TargetName="Versus" Property="Visibility" Value="Collapsed"/>
-                                                    </DataTrigger>
                                                     <DataTrigger Binding="{Binding IsWinner}" Value="True">
                                                         <Setter TargetName="Card" Property="BorderBrush" Value="#22C55E"/>
                                                         <Setter TargetName="Card" Property="Effect">
@@ -134,6 +129,13 @@
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
+
+                                    <StackPanel Margin="10,8,0,0">
+                                        <TextBlock Text="El mod que elijas gana los archivos que comparten; el otro sigue aportando el resto de sus archivos."
+                                                   Style="{StaticResource Dim}" FontSize="12"/>
+                                        <TextBlock Text="{Binding MixWarning}" Foreground="{StaticResource Warn}" FontSize="12" Margin="0,3,0,0"
+                                                   Visibility="{Binding MixWarning, Converter={StaticResource Vis}}"/>
+                                    </StackPanel>
 
                                     <Expander Header="Ver detalles técnicos" Margin="0,10,0,0" IsExpanded="False">
                                         <StackPanel Margin="4,8,0,0">
@@ -152,7 +154,7 @@
                 <Expander Header="Ver detalles técnicos del paquete (orden de carga)" IsExpanded="False" Margin="0,0,0,8">
                     <StackPanel Margin="4,10,0,0">
                         <TextBlock Text="{Binding InvolvedText}" Style="{StaticResource Dim}" FontSize="12"/>
-                        <TextBlock Text="Arrastra para ordenar: el de arriba gana en los archivos compartidos. Desmarca un mod para dejarlo fuera." Style="{StaticResource Dim}" FontSize="12" Margin="0,2,0,8"/>
+                        <TextBlock Text="Arrastra para ordenar: se ve el de arriba en los archivos compartidos. Desmarca un mod para dejarlo fuera." Style="{StaticResource Dim}" FontSize="12" Margin="0,2,0,8"/>
                         <ListBox x:Name="OrderList" ItemsSource="{Binding Order}" SelectedItem="{Binding SelectedItem}" AutomationProperties.Name="Prioridad de los mods implicados"
                                  ItemContainerStyle="{StaticResource CardRow}" MaxHeight="320">
                             <ListBox.ItemTemplate>
