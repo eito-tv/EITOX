@@ -83,11 +83,94 @@ public class CleanPackageTests
     [InlineData(PackageGuide.MaxRecommendedBytes, CapacityLevel.Large)]
     [InlineData(PackageGuide.MaxRecommendedBytes + 1, CapacityLevel.TooLarge)]
     [InlineData(3L * 1024 * 1024 * 1024, CapacityLevel.TooLarge)]
-    public void PackageSizeIsWarnedAbove2GbAndBlockedAbove2Point5Gb(long bytes, CapacityLevel expected)
+    public void PackageSizeIsWarnedAbove2GbAndOver2Point5GbWithoutBlocking(long bytes, CapacityLevel expected)
     {
+        var summary = PackageGuide.Summarize(new VersusPlan([], [], [], [], bytes), []);
+
         Assert.Equal(expected, PackageGuide.Capacity(bytes));
         Assert.Equal(expected == CapacityLevel.Ok, PackageGuide.CapacityWarning(bytes) is null);
-        Assert.Equal(expected == CapacityLevel.TooLarge, PackageGuide.Summarize(new VersusPlan([], [], [], [], bytes), []).Blocker is not null);
+        Assert.True(summary.CanCreate);
+        Assert.Equal(expected == CapacityLevel.TooLarge, summary.Warnings.Any(w => w.Detail == PackageGuide.LimitInfo));
+    }
+
+    /// <summary>Two knives: both replace the model and its main texture; the second also ships extra pieces and other items.</summary>
+    private static IReadOnlyList<ModRecord> TwoKnives(EngineFixture f)
+    {
+        f.AddInstalled("dark.vpk", b => b
+            .AddText("models/weapons/melee/v_knife.mdl", "DARK")
+            .AddText("materials/models/weapons/melee/knife.vtf", "DARK"));
+        f.AddInstalled("valo.vpk", b => b
+            .AddText("models/weapons/melee/v_knife.mdl", "VALO")
+            .AddText("models/weapons/melee/v_knife.vvd", "VALO")
+            .AddText("models/weapons/melee/v_knife.ani", "VALO")
+            .AddText("materials/models/weapons/melee/knife.vtf", "VALO")
+            .AddText("materials/models/weapons/melee/knife_normal.vtf", "VALO")
+            .AddText("materials/models/weapons/melee/knifeholder.vtf", "VALO")
+            .AddText("models/weapons/melee/v_katana.mdl", "VALO"));
+        return f.Scan();
+    }
+
+    private static readonly string[] ValoLeftovers =
+    [
+        "materials/models/weapons/melee/knife_normal.vtf",
+        "models/weapons/melee/v_knife.ani",
+        "models/weapons/melee/v_knife.vvd",
+    ];
+
+    [Fact]
+    public void TheLoserLosesTheWholeItemButKeepsItsOtherItems()
+    {
+        using var f = new EngineFixture();
+        var mods = TwoKnives(f);
+
+        var plan = VersusPlanner.Plan([], mods, [], mods, ["local/dark.vpk", "local/valo.vpk"]);
+
+        Assert.Equal(ValoLeftovers, plan.Leftovers["local/valo.vpk"].Order(StringComparer.Ordinal));
+        Assert.False(plan.Leftovers.ContainsKey("local/dark.vpk"));
+        Assert.Contains(PackageGuide.Summarize(plan, []).Conflicts, c => c.Title == "valo" && c.Detail.Contains("3 archivo(s)", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void TheMergedPackageHasNoPieceOfTheLosingItem()
+    {
+        using var f = new EngineFixture();
+        var mods = TwoKnives(f);
+
+        f.Engine.ApplyVersusPlan(f.Engine.PlanVersus(mods, [], mods, ["local/dark.vpk", "local/valo.vpk"], cleanInstall: true));
+
+        var pak = ModLoader.Vpk.VpkArchive.Open(Path.Combine(f.Engine.MountDir, InstallEngine.PakName));
+        string Read(string path) => System.Text.Encoding.UTF8.GetString(pak.ReadEntry(pak.Find(path)!));
+        Assert.Equal("DARK", Read("models/weapons/melee/v_knife.mdl"));
+        Assert.Equal("DARK", Read("materials/models/weapons/melee/knife.vtf"));
+        Assert.All(ValoLeftovers, p => Assert.Null(pak.Find(p)));
+        Assert.Equal("VALO", Read("materials/models/weapons/melee/knifeholder.vtf"));
+        Assert.Equal("VALO", Read("models/weapons/melee/v_katana.mdl"));
+    }
+
+    [Fact]
+    public void ChoosingTheOtherKnifeKeepsAllOfItAndTheFirstHasNothingLeftOver()
+    {
+        using var f = new EngineFixture();
+        var mods = TwoKnives(f);
+
+        var plan = VersusPlanner.Plan([], mods, [], mods, ["local/valo.vpk", "local/dark.vpk"]);
+
+        Assert.False(plan.Leftovers.ContainsKey("local/valo.vpk"));
+        Assert.False(plan.Leftovers.ContainsKey("local/dark.vpk"));
+    }
+
+    [Fact]
+    public void AMapNeverGoesIntoThePackageEvenWhenAskedFor()
+    {
+        using var f = new EngineFixture();
+        f.AddInstalled("skin.vpk", b => b.AddText("models/skin.mdl", "S"));
+        f.AddInstalled("mapa.vpk", b => b.AddText("maps/mi_mapa.bsp", "BSP"));
+        var mods = f.Scan();
+
+        var plan = VersusPlanner.Plan([], mods, [], mods, cleanInstall: true);
+
+        Assert.Equal("local/skin.vpk", Assert.Single(plan.Included).Id);
+        Assert.Contains("mapa", Assert.Single(plan.Excluded).Reason, StringComparison.Ordinal);
     }
 
     [Fact]

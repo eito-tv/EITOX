@@ -659,15 +659,24 @@ public sealed class InstallEngine(
         }
     }
 
-    public VpkMergeResult PlanMount(IReadOnlyList<ModRecord> modsByPriority)
+    /// <param name="leftovers">Mod id → files of that mod kept out of the package (<see cref="VersusPlan.Leftovers"/>).</param>
+    public VpkMergeResult PlanMount(IReadOnlyList<ModRecord> modsByPriority, IReadOnlyDictionary<string, IReadOnlySet<string>>? leftovers = null)
     {
         ArgumentNullException.ThrowIfNull(modsByPriority);
-        return VpkMerger.Plan([.. modsByPriority.Select(m => m.FullPath)]);
+        return VpkMerger.Plan([.. modsByPriority.Select(m => m.FullPath)], LeftOutByPath(modsByPriority, leftovers));
     }
+
+    private static Dictionary<string, IReadOnlySet<string>>? LeftOutByPath(IReadOnlyList<ModRecord> mods, IReadOnlyDictionary<string, IReadOnlySet<string>>? leftovers) =>
+        leftovers is null ? null : mods.Where(m => leftovers.ContainsKey(m.Id)).ToDictionary(m => m.FullPath, m => leftovers[m.Id]);
 
     /// <param name="addonListOn">Mods switched on in addonlist.txt in the same transaction (campaign-only mods).</param>
     /// <param name="addonListOff">Mods switched off in addonlist.txt in the same transaction (mods being deactivated).</param>
-    public MountResult Mount(IReadOnlyList<ModRecord> modsByPriority, IReadOnlyCollection<ModRecord>? addonListOn = null, IReadOnlyCollection<ModRecord>? addonListOff = null)
+    /// <param name="leftovers">Mod id → files of that mod kept out of the package (<see cref="VersusPlan.Leftovers"/>).</param>
+    public MountResult Mount(
+        IReadOnlyList<ModRecord> modsByPriority,
+        IReadOnlyCollection<ModRecord>? addonListOn = null,
+        IReadOnlyCollection<ModRecord>? addonListOff = null,
+        IReadOnlyDictionary<string, IReadOnlySet<string>>? leftovers = null)
     {
         ArgumentNullException.ThrowIfNull(modsByPriority);
         if (modsByPriority.Count == 0)
@@ -681,7 +690,8 @@ public sealed class InstallEngine(
         }
 
         EnsureGameClosed();
-        var plan = PlanMount(modsByPriority);
+        var leftOut = LeftOutByPath(modsByPriority, leftovers);
+        var plan = PlanMount(modsByPriority, leftovers);
         if (FreeBytes() <= plan.TotalBytes)
         {
             throw new ModLoaderException(ErrorCode.InsufficientSpace, "No hay espacio suficiente para el paquete combinado.");
@@ -727,7 +737,7 @@ public sealed class InstallEngine(
             {
                 // Built next to the live pak and swapped in only once verified: a failure never leaves a half package
                 // where the game would load it.
-                merged = VpkMerger.Merge([.. modsByPriority.Select(m => m.FullPath)], building);
+                merged = VpkMerger.Merge([.. modsByPriority.Select(m => m.FullPath)], building, leftOut);
                 var v = VpkValidator.Validate(building, verifyCrc: true);
                 var count = v.IsValid ? VpkArchive.Open(building).Entries.Count : -1;
                 if (!v.IsValid || count != merged.FileCount)
@@ -905,14 +915,15 @@ public sealed class InstallEngine(
 
         var pak = Path.Combine(MountDir, PakName);
         if (state.IsMounted && File.Exists(pak) && state.ModIds.SequenceEqual(plan.Included.Select(m => m.Id))
-            && plan.Included.All(m => m.ModifiedUtc <= File.GetLastWriteTimeUtc(pak)))
+            && plan.Included.All(m => m.ModifiedUtc <= File.GetLastWriteTimeUtc(pak)) && plan.Leftovers.Count == 0)
         {
             // Same set, same order, no VPK updated since: the package is already right; only addonlist.txt may change.
+            // (A package with left-out files is always rebuilt: the marker does not record which ones it left out.)
             ApplyEnabledSet([], plan.Disable, "Desactivar mods");
             return new VersusActivation(plan.Included, plan.Excluded, null, pak);
         }
 
-        var result = Mount(plan.Included, null, plan.Disable);
+        var result = Mount(plan.Included, null, plan.Disable, plan.Leftovers);
         log.Info("versus", $"Paquete Versus: {plan.Included.Count} mod(s) en {pak}; excluidos: {plan.Excluded.Count}; conflictos: {plan.Conflicts.Count}.");
         return new VersusActivation(plan.Included, plan.Excluded, result.Merge, result.PakPath);
     }

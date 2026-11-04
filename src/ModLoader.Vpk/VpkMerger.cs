@@ -12,16 +12,19 @@ public sealed record VpkMergeResult(int FileCount, long TotalBytes, IReadOnlyLis
 /// </summary>
 public static class VpkMerger
 {
-    public static VpkMergeResult Plan(IReadOnlyList<string> inputsByPriority) => Build(inputsByPriority, out _);
+    /// <param name="leftOut">Input VPK path → internal paths of that input that must not reach the merged VPK.</param>
+    public static VpkMergeResult Plan(IReadOnlyList<string> inputsByPriority, IReadOnlyDictionary<string, IReadOnlySet<string>>? leftOut = null) =>
+        Build(inputsByPriority, leftOut, out _);
 
-    public static VpkMergeResult Merge(IReadOnlyList<string> inputsByPriority, string outputPath)
+    /// <param name="leftOut">Input VPK path → internal paths of that input that must not reach the merged VPK.</param>
+    public static VpkMergeResult Merge(IReadOnlyList<string> inputsByPriority, string outputPath, IReadOnlyDictionary<string, IReadOnlySet<string>>? leftOut = null)
     {
-        var result = Build(inputsByPriority, out var sources);
+        var result = Build(inputsByPriority, leftOut, out var sources);
         VpkWriter.Write(outputPath, sources);
         return result;
     }
 
-    private static VpkMergeResult Build(IReadOnlyList<string> inputs, out List<VpkSourceFile> sources)
+    private static VpkMergeResult Build(IReadOnlyList<string> inputs, IReadOnlyDictionary<string, IReadOnlySet<string>>? leftOut, out List<VpkSourceFile> sources)
     {
         ArgumentNullException.ThrowIfNull(inputs);
         if (inputs.Count == 0)
@@ -35,9 +38,10 @@ public static class VpkMerger
         {
             var archive = VpkArchive.Open(input);
             var owner = Path.GetFileName(input);
+            var skip = leftOut?.GetValueOrDefault(input);
             foreach (var entry in archive.Entries)
             {
-                if (IsPerAddonMetadata(entry.Path))
+                if (IsPerAddonMetadata(entry.Path) || skip?.Contains(entry.Path) == true)
                 {
                     continue;
                 }

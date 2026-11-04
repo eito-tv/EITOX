@@ -25,7 +25,7 @@ public sealed record PackageSummary(
     public bool HasWarnings => Warnings.Count > 0 || Conflicts.Any(c => c.Tone != Tone.Info);
 }
 
-/// <summary>How full the package would be: fine, close to the limit, or over the recommended 2.5 GB.</summary>
+/// <summary>How full the package would be: fine, close to the recommended 2.5 GB, or over it (a warning, never a block).</summary>
 public enum CapacityLevel
 {
     Ok,
@@ -36,16 +36,16 @@ public enum CapacityLevel
 /// <summary>Rules the library applies on top of the engine's plan; pure functions so they can be tested without the UI.</summary>
 public static class PackageGuide
 {
-    /// <summary>From here the bar turns amber: the package is getting close to the limit.</summary>
+    /// <summary>From here the bar turns orange: the package is getting close to the recommended maximum.</summary>
     public const long LargePackageBytes = 2L * 1024 * 1024 * 1024;
 
     /// <summary>
-    /// Recommended maximum (2.5 GB): bigger packages make L4D2 run out of memory (sound failures, crashes). EITOX does not create
-    /// them. Stricter than the VPK format limit (<see cref="VersusPlan.MaxPackageBytes"/>, 4 GB), which the engine enforces.
+    /// Recommended maximum (2.5 GB): bigger packages can make L4D2 run out of memory (sound failures, crashes). Only a warning;
+    /// the hard limit is the VPK format's 4 GB (<see cref="VersusPlan.MaxPackageBytes"/>), which the engine enforces.
     /// </summary>
     public const long MaxRecommendedBytes = 5L * 512 * 1024 * 1024;
 
-    public const string LimitInfo = "⚠️ Límite recomendado: 2.5 GB. Superar este tamaño puede causar fallos de sonido y crasheos por falta de memoria en Left 4 Dead 2.";
+    public const string LimitInfo = "Recomendado: 2.5 GB. Superar esto puede causar fallos de sonido y crasheos.";
 
     public static CapacityLevel Capacity(long bytes) =>
         bytes > MaxRecommendedBytes ? CapacityLevel.TooLarge : bytes > LargePackageBytes ? CapacityLevel.Large : CapacityLevel.Ok;
@@ -53,8 +53,8 @@ public static class PackageGuide
     /// <summary>Text for the capacity bar (null when the size is fine).</summary>
     public static string? CapacityWarning(long bytes) => Capacity(bytes) switch
     {
-        CapacityLevel.Large => "Cerca del límite de 2.5 GB",
-        CapacityLevel.TooLarge => "Supera 2.5 GB: quita algunos mods para poder crearlo",
+        CapacityLevel.Large => "Cerca de los 2.5 GB recomendados",
+        CapacityLevel.TooLarge => "Supera los 2.5 GB recomendados: puede fallar el sonido o el juego",
         _ => null,
     };
 
@@ -150,12 +150,18 @@ public static class PackageGuide
         var warnings = plan.Included
             .SelectMany(m => ModPresentation.Warnings(m).Select(w => new SummaryItem(Tone.Warn, m.DisplayTitle, w)))
             .ToList();
+        if (Capacity(plan.TotalBytes) == CapacityLevel.TooLarge && !plan.TooLarge)
+        {
+            warnings.Insert(0, new SummaryItem(Tone.Warn, $"Paquete de {plan.TotalBytes / 1024d / 1024 / 1024:0.00} GB", LimitInfo));
+        }
 
         var conflicts = plan.Conflicts
             .Select(c => new SummaryItem(Tone.Warn, string.Join(" ↔ ", c.Mods.Select(m => m.DisplayTitle)),
                 $"Comparten {c.Files.Count} archivo(s) distintos: se conserva la versión de «{c.Winner.DisplayTitle}»."))
             .Concat(plan.ModelMixes.Select(x => new SummaryItem(Tone.Warn, Path.GetFileName(x.Model),
                 $"Posible conflicto: piezas del mismo modelo vienen de mods distintos ({string.Join(", ", x.ModIds.Select(id => Title(plan, id)))}). Si se mezclan, el modelo puede verse roto; si pasa, cambia el orden de carga.")))
+            .Concat(plan.Leftovers.Select(kv => new SummaryItem(Tone.Info, Title(plan, kv.Key),
+                $"Se quitan {kv.Value.Count} archivo(s) suyos de lo que no se verá (texturas y piezas del mismo objeto), para que no se mezclen con el mod elegido.")))
             .ToList();
         if (plan.IdenticalFiles.Count > 0)
         {
@@ -171,8 +177,8 @@ public static class PackageGuide
                 "Se cargaba por separado: al añadirlo al paquete se desactiva esa carga para que no se cargue dos veces. El archivo no se mueve ni se borra, y puedes devolverlo como estaba."))
             .ToList();
 
-        var blocker = Capacity(plan.TotalBytes) == CapacityLevel.TooLarge
-            ? $"El paquete ocuparía {plan.TotalBytes / 1024d / 1024 / 1024:0.00} GB y el límite recomendado es 2.5 GB. Quita algunos mods."
+        var blocker = plan.TooLarge
+            ? $"El paquete ocuparía {plan.TotalBytes / 1024d / 1024 / 1024:0.00} GB y el formato VPK admite como máximo 4 GB. Quita algunos mods."
             : plan.Included.FirstOrDefault(m => !m.VersusCompatible) is { } bad
                 ? $"«{bad.DisplayTitle}» no se puede usar en Versus: {bad.VersusBlockReason}"
                 : null;

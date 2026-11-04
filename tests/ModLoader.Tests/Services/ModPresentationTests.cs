@@ -45,7 +45,7 @@ public class ModPresentationTests
     }
 
     [Fact]
-    public void ANewMapWithVersusModeIsCompatibleWithAWarningNotBlocked()
+    public void MapsAreLockedOutOfThePackageEvenWithAVersusMode()
     {
         var mod = Mod(Verdict(VersusVerdict.Compatible,
             new VersusFinding(VersusTag.Map, "Mapa nuevo con modo Versus.", "missions/x.txt"),
@@ -53,9 +53,20 @@ public class ModPresentationTests
 
         var status = ModPresentation.Status(mod, hasConflict: false);
 
-        Assert.Equal(CompatStatus.CompatibleWithWarnings, status);
-        Assert.True(ModPresentation.IsSelectable(status));
-        Assert.Contains("todos los jugadores", ModPresentation.Explanation(mod, status, null), StringComparison.Ordinal);
+        Assert.True(mod.IsMap);
+        Assert.False(mod.VersusCompatible);
+        Assert.False(ModPresentation.IsSelectable(status));
+        Assert.Contains("mapa", ModPresentation.LockReason(mod), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ABspInsideMapsIsAMapEvenWhenTheAnalysisCouldNotTell()
+    {
+        var mod = Mod(Verdict(VersusVerdict.Unknown), content: AddonContent.Map);
+
+        Assert.True(mod.IsMap);
+        Assert.False(mod.VersusCompatible);
+        Assert.Equal(CompatStatus.CampaignOnly, ModPresentation.Status(mod, hasConflict: false));
     }
 
     [Fact]

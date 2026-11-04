@@ -73,13 +73,22 @@ public sealed record ModRecord
     /// </summary>
     public bool InstalledAsLocal => CanInstallLocally && ((Source == ModSource.Local && EnabledInAddonList == true) || LocalCopyPath is not null);
 
-    /// <summary>May go into the Versus package: valid, not installed as local, and classified compatible (or unknown, with a warning).</summary>
-    public bool VersusCompatible => IsValid && !InstalledAsLocal && (Versus?.Selectable ?? !UsesVScript);
+    /// <summary>
+    /// Ships a map (a .bsp under maps/), a campaign (missions/) or replaces an official map. Maps never go into the Versus
+    /// package, whatever the analysis says: they keep loading from addons in the matches the player hosts.
+    /// </summary>
+    public bool IsMap => (Info?.Content ?? AddonContent.None).HasFlag(AddonContent.Map)
+        || (Info?.Content ?? AddonContent.None).HasFlag(AddonContent.Campaign)
+        || Versus?.Has(VersusTag.Map) == true;
 
-    public string VersusLabel => !IsValid ? "Dañado" : InstalledAsLocal ? "Instalado como local" : Versus?.Label ?? (UsesVScript ? "Exclusivo de campaña" : "Compatible con Versus");
+    /// <summary>May go into the Versus package: valid, not a map, not installed as local, and classified compatible (or unknown, with a warning).</summary>
+    public bool VersusCompatible => IsValid && !IsMap && !InstalledAsLocal && (Versus?.Selectable ?? !UsesVScript);
+
+    public string VersusLabel => !IsValid ? "Dañado" : IsMap ? "Mapa" : InstalledAsLocal ? "Instalado como local" : Versus?.Label ?? (UsesVScript ? "Exclusivo de campaña" : "Compatible con Versus");
 
     /// <summary>Why the mod cannot go into the Versus package (null when it can).</summary>
     public string? VersusBlockReason => !IsValid ? "VPK dañado o incompleto."
+        : IsMap ? "Es un mapa: los mapas no van en el paquete Versus. Siguen funcionando desde addons en las partidas que alojas tú."
         : InstalledAsLocal ? "Está instalado como local: el juego ya lo carga desde addons, así que no hace falta en el paquete. Quita la instalación local si prefieres añadirlo."
         : VersusCompatible ? null
         : Versus?.Findings.FirstOrDefault(f => f.Tag is VersusTag.Incompatible or VersusTag.CampaignOnly)?.Reason

@@ -214,16 +214,39 @@ public sealed partial class ModItemViewModel(ModRecord mod, LibraryStore store, 
         : $"{Math.Max(1, bytes / 1024)} KB";
 }
 
-/// <summary>A library category with its live count; Group null means «Todos».</summary>
-public sealed partial class CategoryFilter(ModGroup? group, string label, string glyph) : ObservableObject
+/// <summary>
+/// One option of a side-panel filter section, with its live count. Several can be ticked at once; the «Todos» option
+/// (<see cref="IsAll"/>) stands for none and comes back on its own when everything else is unticked.
+/// </summary>
+public abstract partial class FilterOption(string label, bool isAll) : ObservableObject
 {
-    public ModGroup? Group { get; } = group;
     public string Label { get; } = label;
-    public string Glyph { get; } = glyph;
-    public bool IsCrosshair => Group == ModGroup.Weapons;
+    public bool IsAll { get; } = isAll;
 
     [ObservableProperty]
     private int _count;
+
+    [ObservableProperty]
+    private bool _isChecked = isAll;
+
+    /// <summary>Set by the library page: runs after the user ticks or unticks the option.</summary>
+    public Action<FilterOption>? Toggled { get; set; }
+
+    partial void OnIsCheckedChanged(bool value) => Toggled?.Invoke(this);
+}
+
+/// <summary>A library category; Group null means «Todos».</summary>
+public sealed class CategoryFilter(ModGroup? group, string label, string glyph) : FilterOption(label, group is null)
+{
+    public ModGroup? Group { get; } = group;
+    public string Glyph { get; } = glyph;
+    public bool IsCrosshair => Group == ModGroup.Weapons;
+}
+
+/// <summary>Where the mod comes from; Source null means «Todos».</summary>
+public sealed class OriginFilter(ModSource? source, string label) : FilterOption(label, source is null)
+{
+    public ModSource? Source { get; } = source;
 }
 
 public enum CompatFilter
@@ -239,16 +262,12 @@ public enum CompatFilter
     LocalCapable,
 }
 
-/// <summary>A compatibility filter of the side panel with its live count and colour dot (none for «Todas»).</summary>
-public sealed partial class CompatFilterOption(CompatFilter value, string label, Tone? tone) : ObservableObject
+/// <summary>A compatibility filter with its colour dot (none for «Todas»).</summary>
+public sealed class CompatFilterOption(CompatFilter value, string label, Tone? tone) : FilterOption(label, value == CompatFilter.All)
 {
     public CompatFilter Value { get; } = value;
-    public string Label { get; } = label;
     public Tone? Tone { get; } = tone;
     public bool HasTone => Tone is not null;
-
-    [ObservableProperty]
-    private int _count;
 }
 
 public sealed partial class LibraryViewModel : PageViewModel
@@ -279,7 +298,6 @@ public sealed partial class LibraryViewModel : PageViewModel
             new(ModGroup.Scripts, "Scripts y VScript", ""),
             new(ModGroup.Other, "Otros", ""),
         ];
-        _selectedCategory = CategoryFilters[0];
         CompatFilters =
         [
             new(CompatFilter.All, "Todas", null),
@@ -292,7 +310,21 @@ public sealed partial class LibraryViewModel : PageViewModel
             new(CompatFilter.Conflicts, "Con conflicto", Tone.Warn),
             new(CompatFilter.LocalCapable, "Instalables como local", Tone.Info),
         ];
-        _compat = CompatFilters[0];
+        OriginFilters = [new(null, "Todos"), new(ModSource.Workshop, "Workshop"), new(ModSource.Local, "Locales")];
+        foreach (var o in CategoryFilters)
+        {
+            o.Toggled = c => OnFilterToggled(CategoryFilters, c);
+        }
+
+        foreach (var o in CompatFilters)
+        {
+            o.Toggled = c => OnFilterToggled(CompatFilters, c);
+        }
+
+        foreach (var o in OriginFilters)
+        {
+            o.Toggled = c => OnFilterToggled(OriginFilters, c);
+        }
     }
 
     public override string Title => "ModLoader";
@@ -301,7 +333,12 @@ public sealed partial class LibraryViewModel : PageViewModel
     public ObservableCollection<ModItemViewModel> Items { get; } = [];
     public IReadOnlyList<CategoryFilter> CategoryFilters { get; }
     public IReadOnlyList<CompatFilterOption> CompatFilters { get; }
-    public IReadOnlyList<string> Origins { get; } = ["Todos", "Workshop", "Locales"];
+    public IReadOnlyList<OriginFilter> OriginFilters { get; }
+
+    /// <summary>"Todos", "Armas, Personajes" or "3 seleccionadas": shown on each closed section of the side panel.</summary>
+    public string CategorySummary => SummaryOf(CategoryFilters);
+    public string CompatSummary => SummaryOf(CompatFilters);
+    public string OriginSummary => SummaryOf(OriginFilters);
 
     /// <summary>Same order as <see cref="LibrarySort"/>.</summary>
     public IReadOnlyList<string> Sorts { get; } = ["Título", "Fecha", "Tamaño", "Categoría"];
@@ -309,14 +346,6 @@ public sealed partial class LibraryViewModel : PageViewModel
     [ObservableProperty]
     private string _query = string.Empty;
 
-    [ObservableProperty]
-    private CategoryFilter _selectedCategory;
-
-    [ObservableProperty]
-    private CompatFilterOption _compat;
-
-    [ObservableProperty]
-    private int _originIndex;
 
     [ObservableProperty]
     private bool _favoritesOnly;
@@ -385,7 +414,7 @@ public sealed partial class LibraryViewModel : PageViewModel
     [ObservableProperty]
     private string _selectedSizeText = "0 KB";
 
-    /// <summary>Size of the ticked mods for the weight bar: amber near the limit, red and blocked above the recommended 2.5 GB.</summary>
+    /// <summary>Size of the ticked mods for the weight bar: orange past 2 GB, red past the recommended 2.5 GB (never a block).</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CapacityPercent), nameof(CapacityPercentText), nameof(Capacity), nameof(CapacityWarning))]
     private long _selectedBytes;
@@ -401,8 +430,8 @@ public sealed partial class LibraryViewModel : PageViewModel
     private bool PackageChanged =>
         !_checked.SetEquals(State.Mods.Where(m => m.Mounted).Select(m => m.Id)) || _chosenPriority is not null || _packageOutdated;
 
-    /// <summary>Protected mode and weight limit, shared by «Crear» and «Actualizar».</summary>
-    private bool CanWrite => !State.GameRunning && Capacity != CapacityLevel.TooLarge && _checked.Count > 0;
+    /// <summary>Protected mode, shared by «Crear» and «Actualizar» (the 2.5 GB weight is a warning, not a block).</summary>
+    private bool CanWrite => !State.GameRunning && _checked.Count > 0;
 
     public bool CanCreate => CanWrite && !HasPackage;
     public bool CanUpdate => CanWrite && HasPackage && PackageChanged;
@@ -410,7 +439,6 @@ public sealed partial class LibraryViewModel : PageViewModel
 
     /// <summary>Why nothing can be installed right now (empty when it can), shown above the action buttons.</summary>
     public string BlockedText => State.GameRunning ? "Cierra L4D2 para instalar"
-        : Capacity == CapacityLevel.TooLarge ? "Supera el límite de 2.5 GB: quita algunos mods"
         : HasPackage && _checked.Count > 0 && !PackageChanged ? "Tu paquete ya tiene exactamente los mods marcados"
         : string.Empty;
 
@@ -444,9 +472,6 @@ public sealed partial class LibraryViewModel : PageViewModel
     private IReadOnlySet<string>? _chosenRemoved;
 
     partial void OnQueryChanged(string value) => Rebuild();
-    partial void OnSelectedCategoryChanged(CategoryFilter value) => Rebuild();
-    partial void OnCompatChanged(CompatFilterOption value) => Rebuild();
-    partial void OnOriginIndexChanged(int value) => Rebuild();
     partial void OnFavoritesOnlyChanged(bool value) => Rebuild();
     partial void OnEnabledOnlyChanged(bool value) => Rebuild();
     partial void OnSelectedOnlyChanged(bool value) => Rebuild();
@@ -503,14 +528,55 @@ public sealed partial class LibraryViewModel : PageViewModel
         _ => true,
     };
 
-    private bool MatchesOrigin(ModRecord m) => OriginIndex switch
-    {
-        1 => m.Source == ModSource.Workshop,
-        2 => m.Source == ModSource.Local,
-        _ => true,
-    };
-
     private ModGroup GroupOf(ModRecord m) => ModPresentation.Group(Context.LibraryStore.CategoryOf(m), m.Info?.Content ?? AddonContent.None);
+
+    /// <summary>Within a section any ticked option matches (Armas or Personajes); sections combine (Armas and Workshop).</summary>
+    private bool MatchesFilters(ModRecord m) =>
+        (CategoryFilters[0].IsChecked || CategoryFilters.Any(c => c.IsChecked && c.Group == GroupOf(m)))
+        && (CompatFilters[0].IsChecked || CompatFilters.Any(c => c.IsChecked && MatchesCompat(m, c.Value)))
+        && (OriginFilters[0].IsChecked || OriginFilters.Any(o => o.IsChecked && o.Source == m.Source));
+
+    private bool _syncingFilters;
+
+    /// <summary>«Todos» and the other options exclude each other; unticking everything brings «Todos» back.</summary>
+    private void OnFilterToggled(IReadOnlyList<FilterOption> section, FilterOption changed)
+    {
+        if (_syncingFilters)
+        {
+            return;
+        }
+
+        _syncingFilters = true;
+        if (changed.IsChecked)
+        {
+            foreach (var o in section.Where(o => o != changed && (changed.IsAll || o.IsAll)))
+            {
+                o.IsChecked = false;
+            }
+        }
+
+        if (!section.Any(o => o.IsChecked))
+        {
+            section[0].IsChecked = true;
+        }
+
+        _syncingFilters = false;
+        FiltersChanged();
+    }
+
+    private void FiltersChanged()
+    {
+        OnPropertyChanged(nameof(CategorySummary));
+        OnPropertyChanged(nameof(CompatSummary));
+        OnPropertyChanged(nameof(OriginSummary));
+        Rebuild();
+    }
+
+    private static string SummaryOf(IReadOnlyList<FilterOption> section)
+    {
+        var on = section.Where(o => o.IsChecked && !o.IsAll).Select(o => o.Label).ToList();
+        return on.Count == 0 ? section[0].Label : on.Count <= 2 ? string.Join(", ", on) : $"{on.Count} seleccionadas";
+    }
 
     private void Rebuild()
     {
@@ -521,7 +587,7 @@ public sealed partial class LibraryViewModel : PageViewModel
         Items.Clear();
         foreach (var m in store.Query(mods, query))
         {
-            if ((SelectedCategory.Group is { } g && GroupOf(m) != g) || !MatchesCompat(m, Compat.Value) || !MatchesOrigin(m) || (SelectedOnly && !_checked.Contains(m.Id)))
+            if (!MatchesFilters(m) || (SelectedOnly && !_checked.Contains(m.Id)))
             {
                 continue;
             }
@@ -545,6 +611,11 @@ public sealed partial class LibraryViewModel : PageViewModel
         foreach (var c in CompatFilters)
         {
             c.Count = mods.Count(m => MatchesCompat(m, c.Value));
+        }
+
+        foreach (var o in OriginFilters)
+        {
+            o.Count = o.Source is { } source ? mods.Count(m => m.Source == source) : mods.Count;
         }
 
         TotalCount = mods.Count;
@@ -636,7 +707,10 @@ public sealed partial class LibraryViewModel : PageViewModel
     [RelayCommand(CanExecute = nameof(CanUpdate))]
     private Task Update() => RunAsync("Preparando el paquete Versus", () => InstallTicksAsync("Actualizando el paquete"));
 
-    /// <summary>«Dejar juego vanilla»: removes the package; every mod goes back to how it loaded before, whatever is ticked.</summary>
+    /// <summary>
+    /// «Dejar juego vanilla»: removes the package whatever is ticked (the engine deletes only its own files and the gameinfo.txt
+    /// line; the mods folder stays unless EITOX's files were all it held) and every mod goes back to how it loaded before.
+    /// </summary>
     [RelayCommand(CanExecute = nameof(CanVanilla))]
     private Task Vanilla() => RunAsync("Dejando el juego vanilla", () => BuildPackageAsync([], [], [], "Quitando el paquete", cleanInstall: true));
 
@@ -727,10 +801,29 @@ public sealed partial class LibraryViewModel : PageViewModel
     [RelayCommand]
     private void SelectCompatible()
     {
-        var candidates = State.Mods.Where(m => !m.Mounted && !_checked.Contains(m.Id)).ToList();
-        var hostOnly = candidates.Count(m => m.VersusCompatible && ModItemViewModel.IsHostOnly(m));
-        var local = candidates.Count(m => m.VersusCompatible && !ModItemViewModel.IsHostOnly(m) && (m.Source == ModSource.Local || m.InstalledAsLocal));
-        var safe = candidates.Where(m => m.VersusCompatible && !ModItemViewModel.IsHostOnly(m) && m.Source != ModSource.Local && !m.InstalledAsLocal);
+        // Maps are already locked (not VersusCompatible); host-only, VScript and local mods are left for the user to tick.
+        var safe = new List<ModRecord>();
+        int hostOnly = 0, scripts = 0, local = 0;
+        foreach (var m in State.Mods.Where(m => !m.Mounted && !_checked.Contains(m.Id) && m.VersusCompatible))
+        {
+            if (ModItemViewModel.IsHostOnly(m))
+            {
+                hostOnly++;
+            }
+            else if (m.UsesVScript)
+            {
+                scripts++;
+            }
+            else if (m.Source == ModSource.Local || m.InstalledAsLocal)
+            {
+                local++;
+            }
+            else
+            {
+                safe.Add(m);
+            }
+        }
+
         var pick = PackageGuide.SelectAllCompatible(safe, _conflicts.Keys.ToHashSet(StringComparer.Ordinal));
         var targets = pick.Automatic.ToList();
         if (pick.NeedConfirmation.Count > 0 && Dialogs.ConfirmMods("Mods con advertencias",
@@ -758,13 +851,18 @@ public sealed partial class LibraryViewModel : PageViewModel
             skipped.Add($"{hostOnly} «Solo si eres Host»");
         }
 
+        if (scripts > 0)
+        {
+            skipped.Add($"{scripts} con scripts");
+        }
+
         if (local > 0)
         {
             skipped.Add($"{local} local(es)");
         }
 
         Status = (targets.Count == 0 ? "No hay mods nuevos seguros para marcar." : $"✓ {targets.Count} mod(s) marcados.")
-            + (skipped.Count > 0 ? $" Sin marcar: {string.Join(" y ", skipped)}; márcalos a mano si los quieres." : string.Empty);
+            + (skipped.Count > 0 ? $" Sin marcar: {string.Join(", ", skipped)}; márcalos a mano si los quieres." : string.Empty);
     }
 
     /// <summary>One row of the warnings list: thumbnail, title and a short pill; the full reason only on hover.</summary>
@@ -775,8 +873,6 @@ public sealed partial class LibraryViewModel : PageViewModel
         var (text, tone) = m.Versus?.Has(VersusTag.Silence) == true ? ("Advertencia de sonido", Tone.Warn)
             : _conflicts.ContainsKey(m.Id) ? ("Conflicto", Tone.Warn)
             : status is CompatStatus.Unknown or CompatStatus.NotAnalyzed ? ("Revisar", Tone.Info)
-            : m.Versus?.Has(VersusTag.VScript) == true ? ("Script", Tone.Info)
-            : m.Versus?.Has(VersusTag.Map) == true ? ("Mapa", Tone.Info)
             : (content & (AddonContent.Material | AddonContent.Particle | AddonContent.Model)) != 0 ? ("Efecto visual", Tone.Warn)
             : ("Advertencia", Tone.Warn);
         var reason = m.Versus?.Findings.FirstOrDefault(f => f.Tag is VersusTag.Warning or VersusTag.Unknown)?.Reason
@@ -824,8 +920,23 @@ public sealed partial class LibraryViewModel : PageViewModel
     [RelayCommand]
     private void ShowCompat(CompatFilter filter)
     {
-        SelectedCategory = CategoryFilters[0];
-        Compat = CompatFilters.First(c => c.Value == filter);
+        // A stat card shows exactly that part of the library: every category and origin, one compatibility.
+        _syncingFilters = true;
+        foreach (var (section, keep) in new (IReadOnlyList<FilterOption>, FilterOption)[]
+                 {
+                     (CategoryFilters, CategoryFilters[0]),
+                     (OriginFilters, OriginFilters[0]),
+                     (CompatFilters, CompatFilters.First(c => c.Value == filter)),
+                 })
+        {
+            foreach (var o in section)
+            {
+                o.IsChecked = o == keep;
+            }
+        }
+
+        _syncingFilters = false;
+        FiltersChanged();
     }
 
     [RelayCommand]

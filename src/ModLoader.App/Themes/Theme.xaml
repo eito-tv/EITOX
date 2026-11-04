@@ -497,7 +497,7 @@
         </Setter>
     </Style>
 
-    <!-- Library rows: ticked rows glow violet, ticked rows that need attention (warnings, conflicts) glow amber. -->
+    <!-- Library rows: ticked rows glow violet, ticked rows with a warning glow cyan (their «Con advertencias» chip stays inside). -->
     <Style TargetType="ListBoxItem" x:Key="ModRow">
         <Setter Property="Foreground" Value="{StaticResource Text}"/>
         <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
@@ -522,10 +522,10 @@
                                 <Condition Binding="{Binding IsSelected}" Value="True"/>
                                 <Condition Binding="{Binding NeedsAttention}" Value="True"/>
                             </MultiDataTrigger.Conditions>
-                            <Setter TargetName="Bd" Property="Background" Value="#211C14"/>
-                            <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Warn}"/>
+                            <Setter TargetName="Bd" Property="Background" Value="#10202E"/>
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Accent}"/>
                             <Setter TargetName="Bd" Property="Effect">
-                                <Setter.Value><DropShadowEffect Color="#FBBF24" BlurRadius="14" ShadowDepth="0" Opacity="0.35"/></Setter.Value>
+                                <Setter.Value><DropShadowEffect Color="#22D3EE" BlurRadius="14" ShadowDepth="0" Opacity="0.35"/></Setter.Value>
                             </Setter>
                         </MultiDataTrigger>
                         <Trigger Property="IsSelected" Value="True">

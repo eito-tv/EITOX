@@ -17,8 +17,26 @@ Agente · Rama · Commits
 Claude Code (Opus 5.5) para Juan · fix/clean-orphans-foreign · «test: CleanOrphans no debe tocar una carpeta mods ajena», «fix: CleanOrphans solo borra los temporales exactos de ModLoader», «test: temporal real con GUID de 32 hex y .bak ajeno intacto»
 - `CleanOrphans` solo borra `pak01_dir.vpk.modloader-building` y los `.{nombre}.{guid32}.tmp` de AtomicFile para los tres archivos que ModLoader escribe en `mods`. Se elimina la rama que mandaba cualquier `*.tmp`/`*.bak` a la papelera: la función que creaba esos `.bak` solo existió en local de Eito y nunca se publicó.
 - Alcance: Montar siempre; Desmontar solo con la línea marcada `Game mods // ModLoader` y una carpeta `mods` ajena (con línea sin marcar ya salía antes de `CleanOrphans`, queda una prueba de regresión).
-- Validación: `dotnet test -c Release -p:EitoxCopyBuild=false` 311/311. Sin el arreglo fallan Montar, Desmontar con línea marcada y `CleanPackageTests`; la de línea sin marcar pasa. «Apartar paquete ajeno» sin tocar.
+- Validación: `dotnet test -c Release -p:EitoxCopyBuild=false` 316/316 tras integrar `main` (313 + 3 nuevas). Sin el arreglo fallan Montar, Desmontar con línea marcada y `CleanPackageTests`; la de línea sin marcar pasa. «Apartar paquete ajeno» sin tocar.
 - Pendiente: revisión de Eito.
+
+## 2026-11-03 — El mod que pierde un choque no deja piezas sueltas
+Claude Code para Eito · main · «Paquete: quitar del mod perdedor las piezas del ítem que pierde» (motor tocado con autorización del dueño)
+- `VersusPlanner.FindLeftovers` → `VersusPlan.Leftovers`: del mod que pierde un choque se quitan las demás piezas y la animación del modelo perdido (`v_knife.vvd`, `.ani`) y las texturas con el mismo nombre en esa carpeta (`knife.vtf` → `knife.vmt`, `knife_normal.vtf`). Se conservan sus otros ítems (`v_katana`, `knifeholder.vtf`) y todo lo que gana o comparte en otro choque.
+- Motor: solo se pasa la lista. `VpkMerger.Plan/Merge` aceptan `leftOut` opcional; `InstallEngine.PlanMount/Mount` lo traducen de id a ruta. Transacción, respaldos y verificación sin cambios. Un paquete con archivos quitados siempre se reconstruye al aplicarlo.
+- El resumen previo y la ventana «¿Qué prefieres ver?» explican qué se quita.
+- Validación: `dotnet test` 312/312 (3 nuevas: plan, VPK combinado real y orden inverso). Comprobación de solo lectura con la biblioteca real: sus 2 choques actuales afectan a las 3 piezas completas, así que no sobra nada.
+
+## 2026-11-03 — UX amigable: mapas bloqueados, filtros desplegables y límite suave
+Claude Code para Eito · main · «ModLoader: UX amigable, mapas bloqueados y filtros desplegables»
+- Sin cambios en `TransactionJournal`, `InstallEngine`, `VersusPlanner` ni `ModLoader.Vpk`.
+- Mapas: `ModRecord.IsMap` (`.bsp` en `maps/`, `missions/` o mapa oficial reemplazado) los deja fuera de `VersusCompatible`: candado en la biblioteca, nunca en el paquete aunque el análisis sea «No determinado».
+- «Seleccionar todos» además ignora los mods con VScript; el estado dice cuántos dejó (Host, scripts, locales).
+- Ventana de elección: «¿Qué prefieres ver?», «Estos N mods cambian lo mismo…», botón «Elegir este», nota de que el otro sigue aportando el resto de sus archivos y aviso si se mezclan modelo y textura. Sin «VS», «Gana» ni «Conflicto».
+- Barra lateral: Categorías, Compatibilidad y Origen en acordeones cerrados que muestran lo elegido; selección múltiple (O dentro de cada sección, Y entre secciones), y si no queda nada marcado vuelve a «Todos».
+- Límite de 2,5 GB solo como aviso: naranja desde 2 GB, rojo desde 2,5 GB, aviso en el resumen; solo se bloquea por encima de 4 GB (límite del formato VPK). Botones masivos sin icono; mods marcados con advertencias en cian.
+- No hecho: quitar del paquete los archivos sobrantes del mod que pierde (exige pasar un filtro a `InstallEngine.Mount` y `VpkMerger.Merge`, que no se podían tocar). «Dejar vanilla» ya borra solo los archivos de EITOX y la línea de `gameinfo.txt`; la carpeta `mods` solo desaparece si queda vacía.
+- Validación: compilación sin avisos, `dotnet test` 309/309 (3 nuevas). Pasada con UI Automation sobre copia del juego: filtros múltiples (Armas + Personajes = 28), mapa con candado, «Seleccionar todos» (66 marcados) y ventana de elección. Instalación real sin cambios.
 
 ## 2026-11-03 — CI, global.json y .gitattributes
 Claude Code (Opus 5.5) para Juan · chore/infra-ci · «docs: auditorías visibles y hallazgos abiertos en ESTADO.md», «chore: CI, global.json, .gitattributes y copia al Escritorio opcional»

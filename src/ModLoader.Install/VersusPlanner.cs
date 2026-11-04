@@ -1,5 +1,6 @@
 using ModLoader.Core;
 using ModLoader.Library;
+using ModLoader.Vpk;
 
 namespace ModLoader.Install;
 
@@ -68,6 +69,12 @@ public sealed record VersusPlan(
 
     /// <summary>Included mods that were loading on their own (addonlist.txt on): packaging switches that off, file untouched.</summary>
     public IReadOnlyList<ModRecord> TakenOverFromAddons => [.. Included.Where(m => m.EnabledInAddonList == true && !m.Mounted)];
+
+    /// <summary>
+    /// Mod id → files of a mod that loses a conflict, left out of the package because they belong to the item it lost (see
+    /// <see cref="VersusPlanner.FindLeftovers"/>): otherwise the game would show them mixed with the winner's files.
+    /// </summary>
+    public IReadOnlyDictionary<string, IReadOnlySet<string>> Leftovers { get; init; } = new Dictionary<string, IReadOnlySet<string>>();
 }
 
 /// <summary>Pure planning logic for the Versus package; no file is written here, so it is cheap to re-run while the user decides.</summary>
@@ -174,8 +181,49 @@ public static class VersusPlanner
             IdenticalFiles = shared.Identical,
             ModelMixes = shared.ModelMixes,
             Released = [.. (release ?? []).Where(m => mountedIds.Contains(m.Id)), .. leaving],
+            Leftovers = FindLeftovers(groups),
         };
     }
+
+    /// <summary>
+    /// For every mod that loses a conflict, its other files of the same item, so nothing of it mixes with the winner: every
+    /// piece and the animation of a lost model (knife.mdl → knife.vvd, knife.dx90.vtx, knife.ani), and the textures named like a
+    /// lost texture in its folder (knife.vtf → knife.vmt, knife_normal.vtf). Narrow on purpose: other items of the same mod in
+    /// that folder (v_smg_mp5 next to v_smg), and files the mod wins or shares in any conflict, are kept.
+    /// </summary>
+    public static IReadOnlyDictionary<string, IReadOnlySet<string>> FindLeftovers(IReadOnlyList<ConflictGroup> groups)
+    {
+        ArgumentNullException.ThrowIfNull(groups);
+        var result = new Dictionary<string, IReadOnlySet<string>>(StringComparer.Ordinal);
+        var conflicting = groups.SelectMany(g => g.Files).Select(f => f.InternalPath).ToHashSet(StringComparer.Ordinal);
+        foreach (var loser in groups.SelectMany(g => g.Mods.Skip(1)).DistinctBy(m => m.Id))
+        {
+            var lost = groups.Where(g => g.Mods.Skip(1).Any(m => m.Id == loser.Id)).SelectMany(g => g.Files).Select(f => f.InternalPath).ToList();
+            var drop = VpkArchive.Open(loser.FullPath).Entries.Select(e => e.Path)
+                .Where(p => !conflicting.Contains(p) && lost.Any(l => SameItem(p, l)))
+                .ToHashSet(StringComparer.Ordinal);
+            if (drop.Count > 0)
+            {
+                result[loser.Id] = drop;
+            }
+        }
+
+        return result;
+    }
+
+    private static bool SameItem(string path, string lost)
+    {
+        if (ConflictDetector.ModelStem(lost) is not null || lost.EndsWith(".ani", StringComparison.Ordinal))
+        {
+            return Stem(path) == Stem(lost);
+        }
+
+        return ConflictDetector.Classify(lost) == ConflictKind.Material
+            && (Stem(path) == Stem(lost) || Stem(path).StartsWith(Stem(lost) + "_", StringComparison.Ordinal));
+    }
+
+    /// <summary>Path without its extension; a model piece without its part suffix (knife.dx90.vtx → knife).</summary>
+    private static string Stem(string path) => ConflictDetector.ModelStem(path) ?? path[..^Path.GetExtension(path).Length];
 
     /// <summary>
     /// Whole package order after reordering only some of its mods (the ones in a conflict): those mods take, in their new
