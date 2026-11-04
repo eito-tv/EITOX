@@ -13,6 +13,13 @@ Agente · Rama · Commits
 
 ---
 
+## 2026-11-03 — Hook pre-push: nada directo a main
+Claude Code (Opus 5.5) para Juan · chore/pre-push-main · «chore: hook pre-push que rechaza subir directo a main», «docs: flujo con hook pre-push y sin push directo a main»
+- `.githooks/pre-push` (sh, LF, 100755) rechaza cualquier push con destino `refs/heads/main`. Motivo: el repositorio es privado en el plan gratuito y GitHub no permite reglas ni protección de ramas (`protected: false`; la API de reglas responde 403).
+- `FLUJO_TRABAJO.md`: regla nueva en «Git» (hook, motivo y `--no-verify` prohibido salvo acuerdo de los dos) y el paso 3 de «Al cerrar» pasa a push de la rama propia + PR.
+- Validación con `git push --dry-run` (el hook se ejecuta igual): a `prueba-pre-push` pasa; a `HEAD:main`, `HEAD:refs/heads/main` y a la rama y `main` juntas, rechazado. Remoto sin cambios.
+- Pendiente: cada integrante necesita `git config core.hooksPath .githooks`; sin eso el hook no actúa.
+
 ## 2026-11-03 — El mod que pierde un choque no deja piezas sueltas
 Claude Code para Eito · main · «Paquete: quitar del mod perdedor las piezas del ítem que pierde» (motor tocado con autorización del dueño)
 - `VersusPlanner.FindLeftovers` → `VersusPlan.Leftovers`: del mod que pierde un choque se quitan las demás piezas y la animación del modelo perdido (`v_knife.vvd`, `.ani`) y las texturas con el mismo nombre en esa carpeta (`knife.vtf` → `knife.vmt`, `knife_normal.vtf`). Se conservan sus otros ítems (`v_katana`, `knifeholder.vtf`) y todo lo que gana o comparte en otro choque.
