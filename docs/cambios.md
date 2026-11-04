@@ -13,6 +13,16 @@ Agente · Rama · Commits
 
 ---
 
+## 2026-11-04 — Creador de Sprays (página propia)
+Claude Code para Eito · main · «Sprays: creador con lienzo, quitar fondo y formato del juego»
+- Nueva entrada «Sprays» en el menú (entre Herramientas y Juego); se retira la pestaña Sprays de Herramientas. La tarjeta «Sprites» de Inicio abre la página nueva.
+- `SprayCreatorPage` + `SprayCreatorViewModel`: zona de arrastrar y soltar, nombre, FPS solo para GIF (leído del archivo), lienzo de 256×256 con tablero de transparencia (arrastrar para mover, esquinas o rueda para escalar, lo que sobresale se ve atenuado y se corta), «Eliminar Fondo», «Restaurar», «Recortar», interruptor «Auto-recorte», línea de resultado (resolución, formato, KB; rojo por encima de 512 KB) y «Mis Sprays» con miniaturas y papelera.
+- Motor (`ModLoader.Sprays`; `InstallEngine`, `VersusPlanner` y ModLoader sin tocar): `ImageOps.Place/TrimTransparent/Crop`, `BackgroundRemover` (relleno desde el borde con el color dominante, borde suave, sin red), `SprayBuilder.BuildForGame` (tamaño automático ≤ 512 KB: 256 con mipmaps → 256 → 128 con mipmaps → 128 → menos fotogramas a ritmo proporcional), DXT5 si hay algún alfa < 255 y DXT1 si es opaco, VMT como la importación del juego, `VtfFile.ReadFrames` lee 7.3+ y la miniatura 0×0 de los 7.1.
+- `SprayInstaller` escribe el formato del menú del juego (`logos/custom/<n>.vtf/.vmt`, `logos/UI/<n>.vmt`) y una copia en `left4dead2/sprays`, en una transacción con archivos creados rastreados y registro SHA-256 de los cuatro. `ListLibrary` crea la carpeta si falta. `Remove` (antes `Uninstall`) mueve a la papelera el spray y su pareja del juego, también si es ajeno (decisión del dueño), siempre con confirmación. Registros antiguos (`logos/<n>`) siguen reconocidos.
+- Sin librerías nuevas: la decodificación sigue en WIC (PNG, JPG, GIF, BMP y WEBP con el códec de Windows) y el VTF es propio, así que no se añadió ImageSharp.
+- Validación: `dotnet build` sin avisos; `dotnet test` 334/334 (antes 314). Modo captura con `EITOX_SCREENSHOT_SPRAY` sobre una copia del juego con 6 sprays reales: miniaturas de VTF 7.1 y animados, PNG con fondo quitado, GIF de 12 fotogramas → 128×128 DXT5 256 KB. UI Automation sobre la copia: cargar, quitar fondo, instalar (4 archivos + `cl_logofile`), quitar un spray ajeno con su pareja y el propio (autoexec limpio). Instalación real solo leída.
+- Pendiente: probar en partida un spray creado por EITOX (estático y animado); arrastrar/escalar con el ratón solo revisado a mano en el código, no automatizado.
+
 ## 2026-11-03 — Botón único, tarjetas con «Agregar al paquete» y cuadrícula adaptable
 Claude Code para Eito · main · «ModLoader: botón único, tarjetas y cuadrícula adaptable»
 - Un solo botón de paquete (`LibraryViewModel.Action`): «Crear paquete», «Actualizar paquete» o «Dejar Vanilla»; siempre instalación limpia.

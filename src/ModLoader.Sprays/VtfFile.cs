@@ -33,6 +33,9 @@ public static class VtfFile
 {
     private const int HeaderSize = 80;
 
+    /// <summary>Bytes before the image data in files written by <see cref="Write"/>.</summary>
+    public const int HeaderBytes = HeaderSize;
+
     public static int ImageSize(int w, int h, VtfFormat f) => f switch
     {
         VtfFormat.Dxt1 => Dxt.CompressedSize(w, h, dxt5: false),
@@ -137,18 +140,11 @@ public static class VtfFile
             (int)minor);
     }
 
-    /// <summary>Decodes the full-size image of every frame (files written by <see cref="Write"/> or any 7.2 file without resources).</summary>
+    /// <summary>Decodes the full-size image of every frame (VTF 7.0–7.5; on 7.3+ through the image entry of the resource directory).</summary>
     public static IReadOnlyList<RgbaImage> ReadFrames(ReadOnlySpan<byte> data)
     {
         var info = ReadInfo(data);
-        if (info.Version > 2)
-        {
-            throw new ModLoaderException(ErrorCode.Unsupported, "VTF 7.3+ con directorio de recursos no soportado para lectura.");
-        }
-
-        var headerSize = (int)BinaryPrimitives.ReadUInt32LittleEndian(data[12..]);
-        var lowFormat = BinaryPrimitives.ReadUInt32LittleEndian(data[57..]);
-        var offset = headerSize + (lowFormat == 0xFFFFFFFF ? 0 : ImageSize(data[61], data[62], (VtfFormat)lowFormat));
+        var offset = info.Version >= 3 ? ImageResourceOffset(data) : AfterLowResImage(data);
         for (var mip = info.MipCount - 1; mip > 0; mip--)
         {
             offset += ImageSize(Math.Max(1, info.Width >> mip), Math.Max(1, info.Height >> mip), info.Format) * info.Frames;
@@ -167,6 +163,36 @@ public static class VtfFile
         }
 
         return frames;
+    }
+
+    private static int AfterLowResImage(ReadOnlySpan<byte> data)
+    {
+        var headerSize = (int)BinaryPrimitives.ReadUInt32LittleEndian(data[12..]);
+        var lowFormat = BinaryPrimitives.ReadUInt32LittleEndian(data[57..]);
+        // Tools often declare a 0×0 low-res image (it then takes no bytes).
+        var hasLowRes = lowFormat != 0xFFFFFFFF && data[61] > 0 && data[62] > 0;
+        return headerSize + (hasLowRes ? ImageSize(data[61], data[62], (VtfFormat)lowFormat) : 0);
+    }
+
+    /// <summary>7.3+: the resource directory (8-byte entries after the 80-byte header) points at the high-resolution data (tag 0x30).</summary>
+    private static int ImageResourceOffset(ReadOnlySpan<byte> data)
+    {
+        if (data.Length < HeaderSize)
+        {
+            throw new ModLoaderException(ErrorCode.InvalidFormat, "VTF truncado.");
+        }
+
+        var count = BinaryPrimitives.ReadUInt32LittleEndian(data[68..]);
+        for (var i = 0; i < count && HeaderSize + (i * 8) + 8 <= data.Length; i++)
+        {
+            var entry = data.Slice(HeaderSize + (i * 8), 8);
+            if (entry[0] == 0x30 && entry[1] == 0 && entry[2] == 0)
+            {
+                return (int)BinaryPrimitives.ReadUInt32LittleEndian(entry[4..]);
+            }
+        }
+
+        throw new ModLoaderException(ErrorCode.InvalidFormat, "El VTF no tiene datos de imagen.");
     }
 
     private static List<RgbaImage> BuildMipChain(RgbaImage top, int count)

@@ -107,19 +107,32 @@ public sealed class DialogService : IDialogService
     });
 }
 
+/// <param name="FramesPerSecond">Animated GIFs: the rate stored in the file (average frame delay); null for still images.</param>
+public sealed record LoadedImage(IReadOnlyList<RgbaImage> Frames, int? FramesPerSecond);
+
 /// <summary>Decodes PNG/JPEG/BMP/GIF/WebP (installed codecs) through WIC into RGBA frames. Animated GIFs are composited.</summary>
 public static class WicImageLoader
 {
-    public static IReadOnlyList<RgbaImage> Load(string path, int maxFrames = 64)
+    public static LoadedImage Load(string path, int maxFrames = 64)
     {
         using var stream = File.OpenRead(path);
         var decoder = BitmapDecoder.Create(stream, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad);
         if (decoder is GifBitmapDecoder && decoder.Frames.Count > 1)
         {
-            return ComposeGif(decoder, maxFrames);
+            return new LoadedImage(ComposeGif(decoder, maxFrames), GifFramesPerSecond(decoder, maxFrames));
         }
 
-        return [ToRgba(decoder.Frames[0])];
+        return new LoadedImage([ToRgba(decoder.Frames[0])], null);
+    }
+
+    /// <summary>GIF delays are in hundredths of a second; 0 or 1 means «as fast as possible», which viewers play at 10 (as browsers do).</summary>
+    private static int GifFramesPerSecond(BitmapDecoder decoder, int maxFrames)
+    {
+        var delays = decoder.Frames.Take(maxFrames)
+            .Select(f => Convert.ToInt32((f.Metadata as BitmapMetadata)?.GetQuery("/grctlext/Delay") ?? 10, CultureInfo.InvariantCulture))
+            .Select(d => d <= 1 ? 10 : d)
+            .ToList();
+        return Math.Clamp((int)Math.Round(100 / delays.Average()), 1, 30);
     }
 
     public static RgbaImage ToRgba(BitmapSource source)

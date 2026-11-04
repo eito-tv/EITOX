@@ -61,7 +61,7 @@ Qué hace cada herramienta, qué archivos lee y escribe, cómo se protege y cóm
 | Mira | Bloque `crosshair` (`crosshair`, `cl_crosshair_*`) | Solo variables del menú de opciones, con rangos |
 | Cámara | Bloque `camera` (`bind "<tecla>" "thirdpersonshoulder"`) | Avisa si la tecla ya está usada en `config.cfg` o en tus propias líneas |
 | Visual | Bloque `visual` (`fps_max`, `cl_showfps`, `net_graph`, `mat_monitorgamma`) | Rangos del menú del juego |
-| Sprays | `<juego>\materials\vgui\logos\<nombre>.vtf/.vmt`; opcionalmente `cl_logofile` en `autoexec.cfg`; `<datos>\config\sprays.json` | Conversión propia a VTF (DXT1/DXT5); quitar = papelera |
+| Sprays | `<juego>\materials\vgui\logos\custom\<nombre>.vtf/.vmt`, `…\logos\UI\<nombre>.vmt` y copia en `<juego>\sprays\<nombre>.vtf`; opcionalmente `cl_logofile` en `autoexec.cfg`; `<datos>\config\sprays.json` | Conversión propia a VTF (DXT1/DXT5, ≤ 512 KB); solo reemplaza sprays propios sin cambios; quitar (también ajenos, con confirmación) = papelera |
 
 ### Juego
 | Operación | Escribe | Seguridad |
@@ -102,7 +102,7 @@ Solo lee el registro en memoria. El registro completo está en `<datos>\logs\mod
 | `<L4D2>\mods\` | `pak01_dir.vpk`, `.modloader_mount.json`, `ModLoader - mods incluidos.txt` | ✔ | ✔ | — | ✘ el pak (se regenera desde los mods); ✔ `gameinfo.txt` y `addonlist.txt` |
 | `<juego>\cfg\` | `autoexec.cfg` | ✔ | ✔ (bloques propios) | | ✔ |
 | `<juego>\cfg\` | `config.cfg` | ✔ (conflictos de teclas) | ✘ | | |
-| `<juego>\materials\vgui\logos\` | sprays `.vtf`/`.vmt` | ✔ | ✔ | ✔ (a la papelera) | ✔ |
+| `<juego>\materials\vgui\logos\custom\`, `…\UI\` y `<juego>\sprays\` | sprays `.vtf`/`.vmt` | ✔ | ✔ | ✔ (a la papelera) | ✔ |
 | `<juego>` | `console.log`, `*.mdmp`, paks oficiales | ✔ | ✘ | | |
 | `<Steam>` | `libraryfolders.vdf`, `appmanifest_550.acf`, `550_subscriptions.vdf` | ✔ | ✘ | | |
 | Registro de Windows | `HKCU\Software\Valve\Steam\SteamPath` | ✔ | ✘ | | |
@@ -171,7 +171,7 @@ Ejemplo: `docs/examples/ejemplo.mlpack` y `ejemplo.mlpack.modloader.json`.
 | Instalar como local | Copia en `addons\`, `addonlist.txt` | Bajo | «Quitar instalación local» |
 | Activar / desactivar en `addonlist.txt` | `addonlist.txt` | Bajo | Juego › Respaldos, o «Restaurar originales» |
 | Mira, cámara, visual, presets | Bloques en `autoexec.cfg` | Bajo | «Quitar» del bloque (las líneas del usuario se conservan) |
-| Instalar spray | `materials\vgui\logos\`, `cl_logofile` | Bajo | Quitar spray (papelera) |
+| Instalar spray | `materials\vgui\logos\custom\`, `…\UI\`, `sprays\`, `cl_logofile` | Bajo | Quitar spray (papelera) |
 | Reparaciones del diagnóstico | Según el problema (`gameinfo.txt`, `addonlist.txt`, LUT) | Medio | Respaldo previo automático; Juego › Respaldos |
 | Restaurar originales | `gameinfo.txt`, `addonlist.txt` | Bajo | El estado previo también queda respaldado |
 | Eliminar de la papelera | Archivo de la papelera | **Irreversible** | — (pide confirmación) |

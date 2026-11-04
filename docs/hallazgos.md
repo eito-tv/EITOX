@@ -31,5 +31,5 @@ Cada entrada indica cómo se verificó. Las lecturas de la instalación real fue
 ## Desconocidos que siguen abiertos
 - **D6:** si los mods instalados como local (pantallas de carga, menú) se ven en partidas Versus de servidores dedicados con `sv_pure`. Requiere una prueba en línea.
 - **D1/D2 (lo que queda):** comportamiento en servidores dedicados con `sv_consistency`/`sv_pure`, que pueden rechazar modelos modificados. Requiere una partida en línea.
-- **D3:** límites reales de los sprays (tamaño, animación).
+- **D3:** límites reales de los sprays (tamaño, animación). Evidencia parcial (2026-11-04, instalación real, solo lectura): sprays de otras herramientas de hasta 524 240 bytes (7.1, DXT1, 1020×1024 o animados de 10–25 fotogramas) funcionan en el juego; EITOX toma 512 × 1024 bytes como límite. La importación del propio juego deja `materials/vgui/logos/custom/<n>.vtf/.vmt` (`LightmappedGeneric`, `$decal`) y `materials/vgui/logos/UI/<n>.vmt` (`UnlitGeneric`). Falta probar en partida un spray animado creado por EITOX.
 - **D5:** variables de crosshair y viewmodel aceptadas sin `sv_cheats`.

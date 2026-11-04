@@ -99,10 +99,20 @@ public static class ImageOps
                 break;
         }
 
-        var drawW = src.Width * scaleX;
-        var drawH = src.Height * scaleY;
-        var offX = (width - drawW) / 2;
-        var offY = (height - drawH) / 2;
+        var offX = (width - (src.Width * scaleX)) / 2;
+        var offY = (height - (src.Height * scaleY)) / 2;
+        return Place(src, width, height, scaleX, scaleY, offX, offY);
+    }
+
+    /// <summary>
+    /// Draws <paramref name="src"/> on a transparent canvas scaled by (<paramref name="scaleX"/>, <paramref name="scaleY"/>) with its
+    /// top-left corner at (<paramref name="offX"/>, <paramref name="offY"/>) canvas pixels; whatever falls outside is cut.
+    /// </summary>
+    public static RgbaImage Place(RgbaImage src, int width, int height, double scaleX, double scaleY, double offX, double offY)
+    {
+        ArgumentNullException.ThrowIfNull(src);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(scaleX);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(scaleY);
         var dst = new RgbaImage(width, height);
 
         for (var y = 0; y < height; y++)
@@ -183,6 +193,67 @@ public static class ImageOps
 
                 dst.Set(x, y, a > 0 ? ClampByte(r / a) : (byte)0, a > 0 ? ClampByte(g / a) : (byte)0, a > 0 ? ClampByte(b / a) : (byte)0, ClampByte(a / n));
             }
+        }
+
+        return dst;
+    }
+
+    /// <summary>Smallest rectangle holding every visible pixel (alpha above 8); null when nothing is visible.</summary>
+    public static (int X, int Y, int Width, int Height)? VisibleBounds(RgbaImage src)
+    {
+        ArgumentNullException.ThrowIfNull(src);
+        int minX = src.Width, minY = src.Height, maxX = -1, maxY = -1;
+        for (var y = 0; y < src.Height; y++)
+        {
+            for (var x = 0; x < src.Width; x++)
+            {
+                if (src.Pixels[(((y * src.Width) + x) * 4) + 3] > 8)
+                {
+                    minX = Math.Min(minX, x);
+                    maxX = Math.Max(maxX, x);
+                    minY = Math.Min(minY, y);
+                    maxY = Math.Max(maxY, y);
+                }
+            }
+        }
+
+        return maxX < 0 ? null : (minX, minY, maxX - minX + 1, maxY - minY + 1);
+    }
+
+    /// <summary>
+    /// Crops the fully transparent margins. Every frame is cut by the same rectangle (the union of what any frame shows),
+    /// so an animation stays aligned. Frames with nothing visible are returned unchanged.
+    /// </summary>
+    public static IReadOnlyList<RgbaImage> TrimTransparent(IReadOnlyList<RgbaImage> frames)
+    {
+        ArgumentNullException.ThrowIfNull(frames);
+        int minX = int.MaxValue, minY = int.MaxValue, maxX = -1, maxY = -1;
+        foreach (var f in frames)
+        {
+            if (VisibleBounds(f) is { } b)
+            {
+                minX = Math.Min(minX, b.X);
+                minY = Math.Min(minY, b.Y);
+                maxX = Math.Max(maxX, b.X + b.Width);
+                maxY = Math.Max(maxY, b.Y + b.Height);
+            }
+        }
+
+        return maxX < 0 ? frames : [.. frames.Select(f => Crop(f, minX, minY, maxX - minX, maxY - minY))];
+    }
+
+    public static RgbaImage Crop(RgbaImage src, int x, int y, int width, int height)
+    {
+        ArgumentNullException.ThrowIfNull(src);
+        if (x < 0 || y < 0 || width < 1 || height < 1 || x + width > src.Width || y + height > src.Height)
+        {
+            throw new ArgumentOutOfRangeException(nameof(width), "El recorte se sale de la imagen.");
+        }
+
+        var dst = new RgbaImage(width, height);
+        for (var row = 0; row < height; row++)
+        {
+            Buffer.BlockCopy(src.Pixels, (((y + row) * src.Width) + x) * 4, dst.Pixels, row * width * 4, width * 4);
         }
 
         return dst;
