@@ -13,6 +13,13 @@ Agente · Rama · Commits
 
 ---
 
+## 2026-11-03 — CleanOrphans ya no toca carpetas mods ajenas (N-2)
+Claude Code (Opus 5.5) para Juan · fix/clean-orphans-foreign · «test: CleanOrphans no debe tocar una carpeta mods ajena», «fix: CleanOrphans solo borra los temporales exactos de ModLoader», «test: temporal real con GUID de 32 hex y .bak ajeno intacto»
+- `CleanOrphans` solo borra `pak01_dir.vpk.modloader-building` y los `.{nombre}.{guid32}.tmp` de AtomicFile para los tres archivos que ModLoader escribe en `mods`. Se elimina la rama que mandaba cualquier `*.tmp`/`*.bak` a la papelera: la función que creaba esos `.bak` solo existió en local de Eito y nunca se publicó.
+- Alcance: Montar siempre; Desmontar solo con la línea marcada `Game mods // ModLoader` y una carpeta `mods` ajena (con línea sin marcar ya salía antes de `CleanOrphans`, queda una prueba de regresión).
+- Validación: `dotnet test -c Release -p:EitoxCopyBuild=false` 311/311. Sin el arreglo fallan Montar, Desmontar con línea marcada y `CleanPackageTests`; la de línea sin marcar pasa. «Apartar paquete ajeno» sin tocar.
+- Pendiente: revisión de Eito.
+
 ## 2026-11-03 — CI, global.json y .gitattributes
 Claude Code (Opus 5.5) para Juan · chore/infra-ci · «docs: auditorías visibles y hallazgos abiertos en ESTADO.md», «chore: CI, global.json, .gitattributes y copia al Escritorio opcional»
 - Auditorías en `docs/` y tabla de hallazgos abiertos (H-1…H-15, N-1…N-6) en `ESTADO.md`, sin corregirlos.
