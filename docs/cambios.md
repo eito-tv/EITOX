@@ -13,6 +13,13 @@ Agente · Rama · Commits
 
 ---
 
+## 2026-11-05 — Nombres de archivo seguros: corte a 80 caracteres y nombres reservados (H-12)
+Claude Code (Opus 5.5) para Juan · fix/nombres-seguros · «fix: nombres de archivo seguros tras cortar y sin nombres reservados (H-12)»
+- `PathGuard.ToSafeFileName`: tras cortar a 80 caracteres quita puntos y espacios finales (un nombre largo con punto o espacio en el carácter 80 ya se encuentra desde el acceso directo; queda resuelto el pendiente de H-3 y se quita la nota `shortcut:` de `ProfileStore`). Si la raíz (lo que va antes del primer punto) es un nombre de dispositivo de Windows (`CON`, `PRN`, `AUX`, `NUL`, `COM0-9`, `LPT0-9`, `COM¹²³`, `LPT¹²³`, `CONIN$`, `CONOUT$`, con o sin extensión, sin distinguir mayúsculas), le añade `_`: `CON` → `CON_`, `nul.txt` → `nul_.txt`. El resultado es estable: aplicar la función dos veces da lo mismo.
+- Vale igual para paquetes (`ProfileStore`), presets (`ConfigManager`), la carpeta de un `.mlpack` importado y el nombre del VPK instalado (`InstallEngine`), porque todos pasan por `ToSafeFileName`.
+- Validación: `dotnet test -c Release` 400/400 (29 casos nuevos en `PathGuardTests`, `ProfileStoreTests` y `ConfigManagerTests`); con el código anterior fallan 27 (`COM10` y `Consola` son controles y pasan en ambos).
+- Pendiente: Windows 11 sí deja guardar `CON.json` o `CON.cfg`. Un paquete o preset guardado antes con un nombre reservado exacto ya no se encuentra por su nombre (sigue en la lista). Sin migración; parece improbable que exista alguno.
+
 ## 2026-11-05 — H-6: un JSON dañado ya no tumba Paquetes ni la Papelera
 Claude Code (Opus 5.5) para Juan · fix/h6-json-corrupto · «fix: un JSON dañado ya no tumba Paquetes ni la Papelera (H-6)»
 - `ProfileStore.List` y `TrashBin.List`: mismo `try/catch (JsonException)` + registro que `BackupStore.List`. El archivo dañado se omite y se queda donde está (no se borra ni se sobrescribe: `Create` sigue viendo que el nombre existe).
