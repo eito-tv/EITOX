@@ -231,6 +231,7 @@ public sealed class InstallEngine(
     public void Install(InstallPlan plan, bool enable = true)
     {
         ArgumentNullException.ThrowIfNull(plan);
+        ownership.EnsureWritable(); // a damaged record blocks every operation that would write it (#26)
         if (!plan.CanApply)
         {
             throw new ModLoaderException(ErrorCode.Conflict, string.Join(" ", plan.BlockingReasons()));
@@ -345,6 +346,7 @@ public sealed class InstallEngine(
     public void Uninstall(ModRecord mod, bool userConfirmed)
     {
         ArgumentNullException.ThrowIfNull(mod);
+        ownership.EnsureWritable(); // a damaged record blocks every operation that would write it (#26)
         if (mod.Source == ModSource.Workshop)
         {
             throw new ModLoaderException(ErrorCode.NotOwned, "Los mods del Workshop los gestiona Steam: cancela la suscripción desde Steam para eliminarlo.");
@@ -376,6 +378,7 @@ public sealed class InstallEngine(
     {
         ArgumentNullException.ThrowIfNull(mod);
         ArgumentNullException.ThrowIfNull(library);
+        ownership.EnsureWritable(); // a damaged record blocks every operation that would write it (#26)
         if (!mod.CanInstallLocally)
         {
             throw new ModLoaderException(ErrorCode.Unsupported, mod.LocalResources?.Blocker is { } file
@@ -465,6 +468,7 @@ public sealed class InstallEngine(
     public void RemoveLocalInstall(ModRecord mod)
     {
         ArgumentNullException.ThrowIfNull(mod);
+        ownership.EnsureWritable(); // a damaged record blocks every operation that would write it (#26)
         var record = ownership.LocalCopies.FirstOrDefault(r => r.SourceId == mod.Id
             || string.Equals(r.LocalPath, Path.GetFullPath(mod.FullPath), StringComparison.OrdinalIgnoreCase));
         EnsureGameClosed();
@@ -531,6 +535,22 @@ public sealed class InstallEngine(
     }
 
     // ---------- Optional SearchPath mode (merged VPK + one marked gameinfo line) ----------
+
+    /// <summary>EITOX's own record files found damaged (path → copy kept aside); while any, nothing touches the game (#26).</summary>
+    public IReadOnlyDictionary<string, string> DamagedRecords => ownership.Damaged;
+
+    /// <summary>
+    /// Diagnostics repair (#26): starts the damaged records again and registers the only thing it can prove is EITOX's, the
+    /// package folder that carries EITOX's marker. Other files EITOX installed stay where they are, just no longer known as its own.
+    /// </summary>
+    public void RebuildOwnership()
+    {
+        ownership.ResetDamaged();
+        if (File.Exists(Path.Combine(MountDir, MountMarkerName)))
+        {
+            ownership.Register(MountDir, "mount-folder");
+        }
+    }
 
     public MountState GetMountState()
     {
@@ -607,6 +627,7 @@ public sealed class InstallEngine(
     /// <summary>Removes only what earlier ModLoader versions left behind (extra marked lines, the legacy folder). Idempotent.</summary>
     public void CleanModLoaderLeftovers()
     {
+        ownership.EnsureWritable(); // a damaged record blocks every operation that would write it (#26)
         var audit = AuditGameInfo();
         if (!audit.HasModLoaderLeftovers)
         {
@@ -693,6 +714,7 @@ public sealed class InstallEngine(
         IReadOnlyDictionary<string, IReadOnlySet<string>>? leftovers = null)
     {
         ArgumentNullException.ThrowIfNull(modsByPriority);
+        ownership.EnsureWritable(); // a damaged record blocks every operation that would write it (#26)
         if (modsByPriority.Count == 0)
         {
             throw new ModLoaderException(ErrorCode.NotFound, "No hay mods seleccionados para montar.");
@@ -823,6 +845,7 @@ public sealed class InstallEngine(
     /// <param name="addonListOff">Mods kept off in addonlist.txt even if mounting had switched them off.</param>
     public void Unmount(IReadOnlyCollection<ModRecord>? addonListOn, IReadOnlyCollection<ModRecord>? addonListOff)
     {
+        ownership.EnsureWritable(); // a damaged record blocks every operation that would write it (#26)
         EnsureGameClosed();
         var state = GetMountState();
         if (!state.LinePresent && !state.FolderPresent)
@@ -918,6 +941,7 @@ public sealed class InstallEngine(
     public VersusActivation ApplyVersusPlan(VersusPlan plan)
     {
         ArgumentNullException.ThrowIfNull(plan);
+        ownership.EnsureWritable(); // a damaged record blocks every operation that would write it (#26)
         EnsureGameClosed();
         var state = GetMountState();
         if (plan.Included.Count == 0)

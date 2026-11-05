@@ -1,5 +1,7 @@
-﻿using System.Text.Json;
+﻿using System.Collections.Concurrent;
+using System.Text.Json;
 using ModLoader.Core;
+using ModLoader.Logging;
 
 namespace ModLoader.Install;
 
@@ -35,16 +37,86 @@ public sealed class OwnershipRegistry
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
     private readonly string _file;
     private readonly Dictionary<string, OwnedItem> _items;
+    private readonly IOperationLog? _log;
 
-    public OwnershipRegistry(AppDataPaths paths)
+    public OwnershipRegistry(AppDataPaths paths, IOperationLog? log = null)
     {
+        _log = log;
         ArgumentNullException.ThrowIfNull(paths);
         _file = System.IO.Path.Combine(paths.Config, "ownership.json");
-        var list = File.Exists(_file) ? JsonSerializer.Deserialize<List<OwnedItem>>(File.ReadAllText(_file), Json) ?? [] : [];
-        _items = list.ToDictionary(i => i.Path, StringComparer.OrdinalIgnoreCase);
+        _items = (Read<List<OwnedItem>>(_file) ?? []).ToDictionary(i => i.Path, StringComparer.OrdinalIgnoreCase);
+        _ = Package; // the side files are checked now too, so startup and Diagnostics know before any operation
+        _ = LocalCopies;
     }
 
     public IReadOnlyCollection<OwnedItem> Items => _items.Values;
+
+    /// <summary>Damaged record files (full path → the copy kept aside). While any, nothing here is written (#26).</summary>
+    public IReadOnlyDictionary<string, string> Damaged => _damaged;
+
+    private readonly ConcurrentDictionary<string, string> _damaged = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Throws while a record file is damaged: it is never treated as empty nor overwritten (#26).</summary>
+    public void EnsureWritable()
+    {
+        if (!_damaged.IsEmpty)
+        {
+            throw new ModLoaderException(ErrorCode.InvalidFormat,
+                $"El registro de EITOX está dañado ({string.Join(", ", _damaged.Keys.Select(System.IO.Path.GetFileName))}). Hasta resolverlo no se instala, desinstala, monta ni desmonta nada. " +
+                $"Se guardó una copia en {string.Join(", ", _damaged.Values)}. Abre Diagnóstico para reconstruirlo.");
+        }
+    }
+
+    /// <summary>
+    /// Diagnostics repair (user-confirmed): starts the damaged files again, empty. Their copies stay aside. Safe because this
+    /// registry only allows EITOX to remove what it created: with less in it, EITOX removes less, never more.
+    /// </summary>
+    public void ResetDamaged()
+    {
+        foreach (var file in _damaged.Keys.ToList())
+        {
+            if (file.Equals(PackageFile, StringComparison.OrdinalIgnoreCase))
+            {
+                File.Delete(file);
+            }
+            else
+            {
+                if (file.Equals(_file, StringComparison.OrdinalIgnoreCase))
+                {
+                    _items.Clear();
+                }
+
+                AtomicFile.WriteAllText(file, "[]");
+            }
+
+            _damaged.TryRemove(file, out _);
+            _log?.Warn("ownership", $"Registro reiniciado: {file}.");
+        }
+    }
+
+    private T? Read<T>(string file)
+        where T : class
+    {
+        if (!File.Exists(file))
+        {
+            return null;
+        }
+
+        try
+        {
+            return JsonSerializer.Deserialize<T>(File.ReadAllText(file), Json);
+        }
+        catch (JsonException ex)
+        {
+            _damaged.GetOrAdd(file, f =>
+            {
+                var copy = AtomicFile.KeepDamagedCopy(f);
+                _log?.Error("ownership", $"Registro de EITOX dañado: {f}. Copia en {copy}.", ex);
+                return copy;
+            });
+            return null;
+        }
+    }
 
     public void Register(string path, string kind)
     {
@@ -76,23 +148,11 @@ public sealed class OwnershipRegistry
 
     public bool IsOwned(string path) => _items.ContainsKey(System.IO.Path.GetFullPath(path));
 
-    public PackageRecord? Package
-    {
-        get
-        {
-            try
-            {
-                return File.Exists(PackageFile) ? JsonSerializer.Deserialize<PackageRecord>(File.ReadAllText(PackageFile), Json) : null;
-            }
-            catch (JsonException)
-            {
-                return null;
-            }
-        }
-    }
+    public PackageRecord? Package => Read<PackageRecord>(PackageFile);
 
     public void SetPackage(PackageRecord? record)
     {
+        EnsureWritable();
         if (record is null)
         {
             if (File.Exists(PackageFile))
@@ -106,20 +166,7 @@ public sealed class OwnershipRegistry
         AtomicFile.WriteAllText(PackageFile, JsonSerializer.Serialize(record with { PakPath = System.IO.Path.GetFullPath(record.PakPath) }, Json));
     }
 
-    public IReadOnlyList<LocalCopyRecord> LocalCopies
-    {
-        get
-        {
-            try
-            {
-                return File.Exists(LocalCopiesFile) ? JsonSerializer.Deserialize<List<LocalCopyRecord>>(File.ReadAllText(LocalCopiesFile), Json) ?? [] : [];
-            }
-            catch (JsonException)
-            {
-                return [];
-            }
-        }
-    }
+    public IReadOnlyList<LocalCopyRecord> LocalCopies => Read<List<LocalCopyRecord>>(LocalCopiesFile) ?? [];
 
     public void AddLocalCopy(LocalCopyRecord record)
     {
@@ -129,11 +176,19 @@ public sealed class OwnershipRegistry
 
     public void RemoveLocalCopy(string sourceId) => SaveLocalCopies([.. LocalCopies.Where(r => r.SourceId != sourceId)]);
 
-    private void SaveLocalCopies(List<LocalCopyRecord> records) => AtomicFile.WriteAllText(LocalCopiesFile, JsonSerializer.Serialize(records, Json));
+    private void SaveLocalCopies(List<LocalCopyRecord> records)
+    {
+        EnsureWritable();
+        AtomicFile.WriteAllText(LocalCopiesFile, JsonSerializer.Serialize(records, Json));
+    }
 
     private string LocalCopiesFile => System.IO.Path.Combine(System.IO.Path.GetDirectoryName(_file)!, "local-copies.json");
 
     private string PackageFile => System.IO.Path.Combine(System.IO.Path.GetDirectoryName(_file)!, "versus-package.json");
 
-    private void Save() => AtomicFile.WriteAllText(_file, JsonSerializer.Serialize(_items.Values.ToList(), Json));
+    private void Save()
+    {
+        EnsureWritable();
+        AtomicFile.WriteAllText(_file, JsonSerializer.Serialize(_items.Values.ToList(), Json));
+    }
 }

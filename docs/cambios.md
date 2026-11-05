@@ -13,6 +13,16 @@ Agente · Rama · Commits
 
 ---
 
+## 2026-11-05 — #26: JSON internos dañados ya no impiden arrancar ni se sobrescriben
+Claude Code (Opus 5.5) para Juan · fix/26-json-internos · «fix: los JSON internos dañados ya no tumban EITOX ni se sobrescriben (#26)»
+- `ownership.json`, `versus-package.json` y `local-copies.json`: si están dañados, nunca se tratan como vacíos ni se sobrescriben. Se guarda una copia `<archivo>.corrupt-<fecha>` (una por contenido, aunque se arranque varias veces) y el error queda en el registro. `OwnershipRegistry` no escribe nada mientras haya uno dañado, e `InstallEngine` bloquea con un mensaje claro instalar, desinstalar, instalar o quitar como local, montar, desmontar, aplicar Versus y limpiar restos. EITOX y la CLI arrancan igual; en la CLI esas operaciones salen con el mensaje y código 2.
+- Diagnóstico: error «Registro de EITOX dañado» con «Reconstruir registro»: empieza de nuevo los archivos dañados (sus copias quedan) y vuelve a registrar la carpeta del paquete Versus si lleva la marca de EITOX. No hay «Restaurar desde respaldo» porque estos archivos no tienen copia en ningún sitio. Es seguro porque el registro solo permite a EITOX quitar lo que creó: con menos datos quita menos, nunca más. Lo que se pierde: lo demás que instaló EITOX deja de reconocerse como suyo, y una copia local ya no reactiva su versión del Workshop al quitarla.
+- «Reconstruir registro» pide confirmación antes con su propio texto (`DiagnosticIssue.Confirmation`): qué archivos se empiezan de nuevo; que las copias locales de mods del Workshop pasan a verse como ajenas (se quitan como cualquier mod local o a mano, y su versión del Workshop no se reactiva sola); que los VPK instalados con EITOX se siguen pudiendo desinstalar; que las copias `.corrupt` se conservan. Sin confirmar, `DiagnosticsService.Repair` no hace nada.
+- `library.json` dañado: se sigue sin favoritos ni categorías manuales, con copia `.corrupt-<fecha>`, aviso en el registro y en Diagnóstico.
+- `ProfileActivator.ActiveProfileName` dañado: `null` y aviso en el registro (es solo una pista que la siguiente activación vuelve a escribir).
+- Validación: `dotnet test -c Release` 418/418 tras unir `main` con H-2 (7 casos nuevos en `DamagedRecordsTests`); fallan los 7 sin el arreglo. Interfaz y CLI no probadas a mano.
+- Pendiente: H-4 (el registro se escribe fuera de la transacción) sigue abierto.
+
 ## 2026-11-05 — H-2: una reversión fallida ya no oculta el error ni deja operaciones `Pending` para siempre
 Claude Code (Opus 5.5) para Juan · fix/h2-rollback-oculta-error · «fix: una reversión fallida ya no oculta el error original (H-2)»
 - `Transaction.Dispose`: si la reversión falla, se registra (con el paso) y se adjunta como `ex.Data["rollback"]` a la excepción del paso que falló, que es la que sigue. El aviso de error de la interfaz añade «Además, no se pudo deshacer: …».

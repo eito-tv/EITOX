@@ -24,6 +24,7 @@ Registrados, sin corregir salvo los marcados como «Corregido». Detalle en [doc
 | H-4 | Registro de propiedad fuera de la transacción | `src/ModLoader.Install/InstallEngine.cs` |
 | H-5 | Importar `.mlpack` con nombres duplicados deja huérfanos | `src/ModLoader.Modpacks/PackArchive.cs` |
 | H-6 | **Corregido** (`fix/h6-json-corrupto`): un JSON dañado tumbaba Paquetes y la Papelera | `Profile.cs`, `TrashBin.cs` |
+| #26 | **Corregido** (`fix/26-json-internos`): `ownership.json` (u otro JSON interno) dañado impedía arrancar o se trataba como vacío y se sobrescribía | `OwnershipRegistry.cs`, `LibraryStore.cs`, `ProfileActivator.cs` |
 | H-7 | **Corregido** (`fix/h7-readentry-limite`): `ReadEntry` sin límite de tamaño (memoria) | `src/ModLoader.Vpk/VpkArchive.cs` |
 | H-8 | Papelera sin límite | `TrashBin.cs` |
 | H-9 | Restos `.part` y caché de vistas previas | `WorkshopDownloader.cs`, `WorkshopClient.cs` |
