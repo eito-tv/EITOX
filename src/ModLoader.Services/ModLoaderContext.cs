@@ -213,7 +213,8 @@ public sealed class ModLoaderContext : IDisposable
     private static HttpClient CreateHttp()
     {
         var http = new HttpClient { Timeout = TimeSpan.FromSeconds(60) };
-        http.DefaultRequestHeaders.UserAgent.ParseAdd("ModLoader/0.5 (+https://github.com/)");
+        // Version from Directory.Build.props (H-15), so the User-Agent never falls behind the release (H-13).
+        http.DefaultRequestHeaders.UserAgent.ParseAdd($"EITOX/{typeof(ModLoaderContext).Assembly.GetName().Version!.ToString(3)} (+https://github.com/eito-tv/EITOX)");
         return http;
     }
 }
