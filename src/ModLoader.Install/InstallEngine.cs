@@ -719,38 +719,26 @@ public sealed class InstallEngine(
 
         var pak = Path.Combine(MountDir, PakName);
         var building = pak + BuildingSuffix;
+        var markerPath = Path.Combine(MountDir, MountMarkerName);
+        var contentsPath = Path.Combine(MountDir, ContentsFileName);
         // The merged pak is generated, reproducible content: it is written atomically but deliberately NOT copied
-        // into the backup store (a multi-GB copy per remount would fill the disk). Only gameinfo.txt is backed up.
-        using var tx = journal.Begin("Montar ruta de carga", [game.GameInfoPath, game.AddonListPath], baseline: true);
+        // into the backup store (a multi-GB copy per remount would fill the disk). Its marker and note are, so a rollback puts
+        // them back; the pak itself replaces the live one as the very last step (H-1), so any failure before leaves the old
+        // pak under its old marker, and a failing replace leaves nothing changed after the rollback.
+        using var tx = journal.Begin("Montar ruta de carga", [game.GameInfoPath, game.AddonListPath, markerPath, contentsPath], baseline: true);
         tx.Step("limpiar temporales huérfanos", CleanOrphans);
         var previous = ReadMarker();
+        var foreignFolder = previous is null && Directory.Exists(MountDir);
         tx.TrackCreated(MountDir);
-        if (previous is null && Directory.Exists(MountDir))
-        {
-            // A mods folder left by another tool: its own files go to the (recoverable) trash, anything else is kept.
-            tx.Step("apartar paquete ajeno", () =>
-            {
-                foreach (var name in ForeignMountFiles.Where(n => File.Exists(Path.Combine(MountDir, n))))
-                {
-                    trash.Move(Path.Combine(MountDir, name), "carpeta mods de otra herramienta");
-                }
-            });
-        }
-
-        if (Directory.Exists(LegacyMountDir) && File.Exists(Path.Combine(LegacyMountDir, MountMarkerName)))
-        {
-            tx.Step("limpiar instalación anterior de ModLoader", () => DeleteOwnPackage(LegacyMountDir));
-        }
-
         VpkMergeResult merged = plan;
         var disabledKeys = new List<string>();
-        tx.Step("combinar y verificar VPK", () =>
+        try
         {
-            Directory.CreateDirectory(MountDir);
-            try
+            tx.Step("combinar y verificar VPK", () =>
             {
-                // Built next to the live pak and swapped in only once verified: a failure never leaves a half package
-                // where the game would load it.
+                Directory.CreateDirectory(MountDir);
+                // Built next to the live pak and swapped in only once everything else is written: a failure never leaves
+                // a half package, or a new one, where the game would load it.
                 merged = VpkMerger.Merge([.. modsByPriority.Select(m => m.FullPath)], building, leftOut);
                 var v = VpkValidator.Validate(building, verifyCrc: true);
                 var count = v.IsValid ? VpkArchive.Open(building).Entries.Count : -1;
@@ -759,48 +747,66 @@ public sealed class InstallEngine(
                     throw new ModLoaderException(ErrorCode.IntegrityMismatch,
                         $"El paquete combinado no superó la verificación ({(v.IsValid ? $"{count} de {merged.FileCount} archivos" : string.Join("; ", v.Errors))}). No se ha cambiado nada.");
                 }
-
-                File.Move(building, pak, overwrite: true);
-            }
-            finally
+            });
+            tx.Step("evitar carga doble en addonlist.txt", () => UpdateAddonList(a =>
             {
-                if (File.Exists(building))
+                // Give back what a previous mount switched off, then switch off the mods now served by the merged pak.
+                foreach (var key in previous?.DisabledKeys ?? [])
                 {
-                    File.Delete(building);
+                    a.Set(key, true);
                 }
+
+                foreach (var m in modsByPriority.Where(m => a.Get(m.AddonListKey) == true))
+                {
+                    a.Set(m.AddonListKey, false);
+                    disabledKeys.Add(m.AddonListKey);
+                }
+
+                foreach (var m in addonListOff ?? [])
+                {
+                    a.Set(m.AddonListKey, false);
+                }
+
+                foreach (var m in addonListOn ?? [])
+                {
+                    a.Set(m.AddonListKey, true);
+                }
+            }));
+            tx.Step("editar gameinfo.txt", WriteMountLine);
+            tx.Step("escribir marcador", () =>
+            {
+                AtomicFile.WriteAllText(markerPath,
+                    JsonSerializer.Serialize(new MountMarker { ModIds = [.. modsByPriority.Select(m => m.Id)], DisabledKeys = disabledKeys }));
+                AtomicFile.WriteAllText(contentsPath, DescribePackage(modsByPriority, merged));
+            });
+
+            if (foreignFolder)
+            {
+                // A mods folder left by another tool: its own files go to the (recoverable) trash, anything else is kept.
+                // Only now, so a mount that fails earlier leaves that tool's package where it was.
+                tx.Step("apartar paquete ajeno", () =>
+                {
+                    foreach (var name in ForeignMountFiles.Where(n => File.Exists(Path.Combine(MountDir, n))))
+                    {
+                        trash.Move(Path.Combine(MountDir, name), "carpeta mods de otra herramienta");
+                    }
+                });
             }
-        });
-        tx.Step("evitar carga doble en addonlist.txt", () => UpdateAddonList(a =>
+
+            if (Directory.Exists(LegacyMountDir) && File.Exists(Path.Combine(LegacyMountDir, MountMarkerName)))
+            {
+                tx.Step("limpiar instalación anterior de ModLoader", () => DeleteOwnPackage(LegacyMountDir));
+            }
+
+            tx.Step("poner el paquete nuevo", () => File.Move(building, pak, overwrite: true));
+        }
+        finally
         {
-            // Give back what a previous mount switched off, then switch off the mods now served by the merged pak.
-            foreach (var key in previous?.DisabledKeys ?? [])
+            if (File.Exists(building))
             {
-                a.Set(key, true);
+                File.Delete(building);
             }
-
-            foreach (var m in modsByPriority.Where(m => a.Get(m.AddonListKey) == true))
-            {
-                a.Set(m.AddonListKey, false);
-                disabledKeys.Add(m.AddonListKey);
-            }
-
-            foreach (var m in addonListOff ?? [])
-            {
-                a.Set(m.AddonListKey, false);
-            }
-
-            foreach (var m in addonListOn ?? [])
-            {
-                a.Set(m.AddonListKey, true);
-            }
-        }));
-        tx.Step("escribir marcador", () =>
-        {
-            AtomicFile.WriteAllText(Path.Combine(MountDir, MountMarkerName),
-                JsonSerializer.Serialize(new MountMarker { ModIds = [.. modsByPriority.Select(m => m.Id)], DisabledKeys = disabledKeys }));
-            AtomicFile.WriteAllText(Path.Combine(MountDir, ContentsFileName), DescribePackage(modsByPriority, merged));
-        });
-        tx.Step("editar gameinfo.txt", WriteMountLine);
+        }
 
         // Visible in Explorer: the reference loader hides this folder, which only makes it harder to find or check.
         var attributes = File.GetAttributes(MountDir);

@@ -13,6 +13,13 @@ Agente · Rama · Commits
 
 ---
 
+## 2026-11-05 — H-1: un montaje que falla ya no deja el pak nuevo con el marcador antiguo
+Claude Code (Opus 5.5) para Juan · fix/h1-remontaje-coherente · «fix: el pak nuevo se pone al final del montaje (H-1)»
+- `InstallEngine.Mount`, orden nuevo: combinar y verificar en `pak01_dir.vpk.modloader-building`, `addonlist.txt`, `gameinfo.txt`, marcador y nota, apartar paquete ajeno, limpiar instalación antigua, y por último `File.Move` del pak; después `Register`/`SetPackage` y `Commit`. El marcador y la nota entran en el respaldo de la transacción, así que la reversión los devuelve. El temporal `.modloader-building` se borra si algo falla. Los restos que se dejan fuera del paquete y `CleanOrphans` no cambian.
+- Efecto: cualquier fallo deja el pak anterior con su marcador, `addonlist.txt` y `gameinfo.txt` como estaban (sin pak nuevo bajo marcador viejo ni carga doble). Si falla el propio reemplazo del pak (por ejemplo, abierto por el juego u otro programa), la reversión devuelve todo lo demás y el paquete anterior sigue montado. Un montaje sobre la carpeta `mods` de otra herramienta que falla ya no manda sus archivos a la papelera.
+- Validación: `dotnet test -c Release` 416/416 (5 casos nuevos en `RemountTests`). Con el orden anterior fallan 3 (pak nuevo bajo el marcador viejo, fallo en `gameinfo.txt` tras el reemplazo, paquete ajeno a la papelera); las otras 2 (fallo en el reemplazo final y primer montaje fallido) son de regresión y pasan en ambos. No probado con el juego.
+- Pendiente: H-4 (el registro de propiedad se escribe fuera de la transacción), aplazado a v0.6.1. `Register`/`SetPackage` de `Mount` ya quedan después del reemplazo del pak.
+
 ## 2026-11-05 — H-2: una reversión fallida ya no oculta el error ni deja operaciones `Pending` para siempre
 Claude Code (Opus 5.5) para Juan · fix/h2-rollback-oculta-error · «fix: una reversión fallida ya no oculta el error original (H-2)»
 - `Transaction.Dispose`: si la reversión falla, se registra (con el paso) y se adjunta como `ex.Data["rollback"]` a la excepción del paso que falló, que es la que sigue. El aviso de error de la interfaz añade «Además, no se pudo deshacer: …».
