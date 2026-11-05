@@ -91,15 +91,45 @@ public class SprayBuilderTests
     }
 
     [Fact]
-    public void VeryLongAnimationDropsFramesAndKeepsItsDuration()
+    public void LongAnimationKeepsEveryFrameAtALowerResolution()
     {
         var imgs = Enumerable.Range(0, 64).Select(i => RgbaImage.Solid(256, 256, (byte)i, 0, 0, 128)).ToList();
         var spray = SprayBuilder.BuildForGame("largo", imgs, 20);
-        // 31 frames of 16 KB (+ header) is the most that fits in 512 KB at 128×128; 20 fps × 31/64 ≈ 10 fps keeps the duration.
-        Assert.Equal((128, 31), (spray.Info.Width, spray.Info.Frames));
-        Assert.Contains("\"animatedtextureframerate\"\t\"10\"", spray.Vmt, StringComparison.Ordinal);
-        Assert.True(spray.Vtf.Length <= SprayBuilder.GameLimitBytes);
-        Assert.Contains(spray.Warnings, w => w.Contains("31 de 64", StringComparison.Ordinal));
+        // 64 DXT5 frames do not fit at 128 (1 MB) but do at 64 with mipmaps (≈ 343 KB): smoothness wins over resolution.
+        Assert.Equal((64, 64), (spray.Info.Width, spray.Info.Frames));
+        Assert.True(spray.Vtf.Length <= SprayBuilder.SafeLimitBytes);
+        Assert.Empty(spray.Warnings);
+    }
+
+    [Fact]
+    public void VeryLongAnimationDropsFramesOnlyBelow64AndKeepsItsDuration()
+    {
+        var imgs = Enumerable.Range(0, 200).Select(i => RgbaImage.Solid(64, 64, (byte)i, 0, 0, 128)).ToList();
+        var spray = SprayBuilder.BuildForGame("larguisimo", imgs, 20);
+        // 127 frames of 4 KB (+ header) is the most that fits in 511 KB at 64×64; 20 fps × 127/200 ≈ 13 fps keeps the duration.
+        Assert.Equal((64, 127), (spray.Info.Width, spray.Info.Frames));
+        Assert.Contains("\"animatedtextureframerate\"\t\"13\"", spray.Vmt, StringComparison.Ordinal);
+        Assert.True(spray.Vtf.Length <= SprayBuilder.SafeLimitBytes);
+        Assert.Contains(spray.Warnings, w => w.Contains("127 de 200", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData(5, false, 256)]   // DXT1, 5 frames: 512 does not fit (≈ 853 KB), 256 with mipmaps does
+    [InlineData(8, true, 128)]    // DXT5, 8 frames at 256 without mipmaps = 512 KB + header: over 511, so 128
+    [InlineData(24, true, 128)]   // DXT5, 24 frames at 128 with mipmaps ≈ 512 KB > 511, without = 384 KB
+    [InlineData(30, false, 128)]  // DXT1, 30 frames at 128 with mipmaps ≈ 320 KB
+    [InlineData(100, true, 64)]   // DXT5, 100 frames only fit at 64
+    public void PlanPrefersAllFramesAtLowerResolution(int frames, bool alpha, int expectedSize)
+    {
+        var plan = SprayBuilder.PlanForGame(frames, alpha ? VtfFormat.Dxt5 : VtfFormat.Dxt1);
+        Assert.Equal(frames, plan.Frames);
+        Assert.True(plan.Bytes <= SprayBuilder.SafeLimitBytes);
+        Assert.Equal(expectedSize, plan.Size);
+        // Nothing larger would have fitted.
+        if (plan.Size < SprayBuilder.MaxSize)
+        {
+            Assert.True(SprayBuilder.EstimateBytes(plan.Size * 2, false, frames, alpha ? VtfFormat.Dxt5 : VtfFormat.Dxt1) > SprayBuilder.SafeLimitBytes);
+        }
     }
 }
 

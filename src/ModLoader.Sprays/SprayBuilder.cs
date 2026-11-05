@@ -22,6 +22,9 @@ public sealed record SprayOptions
 
 /// <param name="Vmt">Material next to the texture (<c>materials/vgui/logos/custom/</c>).</param>
 /// <param name="UiVmt">Material of the game's spray menu (<c>materials/vgui/logos/UI/</c>).</param>
+/// <summary>Size chosen for a spray: side in pixels, whether it has mipmaps, how many frames fit and the exact file size.</summary>
+public sealed record SprayPlan(int Size, bool Mipmaps, int Frames, long Bytes);
+
 public sealed record SprayResult(string Name, byte[] Vtf, string Vmt, string UiVmt, VtfInfo Info, IReadOnlyList<string> Warnings);
 
 /// <summary>Turns decoded images into a spray VTF + VMT pair. Format choice: DXT1 when fully opaque, DXT5 when anything is transparent.</summary>
@@ -48,11 +51,38 @@ public static partial class SprayBuilder
     /// <summary>Animated sprays play at 5 frames per second in the game, whatever the file says.</summary>
     public const int AnimationFps = 5;
 
+    /// <summary>Smallest spray side EITOX goes down to before it starts dropping frames of an animation.</summary>
+    public const int MinSize = 64;
+
     /// <summary>
-    /// Builds a spray from square frames laid out on the canvas (any power-of-two size up to <see cref="MaxSize"/>), choosing
-    /// the largest size that keeps the file within <see cref="SafeLimitBytes"/>: from the frames' own size down to 128, each
-    /// with mipmaps first and then without. If an animation still does not fit, as many evenly spaced frames as fit are kept
-    /// at 128 and the frame rate drops in proportion so it lasts the same.
+    /// Size of the spray for <paramref name="frames"/> frames: the largest side from <paramref name="maxSize"/> down to
+    /// <see cref="MinSize"/> (each with mipmaps first, then without) that keeps the file within <see cref="SafeLimitBytes"/>.
+    /// A long animation keeps all its frames at a lower resolution rather than losing frames; only when not even
+    /// <see cref="MinSize"/> fits, <see cref="SprayPlan.Frames"/> is less than <paramref name="frames"/>.
+    /// </summary>
+    public static SprayPlan PlanForGame(int frames, VtfFormat format, int maxSize = MaxSize)
+    {
+        frames = Math.Max(1, frames);
+        for (var size = Math.Min(MaxSize, maxSize); size >= MinSize; size /= 2)
+        {
+            foreach (var mips in new[] { true, false })
+            {
+                var bytes = EstimateBytes(size, mips, frames, format);
+                if (bytes <= SafeLimitBytes)
+                {
+                    return new SprayPlan(size, mips, frames, bytes);
+                }
+            }
+        }
+
+        var fits = (int)((SafeLimitBytes - VtfFile.HeaderBytes) / VtfFile.ImageSize(MinSize, MinSize, format));
+        return new SprayPlan(MinSize, false, fits, EstimateBytes(MinSize, false, fits, format));
+    }
+
+    /// <summary>
+    /// Builds a spray from square frames laid out on the canvas (any power-of-two size up to <see cref="MaxSize"/>) at the
+    /// size <see cref="PlanForGame"/> picks. If not even <see cref="MinSize"/> fits, evenly spaced frames are kept and the
+    /// frame rate drops in proportion so the animation lasts the same.
     /// </summary>
     public static SprayResult BuildForGame(string name, IReadOnlyList<RgbaImage> canvasFrames, int framesPerSecond)
     {
@@ -63,21 +93,15 @@ public static partial class SprayBuilder
         }
 
         var format = ChooseFormat(canvasFrames);
-        for (var size = Math.Min(MaxSize, canvasFrames[0].Width); size >= 128; size /= 2)
+        var plan = PlanForGame(canvasFrames.Count, format, canvasFrames[0].Width);
+        if (plan.Frames == canvasFrames.Count)
         {
-            foreach (var mips in new[] { true, false })
-            {
-                if (EstimateBytes(size, mips, canvasFrames.Count, format) <= SafeLimitBytes)
-                {
-                    return Build(name, canvasFrames, new SprayOptions { Size = size, Mipmaps = mips, FramesPerSecond = framesPerSecond, MaxFrames = canvasFrames.Count });
-                }
-            }
+            return Build(name, canvasFrames, new SprayOptions { Size = plan.Size, Mipmaps = plan.Mipmaps, FramesPerSecond = framesPerSecond, MaxFrames = canvasFrames.Count });
         }
 
-        var fits = (int)((SafeLimitBytes - VtfFile.HeaderBytes) / VtfFile.ImageSize(128, 128, format));
-        var kept = Enumerable.Range(0, fits).Select(i => canvasFrames[(int)((long)i * canvasFrames.Count / fits)]).ToList();
-        var fps = Math.Max(1, (int)Math.Round(framesPerSecond * (double)fits / canvasFrames.Count));
-        var result = Build(name, kept, new SprayOptions { Size = 128, Mipmaps = false, FramesPerSecond = fps, MaxFrames = kept.Count });
+        var kept = Enumerable.Range(0, plan.Frames).Select(i => canvasFrames[(int)((long)i * canvasFrames.Count / plan.Frames)]).ToList();
+        var fps = Math.Max(1, (int)Math.Round(framesPerSecond * (double)plan.Frames / canvasFrames.Count));
+        var result = Build(name, kept, new SprayOptions { Size = plan.Size, Mipmaps = false, FramesPerSecond = fps, MaxFrames = kept.Count });
         return result with { Warnings = [$"Se usaron {kept.Count} de {canvasFrames.Count} fotogramas para no pasar de 511 KB.", .. result.Warnings] };
     }
 

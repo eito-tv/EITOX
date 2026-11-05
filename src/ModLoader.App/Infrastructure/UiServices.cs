@@ -109,28 +109,49 @@ public sealed class DialogService : IDialogService
 
 /// <param name="FramesPerSecond">Animated GIFs: the rate stored in the file (average frame delay); null for still images.</param>
 /// <param name="TotalSeconds">Animated GIFs: length of the whole animation.</param>
-public sealed record LoadedImage(IReadOnlyList<RgbaImage> Frames, int? FramesPerSecond, double TotalSeconds = 0);
+/// <param name="TotalFrames">Animated GIFs: frames in the file (more than <paramref name="Frames"/> when the file had more than the maximum).</param>
+public sealed record LoadedImage(IReadOnlyList<RgbaImage> Frames, int? FramesPerSecond, double TotalSeconds = 0, int TotalFrames = 1);
 
 /// <summary>Decodes PNG/JPEG/BMP/GIF/WebP (installed codecs) through WIC into RGBA frames. Animated GIFs are composited.</summary>
 public static class WicImageLoader
 {
     /// <param name="sampleFps">
-    /// Animated GIFs: keep only the frames on screen at this rate (from the GIF's real timing), as the game will play them;
-    /// null keeps every frame. At most <paramref name="maxFrames"/> are kept either way.
+    /// Animated GIFs: keep only the frames on screen at this rate (from the GIF's real timing); null keeps every frame.
+    /// At most <paramref name="maxFrames"/> are kept either way.
     /// </param>
-    public static LoadedImage Load(string path, int maxFrames = 64, int? sampleFps = null)
+    /// <param name="pixelBudget">
+    /// Animated GIFs: pixels all kept frames may hold together; bigger frames are reduced (aspect kept) as they are decoded,
+    /// so a long, large GIF never needs more memory than this (4 bytes per pixel).
+    /// </param>
+    public static LoadedImage Load(string path, int maxFrames = 64, int? sampleFps = null, long pixelBudget = 48_000_000)
     {
         using var stream = File.OpenRead(path);
-        var decoder = BitmapDecoder.Create(stream, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad);
+        // Frames are decoded one by one while the file stays open: decoding a big GIF up front would hold every frame twice.
+        var decoder = BitmapDecoder.Create(stream, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnDemand);
         if (decoder is GifBitmapDecoder && decoder.Frames.Count > 1)
         {
             var delays = GifDelaysMs(decoder);
             var keep = sampleFps is { } fps ? ImageOps.SampleAtRate(delays, fps, maxFrames) : [.. Enumerable.Range(0, Math.Min(maxFrames, delays.Count))];
             var fileFps = Math.Clamp((int)Math.Round(1000 / delays.Average()), 1, 30);
-            return new LoadedImage(ComposeGif(decoder, keep), fileFps, delays.Sum() / 1000.0);
+            // Never more than 1024 × 1024 per frame (nothing needs more), and all frames together within the budget.
+            var maxPixels = Math.Clamp(pixelBudget / Math.Max(1, keep.Count), 64 * 64, 1024 * 1024);
+            return new LoadedImage(ComposeGif(decoder, keep, maxPixels), fileFps, delays.Sum() / 1000.0, decoder.Frames.Count);
         }
 
         return new LoadedImage([ToRgba(decoder.Frames[0])], null);
+    }
+
+    /// <summary>The frame itself when it holds at most <paramref name="maxPixels"/> pixels, otherwise reduced to that (aspect kept).</summary>
+    private static RgbaImage Shrink(RgbaImage frame, long maxPixels)
+    {
+        var pixels = (long)frame.Width * frame.Height;
+        if (pixels <= maxPixels)
+        {
+            return frame;
+        }
+
+        var k = Math.Sqrt((double)maxPixels / pixels);
+        return ImageOps.Fit(frame, Math.Max(1, (int)(frame.Width * k)), Math.Max(1, (int)(frame.Height * k)), FitMode.Stretch);
     }
 
     /// <summary>GIF delays are in hundredths of a second; 0 or 1 means «as fast as possible», which viewers play at 10 (as browsers do).</summary>
@@ -169,7 +190,7 @@ public static class WicImageLoader
     }
 
     /// <summary>Composites the GIF frame by frame (every frame is needed for the disposal rules) and keeps those in <paramref name="keep"/>.</summary>
-    private static List<RgbaImage> ComposeGif(BitmapDecoder decoder, IReadOnlyList<int> keep)
+    private static List<RgbaImage> ComposeGif(BitmapDecoder decoder, IReadOnlyList<int> keep, long maxPixels)
     {
         var wanted = new HashSet<int>(keep);
         var last = keep.Count == 0 ? -1 : keep.Max();
@@ -192,34 +213,34 @@ public static class WicImageLoader
             var top = Convert.ToInt32(fm?.GetQuery("/imgdesc/Top") ?? 0, CultureInfo.InvariantCulture);
             var disposal = Convert.ToInt32(fm?.GetQuery("/grctlext/Disposal") ?? 0, CultureInfo.InvariantCulture);
             var piece = ToRgba(frame);
-            var before = (byte[])canvas.Pixels.Clone();
+            var before = disposal == 3 ? (byte[])canvas.Pixels.Clone() : null;
+            var src = piece.Pixels;
+            var dst = canvas.Pixels;
             for (var y = 0; y < piece.Height && top + y < height; y++)
             {
                 for (var x = 0; x < piece.Width && left + x < width; x++)
                 {
-                    var (r, g, b, a) = piece.Get(x, y);
-                    if (a > 0)
+                    var si = ((y * piece.Width) + x) * 4;
+                    if (src[si + 3] > 0)
                     {
-                        canvas.Set(left + x, top + y, r, g, b, a);
+                        Buffer.BlockCopy(src, si, dst, (((top + y) * width) + left + x) * 4, 4);
                     }
                 }
             }
 
             if (wanted.Contains(index))
             {
-                frames[index] = new RgbaImage(width, height, (byte[])canvas.Pixels.Clone());
+                frames[index] = Shrink(new RgbaImage(width, height, (byte[])canvas.Pixels.Clone()), maxPixels);
             }
+
             if (disposal == 2)
             {
-                for (var y = 0; y < piece.Height && top + y < height; y++)
+                for (var y = 0; y < piece.Height && top + y < height && left < width; y++)
                 {
-                    for (var x = 0; x < piece.Width && left + x < width; x++)
-                    {
-                        canvas.Set(left + x, top + y, 0, 0, 0, 0);
-                    }
+                    Array.Clear(dst, (((top + y) * width) + left) * 4, Math.Min(piece.Width, width - left) * 4);
                 }
             }
-            else if (disposal == 3)
+            else if (before is not null)
             {
                 before.CopyTo(canvas.Pixels, 0);
             }

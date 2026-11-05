@@ -13,11 +13,88 @@ namespace ModLoader.App.Views;
 /// </summary>
 public partial class SprayCreatorPage : UserControl
 {
-    private Point _dragStart;
+    private const double HandleWidth = 14;
 
-    public SprayCreatorPage() => InitializeComponent();
+    private Point _dragStart;
+    private SprayCreatorViewModel? _watched;
+
+    public SprayCreatorPage()
+    {
+        InitializeComponent();
+        DataContextChanged += (_, _) => WatchViewModel();
+    }
 
     private SprayCreatorViewModel? Vm => DataContext as SprayCreatorViewModel;
+
+    // ---------- GIF selection bar (view geometry only: the range itself lives in the view model) ----------
+
+    private void WatchViewModel()
+    {
+        if (_watched is not null)
+        {
+            _watched.PropertyChanged -= OnViewModelChanged;
+        }
+
+        _watched = Vm;
+        if (_watched is not null)
+        {
+            _watched.PropertyChanged += OnViewModelChanged;
+        }
+
+        LayoutRange();
+    }
+
+    private void OnViewModelChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(SprayCreatorViewModel.TimelineStart) or nameof(SprayCreatorViewModel.TimelineEnd) or nameof(SprayCreatorViewModel.TimelineCount))
+        {
+            LayoutRange();
+        }
+    }
+
+    private void OnRangeSizeChanged(object sender, SizeChangedEventArgs e) => LayoutRange();
+
+    /// <summary>Pixels between two frames on the bar.</summary>
+    private double RangeStep(int count) => count > 1 ? Math.Max(0, RangeCanvas.ActualWidth - HandleWidth) / (count - 1) : 0;
+
+    private void LayoutRange()
+    {
+        if (Vm is not { TimelineCount: > 0 } vm)
+        {
+            return;
+        }
+
+        var step = RangeStep(vm.TimelineCount);
+        var x0 = vm.TimelineStart * step;
+        var x1 = vm.TimelineEnd * step;
+        Canvas.SetLeft(LowerHandle, x0);
+        Canvas.SetLeft(UpperHandle, x1);
+        Canvas.SetLeft(RangeFill, x0 + (HandleWidth / 2));
+        RangeFill.Width = Math.Max(0, x1 - x0);
+    }
+
+    /// <summary>The frame under the pointer on the bar.</summary>
+    private int FrameAtPointer(int count)
+    {
+        var step = RangeStep(count);
+        return step <= 0 ? 0 : (int)Math.Round((Mouse.GetPosition(RangeCanvas).X - (HandleWidth / 2)) / step);
+    }
+
+    private void OnLowerHandleDrag(object sender, DragDeltaEventArgs e)
+    {
+        if (Vm is { TimelineCount: > 0 } vm)
+        {
+            vm.SetRange(Math.Min(FrameAtPointer(vm.TimelineCount), vm.TimelineEnd), vm.TimelineEnd);
+        }
+    }
+
+    private void OnUpperHandleDrag(object sender, DragDeltaEventArgs e)
+    {
+        if (Vm is { TimelineCount: > 0 } vm)
+        {
+            vm.SetRange(vm.TimelineStart, Math.Max(FrameAtPointer(vm.TimelineCount), vm.TimelineStart));
+        }
+    }
 
     /// <summary>Holding Alt moves or scales freely, without the guides' magnet.</summary>
     private static bool Snap => (Keyboard.Modifiers & ModifierKeys.Alt) == 0;

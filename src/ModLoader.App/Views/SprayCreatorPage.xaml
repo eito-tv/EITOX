@@ -185,6 +185,22 @@
             </Setter>
         </Style>
 
+        <!-- Handles of the timeline selection bar. -->
+        <Style x:Key="RangeHandle" TargetType="Thumb">
+            <Setter Property="Width" Value="14"/>
+            <Setter Property="Height" Value="22"/>
+            <Setter Property="Cursor" Value="SizeWE"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Thumb">
+                        <Border Background="White" BorderBrush="{StaticResource Accent}" BorderThickness="2" CornerRadius="4">
+                            <Rectangle Width="2" Height="8" Fill="{StaticResource Accent}"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <!-- Spinning arc shown while an image or spray is read. -->
         <Style x:Key="Spinner" TargetType="Path">
             <Setter Property="Width" Value="44"/>
@@ -428,21 +444,64 @@
                             </StackPanel>
                         </Border>
 
-                        <!-- Canvases of the animated / lenticular spray -->
-                        <DockPanel DockPanel.Dock="Top" Margin="0,12,0,0" Visibility="{Binding ShowSlots, Converter={StaticResource BoolVis}}">
-                            <!-- Live preview at the game's 5 FPS -->
+                        <!-- Animated / lenticular: the canvases (or the quality line of a GIF) and, on the right, how it will look -->
+                        <DockPanel DockPanel.Dock="Top" Margin="0,12,0,0" Visibility="{Binding IsStaticMode, Converter={StaticResource Vis}, ConverterParameter=invert}">
+                            <!-- Animated: the spray playing at the game's 5 FPS (decoded frames once converted) -->
                             <StackPanel DockPanel.Dock="Right" Margin="12,0,0,0" Visibility="{Binding IsAnimatedMode, Converter={StaticResource BoolVis}}">
-                                <Border Width="76" Height="76" CornerRadius="8" Background="{StaticResource SmallChecker}" BorderBrush="{StaticResource Accent}" BorderThickness="1" ClipToBounds="True">
-                                    <Image Source="{Binding PreviewImage}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" AutomationProperties.Name="Vista previa animada"/>
+                                <Border Width="96" Height="96" CornerRadius="8" Background="{StaticResource SmallChecker}" BorderBrush="{StaticResource Accent}" BorderThickness="1" ClipToBounds="True">
+                                    <Image Source="{Binding PreviewImage}" Stretch="Uniform" RenderOptions.BitmapScalingMode="NearestNeighbor" AutomationProperties.Name="Vista previa animada"/>
                                 </Border>
                                 <TextBlock Text="Así se verá · 5 FPS" FontSize="10" Foreground="{StaticResource TextDim}" HorizontalAlignment="Center" Margin="0,4,0,0"/>
                             </StackPanel>
+                            <!-- Lenticular: close image, fade, far image, in a loop -->
+                            <StackPanel DockPanel.Dock="Right" Margin="12,0,0,0" Visibility="{Binding IsLenticularMode, Converter={StaticResource BoolVis}}">
+                                <Border Width="96" Height="96" CornerRadius="8" Background="{StaticResource SmallChecker}" BorderBrush="{StaticResource Accent}" BorderThickness="1" ClipToBounds="True">
+                                    <Grid AutomationProperties.Name="Vista previa lenticular">
+                                        <Image Source="{Binding LenticularNear}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
+                                        <Image Source="{Binding LenticularFar}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" Opacity="0">
+                                            <Image.Triggers>
+                                                <EventTrigger RoutedEvent="Loaded">
+                                                    <BeginStoryboard>
+                                                        <Storyboard RepeatBehavior="Forever">
+                                                            <DoubleAnimationUsingKeyFrames Storyboard.TargetProperty="Opacity">
+                                                                <LinearDoubleKeyFrame KeyTime="0:0:0" Value="0"/>
+                                                                <LinearDoubleKeyFrame KeyTime="0:0:1.4" Value="0"/>
+                                                                <LinearDoubleKeyFrame KeyTime="0:0:2.1" Value="1"/>
+                                                                <LinearDoubleKeyFrame KeyTime="0:0:3.5" Value="1"/>
+                                                                <LinearDoubleKeyFrame KeyTime="0:0:4.2" Value="0"/>
+                                                            </DoubleAnimationUsingKeyFrames>
+                                                        </Storyboard>
+                                                    </BeginStoryboard>
+                                                </EventTrigger>
+                                            </Image.Triggers>
+                                        </Image>
+                                    </Grid>
+                                </Border>
+                                <TextBlock Text="De cerca ⇄ de lejos" FontSize="10" Foreground="{StaticResource TextDim}" HorizontalAlignment="Center" Margin="0,4,0,0"/>
+                            </StackPanel>
+
+                            <!-- Frames and resolution, worked out live from how many frames are used -->
+                            <TextBlock DockPanel.Dock="Top" Text="{Binding QualityText}" FontSize="13" TextWrapping="Wrap" Margin="2,4,0,8"
+                                       Visibility="{Binding QualityText, Converter={StaticResource Vis}}">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Foreground" Value="{StaticResource Ok}"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsLowQuality}" Value="True">
+                                                <Setter Property="Foreground" Value="{StaticResource Warn}"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+
                             <Button DockPanel.Dock="Right" Width="46" Height="76" VerticalAlignment="Top" Style="{StaticResource ToolButton}" Padding="0"
                                     Command="{Binding AddSlotCommand}" AutomationProperties.Name="Añadir lienzo"
+                                    Visibility="{Binding ShowSlots, Converter={StaticResource BoolVis}}"
                                     ToolTip="Añadir un lienzo (hasta 5 fotogramas, o la media distancia en lenticular)">
                                 <TextBlock Text="&#xE710;" Style="{StaticResource Icon}" FontSize="18"/>
                             </Button>
-                            <ListBox ItemsSource="{Binding Slots}" SelectedItem="{Binding SelectedSlot}" ItemContainerStyle="{StaticResource SlotItem}"
+                            <ListBox Visibility="{Binding ShowSlots, Converter={StaticResource BoolVis}}" VerticalAlignment="Top" ItemsSource="{Binding Slots}" SelectedItem="{Binding SelectedSlot}" ItemContainerStyle="{StaticResource SlotItem}"
                                      ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Disabled"
                                      AutomationProperties.Name="Lienzos">
                                 <ListBox.ItemsPanel>
@@ -479,7 +538,7 @@
                             </ListBox>
                         </DockPanel>
 
-                        <!-- GIF timeline: click a frame to start there; the lit frames are the ones used -->
+                        <!-- GIF timeline: every frame of the GIF; the lit ones are used. Click a frame or drag the handles to choose. -->
                         <Border DockPanel.Dock="Top" Margin="0,10,0,0" Padding="10,8" CornerRadius="10" Background="{StaticResource Surface2}" BorderBrush="{StaticResource Border}" BorderThickness="1">
                             <Border.Style>
                                 <Style TargetType="Border">
@@ -501,8 +560,17 @@
                                     <TextBlock Text="Línea de tiempo" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,12,0"/>
                                     <TextBlock Text="{Binding TimelineText}" Style="{StaticResource Dim}" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                                 </DockPanel>
-                                <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
-                                    <ItemsControl ItemsSource="{Binding Timeline}" AutomationProperties.Name="Fotogramas del GIF">
+                                <!-- Virtualized: a GIF with hundreds of frames only builds the cells on screen. -->
+                                <ItemsControl ItemsSource="{Binding Timeline}" AutomationProperties.Name="Fotogramas del GIF"
+                                              VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.ScrollUnit="Pixel"
+                                              ScrollViewer.CanContentScroll="True">
+                                        <ItemsControl.Template>
+                                            <ControlTemplate TargetType="ItemsControl">
+                                                <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" CanContentScroll="True" Focusable="False">
+                                                    <ItemsPresenter/>
+                                                </ScrollViewer>
+                                            </ControlTemplate>
+                                        </ItemsControl.Template>
                                         <ItemsControl.ItemsPanel>
                                             <ItemsPanelTemplate>
                                                 <VirtualizingStackPanel Orientation="Horizontal"/>
@@ -510,19 +578,24 @@
                                         </ItemsControl.ItemsPanel>
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate DataType="{x:Type vm:TimelineFrame}">
-                                                <Button Style="{StaticResource TimelineCell}" Command="{Binding DataContext.SetTimelineStartCommand, ElementName=Root}" CommandParameter="{Binding}"
-                                                        ToolTip="Empezar aquí">
+                                                <Button Style="{StaticResource TimelineCell}" Command="{Binding DataContext.ClickTimelineFrameCommand, ElementName=Root}" CommandParameter="{Binding}"
+                                                        ToolTip="Usar desde / hasta este fotograma">
                                                     <Image Source="{Binding Thumb}" Stretch="Uniform"/>
                                                 </Button>
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
-                                </ScrollViewer>
-                                <DockPanel Margin="0,6,0,0">
-                                    <TextBlock Text="Inicio" FontSize="12" Foreground="{StaticResource TextDim}" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                                    <Slider Minimum="0" Maximum="{Binding TimelineMaxStart}" Value="{Binding TimelineStart}" IsSnapToTickEnabled="True" TickFrequency="1"
-                                            VerticalAlignment="Center" AutomationProperties.Name="Inicio del GIF"/>
-                                </DockPanel>
+                                </ItemsControl>
+                                <!-- Selection bar: the handles mark the first and last frame used -->
+                                <Grid Height="24" Margin="0,8,0,0">
+                                    <Border Height="6" CornerRadius="3" Background="{StaticResource Surface3}" VerticalAlignment="Center" Margin="7,0"/>
+                                    <Canvas x:Name="RangeCanvas" SizeChanged="OnRangeSizeChanged" Background="Transparent" AutomationProperties.Name="Selección de fotogramas">
+                                        <Border x:Name="RangeFill" Height="6" Canvas.Top="9" CornerRadius="3" Background="{StaticResource Accent}" IsHitTestVisible="False"/>
+                                        <Thumb x:Name="LowerHandle" Style="{StaticResource RangeHandle}" Canvas.Top="1" DragDelta="OnLowerHandleDrag"
+                                               AutomationProperties.Name="Primer fotograma" ToolTip="Primer fotograma usado"/>
+                                        <Thumb x:Name="UpperHandle" Style="{StaticResource RangeHandle}" Canvas.Top="1" DragDelta="OnUpperHandleDrag"
+                                               AutomationProperties.Name="Último fotograma" ToolTip="Último fotograma usado"/>
+                                    </Canvas>
+                                </Grid>
                             </StackPanel>
                         </Border>
 
@@ -537,6 +610,8 @@
                             </Button>
                             <TextBlock DockPanel.Dock="Right" Text="Generando…" Style="{StaticResource Dim}" FontSize="12" VerticalAlignment="Center" Margin="0,0,12,0"
                                        Visibility="{Binding IsBuilding, Converter={StaticResource BoolVis}}"/>
+                            <TextBlock DockPanel.Dock="Right" Text="Preparando fotogramas…" Style="{StaticResource Dim}" FontSize="12" VerticalAlignment="Center" Margin="0,0,12,0"
+                                       Visibility="{Binding IsPreparing, Converter={StaticResource BoolVis}}"/>
                             <TextBlock Text="{Binding ResultHint}" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center" Margin="2,0,12,0"
                                        AutomationProperties.Name="Aviso del spray">
                                 <TextBlock.Style>

@@ -13,6 +13,17 @@ Agente · Rama · Commits
 
 ---
 
+## 2026-11-05 — Sprays: GIF con todos sus fotogramas y calidad en vivo
+Claude Code para Eito · main · «Sprays: GIF con todos sus fotogramas y calidad en vivo»
+- GIF / Animado: se cargan todos los fotogramas del GIF (hasta 500) en la línea de tiempo, que se virtualiza (solo se dibujan las celdas visibles). Por defecto se eligen los 5 primeros; la barra de selección tiene dos tiradores y un clic en un fotograma mueve el extremo más cercano. Sin límite de 5: el número de fotogramas lo decide el usuario. Un spray animado reabierto desde la lista entra con todos sus fotogramas elegidos.
+- Calidad en vivo: «Así se verá en el juego (5 FPS) · N fotogramas · Calidad: 256x256 (Excelente)» (128 «Baja, se verá borroso», 64 «Muy baja…», en ámbar). El lienzo y la vista previa muestran al momento los fotogramas a la resolución final y luego el resultado exacto ya comprimido.
+- Motor: `SprayBuilder.PlanForGame` baja la resolución hasta 64 px (con mipmaps primero) antes de quitar fotogramas; DXT1 si es opaco y cubre el lienzo, DXT5 si hay transparencia; nunca más de 511 KB. Los fotogramas se dibujan directamente al tamaño final.
+- Memoria: el GIF se decodifica fotograma a fotograma, cada uno a lo sumo 1024×1024 y todos juntos dentro de ~190 MB; los búferes grandes se devuelven al sistema al terminar de cargar o al descartar un GIF.
+- Cambiar entre Estático, GIF y Lenticular empieza con lienzos vacíos. Lenticular: la vista previa alterna «cerca» y «lejos» con un fundido en bucle.
+- Corregido durante las pruebas: guardar justo después de mover la selección usaba aún el rango anterior (ahora el botón espera a «Preparando fotogramas…» y guardar prepara el rango si hace falta); una conversión antigua podía pisar el texto de calidad.
+- Validación: `dotnet build -c Release` sin avisos; `dotnet test` 356/356. Estrés con UI Automation sobre la copia del juego, con GIF de 39 MB (60 fotogramas de 720 px), 27 MB (240 fotogramas) y 98 MB (40 fotogramas de 1400 px): carga en 5,8 / 5,1 / 26,5 s, la interfaz siempre respondió en menos de 0,3 s, picos de 347 / 587 / 881 MB; guardados con todos los fotogramas a 128 / 64 / 128 px, 491 600 / 491 600 / 437 520 bytes, igual que lo anunciado. Tres recargas del GIF de 39 MB: 672 → 658 → 578 MB (sin fugas).
+- Pendiente: arrastrar los tiradores con el ratón solo se revisó a mano en el código (la prueba usó clics en la línea de tiempo); probar en partida un spray animado largo.
+
 ## 2026-11-04 — v0.6.0: Spray Maker (estático, animado y lenticular)
 Claude Code para Eito · main · «v0.6.0: Spray Maker (estático, animado y lenticular)»
 - Versión 0.6.0 (`Directory.Build.props` e instalador).

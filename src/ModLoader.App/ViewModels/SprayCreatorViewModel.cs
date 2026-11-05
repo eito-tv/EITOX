@@ -122,13 +122,23 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
 {
     public const double CanvasSize = SprayBuilder.CanvasSize;
     public const string ImageFilter = "Imágenes|*.png;*.jpg;*.jpeg;*.gif;*.bmp;*.webp;*.tif;*.tiff";
+    /// <summary>Canvases of a hand-made animation (one picture each). A GIF has no such limit: its timeline picks the frames.</summary>
     public const int MaxFrames = 5;
+
+    /// <summary>Frames of a GIF selected when it is loaded.</summary>
+    public const int DefaultGifFrames = 5;
 
     /// <summary>Larger sources are scaled down on load: the 512 px output never needs more (even zoomed 2×) and editing stays fast.</summary>
     private const int MaxSourceEdge = 1024;
 
-    /// <summary>GIF frames kept at 5 FPS for the timeline (30 seconds).</summary>
-    private const int MaxTimelineFrames = 150;
+    /// <summary>Most GIF frames loaded (a 10-second GIF at 50 FPS); a longer one is cut there and the user is told.</summary>
+    private const int MaxGifFrames = 500;
+
+    /// <summary>Pixels all loaded GIF frames may hold together (~190 MB); frames of big GIFs are reduced to fit it.</summary>
+    private const long GifPixelBudget = 48_000_000;
+
+    /// <summary><see cref="CanvasSlot.Group"/> of the canvas that shows the GIF.</summary>
+    private const int GifGroup = 1;
 
     private static readonly string[] ImageExtensions = [".png", ".jpg", ".jpeg", ".gif", ".bmp", ".webp", ".tif", ".tiff"];
 
@@ -137,14 +147,21 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
     private Rect _gestureStart;
     private int _buildVersion;
     private int _previewFrame;
-    private int _nextGroup = 1;
     private bool _changingMode;
 
-    // GIF timeline: frames at 5 FPS, which group of canvases shows them, and the clean-ups to redo when the range moves.
+    // GIF: every frame of the file, the background-free copies made so far, the clean-ups to apply to the chosen range,
+    // and that range ready to convert (cleaned and trimmed), with whether it has transparency.
     private IReadOnlyList<RgbaImage> _gif = [];
-    private int _gifGroup;
+    private readonly Dictionary<int, RgbaImage> _cleaned = [];
     private bool _gifBackgroundRemoved;
     private bool _gifTrimmed;
+    private IReadOnlyList<RgbaImage> _rangeFrames = [];
+    private bool _rangeHasAlpha;
+    private int _rangeVersion;
+    private int _gifFramesInFile;
+
+    /// <summary>What the animation preview plays: the decoded frames of the last build (or a quick preview before it).</summary>
+    private IReadOnlyList<BitmapSource> _previewFrames = [];
 
     /// <summary>Name of the spray of «Mis Sprays» open on the canvas (null for a new one): saving under it replaces that spray.</summary>
     private string? _editingName;
@@ -194,11 +211,14 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         set { if (value) { Mode = SprayMode.Lenticular; } }
     }
 
-    public bool ShowSlots => Mode != SprayMode.Static;
+    /// <summary>The row of small canvases: hand-made animations and lenticular sprays (a GIF uses its timeline instead).</summary>
+    public bool ShowSlots => Mode != SprayMode.Static && !HasTimeline;
 
     private int MaxSlots => Mode switch { SprayMode.Animated => MaxFrames, SprayMode.Lenticular => 3, _ => 1 };
 
-    public bool CanAddSlot => ShowSlots && Slots.Count < MaxSlots && (Mode != SprayMode.Animated || _gifGroup == 0 || _gif.Count > Slots.Count);
+    public bool CanAddSlot => ShowSlots && Slots.Count < MaxSlots;
+
+    private bool IsGifSlot(CanvasSlot slot) => HasTimeline && slot.Group == GifGroup;
 
     // ---------- Canvas being edited (the selected slot) ----------
 
@@ -258,6 +278,11 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
     [ObservableProperty]
     private bool _isBuilding;
 
+    /// <summary>The chosen GIF frames are being prepared: saving waits for them.</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(InstallCommand))]
+    private bool _isPreparing;
+
     /// <summary>The canvases changed since the last build: the compressed result is not shown until the next one.</summary>
     private bool _isStale;
 
@@ -278,16 +303,38 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
     [ObservableProperty]
     private BitmapSource? _previewImage;
 
+    /// <summary>«GIF / Animado»: frames and the resolution they will get, e.g. «… · 8 fotogramas · Calidad: 256x256 (Excelente)».</summary>
+    [ObservableProperty]
+    private string _qualityText = string.Empty;
+
+    /// <summary>The resolution makes the spray look blurry (128 px or less): the quality line turns amber.</summary>
+    [ObservableProperty]
+    private bool _isLowQuality;
+
+    // «Lenticular»: the close and far images, cross-faded in a loop by the view.
+    [ObservableProperty]
+    private BitmapSource? _lenticularNear;
+
+    [ObservableProperty]
+    private BitmapSource? _lenticularFar;
+
     // ---------- GIF timeline ----------
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowSlots), nameof(CanAddSlot))]
     private bool _hasTimeline;
 
+    /// <summary>First frame of the GIF used (index in <see cref="Timeline"/>).</summary>
     [ObservableProperty]
     private int _timelineStart;
 
+    /// <summary>Last frame of the GIF used (inclusive).</summary>
     [ObservableProperty]
-    private int _timelineMaxStart;
+    private int _timelineEnd;
+
+    /// <summary>Frames of the GIF loaded.</summary>
+    [ObservableProperty]
+    private int _timelineCount;
 
     [ObservableProperty]
     private string _timelineText = string.Empty;
@@ -321,7 +368,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
     [ObservableProperty]
     private bool _showSnapY;
 
-    private bool CanInstall => AnyImage && !IsOverLimit && !IsLoading;
+    private bool CanInstall => AnyImage && !IsOverLimit && !IsLoading && !IsPreparing;
 
     public static bool IsSupportedImage(string path) => ImageExtensions.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase);
 
@@ -337,7 +384,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
     {
         if (value && HasImage)
         {
-            Trim();
+            _ = Trim();
         }
     }
 
@@ -358,8 +405,8 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
 
     private void UpdateResultVisibility() => ShowResultImage = HasImage && ResultImage is not null && !IsGesturing && !_isStale;
 
-    /// <summary>Refreshes everything that depends on which canvases hold an image.</summary>
-    private void SlotsChanged()
+    /// <summary>Refreshes everything that depends on which canvases hold an image, then rebuilds.</summary>
+    private void SlotsChanged(bool keepResult = false)
     {
         for (var i = 0; i < Slots.Count; i++)
         {
@@ -376,10 +423,32 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         OnPropertyChanged(nameof(CanAddSlot));
         AddSlotCommand.NotifyCanExecuteChanged();
         ShowSlot();
+        if (!keepResult)
+        {
+            _previewFrames = [];
+        }
+
+        UpdatePreviews();
+        UpdateQuality();
+        ScheduleBuild(keepResult);
+    }
+
+    private string SlotLabel(int index) => Mode switch
+    {
+        SprayMode.Animated when HasTimeline => "GIF",
+        SprayMode.Animated => $"Fotograma {index + 1}",
+        SprayMode.Lenticular => index == 0 ? "Cerca (máxima calidad)" : index == Slots.Count - 1 ? "Lejos (calidad reducida)" : "Media distancia",
+        _ => "Lienzo",
+    };
+
+    /// <summary>Starts or stops the 5 FPS animation preview and refreshes the lenticular close / far pair.</summary>
+    private void UpdatePreviews()
+    {
         _previewFrame = 0;
         if (Mode == SprayMode.Animated && AnyImage)
         {
             _player.Start();
+            AdvancePreview();
         }
         else
         {
@@ -387,19 +456,16 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
             PreviewImage = null;
         }
 
-        ScheduleBuild();
+        var lenticular = Mode == SprayMode.Lenticular;
+        LenticularNear = lenticular ? Slots[0].Thumbnail : null;
+        LenticularFar = lenticular ? Slots[^1].Thumbnail ?? Slots[0].Thumbnail : null;
     }
-
-    private string SlotLabel(int index) => Mode switch
-    {
-        SprayMode.Animated => $"Fotograma {index + 1}",
-        SprayMode.Lenticular => index == 0 ? "Cerca (máxima calidad)" : index == Slots.Count - 1 ? "Lejos (calidad reducida)" : "Media distancia",
-        _ => "Lienzo",
-    };
 
     private void AdvancePreview()
     {
-        var frames = Slots.Where(s => s.HasImage).ToList();
+        IReadOnlyList<BitmapSource> frames = _previewFrames.Count > 0
+            ? _previewFrames
+            : [.. Slots.Where(s => s.HasImage).Select(s => s.Thumbnail!)];
         if (frames.Count == 0)
         {
             PreviewImage = null;
@@ -407,9 +473,48 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         }
 
         _previewFrame = (_previewFrame + 1) % frames.Count;
-        PreviewImage = frames[_previewFrame].Thumbnail;
+        PreviewImage = frames[_previewFrame];
     }
 
+    /// <summary>Frames the animation will have: the chosen range of a GIF, or the canvases with a picture.</summary>
+    private int AnimationFrames => HasTimeline ? TimelineEnd - TimelineStart + 1 : Slots.Count(s => s.HasImage);
+
+    /// <summary>The image covers the whole canvas and has no transparency: DXT1 then (half the size of DXT5).</summary>
+    private bool IsOpaque()
+    {
+        var covers = Slots.Where(s => s.HasImage).All(s => s.Placement.Left <= 0 && s.Placement.Top <= 0 && s.Placement.Right >= CanvasSize && s.Placement.Bottom >= CanvasSize);
+        var solid = HasTimeline ? !_rangeHasAlpha : Slots.Where(s => s.HasImage).All(s => !s.Working!.HasTransparency());
+        return covers && solid;
+    }
+
+    private static string QualityLabel(int size) => size switch
+    {
+        >= 512 => "Máxima",
+        >= 256 => "Excelente",
+        >= 128 => "Baja, se verá borroso",
+        _ => "Muy baja, se verá muy borroso",
+    };
+
+    /// <summary>The quality line of «GIF / Animado», worked out from the frame count before (and without) converting.</summary>
+    private void UpdateQuality(int? builtSize = null, int? builtFrames = null)
+    {
+        var frames = AnimationFrames;
+        if (Mode != SprayMode.Animated || frames == 0)
+        {
+            QualityText = string.Empty;
+            IsLowQuality = false;
+            return;
+        }
+
+        var plan = SprayBuilder.PlanForGame(frames, IsOpaque() ? VtfFormat.Dxt1 : VtfFormat.Dxt5);
+        var size = builtSize ?? plan.Size;
+        var kept = builtFrames ?? plan.Frames;
+        IsLowQuality = size <= 128;
+        QualityText = string.Format(CultureInfo.CurrentCulture, "Así se verá en el juego (5 FPS) · {0} fotogramas · Calidad: {1}x{1} ({2}){3}",
+            frames, size, QualityLabel(size), kept < frames ? $" · solo caben {kept}" : string.Empty);
+    }
+
+    /// <summary>Changing the kind of spray starts from clean canvases, so pictures of different kinds never mix.</summary>
     partial void OnModeChanged(SprayMode oldValue, SprayMode newValue)
     {
         if (_changingMode)
@@ -417,45 +522,15 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
             return;
         }
 
-        // The images go along: the canvas with an image (selected first) becomes the first canvas of the new kind.
-        var withImage = Slots.Where(s => s.HasImage).OrderByDescending(s => s == SelectedSlot).ToList();
-        if (newValue != SprayMode.Animated || withImage.Any(s => s.Group != _gifGroup))
-        {
-            ForgetTimeline();
-        }
-
-        var keep = newValue switch
-        {
-            SprayMode.Static => withImage.Take(1).ToList(),
-            SprayMode.Lenticular => withImage.Take(2).ToList(),
-            _ => withImage.Count > 0 && withImage[0].Group != 0 && withImage[0].Group == _gifGroup
-                ? [.. Slots.Where(s => s.Group == _gifGroup)]
-                : withImage.Take(MaxFrames).ToList(),
-        };
-        var count = newValue == SprayMode.Static ? 1 : Math.Max(2, keep.Count);
-        Slots.Clear();
-        foreach (var slot in keep)
-        {
-            if (_gifGroup == 0)
-            {
-                slot.Group = 0;
-            }
-
-            Slots.Add(slot);
-        }
-
-        while (Slots.Count < count)
-        {
-            Slots.Add(new CanvasSlot(string.Empty));
-        }
-
-        SelectedSlot = Slots[0];
-        SlotsChanged();
+        StartNewSpray(string.Empty, newValue);
+        IsOverLimit = false;
+        ResultHint = string.Empty;
+        ResultText = "Sin imagen";
         Status = newValue switch
         {
-            SprayMode.Animated => "Modo animado: añade una imagen por lienzo o suelta un GIF. El juego lo reproduce a 5 FPS.",
+            SprayMode.Animated => "Modo animado: suelta un GIF o pon una imagen en cada lienzo. El juego lo reproduce a 5 FPS.",
             SprayMode.Lenticular => "Modo lenticular: una imagen se ve de cerca y otra de lejos.",
-            _ => string.Empty,
+            _ => "Modo estático: una sola imagen.",
         };
     }
 
@@ -472,11 +547,6 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
             Slots.Insert(1, new CanvasSlot(string.Empty));
             SelectedSlot = Slots[1];
         }
-        else if (_gifGroup != 0)
-        {
-            FillFromTimeline(Slots.Count + 1);
-            return;
-        }
         else
         {
             Slots.Add(new CanvasSlot(string.Empty));
@@ -491,12 +561,6 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
     {
         if (slot is null || !slot.CanRemove)
         {
-            return;
-        }
-
-        if (slot.Group != 0 && slot.Group == _gifGroup)
-        {
-            FillFromTimeline(Slots.Count - 1);
             return;
         }
 
@@ -534,32 +598,26 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         if (loaded.Frames.Count > 1)
         {
             StartNewSpray(name, SprayMode.Animated);
-            await SetTimelineAsync(loaded.Frames);
-            Status = string.Format(CultureInfo.CurrentCulture, "GIF de {0:0.0} s cargado. Elige en la línea de tiempo qué parte usar (hasta {1} fotogramas a 5 FPS).", loaded.TotalSeconds, MaxFrames);
+            _gifFramesInFile = loaded.TotalFrames;
+            await SetTimelineAsync(loaded.Frames, selectAll: false);
+            ReleaseMemory();
+            Status = loaded.TotalFrames > loaded.Frames.Count
+                ? $"El GIF tiene {loaded.TotalFrames} fotogramas; se cargaron los primeros {loaded.Frames.Count}. Elige en la línea de tiempo cuáles usar."
+                : $"GIF cargado: {loaded.Frames.Count} fotogramas. Elige en la línea de tiempo cuáles usar.";
             return;
         }
 
-        if (Mode == SprayMode.Static)
+        if (Mode == SprayMode.Static || HasTimeline)
         {
-            StartNewSpray(name, SprayMode.Static);
+            // A picture replaces a GIF (or the only canvas): a new spray of the same kind.
+            StartNewSpray(name, Mode);
         }
         else if (string.IsNullOrWhiteSpace(SprayName))
         {
             SprayName = name;
         }
 
-        var slot = target ?? SelectedSlot;
-        if (slot.Group != 0 && slot.Group == _gifGroup)
-        {
-            // A picture replaces one frame of the GIF: the frames stay as they are, but no longer follow the timeline.
-            foreach (var s in Slots.Where(s => s.Group == _gifGroup))
-            {
-                s.Group = 0;
-            }
-
-            ForgetTimeline();
-        }
-
+        var slot = target is not null && Slots.Contains(target) ? target : SelectedSlot;
         var image = loaded.Frames[0];
         slot.Group = 0;
         slot.Original = image;
@@ -569,9 +627,10 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         SlotsChanged();
     });
 
-    /// <summary>Clears every canvas for a new spray of <paramref name="mode"/>.</summary>
+    /// <summary>Clears every canvas (and any GIF) for a new spray of <paramref name="mode"/>.</summary>
     private void StartNewSpray(string name, SprayMode mode)
     {
+        _buildVersion++; // a conversion still running is dropped
         _editingName = null;
         SelectWithoutLoading(null);
         ForgetTimeline();
@@ -602,9 +661,9 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         LoadedImage loaded;
         try
         {
-            loaded = WicImageLoader.Load(path, MaxTimelineFrames, sampleFps: SprayBuilder.AnimationFps);
+            loaded = WicImageLoader.Load(path, MaxGifFrames, sampleFps: null, GifPixelBudget);
         }
-        catch (Exception ex) when (ex is NotSupportedException or FormatException or ArgumentException or InvalidOperationException)
+        catch (Exception ex) when (ex is NotSupportedException or FormatException or ArgumentException or InvalidOperationException or IOException or OverflowException)
         {
             throw new ModLoaderException(ErrorCode.InvalidFormat, $"No se pudo leer la imagen: {ex.Message}");
         }
@@ -642,11 +701,14 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
 
     // ---------- GIF timeline ----------
 
-    /// <summary>Takes the frames (already at 5 FPS) as the timeline and fills the canvases from its start.</summary>
-    private async Task SetTimelineAsync(IReadOnlyList<RgbaImage> frames)
+    /// <summary>
+    /// Shows every frame of the GIF on the timeline and selects the first <see cref="DefaultGifFrames"/>
+    /// (all of them with <paramref name="selectAll"/>, for a spray reopened from the list).
+    /// </summary>
+    private async Task SetTimelineAsync(IReadOnlyList<RgbaImage> frames, bool selectAll)
     {
         _gif = frames;
-        _gifGroup = _nextGroup++;
+        _cleaned.Clear();
         _gifBackgroundRemoved = false;
         _gifTrimmed = false;
         var thumbs = await Task.Run(() => frames.Select(f => WicImageLoader.ToBitmap(ImageOps.Fit(f, 40, 40, FitMode.Contain))).ToList());
@@ -656,110 +718,214 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
             Timeline.Add(new TimelineFrame(i, thumbs[i]));
         }
 
-        HasTimeline = frames.Count > 1;
-        SetTimelineStartQuietly(0);
-        FillFromTimeline(Math.Clamp(frames.Count, 2, MaxFrames));
+        Slots.Clear();
+        Slots.Add(new CanvasSlot("GIF") { Group = GifGroup });
+        SelectedSlot = Slots[0];
+        HasTimeline = true;
+        TimelineCount = frames.Count;
+        SetRangeValues(0, selectAll ? frames.Count - 1 : Math.Min(DefaultGifFrames, frames.Count) - 1);
+        await ApplyRangeAsync(fit: true);
     }
+
+    /// <summary>
+    /// Decoding a big GIF leaves hundreds of megabytes of large temporary buffers behind; they are handed back to Windows
+    /// right away (in the background) instead of whenever the runtime gets to them.
+    /// </summary>
+    private static void ReleaseMemory() => _ = Task.Run(() =>
+    {
+        System.Runtime.GCSettings.LargeObjectHeapCompactionMode = System.Runtime.GCLargeObjectHeapCompactionMode.CompactOnce;
+        GC.Collect();
+    });
 
     private void ForgetTimeline()
     {
+        var hadGif = _gif.Count > 0;
+        _rangeVersion++;
+        IsPreparing = false;
         _gif = [];
-        _gifGroup = 0;
+        _cleaned.Clear();
+        _rangeFrames = [];
+        _previewFrames = [];
+        _gifFramesInFile = 0;
         Timeline.Clear();
         HasTimeline = false;
+        TimelineCount = 0;
         TimelineText = string.Empty;
+        if (hadGif)
+        {
+            ReleaseMemory();
+        }
     }
 
-    /// <summary>Set while the start is moved by code, so the canvases are not refilled twice.</summary>
-    private bool _movingStart;
-
-    private void SetTimelineStartQuietly(int value)
+    /// <summary>Moves the range (called by the timeline handles); the canvas follows a moment later.</summary>
+    public void SetRange(int start, int end)
     {
-        _movingStart = true;
+        if (!HasTimeline)
+        {
+            return;
+        }
+
+        start = Math.Clamp(start, 0, _gif.Count - 1);
+        end = Math.Clamp(end, start, _gif.Count - 1);
+        if (start == TimelineStart && end == TimelineEnd)
+        {
+            return;
+        }
+
+        SetRangeValues(start, end);
+        UpdateQuality();
+        _buildVersion++; // a conversion of the previous range is dropped
+        IsPreparing = true;
+        _ = ApplyRangeLaterAsync();
+    }
+
+    /// <summary>
+    /// A click on a frame of the timeline: before the range it becomes the first frame, after it the last;
+    /// inside, it moves whichever end is closer.
+    /// </summary>
+    [RelayCommand]
+    private void ClickTimelineFrame(TimelineFrame? frame)
+    {
+        if (frame is null)
+        {
+            return;
+        }
+
+        var i = frame.Index;
+        if (i < TimelineStart || (i <= TimelineEnd && i - TimelineStart < TimelineEnd - i))
+        {
+            SetRange(i, TimelineEnd);
+        }
+        else
+        {
+            SetRange(TimelineStart, i);
+        }
+    }
+
+    private void SetRangeValues(int start, int end)
+    {
+        TimelineStart = start;
+        TimelineEnd = end;
+        foreach (var t in Timeline)
+        {
+            t.InRange = t.Index >= start && t.Index <= end;
+        }
+
+        var used = end - start + 1;
+        TimelineText = string.Format(CultureInfo.CurrentCulture, "Se usarán {0} fotogramas de {1} disponibles · {2:0.0} s a 5 FPS{3}",
+            used, _gif.Count, used / (double)SprayBuilder.AnimationFps,
+            _gifFramesInFile > _gif.Count ? $" · el GIF tiene {_gifFramesInFile}, se cargaron {_gif.Count}" : string.Empty);
+    }
+
+    /// <summary>Handles fire on every pixel of a drag: the range is applied once it has been still for a moment.</summary>
+    private async Task ApplyRangeLaterAsync()
+    {
+        var version = ++_rangeVersion;
+        await Task.Delay(150);
+        if (version == _rangeVersion)
+        {
+            await ApplyRangeAsync(fit: false);
+        }
+    }
+
+    /// <summary>
+    /// Prepares the chosen frames in the background (background removed, cached per frame; trimmed together) and shows at once
+    /// how they will look at the resolution they will get, before the exact conversion.
+    /// </summary>
+    private async Task ApplyRangeAsync(bool fit)
+    {
+        if (!HasTimeline || Slots.Count == 0)
+        {
+            return;
+        }
+
+        var version = ++_rangeVersion;
+        IsPreparing = true;
         try
         {
-            TimelineStart = value;
+            await PrepareRangeAsync(version, fit);
         }
         finally
         {
-            _movingStart = false;
+            if (version == _rangeVersion)
+            {
+                IsPreparing = false;
+            }
         }
     }
 
-    partial void OnTimelineStartChanged(int value)
+    private async Task PrepareRangeAsync(int version, bool fit)
     {
-        if (!_movingStart && _gifGroup != 0)
+        var (start, end) = (TimelineStart, TimelineEnd);
+        var clean = _gifBackgroundRemoved;
+        var trim = _gifTrimmed || AutoTrim;
+        var gif = _gif;
+        var slot = Slots[0];
+        var previous = slot.Working;
+        var placement = slot.Placement;
+        var prepared = await Task.Run(() =>
         {
-            FillFromTimeline(Slots.Count(s => s.Group == _gifGroup));
+            var frames = new List<RgbaImage>(end - start + 1);
+            for (var i = start; i <= end; i++)
+            {
+                frames.Add(clean ? CleanFrame(gif, i) : gif[i]);
+            }
+
+            IReadOnlyList<RgbaImage> ready = trim ? ImageOps.TrimTransparent(frames) : frames;
+            var keep = !fit && previous is not null && previous.Width == ready[0].Width && previous.Height == ready[0].Height;
+            var rect = keep ? placement : Fit(ready[0]);
+            var hasAlpha = ready.Any(f => f.HasTransparency());
+            var covers = rect.Left <= 0 && rect.Top <= 0 && rect.Right >= CanvasSize && rect.Bottom >= CanvasSize;
+            var plan = SprayBuilder.PlanForGame(ready.Count, covers && !hasAlpha ? VtfFormat.Dxt1 : VtfFormat.Dxt5);
+            // Quick look at the final resolution (without the DXT compression, which the exact build adds a moment later).
+            var quick = ready.Select(f => WicImageLoader.ToBitmap(Render(f, rect, plan.Size))).ToList();
+            return (Ready: ready, Rect: rect, HasAlpha: hasAlpha, Quick: quick, Plan: plan);
+        });
+
+        if (version != _rangeVersion || !HasTimeline || !Slots.Contains(slot))
+        {
+            return;
         }
+
+        _rangeFrames = prepared.Ready;
+        _rangeHasAlpha = prepared.HasAlpha;
+        slot.Original = gif[start];
+        slot.SetWorking(prepared.Ready[0]);
+        slot.Placement = prepared.Rect;
+        slot.Result = prepared.Quick[0];
+        slot.SizeLabel = string.Format(CultureInfo.CurrentCulture, "{0} × {0}", prepared.Plan.Size);
+        _previewFrames = prepared.Quick;
+        _isStale = false;
+        SlotsChanged(keepResult: true);
     }
 
-    [RelayCommand]
-    private void SetTimelineStart(TimelineFrame? frame)
+    /// <summary>Frame <paramref name="index"/> of the GIF without its background (made once per frame).</summary>
+    private RgbaImage CleanFrame(IReadOnlyList<RgbaImage> gif, int index)
     {
-        if (frame is not null)
+        lock (_cleaned)
         {
-            TimelineStart = Math.Min(frame.Index, TimelineMaxStart);
-        }
-    }
-
-    /// <summary>Puts <paramref name="count"/> frames of the timeline, from <see cref="TimelineStart"/>, on the canvases (redoing the clean-ups).</summary>
-    private void FillFromTimeline(int count)
-    {
-        count = Math.Clamp(count, 1, Math.Min(MaxFrames, _gif.Count));
-        TimelineMaxStart = Math.Max(0, _gif.Count - count);
-        if (TimelineStart > TimelineMaxStart)
-        {
-            SetTimelineStartQuietly(TimelineMaxStart);
+            if (ReferenceEquals(gif, _gif) && _cleaned.TryGetValue(index, out var done))
+            {
+                return done;
+            }
         }
 
-        var frames = _gif.Skip(TimelineStart).Take(count).ToList();
-        IReadOnlyList<RgbaImage> working = frames;
-        if (_gifBackgroundRemoved)
+        var cleaned = BackgroundRemover.Remove([gif[index]])[0];
+        lock (_cleaned)
         {
-            working = BackgroundRemover.Remove(working);
+            if (ReferenceEquals(gif, _gif))
+            {
+                _cleaned[index] = cleaned;
+            }
         }
 
-        if (_gifTrimmed || AutoTrim)
-        {
-            working = ImageOps.TrimTransparent(working);
-        }
-
-        var previous = Slots.FirstOrDefault(s => s.Group == _gifGroup && s.HasImage);
-        var keepPlacement = previous is not null && previous.Working!.Width == working[0].Width && previous.Working.Height == working[0].Height;
-        var placement = keepPlacement ? previous!.Placement : Fit(working[0]);
-        var selected = Math.Max(0, Slots.IndexOf(SelectedSlot));
-        Slots.Clear();
-        for (var i = 0; i < working.Count; i++)
-        {
-            var slot = new CanvasSlot(string.Empty) { Original = frames[i], Group = _gifGroup };
-            slot.SetWorking(working[i]);
-            slot.Placement = placement;
-            Slots.Add(slot);
-        }
-
-        if (Slots.Count < 2)
-        {
-            Slots.Add(new CanvasSlot(string.Empty));
-        }
-
-        foreach (var t in Timeline)
-        {
-            t.InRange = t.Index >= TimelineStart && t.Index < TimelineStart + working.Count;
-        }
-
-        double fps = SprayBuilder.AnimationFps;
-        TimelineText = string.Format(CultureInfo.CurrentCulture, "Se usan {0:0.0} s ({1} fotogramas) desde el segundo {2:0.0} · el GIF dura {3:0.0} s",
-            working.Count / fps, working.Count, TimelineStart / fps, _gif.Count / fps);
-        SelectedSlot = Slots[Math.Min(selected, Slots.Count - 1)];
-        SlotsChanged();
+        return cleaned;
     }
 
     // ---------- Editing ----------
 
-    /// <summary>The slots an edit applies to: the whole GIF for one of its frames, otherwise the selected canvas.</summary>
-    private List<CanvasSlot> EditTargets() =>
-        SelectedSlot.Group != 0 ? [.. Slots.Where(s => s.Group == SelectedSlot.Group && s.HasImage)] : SelectedSlot.HasImage ? [SelectedSlot] : [];
+    /// <summary>The canvases an edit applies to: the selected one (a GIF is edited as a whole elsewhere).</summary>
+    private List<CanvasSlot> EditTargets() => SelectedSlot.HasImage ? [SelectedSlot] : [];
 
     [RelayCommand]
     private Task RemoveBackground() => RunAsync("Quitando el fondo", async () =>
@@ -776,6 +942,14 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
             return;
         }
 
+        if (IsGifSlot(targets[0]))
+        {
+            _gifBackgroundRemoved = true;
+            await ApplyRangeAsync(fit: AutoTrim);
+            Status = "Fondo eliminado en los fotogramas elegidos. «Restaurar» lo devuelve.";
+            return;
+        }
+
         var source = targets.Select(s => s.Working!).ToList();
         var autoTrim = AutoTrim;
         var result = await Task.Run(() =>
@@ -783,40 +957,43 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
             var cleared = BackgroundRemover.Remove(source);
             return autoTrim ? ImageOps.TrimTransparent(cleared) : cleared;
         });
-        if (targets[0].Group != 0 && targets[0].Group == _gifGroup)
-        {
-            _gifBackgroundRemoved = true;
-        }
-
         ApplyWorking(targets, result, fit: autoTrim);
         Status = "Fondo eliminado. «Restaurar» lo devuelve.";
     });
 
     [RelayCommand]
-    private void Restore()
+    private Task Restore()
     {
         var targets = EditTargets();
         if (targets.Count == 0)
         {
-            return;
+            return Task.CompletedTask;
         }
 
-        if (targets[0].Group != 0 && targets[0].Group == _gifGroup)
+        if (IsGifSlot(targets[0]))
         {
             _gifBackgroundRemoved = false;
             _gifTrimmed = false;
+            return ApplyRangeAsync(fit: true);
         }
 
         ApplyWorking(targets, [.. targets.Select(s => s.Original ?? s.Working!)], fit: true);
+        return Task.CompletedTask;
     }
 
     [RelayCommand]
-    private void Trim()
+    private Task Trim()
     {
         var targets = EditTargets();
         if (targets.Count == 0)
         {
-            return;
+            return Task.CompletedTask;
+        }
+
+        if (IsGifSlot(targets[0]))
+        {
+            _gifTrimmed = true;
+            return ApplyRangeAsync(fit: true);
         }
 
         var source = targets.Select(s => s.Working!).ToList();
@@ -824,15 +1001,11 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         if (trimmed[0].Width == source[0].Width && trimmed[0].Height == source[0].Height)
         {
             Status = "No hay márgenes transparentes que recortar.";
-            return;
-        }
-
-        if (targets[0].Group != 0 && targets[0].Group == _gifGroup)
-        {
-            _gifTrimmed = true;
+            return Task.CompletedTask;
         }
 
         ApplyWorking(targets, trimmed, fit: true);
+        return Task.CompletedTask;
     }
 
     private void ApplyWorking(List<CanvasSlot> targets, IReadOnlyList<RgbaImage> images, bool fit)
@@ -849,24 +1022,22 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
     }
 
     /// <summary>
-    /// «Eliminar Imagen»: empties the selected canvas (all of a GIF's frames) and forgets the image. With nothing left
-    /// the creator goes back to its initial state.
+    /// «Eliminar Imagen»: empties the selected canvas (the whole GIF when it is one) and forgets the image. With nothing
+    /// left the creator goes back to its initial state.
     /// </summary>
     [RelayCommand]
     private void ClearImage()
     {
-        var gifFrame = SelectedSlot.Group != 0 && SelectedSlot.Group == _gifGroup;
-        foreach (var slot in gifFrame ? Slots.Where(s => s.Group == _gifGroup).ToList() : [SelectedSlot])
-        {
-            slot.Clear();
-        }
-
-        if (gifFrame)
-        {
-            ForgetTimeline();
-        }
-
         EndGesture();
+        if (IsGifSlot(SelectedSlot))
+        {
+            StartNewSpray(string.Empty, SprayMode.Animated);
+        }
+        else
+        {
+            SelectedSlot.Clear();
+        }
+
         if (Slots.All(s => !s.HasImage))
         {
             _buildVersion++; // a conversion still running is dropped
@@ -1021,87 +1192,113 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
 
     private sealed record SlotInput(RgbaImage? Image, Rect Placement);
 
-    private sealed record BuildInput(SprayMode Mode, IReadOnlyList<SlotInput> Slots, string Name);
+    /// <param name="GifFrames">«GIF / Animado» from a GIF: the chosen frames, all laid out with the first canvas's placement.</param>
+    private sealed record BuildInput(SprayMode Mode, IReadOnlyList<SlotInput> Slots, IReadOnlyList<RgbaImage>? GifFrames, bool Opaque, string Name);
 
-    /// <summary>The spray, and per canvas what the game will show (null for empty canvases) with its resolution.</summary>
-    private sealed record BuildOutput(SprayResult Spray, bool Empty, IReadOnlyList<(BitmapSource Image, int Size)?> Results, string? Missing);
+    /// <param name="Results">Per canvas, what the game will show (null for empty canvases) and its resolution.</param>
+    /// <param name="Frames">Animations: every frame as the game will show it, for the 5 FPS preview.</param>
+    /// <param name="SourceFrames">Frames the build was asked for (the file may hold fewer if they did not fit).</param>
+    private sealed record BuildOutput(SprayResult Spray, bool Empty, IReadOnlyList<(BitmapSource Image, int Size)?> Results, IReadOnlyList<BitmapSource> Frames, string? Missing, int SourceFrames = 1);
 
-    private BuildInput Capture() => new(Mode, [.. Slots.Select(s => new SlotInput(s.Working, s.Placement))], SprayName);
+    private BuildInput Capture() => new(
+        Mode,
+        [.. Slots.Select(s => new SlotInput(s.Working, s.Placement))],
+        Mode == SprayMode.Animated && HasTimeline && _rangeFrames.Count > 0 ? _rangeFrames : null,
+        IsOpaque(),
+        SprayName);
 
-    /// <summary>Lays a canvas out at <paramref name="size"/> px (placements are in 256 px canvas units).</summary>
-    private static RgbaImage Render(SlotInput slot, int size)
+    /// <summary>Lays an image out at <paramref name="size"/> px (placements are in 256 px canvas units).</summary>
+    private static RgbaImage Render(RgbaImage image, Rect placement, int size)
     {
         var k = size / CanvasSize;
-        var p = slot.Placement;
-        return ImageOps.Place(slot.Image!, size, size, p.Width * k / slot.Image!.Width, p.Height * k / slot.Image.Height, p.X * k, p.Y * k);
+        return ImageOps.Place(image, size, size, placement.Width * k / image.Width, placement.Height * k / image.Height, placement.X * k, placement.Y * k);
     }
 
     private static BuildOutput Build(BuildInput input)
     {
-        var filled = input.Slots.Select((s, i) => (Slot: s, Index: i)).Where(x => x.Slot.Image is not null).ToList();
         var results = new (BitmapSource Image, int Size)?[input.Slots.Count];
-        SprayResult spray;
-        string? missing = null;
-        bool empty;
         if (input.Mode == SprayMode.Lenticular)
         {
-            // Close at 512, then each next distance at half: 512 / 256 / 128 (or 512 / 256 without a medium canvas).
-            var levels = new List<RgbaImage>();
-            var levelOf = new int[input.Slots.Count];
-            for (var i = 0; i < input.Slots.Count; i++)
-            {
-                levelOf[i] = -1;
-                if (input.Slots[i].Image is not null)
-                {
-                    levelOf[i] = levels.Count;
-                    levels.Add(Render(input.Slots[i], SprayBuilder.MaxSize >> levels.Count));
-                }
-            }
+            return BuildLenticular(input, results);
+        }
 
-            if (input.Slots[0].Image is null)
-            {
-                missing = "Falta la imagen de «Cerca».";
-            }
-            else if (input.Slots[^1].Image is null)
-            {
-                missing = "Falta la imagen de «Lejos»: de momento se verá la misma de cerca y de lejos.";
-            }
-
-            empty = levels.All(l => ImageOps.VisibleBounds(l) is null);
-            spray = SprayBuilder.BuildLenticular(input.Name, levels);
-            for (var i = 0; i < input.Slots.Count; i++)
-            {
-                if (levelOf[i] >= 0)
-                {
-                    var decoded = VtfFile.ReadFrames(spray.Vtf, levelOf[i])[0];
-                    results[i] = (WicImageLoader.ToBitmap(decoded), decoded.Width);
-                }
-            }
+        // Frames are rendered straight at the size they will get (a long animation at 128 or 64), never larger than needed.
+        var filled = input.Slots.Select((s, i) => (Slot: s, Index: i)).Where(x => x.Slot.Image is not null).ToList();
+        var sources = input.GifFrames is { } gif
+            ? gif.Select(f => (Image: f, input.Slots[0].Placement)).ToList()
+            : filled.Select(x => (Image: x.Slot.Image!, x.Slot.Placement)).ToList();
+        var plan = SprayBuilder.PlanForGame(sources.Count, input.Opaque ? VtfFormat.Dxt1 : VtfFormat.Dxt5);
+        var frames = sources.Select(s => Render(s.Image, s.Placement, plan.Size)).ToList();
+        var empty = frames.All(f => ImageOps.VisibleBounds(f) is null);
+        var spray = SprayBuilder.BuildForGame(input.Name, frames, SprayBuilder.AnimationFps);
+        var decoded = VtfFile.ReadFrames(spray.Vtf).Select(WicImageLoader.ToBitmap).ToList();
+        var size = spray.Info.Width;
+        if (input.GifFrames is not null)
+        {
+            results[0] = (decoded[0], size);
         }
         else
         {
-            var frames = filled.Select(x => Render(x.Slot, SprayBuilder.MaxSize)).ToList();
-            empty = frames.All(f => ImageOps.VisibleBounds(f) is null);
-            spray = SprayBuilder.BuildForGame(input.Name, frames, SprayBuilder.AnimationFps);
-            var decoded = VtfFile.ReadFrames(spray.Vtf);
             for (var i = 0; i < filled.Count && i < decoded.Count; i++)
             {
-                results[filled[i].Index] = (WicImageLoader.ToBitmap(decoded[i]), decoded[i].Width);
-            }
-
-            if (input.Mode == SprayMode.Animated && filled.Count < 2)
-            {
-                missing = "Añade al menos dos fotogramas para que se mueva.";
+                results[filled[i].Index] = (decoded[i], size);
             }
         }
 
-        return new BuildOutput(spray, empty, results, missing);
+        var missing = input.Mode == SprayMode.Animated && sources.Count < 2 ? "Añade al menos dos fotogramas para que se mueva." : null;
+        return new BuildOutput(spray, empty, results, input.Mode == SprayMode.Animated ? decoded : [], missing, sources.Count);
     }
 
-    /// <summary>Rebuilds the VTF a moment after the last change (drags fire many changes) and shows its real result.</summary>
-    private void ScheduleBuild()
+    /// <summary>Close at 512, then each next distance at half: 512 / 256 / 128 (or 512 / 256 without a medium canvas).</summary>
+    private static BuildOutput BuildLenticular(BuildInput input, (BitmapSource Image, int Size)?[] results)
     {
-        _isStale = true;
+        var levels = new List<RgbaImage>();
+        var levelOf = new int[input.Slots.Count];
+        for (var i = 0; i < input.Slots.Count; i++)
+        {
+            levelOf[i] = -1;
+            if (input.Slots[i].Image is { } image)
+            {
+                levelOf[i] = levels.Count;
+                levels.Add(Render(image, input.Slots[i].Placement, SprayBuilder.MaxSize >> levels.Count));
+            }
+        }
+
+        string? missing = null;
+        if (input.Slots[0].Image is null)
+        {
+            missing = "Falta la imagen de «Cerca».";
+        }
+        else if (input.Slots[^1].Image is null)
+        {
+            missing = "Falta la imagen de «Lejos»: de momento se verá la misma de cerca y de lejos.";
+        }
+
+        var empty = levels.All(l => ImageOps.VisibleBounds(l) is null);
+        var spray = SprayBuilder.BuildLenticular(input.Name, levels);
+        for (var i = 0; i < input.Slots.Count; i++)
+        {
+            if (levelOf[i] >= 0)
+            {
+                var decoded = VtfFile.ReadFrames(spray.Vtf, levelOf[i])[0];
+                results[i] = (WicImageLoader.ToBitmap(decoded), decoded.Width);
+            }
+        }
+
+        return new BuildOutput(spray, empty, results, [], missing);
+    }
+
+    /// <summary>
+    /// Rebuilds the VTF a moment after the last change (drags fire many changes) and shows its real result. With
+    /// <paramref name="keepResult"/> the quick preview already on the canvas stays until the exact one replaces it.
+    /// </summary>
+    private void ScheduleBuild(bool keepResult = false)
+    {
+        if (!keepResult)
+        {
+            _isStale = true;
+        }
+
         UpdateResultVisibility();
         if (!AnyImage)
         {
@@ -1160,9 +1357,26 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
             Slots[i].SizeLabel = output.Results[i] is { } r ? string.Format(CultureInfo.CurrentCulture, "{0} × {0}", r.Size) : string.Empty;
         }
 
+        if (output.Frames.Count > 0)
+        {
+            _previewFrames = output.Frames;
+        }
+
         _isStale = false;
         ResultImage = SelectedSlot.Result;
         UpdateResultVisibility();
+        if (output.SourceFrames == AnimationFrames)
+        {
+            UpdateQuality(info.Width, info.Frames);
+        }
+        else
+        {
+            UpdateQuality();
+        }
+        if (Mode == SprayMode.Lenticular)
+        {
+            UpdatePreviews();
+        }
     }
 
     public static string FormatName(VtfFormat format) => (uint)format switch
@@ -1195,6 +1409,12 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         }
 
         var gs = Context.RequireGame();
+        if (HasTimeline && _rangeFrames.Count != AnimationFrames)
+        {
+            // The range moved and its frames are not ready yet: prepare them now so the file has exactly what is chosen.
+            await ApplyRangeAsync(fit: false);
+        }
+
         var input = Capture();
         var output = await Task.Run(() => Build(input));
         var spray = output.Spray;
@@ -1385,7 +1605,8 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         if (frames.Count > 1)
         {
             StartNewSpray(entry.File.Name, SprayMode.Animated);
-            await SetTimelineAsync([.. frames.Take(MaxTimelineFrames)]);
+            _gifFramesInFile = frames.Count;
+            await SetTimelineAsync([.. frames.Take(MaxGifFrames)], selectAll: true);
         }
         else if (levels is not null)
         {
