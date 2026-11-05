@@ -449,13 +449,8 @@ public sealed partial class PackagesViewModel : PageViewModel
             return Task.CompletedTask;
         }
 
-        if (!ProfileStore.IsValidName(card.Name))
-        {
-            throw new Core.ModLoaderException(Core.ErrorCode.InvalidFormat, $"«{card.Name}» no sirve para un acceso directo: renombra el paquete sin comillas ni \\ al final.");
-        }
-
         var exe = Environment.ProcessPath!;
-        var lnk = ShortcutService.CreateDesktopShortcut(card.Name, exe, $"--activate-package \"{card.Name}\" --launch", exe,
+        var lnk = ShortcutService.CreateDesktopShortcut(card.Name, exe, ProfileStore.ShortcutArguments(card.Name), exe,
             $"Activa el paquete «{card.Name}» y abre Left 4 Dead 2");
         Status = $"✓ Acceso directo creado en el escritorio: {Path.GetFileName(lnk)}";
         return Task.CompletedTask;

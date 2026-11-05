@@ -80,9 +80,16 @@ public sealed class ProfileStore(AppDataPaths paths)
 
     public Profile? Find(string name) => File.Exists(FileFor(name)) ? JsonSerializer.Deserialize<Profile>(File.ReadAllText(FileFor(name)), Json) : null;
 
-    /// <summary>The name goes quoted into the shortcut's command line: a quote, a control char or a trailing backslash would break out of it (H-3).</summary>
+    /// <summary>No quotes, control chars or trailing backslash: names end up in command lines and file names (H-3).</summary>
     public static bool IsValidName(string? name) =>
         !string.IsNullOrWhiteSpace(name) && !name.Any(c => c == '"' || char.IsControl(c)) && !name.EndsWith('\\');
+
+    /// <summary>
+    /// Desktop shortcut arguments. They carry the package's file name (no quotes or backslashes possible), never the visible name,
+    /// so no name can add arguments (H-3); <see cref="Find"/> maps that file name back to the same package.
+    /// shortcut: a name over 80 chars whose 80th char is a dot or space is not found again (ToSafeFileName trims before cutting); upgrade if long names show up.
+    /// </summary>
+    public static string ShortcutArguments(string name) => $"--activate-package \"{Id(name)}\" --launch";
 
     public void Save(Profile profile)
     {
@@ -246,5 +253,7 @@ public sealed class ProfileStore(AppDataPaths paths)
         return new ResolvedProfile(profile, present, missing, [.. present.Where(m => !m.IsValid)]);
     }
 
-    private string FileFor(string name) => Path.Combine(paths.Profiles, PathGuard.ToSafeFileName(name, "perfil") + ".json");
+    private string FileFor(string name) => Path.Combine(paths.Profiles, Id(name) + ".json");
+
+    private static string Id(string name) => PathGuard.ToSafeFileName(name, "perfil");
 }

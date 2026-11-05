@@ -14,10 +14,13 @@ Agente · Rama · Commits
 ---
 
 ## 2026-11-05 — H-3: el nombre del paquete ya no entra en los argumentos del acceso directo
-Claude Code (Opus 5.5) para Juan · fix/h3-acceso-directo · «fix: nombres de paquete seguros para el acceso directo (H-3)»
-- `ProfileStore.IsValidName`: rechaza `"`, caracteres de control y `\` al final. Lo aplican `ProfileStore.Save` (crear y renombrar), `PackArchive.Validate` (importar `.mlpack`) y «Crear acceso directo» (paquetes guardados antes del arreglo).
+Claude Code (Opus 5.5) para Juan · fix/h3-acceso-directo · «fix: nombres de paquete seguros para el acceso directo (H-3)», «fix: el acceso directo usa el nombre de archivo del paquete (H-3)»
+- `ProfileStore.IsValidName`: rechaza `"`, caracteres de control y `\` al final. Lo aplican `ProfileStore.Save` (crear y renombrar) y `PackArchive.Validate` (importar `.mlpack`, con mensaje claro).
+- `ProfileStore.ShortcutArguments`: el acceso directo lleva el nombre de archivo del paquete (`ToSafeFileName`, sin `"` ni `\` posibles), no el nombre visible; `Find` lo resuelve al mismo paquete. Sirve también para paquetes guardados antes del arreglo con nombres raros.
 - `--render-icon` solo se atiende cuando es el único argumento.
-- Validación: `dotnet build -c Release` sin avisos; `dotnet test` 353/353 (3 nuevas en `PackArchiveTests`). Acceso directo real no probado a mano.
+- Accesos directos viejos (`--activate-package "<nombre>"` y `--activate-profile`) siguen funcionando: `Find(nombre)` y `Find(nombre de archivo)` llegan al mismo `.json`. Sin migración.
+- Validación: `dotnet test -c Release` 359/359 (9 casos nuevos: 3 en `PackArchiveTests`, 6 en `ProfileStoreTests`); con el código anterior fallan 8 (el caso de control `Versus: limpio?` pasa en ambos). Acceso directo real no probado a mano.
+- Pendiente: un nombre de más de 80 caracteres cuyo carácter 80 sea punto o espacio no se vuelve a encontrar desde el acceso directo (anotado en el código).
 
 ## 2026-11-04 — v0.6.0: Spray Maker (estático, animado y lenticular)
 Claude Code para Eito · main · «v0.6.0: Spray Maker (estático, animado y lenticular)»
