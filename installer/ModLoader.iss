@@ -2,7 +2,7 @@
 ; Installs per-user by default (no admin), with an option to install for all users.
 
 #define AppName "ModLoader"
-#define AppVersion "0.5.0"
+#define AppVersion "0.6.0"
 #define AppPublisher "ModLoader contributors"
 #define PublishDir "..\build\publish\ModLoader"
 

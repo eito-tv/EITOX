@@ -13,6 +13,19 @@ Agente · Rama · Commits
 
 ---
 
+## 2026-11-04 — v0.6.0: Spray Maker (estático, animado y lenticular)
+Claude Code para Eito · main · «v0.6.0: Spray Maker (estático, animado y lenticular)»
+- Versión 0.6.0 (`Directory.Build.props` e instalador).
+- Selector de tipo en el lienzo: «Estático» (1 lienzo), «GIF / Animado» (2 lienzos, «+» hasta 5; un GIF los rellena desde su línea de tiempo, remuestreado a 5 FPS con sus tiempos reales, con «Inicio» y clic en un fotograma; vista previa a 5 FPS) y «Lenticular» («Cerca» 512, «Lejos», «+» añade «Media distancia»; se escriben como mipmaps distintos). Los fotogramas de un mismo GIF se mueven, limpian y recortan juntos. Se puede soltar una imagen en cada lienzo pequeño.
+- Lo que muestra el lienzo es el archivo ya comprimido (decodificado del VTF de cada reconstrucción), y spinner mientras se carga.
+- Motor (`ModLoader.Sprays`): `SafeLimitBytes` = 511 KB (523 264 bytes) para todo lo que crea EITOX; tamaño desde 512 px hacia abajo (con mipmaps primero); `AnimationFps` = 5 en el VMT; `VtfFile.WriteMipLevels` y `ReadFrames(data, mip)`; `SprayBuilder.BuildLenticular` y `ReadLenticularLevels` (un lenticular de la lista se abre en su modo); `ImageOps.SampleAtRate`. El cargador de GIF lee los retardos y solo guarda los fotogramas usados.
+- Mis Sprays: etiqueta verde «Equipado» (último `cl_logofile` del bloque de autoexec o, si no hay, de `cfg/config.cfg`); «N archivos» abre `left4dead2\sprays` y el icono de carpeta abre el explorador con el .vtf del lienzo seleccionado. Detalle de cada spray en lenguaje llano («Animado · 10 fotogramas…»).
+- Bug de la lista (se seleccionaba el de abajo): la selección por arrastre del ListBox seguía al ratón mientras el panel cambiaba de alto; ahora se selecciona al pulsar y el panel izquierdo ya no cambia de alto (se quitó el deslizador de FPS).
+- «Previsualización» queda fuera del recuadro; el área de carga lleva el título «Crear nuevo spray aquí».
+- Sin cambios en ModLoader, `VersusPlanner`, `TransactionJournal` ni `InstallEngine`.
+- Validación: `dotnet build -c Release` sin avisos; `dotnet test` 350/350 (10 nuevas en `SprayModesTests`). UI Automation sobre la copia del juego: estático 512×512 de 349 632 bytes; GIF → 5 lienzos, 5 fotogramas a 256, 218 600 bytes, VMT a 5 FPS; lenticular 512 con 10 mipmaps; clics reales con el ratón en cuatro sprays de la lista (cada uno queda seleccionado y abierto, animado y lenticular en su modo); «Equipado» en un único spray. Instalación real no tocada.
+- Pendiente: probar en partida un spray animado y uno lenticular creados por EITOX (los 5 FPS del motor son un dato del dueño, sin verificar aquí).
+
 ## 2026-11-04 — Sprays: pulido de UX (guías, edición desde la lista, equipar)
 Claude Code para Eito · main · «Sprays: guías con imán, edición desde la lista y equipar»
 - Menú: «Sprays» ahora va entre «Paquetes de mods» y «Herramientas».

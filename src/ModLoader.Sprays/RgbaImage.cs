@@ -260,4 +260,37 @@ public static class ImageOps
     }
 
     public static byte ClampByte(double v) => (byte)Math.Clamp((int)Math.Round(v), 0, 255);
+
+    /// <summary>
+    /// Re-times an animation for a fixed playback rate: for every tick of <paramref name="fps"/> (0, 1/fps, 2/fps… seconds),
+    /// the index of the frame on screen at that moment, given each frame's delay in milliseconds. A long frame repeats;
+    /// frames shorter than a tick may be skipped. At most <paramref name="maxFrames"/> ticks.
+    /// </summary>
+    public static IReadOnlyList<int> SampleAtRate(IReadOnlyList<int> delaysMs, int fps, int maxFrames)
+    {
+        ArgumentNullException.ThrowIfNull(delaysMs);
+        if (delaysMs.Count == 0 || fps < 1 || maxFrames < 1)
+        {
+            return [];
+        }
+
+        var total = delaysMs.Sum(d => (long)Math.Max(1, d));
+        var ticks = (int)Math.Clamp((long)Math.Ceiling(total * fps / 1000.0), 1, maxFrames);
+        var result = new List<int>(ticks);
+        var frame = 0;
+        long frameEnd = Math.Max(1, delaysMs[0]);
+        for (var t = 0; t < ticks; t++)
+        {
+            var at = t * 1000L / fps;
+            while (at >= frameEnd && frame < delaysMs.Count - 1)
+            {
+                frame++;
+                frameEnd += Math.Max(1, delaysMs[frame]);
+            }
+
+            result.Add(frame);
+        }
+
+        return result;
+    }
 }

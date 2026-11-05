@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using System.Windows.Media;
 using ModLoader.App.ViewModels;
 
 namespace ModLoader.App.Views;
@@ -53,6 +54,54 @@ public partial class SprayCreatorPage : UserControl
         {
             SprayList.ScrollIntoView(item);
         }
+    }
+
+    /// <summary>
+    /// Selects the row under the pointer on the press and stops the ListBox's own press-and-drag selection: that selection
+    /// follows the pointer, so when the layout moved while the button was held, the neighbouring row ended up selected.
+    /// Buttons inside a row (the trash can) keep working.
+    /// </summary>
+    private void OnSprayListMouseDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.OriginalSource is not DependencyObject source || IsInsideButton(source))
+        {
+            return;
+        }
+
+        if (ItemsControl.ContainerFromElement(SprayList, source) is ListBoxItem { DataContext: SprayEntry entry })
+        {
+            SprayList.Focus();
+            if (!ReferenceEquals(SprayList.SelectedItem, entry))
+            {
+                SprayList.SelectedItem = entry;
+            }
+
+            e.Handled = true;
+        }
+    }
+
+    private static bool IsInsideButton(DependencyObject? element)
+    {
+        for (; element is not null and not ListBoxItem; element = element is Visual or System.Windows.Media.Media3D.Visual3D ? VisualTreeHelper.GetParent(element) : LogicalTreeHelper.GetParent(element))
+        {
+            if (element is ButtonBase)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>A file dropped on one of the small canvases goes to that canvas.</summary>
+    private void OnSlotDrop(object sender, DragEventArgs e)
+    {
+        if (DroppedImage(e) is { } file && sender is FrameworkElement { DataContext: CanvasSlot slot })
+        {
+            _ = Vm?.LoadIntoSlot(file, slot);
+        }
+
+        e.Handled = true;
     }
 
     private void OnStageWheel(object sender, MouseWheelEventArgs e)

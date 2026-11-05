@@ -15,7 +15,7 @@ public sealed record SprayOptions
     public int FramesPerSecond { get; init; } = 10;
 
     /// <summary>Size above which the game does not show the spray (see <see cref="SprayBuilder.GameLimitBytes"/>); exceeding it warns.</summary>
-    public long WarnAboveBytes { get; init; } = SprayBuilder.GameLimitBytes;
+    public long WarnAboveBytes { get; init; } = SprayBuilder.SafeLimitBytes;
 
     public int MaxFrames { get; init; } = 64;
 }
@@ -33,13 +33,26 @@ public static partial class SprayBuilder
     /// </summary>
     public const long GameLimitBytes = 512 * 1024;
 
-    /// <summary>Edge of the editing canvas; <see cref="BuildForGame"/> expects frames of this size.</summary>
+    /// <summary>
+    /// Ceiling for sprays made by EITOX: 511 KB (523 264 bytes), one kilobyte under <see cref="GameLimitBytes"/>, so a file
+    /// is never rejected for being a few bytes over.
+    /// </summary>
+    public const long SafeLimitBytes = 511 * 1024;
+
+    /// <summary>Edge of the editing canvas in the UI; placements are given in these units.</summary>
     public const int CanvasSize = 256;
 
+    /// <summary>Largest spray EITOX writes; frames are rendered at this size and reduced only when the file would not fit.</summary>
+    public const int MaxSize = 512;
+
+    /// <summary>Animated sprays play at 5 frames per second in the game, whatever the file says.</summary>
+    public const int AnimationFps = 5;
+
     /// <summary>
-    /// Builds a spray from frames already laid out on the 256×256 canvas, choosing the size by itself so the file stays
-    /// within <see cref="GameLimitBytes"/>: 256 with mipmaps, 256, 128 with mipmaps, 128; if an animation is still too long,
-    /// as many evenly spaced frames as fit are kept at 128 and the frame rate drops in proportion so it lasts the same.
+    /// Builds a spray from square frames laid out on the canvas (any power-of-two size up to <see cref="MaxSize"/>), choosing
+    /// the largest size that keeps the file within <see cref="SafeLimitBytes"/>: from the frames' own size down to 128, each
+    /// with mipmaps first and then without. If an animation still does not fit, as many evenly spaced frames as fit are kept
+    /// at 128 and the frame rate drops in proportion so it lasts the same.
     /// </summary>
     public static SprayResult BuildForGame(string name, IReadOnlyList<RgbaImage> canvasFrames, int framesPerSecond)
     {
@@ -50,19 +63,41 @@ public static partial class SprayBuilder
         }
 
         var format = ChooseFormat(canvasFrames);
-        foreach (var (size, mips) in new[] { (256, true), (256, false), (128, true), (128, false) })
+        for (var size = Math.Min(MaxSize, canvasFrames[0].Width); size >= 128; size /= 2)
         {
-            if (EstimateBytes(size, mips, canvasFrames.Count, format) <= GameLimitBytes)
+            foreach (var mips in new[] { true, false })
             {
-                return Build(name, canvasFrames, new SprayOptions { Size = size, Mipmaps = mips, FramesPerSecond = framesPerSecond, MaxFrames = canvasFrames.Count });
+                if (EstimateBytes(size, mips, canvasFrames.Count, format) <= SafeLimitBytes)
+                {
+                    return Build(name, canvasFrames, new SprayOptions { Size = size, Mipmaps = mips, FramesPerSecond = framesPerSecond, MaxFrames = canvasFrames.Count });
+                }
             }
         }
 
-        var fits = (int)((GameLimitBytes - VtfFile.HeaderBytes) / VtfFile.ImageSize(128, 128, format));
+        var fits = (int)((SafeLimitBytes - VtfFile.HeaderBytes) / VtfFile.ImageSize(128, 128, format));
         var kept = Enumerable.Range(0, fits).Select(i => canvasFrames[(int)((long)i * canvasFrames.Count / fits)]).ToList();
         var fps = Math.Max(1, (int)Math.Round(framesPerSecond * (double)fits / canvasFrames.Count));
         var result = Build(name, kept, new SprayOptions { Size = 128, Mipmaps = false, FramesPerSecond = fps, MaxFrames = kept.Count });
-        return result with { Warnings = [$"Se usaron {kept.Count} de {canvasFrames.Count} fotogramas para no pasar de 512 KB.", .. result.Warnings] };
+        return result with { Warnings = [$"Se usaron {kept.Count} de {canvasFrames.Count} fotogramas para no pasar de 511 KB.", .. result.Warnings] };
+    }
+
+    /// <summary>
+    /// Lenticular spray: <paramref name="levels"/> are the images seen up close, at medium distance (optional) and far away,
+    /// each half the size of the previous one (512, 256, 128). The game picks the mipmap by distance, so each image appears
+    /// at its range. At 512 even DXT5 stays well under <see cref="SafeLimitBytes"/>.
+    /// </summary>
+    public static SprayResult BuildLenticular(string name, IReadOnlyList<RgbaImage> levels)
+    {
+        ArgumentNullException.ThrowIfNull(levels);
+        var safeName = SanitizeName(name);
+        var format = ChooseFormat(levels);
+        var vtf = VtfFile.WriteMipLevels(levels, format);
+        if (vtf.Length > SafeLimitBytes)
+        {
+            throw new ModLoaderException(ErrorCode.InvalidFormat, "El spray lenticular no cabe en 511 KB.");
+        }
+
+        return new SprayResult(safeName, vtf, BuildVmt(safeName, levels[0].Width, null), BuildUiVmt(safeName, null), VtfFile.ReadInfo(vtf), []);
     }
 
     /// <summary>Exact size of the VTF that <see cref="VtfFile.Write"/> produces.</summary>
@@ -109,6 +144,45 @@ public static partial class SprayBuilder
 
         int? fps = frames.Count > 1 ? options.FramesPerSecond : null;
         return new SprayResult(safeName, vtf, BuildVmt(safeName, options.Size, fps), BuildUiVmt(safeName, fps), VtfFile.ReadInfo(vtf), warnings);
+    }
+
+    /// <summary>
+    /// Reads a spray back as lenticular levels when its mipmaps are not plain reductions of the image above them
+    /// (a different picture seen from further away). Returns up to three levels (close, medium, far), or null for an ordinary spray.
+    /// </summary>
+    public static IReadOnlyList<RgbaImage>? ReadLenticularLevels(ReadOnlySpan<byte> vtf)
+    {
+        var info = VtfFile.ReadInfo(vtf);
+        if (info.Frames != 1 || info.MipCount < 2 || info.Width != info.Height)
+        {
+            return null;
+        }
+
+        var levels = new List<RgbaImage> { VtfFile.ReadFrames(vtf, 0)[0] };
+        for (var mip = 1; mip < Math.Min(3, info.MipCount); mip++)
+        {
+            var level = VtfFile.ReadFrames(vtf, mip)[0];
+            if (Difference(ImageOps.HalfSize(levels[^1]), level) < 12)
+            {
+                break;
+            }
+
+            levels.Add(level);
+        }
+
+        return levels.Count > 1 ? levels : null;
+    }
+
+    /// <summary>Mean absolute difference per channel (0–255) between two images of the same size.</summary>
+    private static double Difference(RgbaImage a, RgbaImage b)
+    {
+        long sum = 0;
+        for (var i = 0; i < a.Pixels.Length; i++)
+        {
+            sum += Math.Abs(a.Pixels[i] - b.Pixels[i]);
+        }
+
+        return (double)sum / a.Pixels.Length;
     }
 
     /// <summary>DXT1 for fully opaque images; any pixel with alpha below 255 needs DXT5.</summary>

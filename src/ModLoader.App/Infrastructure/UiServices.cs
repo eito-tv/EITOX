@@ -108,32 +108,36 @@ public sealed class DialogService : IDialogService
 }
 
 /// <param name="FramesPerSecond">Animated GIFs: the rate stored in the file (average frame delay); null for still images.</param>
-public sealed record LoadedImage(IReadOnlyList<RgbaImage> Frames, int? FramesPerSecond);
+/// <param name="TotalSeconds">Animated GIFs: length of the whole animation.</param>
+public sealed record LoadedImage(IReadOnlyList<RgbaImage> Frames, int? FramesPerSecond, double TotalSeconds = 0);
 
 /// <summary>Decodes PNG/JPEG/BMP/GIF/WebP (installed codecs) through WIC into RGBA frames. Animated GIFs are composited.</summary>
 public static class WicImageLoader
 {
-    public static LoadedImage Load(string path, int maxFrames = 64)
+    /// <param name="sampleFps">
+    /// Animated GIFs: keep only the frames on screen at this rate (from the GIF's real timing), as the game will play them;
+    /// null keeps every frame. At most <paramref name="maxFrames"/> are kept either way.
+    /// </param>
+    public static LoadedImage Load(string path, int maxFrames = 64, int? sampleFps = null)
     {
         using var stream = File.OpenRead(path);
         var decoder = BitmapDecoder.Create(stream, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad);
         if (decoder is GifBitmapDecoder && decoder.Frames.Count > 1)
         {
-            return new LoadedImage(ComposeGif(decoder, maxFrames), GifFramesPerSecond(decoder, maxFrames));
+            var delays = GifDelaysMs(decoder);
+            var keep = sampleFps is { } fps ? ImageOps.SampleAtRate(delays, fps, maxFrames) : [.. Enumerable.Range(0, Math.Min(maxFrames, delays.Count))];
+            var fileFps = Math.Clamp((int)Math.Round(1000 / delays.Average()), 1, 30);
+            return new LoadedImage(ComposeGif(decoder, keep), fileFps, delays.Sum() / 1000.0);
         }
 
         return new LoadedImage([ToRgba(decoder.Frames[0])], null);
     }
 
     /// <summary>GIF delays are in hundredths of a second; 0 or 1 means «as fast as possible», which viewers play at 10 (as browsers do).</summary>
-    private static int GifFramesPerSecond(BitmapDecoder decoder, int maxFrames)
-    {
-        var delays = decoder.Frames.Take(maxFrames)
+    private static List<int> GifDelaysMs(BitmapDecoder decoder) =>
+        [.. decoder.Frames
             .Select(f => Convert.ToInt32((f.Metadata as BitmapMetadata)?.GetQuery("/grctlext/Delay") ?? 10, CultureInfo.InvariantCulture))
-            .Select(d => d <= 1 ? 10 : d)
-            .ToList();
-        return Math.Clamp((int)Math.Round(100 / delays.Average()), 1, 30);
-    }
+            .Select(d => (d <= 1 ? 10 : d) * 10)];
 
     public static RgbaImage ToRgba(BitmapSource source)
     {
@@ -164,8 +168,11 @@ public static class WicImageLoader
         return bmp;
     }
 
-    private static List<RgbaImage> ComposeGif(BitmapDecoder decoder, int maxFrames)
+    /// <summary>Composites the GIF frame by frame (every frame is needed for the disposal rules) and keeps those in <paramref name="keep"/>.</summary>
+    private static List<RgbaImage> ComposeGif(BitmapDecoder decoder, IReadOnlyList<int> keep)
     {
+        var wanted = new HashSet<int>(keep);
+        var last = keep.Count == 0 ? -1 : keep.Max();
         var first = decoder.Frames[0];
         var width = first.PixelWidth;
         var height = first.PixelHeight;
@@ -176,9 +183,10 @@ public static class WicImageLoader
         }
 
         var canvas = new RgbaImage(width, height);
-        var frames = new List<RgbaImage>();
-        foreach (var frame in decoder.Frames.Take(maxFrames))
+        var frames = new Dictionary<int, RgbaImage>();
+        for (var index = 0; index <= last; index++)
         {
+            var frame = decoder.Frames[index];
             var fm = frame.Metadata as BitmapMetadata;
             var left = Convert.ToInt32(fm?.GetQuery("/imgdesc/Left") ?? 0, CultureInfo.InvariantCulture);
             var top = Convert.ToInt32(fm?.GetQuery("/imgdesc/Top") ?? 0, CultureInfo.InvariantCulture);
@@ -197,7 +205,10 @@ public static class WicImageLoader
                 }
             }
 
-            frames.Add(new RgbaImage(width, height, (byte[])canvas.Pixels.Clone()));
+            if (wanted.Contains(index))
+            {
+                frames[index] = new RgbaImage(width, height, (byte[])canvas.Pixels.Clone());
+            }
             if (disposal == 2)
             {
                 for (var y = 0; y < piece.Height && top + y < height; y++)
@@ -214,7 +225,7 @@ public static class WicImageLoader
             }
         }
 
-        return frames;
+        return [.. keep.Select(i => frames[i])];
     }
 }
 
