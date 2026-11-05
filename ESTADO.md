@@ -20,7 +20,7 @@ Registrados, sin corregir salvo los marcados como «Corregido». Detalle en [doc
 |---|---|---|
 | H-1 | Remontaje fallido deja el pak nuevo con el marcador antiguo | `src/ModLoader.Install/InstallEngine.cs` |
 | H-2 | `Dispose` oculta el error original; transacción `Pending` eterna | `src/ModLoader.Backup/TransactionJournal.cs` |
-| H-3 | Inyección de argumentos en el acceso directo | `src/ModLoader.App/ViewModels/PackagesViewModel.cs`, `App.xaml.cs` |
+| H-3 | **Corregido** (`fix/h3-acceso-directo`): inyección de argumentos en el acceso directo | `src/ModLoader.App/ViewModels/PackagesViewModel.cs`, `App.xaml.cs` |
 | H-4 | Registro de propiedad fuera de la transacción | `src/ModLoader.Install/InstallEngine.cs` |
 | H-5 | Importar `.mlpack` con nombres duplicados deja huérfanos | `src/ModLoader.Modpacks/PackArchive.cs` |
 | H-6 | Un JSON dañado tumba Paquetes y la Papelera | `Profile.cs`, `TrashBin.cs` |

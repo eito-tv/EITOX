@@ -147,6 +147,10 @@ public static class PackArchive
             {
                 errors.Add("El manifiesto no tiene nombre o no lista mods.");
             }
+            else if (!ProfileStore.IsValidName(manifest.Name))
+            {
+                errors.Add("El nombre del paquete no es válido (comillas, caracteres de control o \\ al final).");
+            }
 
             foreach (var m in manifest.Mods)
             {

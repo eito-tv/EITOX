@@ -1,5 +1,6 @@
 using System.IO.Compression;
 using System.Text;
+using System.Text.Json;
 using ModLoader.Core;
 using ModLoader.Install;
 using ModLoader.Library;
@@ -25,6 +26,56 @@ public class ProfileStoreTests
         store.Delete("Versus: limpio?", true);
         Assert.Empty(store.List());
     }
+
+    // H-3: whatever the visible name, the shortcut's command line must parse to exactly these three arguments, and the id must find the package.
+    [Theory]
+    [InlineData("x\" --render-icon \"C:\\a.txt")]
+    [InlineData("Mi paquete\\")]
+    [InlineData("Versus: limpio?")]
+    public void ShortcutArgumentsNeverSplitAndFindThePackage(string name)
+    {
+        using var t = new TempDir();
+        var paths = new AppDataPaths(t.Path);
+        var store = new ProfileStore(paths);
+        // Written by hand: packages saved before the fix may still carry these names.
+        File.WriteAllText(Path.Combine(paths.Profiles, PathGuard.ToSafeFileName(name, "perfil") + ".json"), JsonSerializer.Serialize(new { Name = name, Mods = Array.Empty<object>() }));
+
+        var args = CommandLineToArgs(ProfileStore.ShortcutArguments(name));
+
+        Assert.Equal(3, args.Length);
+        Assert.Equal("--activate-package", args[0]);
+        Assert.Equal("--launch", args[2]);
+        Assert.DoesNotContain("--render-icon", args);
+        Assert.Equal(name, store.Find(args[1])!.Name);
+    }
+
+    [Theory]
+    [InlineData("a\"b")]
+    [InlineData("a\nb")]
+    [InlineData("a\\")]
+    public void SaveRejectsNamesThatCouldBreakACommandLine(string name)
+    {
+        using var t = new TempDir();
+        var store = new ProfileStore(new AppDataPaths(t.Path));
+        Assert.Throws<ModLoaderException>(() => store.Save(new Profile { Name = name }));
+    }
+
+    /// <summary>Same parser Windows uses to split a shortcut's arguments for a .NET app.</summary>
+    private static string[] CommandLineToArgs(string arguments)
+    {
+        var argv = CommandLineToArgvW("app.exe " + arguments, out var argc);
+        try
+        {
+            return [.. Enumerable.Range(1, argc - 1).Select(i => System.Runtime.InteropServices.Marshal.PtrToStringUni(System.Runtime.InteropServices.Marshal.ReadIntPtr(argv, i * IntPtr.Size))!)];
+        }
+        finally
+        {
+            System.Runtime.InteropServices.Marshal.FreeHGlobal(argv);
+        }
+    }
+
+    [System.Runtime.InteropServices.DllImport("shell32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode, SetLastError = true)]
+    private static extern IntPtr CommandLineToArgvW(string cmdLine, out int argc);
 
     [Fact]
     public void ResolveMatchesByWorkshopIdOrFileName()
@@ -140,8 +191,22 @@ public class PackArchiveTests
         return path;
     }
 
-    private static byte[] Manifest(string modsJson, int version = 1) =>
-        Encoding.UTF8.GetBytes($$"""{"Format":"modloader-pack","Version":{{version}},"Name":"x","Mods":[{{modsJson}}]}""");
+    private static byte[] Manifest(string modsJson, int version = 1, string name = "\"x\"") =>
+        Encoding.UTF8.GetBytes($$"""{"Format":"modloader-pack","Version":{{version}},"Name":{{name}},"Mods":[{{modsJson}}]}""");
+
+    [Theory]
+    [InlineData("x\" --render-icon \"C:\\a.txt")]
+    [InlineData("x\\")]
+    [InlineData("x\ny")]
+    public void RejectsPackageNamesThatBreakTheShortcut(string name)
+    {
+        using var t = new TempDir();
+        var bad = MakeZip(t, ("modloader.json", Manifest("""{"FileName":"a.vpk","Included":false}""", name: JsonSerializer.Serialize(name))));
+        var v = PackArchive.Validate(bad);
+        Assert.False(v.IsValid);
+        Assert.Contains(v.Errors, e => e.Contains("nombre del paquete no es válido", StringComparison.Ordinal));
+        Assert.False(ProfileStore.IsValidName(name));
+    }
 
     [Fact]
     public void RejectsTraversalAndForeignFiles()
