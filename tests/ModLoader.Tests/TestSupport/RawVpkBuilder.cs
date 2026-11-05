@@ -89,6 +89,13 @@ public sealed class RawVpkBuilder
         return dirPath;
     }
 
+    /// <summary>For <see cref="Build"/>'s corruptTree: makes the entry named <paramref name="name"/> (file name without extension) declare <paramref name="length"/> bytes.</summary>
+    public static void DeclareLength(byte[] tree, string name, uint length)
+    {
+        var at = tree.AsSpan().IndexOf(Encoding.UTF8.GetBytes(name + "\0")) + name.Length + 1;
+        BinaryPrimitives.WriteUInt32LittleEndian(tree.AsSpan(at + 12), length);
+    }
+
     private static void WriteZ(Stream s, string v)
     {
         s.Write(Encoding.UTF8.GetBytes(v));

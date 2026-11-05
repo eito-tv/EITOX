@@ -24,7 +24,7 @@ Registrados, sin corregir salvo los marcados como «Corregido». Detalle en [doc
 | H-4 | Registro de propiedad fuera de la transacción | `src/ModLoader.Install/InstallEngine.cs` |
 | H-5 | Importar `.mlpack` con nombres duplicados deja huérfanos | `src/ModLoader.Modpacks/PackArchive.cs` |
 | H-6 | **Corregido** (`fix/h6-json-corrupto`): un JSON dañado tumbaba Paquetes y la Papelera | `Profile.cs`, `TrashBin.cs` |
-| H-7 | `ReadEntry` sin límite de tamaño (memoria) | `src/ModLoader.Vpk/VpkArchive.cs` |
+| H-7 | **Corregido** (`fix/h7-readentry-limite`): `ReadEntry` sin límite de tamaño (memoria) | `src/ModLoader.Vpk/VpkArchive.cs` |
 | H-8 | Papelera sin límite | `TrashBin.cs` |
 | H-9 | Restos `.part` y caché de vistas previas | `WorkshopDownloader.cs`, `WorkshopClient.cs` |
 | H-10 | TOCTOU: juego cerrado se comprueba antes del `OperationLock` | `src/ModLoader.Install/InstallEngine.cs` |

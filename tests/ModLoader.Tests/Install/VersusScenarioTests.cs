@@ -269,8 +269,8 @@ public class VersusInstallScenarioTests
         f.Engine.ApplyVersusPlan(chosen);
 
         var pak = VpkArchive.Open(Pak(f));
-        Assert.Equal("B", System.Text.Encoding.UTF8.GetString(pak.ReadEntry(pak.Find("models/survivors/coach.mdl")!)));
-        Assert.Equal("A", System.Text.Encoding.UTF8.GetString(pak.ReadEntry(pak.Find("materials/m.vmt")!)));
+        Assert.Equal("B", System.Text.Encoding.UTF8.GetString(pak.ReadEntry(pak.Find("models/survivors/coach.mdl")!, VpkArchive.MaxTextBytes)));
+        Assert.Equal("A", System.Text.Encoding.UTF8.GetString(pak.ReadEntry(pak.Find("materials/m.vmt")!, VpkArchive.MaxTextBytes)));
         Assert.Equal(["local/b.vpk", "local/a.vpk"], f.Engine.GetMountState().ModIds);
     }
 

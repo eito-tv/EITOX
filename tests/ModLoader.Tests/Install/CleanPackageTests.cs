@@ -1,6 +1,7 @@
 using ModLoader.Install;
 using ModLoader.Library;
 using ModLoader.Services;
+using ModLoader.Vpk;
 
 namespace ModLoader.Tests.Install;
 
@@ -139,7 +140,7 @@ public class CleanPackageTests
         f.Engine.ApplyVersusPlan(f.Engine.PlanVersus(mods, [], mods, ["local/dark.vpk", "local/valo.vpk"], cleanInstall: true));
 
         var pak = ModLoader.Vpk.VpkArchive.Open(Path.Combine(f.Engine.MountDir, InstallEngine.PakName));
-        string Read(string path) => System.Text.Encoding.UTF8.GetString(pak.ReadEntry(pak.Find(path)!));
+        string Read(string path) => System.Text.Encoding.UTF8.GetString(pak.ReadEntry(pak.Find(path)!, VpkArchive.MaxTextBytes));
         Assert.Equal("DARK", Read("models/weapons/melee/v_knife.mdl"));
         Assert.Equal("DARK", Read("materials/models/weapons/melee/knife.vtf"));
         Assert.All(ValoLeftovers, p => Assert.Null(pak.Find(p)));

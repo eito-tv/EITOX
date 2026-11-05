@@ -166,7 +166,7 @@ public sealed class LibraryScanner(AppDataPaths paths, IOperationLog log)
             }
 
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-            AtomicFile.WriteAllBytes(target, archive.ReadEntry(entry));
+            AtomicFile.WriteAllBytes(target, archive.ReadEntry(entry, VpkArchive.MaxImageBytes));
             return target;
         }
         catch (Exception ex) when (ex is ModLoaderException or IOException or UnauthorizedAccessException)
