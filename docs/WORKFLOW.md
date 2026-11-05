@@ -3,7 +3,7 @@
 Complementa a `docs-proyecto/FLUJO_TRABAJO.md`, que tiene las reglas del equipo (git, sesiones, convivencia, publicación). Si algo choca, manda `FLUJO_TRABAJO.md`. Este documento trata del **orden de las carpetas y las versiones**.
 
 ## 1. Una sola carpeta vigente
-- La única carpeta de trabajo es el repositorio `C:\REA-Projects\software\ModLoader`, sincronizado con `github.com/eito-tv/EITOX` (`main`).
+- Se trabaja en un clon del repositorio, sincronizado con `github.com/eito-tv/EITOX` (`main`). Las rutas se dan relativas a la raíz del repo.
 - No hay versiones paralelas: nada de copias en el Escritorio, en Descargas ni en ZIP. Para tener el proyecto en otro equipo se clona el repositorio.
 - Dentro de esa carpeta, solo estas zonas están **fuera de git**:
 
