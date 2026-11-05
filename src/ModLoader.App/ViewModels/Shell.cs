@@ -129,13 +129,13 @@ public abstract partial class PageViewModel(AppState state) : ObservableObject
         {
             Status = ex.Message;
             Context.Log.Error("ui", label, ex);
-            Dialogs.ShowError("ModLoader", ex.Message);
+            Dialogs.ShowError("ModLoader", ex.Message + RollbackNote(ex));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or HttpRequestException)
         {
             Status = ex.Message;
             Context.Log.Error("ui", label, ex);
-            Dialogs.ShowError("ModLoader", $"{label}: {ex.Message}");
+            Dialogs.ShowError("ModLoader", $"{label}: {ex.Message}{RollbackNote(ex)}");
         }
         finally
         {
@@ -145,6 +145,10 @@ public abstract partial class PageViewModel(AppState state) : ObservableObject
     }
 
     protected Task RunAsync(string label, Action action) => RunAsync(label, () => Task.Run(action));
+
+    /// <summary>When undoing the failed operation also failed (H-2), the error says so after the original one.</summary>
+    private static string RollbackNote(Exception ex) =>
+        ex.Data["rollback"] is Exception r ? $"{Environment.NewLine}{Environment.NewLine}Además, no se pudo deshacer: {r.Message}" : string.Empty;
 }
 
 public sealed partial class MainViewModel : ObservableObject

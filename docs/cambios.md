@@ -13,6 +13,15 @@ Agente · Rama · Commits
 
 ---
 
+## 2026-11-05 — H-2: una reversión fallida ya no oculta el error ni deja operaciones `Pending` para siempre
+Claude Code (Opus 5.5) para Juan · fix/h2-rollback-oculta-error · «fix: una reversión fallida ya no oculta el error original (H-2)»
+- `Transaction.Dispose`: si la reversión falla, se registra (con el paso) y se adjunta como `ex.Data["rollback"]` a la excepción del paso que falló, que es la que sigue. El aviso de error de la interfaz añade «Además, no se pudo deshacer: …».
+- Estado nuevo `Abandoned`, para cuando falta el respaldo o está dañado y para un `Restore` que se para a medias por `IntegrityMismatch` (`AbandonReason` lleva la ruta). `FindInterrupted` ya no lo devuelve; `FindRecentlyAbandoned` da los de los últimos 14 días. `Maintain` borra los `Abandoned` solo con más de 14 días y no toca registros con un estado que no conoce (ni sus respaldos). Cada registro guarda los archivos de la operación (`Files`).
+- Arranque: `InterruptedRecoveryService` (en `ModLoader.Backup`, sin interfaz) pregunta por cada operación interrumpida, revierte cada una en su propio `try/catch` y devuelve el resultado; `App.xaml.cs` solo muestra los diálogos, y `InitializeAsync` se ejecuta siempre.
+- Diagnóstico: cada `Abandoned` reciente aparece como aviso («No se pudo revertir: …») con el motivo y, si hay copia original (`baseline`) de sus archivos, el botón «Restaurar original».
+- Validación: `dotnet test -c Release` 380/380 (7 casos nuevos: 6 en `TransactionJournalTests` y 1 en `DiagnosticsTests`). Con el código anterior fallan 6; `UnknownStateDoesNotBreakTheJournal` ya pasaba (la carga ya omitía los registros ilegibles) y queda como protección. Interfaz no probada a mano.
+- Pendiente: si `Dispose` se llama sin `Commit` y sin que haya fallado ningún `Step`, un fallo de la reversión solo queda en el registro y en el estado del diario (no hay excepción a la que adjuntarlo).
+
 ## 2026-11-05 — H-7: `ReadEntry` exige un límite de tamaño
 Claude Code (Opus 5.5) para Juan · fix/h7-readentry-limite · «fix: ReadEntry exige un límite de tamaño (H-7)»
 - `VpkArchive.ReadEntry(entry, maxBytes)`: el límite es obligatorio (ya no existe la versión sin él) y, si la entrada declara más, lanza `ModLoaderException` antes de reservar memoria. Constantes `VpkArchive.MaxTextBytes` (1 MB) y `MaxImageBytes` (16 MB).

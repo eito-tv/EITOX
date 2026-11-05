@@ -45,6 +45,7 @@ public sealed partial class DiagnosticsService(
     {
         var issues = new List<DiagnosticIssue>();
         CheckInterrupted(issues);
+        CheckAbandoned(issues);
         CheckGameInfo(issues);
         CheckAddonList(issues);
         CheckInfectedVision(issues);
@@ -83,6 +84,21 @@ public sealed partial class DiagnosticsService(
                 $"tx:{tx.Id}", Severity.Error, $"Operación interrumpida: {tx.Name}",
                 $"Se detuvo en '{tx.CurrentStep ?? "inicio"}' ({tx.StartedAt:g}). Revertirla devuelve los archivos al estado previo.",
                 "Revertir", () => journal.Rollback(tx)));
+        }
+    }
+
+    /// <summary>Operations that could not be rolled back (H-2): their files may be half restored; a baseline copy can put them back.</summary>
+    private void CheckAbandoned(List<DiagnosticIssue> issues)
+    {
+        foreach (var tx in journal.FindRecentlyAbandoned())
+        {
+            var files = tx.Files.ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var baselines = backups.List().Where(s => s.IsBaseline && s.Entries.Any(e => files.Contains(e.OriginalPath))).ToList();
+            issues.Add(new DiagnosticIssue(
+                $"tx-abandoned:{tx.Id}", Severity.Warning, $"No se pudo revertir: {tx.Name}",
+                $"{tx.AbandonReason} ({tx.AbandonedAt:g}). Los archivos de esta operación pueden haber quedado a medias.",
+                baselines.Count == 0 ? null : "Restaurar original",
+                baselines.Count == 0 ? null : () => baselines.ForEach(b => backups.Restore(b, files.Contains))));
         }
     }
 
