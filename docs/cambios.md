@@ -22,6 +22,37 @@ Claude Code (Opus 5.5) para Juan · fix/h3-acceso-directo · «fix: nombres de p
 - Validación: `dotnet test -c Release` 359/359 (9 casos nuevos: 3 en `PackArchiveTests`, 6 en `ProfileStoreTests`); con el código anterior fallan 8 (el caso de control `Versus: limpio?` pasa en ambos). Acceso directo real no probado a mano.
 - Pendiente: un nombre de más de 80 caracteres cuyo carácter 80 sea punto o espacio no se vuelve a encontrar desde el acceso directo (anotado en el código).
 
+## 2026-11-05 — Sprays: corrección del shader, «Crear nuevo spray» y rediseño del editor
+Claude Code para Eito · main · «Sprays: shader del interruptor, Crear nuevo spray y editor rediseñado»
+- Bug del shader: al cargar otra imagen o cambiar de modo, `StartNewSpray` volvía a encender «Brillo Neón» sin avisar, y el spray se guardaba con `UnlitGeneric` aunque el usuario lo hubiera apagado. Ahora el interruptor conserva la elección (solo al abrir un spray de la lista se lee su shader). «Equipar» de un spray ajeno también escribe el shader del interruptor. El VMT del decal lleva solo `$translucent`, `$decal` y `$decalscale` (nada que fuerce la luz).
+- «Crear nuevo spray aquí» es ahora un único botón grande: limpia el lienzo y el nombre (mismo modo) y abre el selector de archivo; admite soltar archivos y tiene menú contextual (Pegar imagen, Elegir archivo…, Empezar de cero). El botón pequeño se quitó.
+- Una imagen nueva deja el nombre vacío (nada de nombres automáticos ni del archivo); guardar espera a que se escriba.
+- Rediseño responsivo: columnas proporcionales (izquierda `*` entre 320 y 400 px, derecha `2.6*`); arriba el tipo de spray y «Brillo Neón»; lienzo grande con una columna lateral (vista previa de 180 px «Así se verá», lienzos en dos columnas, «Imagen para este lienzo» y «Añadir lienzo»); debajo del lienzo el banner de calidad, la línea de tiempo, las herramientas y el botón de guardar. Margen alrededor del tablero de 64 a 40 px (lienzo más grande).
+- Validación: `dotnet build -c Release` sin avisos; `dotnet test` 357/357. UI Automation sobre la copia del juego: 29 comprobaciones, entre ellas apagar «Brillo Neón», cargar otra imagen y guardar → `VertexLitGeneric`; nombre vacío tras cargar, pegar o crear; «Crear nuevo spray» mantiene el modo; Lenticular con «Imagen para este lienzo».
+- Pendiente: comprobar en partida la diferencia Unlit / VertexLit.
+
+## 2026-11-05 — Sprays: deshacer/rehacer, modo lectura, pegar, vídeo y Brillo Neón
+Claude Code para Eito · main · «Sprays: deshacer/rehacer, modo lectura, pegar, vídeo y Brillo Neón»
+- Deshacer / Rehacer (Ctrl+Z, Ctrl+Y o Ctrl+Shift+Z) en la barra: pila de estados (imagen y posición/tamaño de cada lienzo, lienzo elegido y, en un GIF, rango y limpiezas). Un arrastre o una ráfaga de rueda o de rango cuentan como un paso; Rehacer solo tras Deshacer. No hay rotación en el editor, así que no se guarda.
+- Lienzo: un clic fuera de la imagen oculta el contorno y las esquinas; un clic sobre ella los vuelve a mostrar. La imagen no puede salir del todo: siempre quedan 24 px dentro. Ctrl+V pega una imagen del portapapeles (con transparencia si viene en PNG) o un archivo copiado.
+- Flujo: el nombre es obligatorio para guardar; un spray de la lista se abre en modo lectura (botón «Habilitar Edición») y, si se cambia, el botón dice «Actualizar Spray» y guarda sin preguntar (si se renombra, el anterior va a la papelera; los sprays ajenos siguen pidiendo confirmación). «Crear nuevo» limpia sin preguntar; cambiar de spray tampoco pregunta. Sin destello: el spray se prepara en segundo plano y se muestra de una vez, con una capa de carga opaca.
+- «Brillo Neón (Luz Propia)» (activado por defecto, UnlitGeneric; desactivado, VertexLitGeneric) con ayuda (?) al pasar el ratón o al hacer clic. Una sola generación de VMT para estático, animado y lenticular; solo cambia la línea del shader. Antes el VMT usaba LightmappedGeneric. Al abrir un spray se lee su shader.
+- Vídeo .mp4 / .webm: el reproductor de Windows extrae los primeros 10 s a 5 FPS (50 fotogramas como mucho, 512 px) a la línea de tiempo. WebM necesita las «Extensiones de multimedia web».
+- Sin cambios en «Eliminar Fondo», ModLoader ni `InstallEngine`.
+- Validación: `dotnet build -c Release` sin avisos; `dotnet test` 357/357. UI Automation sobre la copia del juego (25 comprobaciones): Deshacer/Rehacer y sus estados, Ctrl+Z/Ctrl+Y, nombre obligatorio, guardar con UnlitGeneric, Crear nuevo, modo lectura y desbloqueo, «Actualizar Spray» con VertexLitGeneric, renombrar, Ctrl+V, vídeo de 12 s → 50 fotogramas.
+- Pendiente: el clic para deseleccionar y el límite de arrastre solo se revisaron en el código (necesitan el ratón); comprobar en partida la diferencia Unlit/VertexLit en un decal.
+
+## 2026-11-05 — Sprays: GIF con todos sus fotogramas y calidad en vivo
+Claude Code para Eito · main · «Sprays: GIF con todos sus fotogramas y calidad en vivo»
+- GIF / Animado: se cargan todos los fotogramas del GIF (hasta 500) en la línea de tiempo, que se virtualiza (solo se dibujan las celdas visibles). Por defecto se eligen los 5 primeros; la barra de selección tiene dos tiradores y un clic en un fotograma mueve el extremo más cercano. Sin límite de 5: el número de fotogramas lo decide el usuario. Un spray animado reabierto desde la lista entra con todos sus fotogramas elegidos.
+- Calidad en vivo: «Así se verá en el juego (5 FPS) · N fotogramas · Calidad: 256x256 (Excelente)» (128 «Baja, se verá borroso», 64 «Muy baja…», en ámbar). El lienzo y la vista previa muestran al momento los fotogramas a la resolución final y luego el resultado exacto ya comprimido.
+- Motor: `SprayBuilder.PlanForGame` baja la resolución hasta 64 px (con mipmaps primero) antes de quitar fotogramas; DXT1 si es opaco y cubre el lienzo, DXT5 si hay transparencia; nunca más de 511 KB. Los fotogramas se dibujan directamente al tamaño final.
+- Memoria: el GIF se decodifica fotograma a fotograma, cada uno a lo sumo 1024×1024 y todos juntos dentro de ~190 MB; los búferes grandes se devuelven al sistema al terminar de cargar o al descartar un GIF.
+- Cambiar entre Estático, GIF y Lenticular empieza con lienzos vacíos. Lenticular: la vista previa alterna «cerca» y «lejos» con un fundido en bucle.
+- Corregido durante las pruebas: guardar justo después de mover la selección usaba aún el rango anterior (ahora el botón espera a «Preparando fotogramas…» y guardar prepara el rango si hace falta); una conversión antigua podía pisar el texto de calidad.
+- Validación: `dotnet build -c Release` sin avisos; `dotnet test` 356/356. Estrés con UI Automation sobre la copia del juego, con GIF de 39 MB (60 fotogramas de 720 px), 27 MB (240 fotogramas) y 98 MB (40 fotogramas de 1400 px): carga en 5,8 / 5,1 / 26,5 s, la interfaz siempre respondió en menos de 0,3 s, picos de 347 / 587 / 881 MB; guardados con todos los fotogramas a 128 / 64 / 128 px, 491 600 / 491 600 / 437 520 bytes, igual que lo anunciado. Tres recargas del GIF de 39 MB: 672 → 658 → 578 MB (sin fugas).
+- Pendiente: arrastrar los tiradores con el ratón solo se revisó a mano en el código (la prueba usó clics en la línea de tiempo); probar en partida un spray animado largo.
+
 ## 2026-11-04 — v0.6.0: Spray Maker (estático, animado y lenticular)
 Claude Code para Eito · main · «v0.6.0: Spray Maker (estático, animado y lenticular)»
 - Versión 0.6.0 (`Directory.Build.props` e instalador).
