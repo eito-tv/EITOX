@@ -25,7 +25,6 @@ Gestor de mods para **Left 4 Dead 2** en Windows. Es una implementación indepen
 src/        Código fuente (un proyecto por componente; ver docs/adr/0002)
 tests/      Pruebas unitarias y de integración (xUnit)
 assets/     Recursos propios de ModLoader (icono generado desde el logotipo vectorial)
-config/     Configuración por defecto
 docs/       Decisiones (ADR), hallazgos verificados y matriz de paridad
 installer/  Script de Inno Setup
 logs/       Registros y capturas de verificación
@@ -39,14 +38,17 @@ git config core.hooksPath .githooks
 ```
 
 ## Compilar
-Requisitos: SDK de .NET 10 e Inno Setup 6.
+Requisitos: SDK de .NET 10 (la versión exacta está en `global.json`) e Inno Setup 6.
 ```
 powershell -ExecutionPolicy Bypass -File build.ps1
 ```
-Ejecuta las pruebas y genera:
+Ejecuta las pruebas (`-SkipTests` las omite) y genera:
 - `build/publish/ModLoader/ModLoader.exe` (app autónoma, sin dependencias);
 - `build/publish/ModLoader/modloader-cli.exe` (CLI);
-- `build/installer/ModLoader-Setup-0.5.0.exe` (instalador por usuario).
+- `build/installer/ModLoader-Setup-<versión>.exe` (instalador por usuario);
+- una copia lista para usar en `Escritorio\EITOX_Builds\EITOX-<versión>`: `build.ps1` pasa `-p:EitoxCopyBuild=true` a las pruebas. Un `dotnet build -c Release` a mano no copia nada salvo que añadas ese mismo parámetro.
+
+La versión se cambia en un solo sitio: `<Version>` en `Directory.Build.props`. El instalador y el User-Agent la toman de ahí.
 
 ## CLI
 ```
@@ -55,6 +57,10 @@ modloader-cli library                Lista la biblioteca (solo lectura)
 modloader-cli diagnose               Diagnóstico (solo lectura)
 modloader-cli inspect <vpk> --crc    Metadatos y validación de un VPK
 modloader-cli download <id|enlace>   Descarga y verifica un elemento del Workshop (no lo instala)
+modloader-cli versus                 Compatibilidad Versus y estado de la ruta de carga (solo lectura)
+modloader-cli versus --activate-enabled     Carga en Versus los mods activados
+modloader-cli versus --activate-compatible  Carga en Versus todos los mods compatibles
+modloader-cli versus --deactivate           Quita la ruta de carga Versus
 ```
 La variable `MODLOADER_DATA` redirige los datos de ModLoader a otra carpeta (útil para pruebas).
 

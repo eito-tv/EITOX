@@ -13,6 +13,14 @@ Agente · Rama · Commits
 
 ---
 
+## 2026-11-05 — Versión 0.6.0 en un solo sitio y CHANGELOG
+Claude Code (Opus 5.5) para Juan · chore/version-0.6.0 · «chore: versión 0.6.0 en un solo sitio y CHANGELOG (#14)»
+- H-15: la versión solo se escribe en `<Version>` de `Directory.Build.props`. El User-Agent la lee del ensamblado; `build.ps1` la lee y la pasa al instalador con `/DAppVersion`; el README ya no la nombra. `installer/ModLoader.iss` conserva un valor de respaldo (Inno Setup no puede leer el `.props`) con un comentario que dice dónde cambiarla.
+- H-13: User-Agent `EITOX/<versión> (+https://github.com/eito-tv/EITOX)` en lugar del marcador `ModLoader/0.5 (+https://github.com/)`.
+- `CHANGELOG.md`: sección v0.6.0 «Sin publicar» en lenguaje para usuarios (sprays, botón único, paquete estricto y los arreglos H-1, H-2, H-3, H-6, H-7, N-2, #26 y nombres seguros).
+- README: sin la carpeta `config/` (no existe), instalador sin número fijo, copia de `build.ps1` en `Escritorio\EITOX_Builds` y `EitoxCopyBuild`, `-SkipTests` y los comandos `versus` de la CLI.
+- Validación: `dotnet test -c Release` 423/423; `build.ps1` sin errores de sintaxis y lee `0.6.0` del `.props`. No se ejecutó `build.ps1` completo: no hay Inno Setup en esta máquina, así que el paso `/DAppVersion` no está probado.
+
 ## 2026-11-05 — H-1: un montaje que falla ya no deja el pak nuevo con el marcador antiguo
 Claude Code (Opus 5.5) para Juan · fix/h1-remontaje-coherente · «fix: el pak nuevo se pone al final del montaje (H-1)»
 - `InstallEngine.Mount`, orden nuevo: combinar y verificar en `pak01_dir.vpk.modloader-building`, `addonlist.txt`, `gameinfo.txt`, marcador y nota, apartar paquete ajeno, limpiar instalación antigua, y por último `File.Move` del pak; después `Register`/`SetPackage` y `Commit`. El marcador y la nota entran en el respaldo de la transacción, así que la reversión los devuelve. El temporal `.modloader-building` se borra si algo falla. Los restos que se dejan fuera del paquete y `CleanOrphans` no cambian.

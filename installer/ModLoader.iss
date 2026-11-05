@@ -2,7 +2,11 @@
 ; Installs per-user by default (no admin), with an option to install for all users.
 
 #define AppName "ModLoader"
-#define AppVersion "0.6.0"
+; The version lives in one place: <Version> in Directory.Build.props. build.ps1 reads it and passes /DAppVersion=<version>.
+; Inno Setup cannot read an MSBuild file, so this fallback is only for running ISCC by hand: keep it equal to Directory.Build.props.
+#ifndef AppVersion
+  #define AppVersion "0.6.0"
+#endif
 #define AppPublisher "ModLoader contributors"
 #define PublishDir "..\build\publish\ModLoader"
 

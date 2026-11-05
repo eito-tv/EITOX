@@ -31,9 +31,9 @@ Registrados, sin corregir salvo los marcados como «Corregido». Detalle en [doc
 | H-10 | TOCTOU: juego cerrado se comprueba antes del `OperationLock` | `src/ModLoader.Install/InstallEngine.cs` |
 | H-11 | «Guardar VTF» sobrescribe el `.vmt` vecino sin preguntar | `ToolsViewModel.cs` |
 | H-12 | **Corregido** (`fix/nombres-seguros`): `ToSafeFileName` no evitaba nombres reservados de Windows | `ToSafeFileName` |
-| H-13 | User-Agent con marcador sin rellenar | `ModLoaderContext.cs` |
+| H-13 | **Corregido** (`chore/version-0.6.0`): User-Agent con marcador sin rellenar | `ModLoaderContext.cs` |
 | H-14 | Marca mezclada EITOX / ModLoader | instalador, `AppId`, mutex, `Product`, README |
-| H-15 | Versión escrita a mano en 4 sitios | `Directory.Build.props`, `installer/ModLoader.iss`, `README.md`, User-Agent |
+| H-15 | **Corregido** (`chore/version-0.6.0`): versión escrita a mano en 4 sitios (queda un respaldo comentado en el `.iss`) | `Directory.Build.props`, `installer/ModLoader.iss`, `README.md`, User-Agent |
 | N-1 | Límite de 2,5 GB solo en la interfaz (acceso directo y CLI usan 4 GB) | `App.xaml.cs`, CLI, `InstallEngine.Mount` |
 | N-2 | **Corregido** (`fix/clean-orphans-foreign`): `CleanOrphans` borraba en una carpeta `mods` ajena | `src/ModLoader.Install/InstallEngine.cs` |
 | N-3 | Cada build Release toca el Escritorio | `src/ModLoader.App/ModLoader.App.csproj` |

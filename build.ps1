@@ -25,7 +25,10 @@ Copy-Item "$root\docs\LICENCIA.txt" $publish
 
 $iscc = @("$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe", 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe') | Where-Object { Test-Path $_ } | Select-Object -First 1
 if (-not $iscc) { throw 'ISCC.exe (Inno Setup 6) not found.' }
-& $iscc /Q "$root\installer\ModLoader.iss"
+# The installer takes its version from Directory.Build.props, the single place where it is set.
+$version = ([xml](Get-Content "$root\Directory.Build.props")).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+if (-not $version) { throw 'No <Version> in Directory.Build.props.' }
+& $iscc /Q "/DAppVersion=$version" "$root\installer\ModLoader.iss"
 if ($LASTEXITCODE -ne 0) { throw 'Installer build failed.' }
 
 Get-ChildItem "$root\build\installer\*.exe", "$publish\*.exe" | ForEach-Object {

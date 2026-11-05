@@ -2,6 +2,33 @@
 
 Una entrada por versión, la más nueva arriba. La bitácora de cada sesión de trabajo está en `docs/cambios.md`. Solo se incluyen versiones que existen en git o como ejecutables verificados.
 
+## v0.6.0 (Sin publicar)
+
+### Novedades
+- **Creador de Sprays** (Eito), en su propia página «Sprays»:
+  - sprays estáticos, animados (GIF o los primeros 10 segundos de un vídeo .mp4/.webm) y lenticulares (una imagen de cerca y otra de lejos);
+  - quitar el fondo, recortar, mover y escalar con guías, deshacer y rehacer (Ctrl+Z / Ctrl+Y) y pegar una imagen con Ctrl+V;
+  - ves la calidad final mientras editas, y el tamaño se ajusta solo para no pasar del límite del juego;
+  - «Brillo Neón»: el spray se ve igual de brillante en todo el mapa, o apagado para que tome la luz del sitio donde lo pintas;
+  - «Mis Sprays»: abrir, editar, equipar en el juego y quitar (a la papelera).
+- **Un solo botón para tu paquete** en la biblioteca: «Crear paquete», «Actualizar paquete» o «Dejar Vanilla», según lo que tengas marcado. Las tarjetas tienen «Agregar al paquete» y la cuadrícula se adapta al ancho de la ventana.
+- **Paquete estricto:** lo que marcas es exactamente lo que se carga en Versus. Lo que sacas vuelve a funcionar como antes. Los mapas, los mods locales y los que solo sirven en campaña quedan bloqueados, y se explica por qué.
+- **Conflictos solo cuando los pides**, con «Resolver todo automáticamente». El mod que pierde un choque ya no deja piezas sueltas (animaciones o texturas de un modelo que no se usa).
+- **Avisos de peso:** a partir de 2 GB te avisa de que puede haber fallos de sonido; solo se bloquea por encima de 4 GB, el máximo que admite el juego.
+- **Modo protegido:** con Left 4 Dead 2 abierto no se instala nada. «Jugar» solo está disponible con un paquete instalado.
+
+### Correcciones
+- **Cambiar de paquete es más seguro:** si algo falla a mitad, el juego sigue con el paquete anterior y EITOX muestra lo que de verdad está cargado. Antes podía quedar el paquete nuevo con la información del viejo, o mods cargados dos veces.
+- **Si deshacer una operación también falla,** ves el error real que la causó, EITOX arranca igual y Diagnóstico te avisa de qué archivos pueden haber quedado a medias, con la opción de volver a los originales.
+- **Accesos directos de paquetes:** el nombre de un paquete ya no puede añadir instrucciones al acceso directo del escritorio. Los nombres muy largos o como «CON» se guardan con un nombre de archivo válido y el acceso directo los sigue encontrando.
+- **Archivos dañados:**
+  - un paquete o un elemento de la papelera dañado ya no impide abrir esas pantallas: se omite y no se borra;
+  - si se dañan los registros internos de EITOX, la app arranca igual, guarda una copia y no toca el juego hasta que lo resuelvas desde Diagnóstico («Reconstruir registro», con confirmación);
+  - si se dañan tus favoritos, empiezas sin ellos y se guarda una copia.
+- **Mods dañados o con datos enormes** ya no pueden colgar o cerrar EITOX al analizar la biblioteca.
+- **Carpeta `mods` de otra herramienta:** EITOX ya no borra nada en ella.
+- **`gameinfo.txt`** conserva sus finales de línea al activar o quitar un paquete.
+
 ## v0.5.0 (2026-11-01)
 Commits `a70a22a`, `3bd4e51`, `e9e63a8`.
 
