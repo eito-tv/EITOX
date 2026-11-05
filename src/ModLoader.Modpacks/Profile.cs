@@ -105,7 +105,6 @@ public sealed class ProfileStore(AppDataPaths paths, IOperationLog? log = null)
     /// <summary>
     /// Desktop shortcut arguments. They carry the package's file name (no quotes or backslashes possible), never the visible name,
     /// so no name can add arguments (H-3); <see cref="Find"/> maps that file name back to the same package.
-    /// shortcut: a name over 80 chars whose 80th char is a dot or space is not found again (ToSafeFileName trims before cutting); upgrade if long names show up.
     /// </summary>
     public static string ShortcutArguments(string name) => $"--activate-package \"{Id(name)}\" --launch";
 

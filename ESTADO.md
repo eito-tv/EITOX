@@ -29,7 +29,7 @@ Registrados, sin corregir salvo los marcados como «Corregido». Detalle en [doc
 | H-9 | Restos `.part` y caché de vistas previas | `WorkshopDownloader.cs`, `WorkshopClient.cs` |
 | H-10 | TOCTOU: juego cerrado se comprueba antes del `OperationLock` | `src/ModLoader.Install/InstallEngine.cs` |
 | H-11 | «Guardar VTF» sobrescribe el `.vmt` vecino sin preguntar | `ToolsViewModel.cs` |
-| H-12 | `ToSafeFileName` no evita nombres reservados de Windows | `ToSafeFileName` |
+| H-12 | **Corregido** (`fix/nombres-seguros`): `ToSafeFileName` no evitaba nombres reservados de Windows | `ToSafeFileName` |
 | H-13 | User-Agent con marcador sin rellenar | `ModLoaderContext.cs` |
 | H-14 | Marca mezclada EITOX / ModLoader | instalador, `AppId`, mutex, `Product`, README |
 | H-15 | Versión escrita a mano en 4 sitios | `Directory.Build.props`, `installer/ModLoader.iss`, `README.md`, User-Agent |

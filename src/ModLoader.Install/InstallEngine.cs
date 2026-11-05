@@ -187,7 +187,7 @@ public sealed class InstallEngine(
     public InstallPlan PlanInstall(string sourceVpk, string? targetFileName, IEnumerable<ModRecord> enabledMods)
     {
         ArgumentNullException.ThrowIfNull(enabledMods);
-        var name = PathGuard.ToSafeFileName(targetFileName ?? Path.GetFileName(sourceVpk));
+        var name = AddonFileName(targetFileName ?? Path.GetFileName(sourceVpk));
         if (!name.EndsWith(".vpk", StringComparison.OrdinalIgnoreCase))
         {
             name += ".vpk";
@@ -215,6 +215,17 @@ public sealed class InstallEngine(
         }
 
         return new InstallPlan(sourceVpk, target, validation, conflicts, exists, identical, size, FreeBytes());
+    }
+
+    /// <summary>
+    /// File name of a VPK copied to addons/. Keeps the rules from before H-12 (no device-name suffix, no trim after the cut at 80):
+    /// a VPK installed earlier must map to the same file when installed again, or it would be copied a second time (#27).
+    /// </summary>
+    private static string AddonFileName(string name)
+    {
+        var invalid = Path.GetInvalidFileNameChars();
+        var safe = new string(name.Trim().Select(c => Array.IndexOf(invalid, c) >= 0 ? '_' : c).ToArray()).Trim('.', ' ');
+        return safe.Length == 0 ? "sin_nombre" : safe.Length > 80 ? safe[..80] : safe;
     }
 
     public void Install(InstallPlan plan, bool enable = true)

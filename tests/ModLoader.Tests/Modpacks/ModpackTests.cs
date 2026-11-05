@@ -49,6 +49,51 @@ public class ProfileStoreTests
         Assert.Equal(name, store.Find(args[1])!.Name);
     }
 
+    // Over 80 chars with a dot or space at 80: the shortcut must find the package again (it was cut after trimming).
+    [Theory]
+    [InlineData('.')]
+    [InlineData(' ')]
+    public void LongNameCutAtADotOrSpaceIsFoundFromTheShortcut(char at80)
+    {
+        using var t = new TempDir();
+        var store = new ProfileStore(new AppDataPaths(t.Path));
+        var name = new string('a', 79) + at80 + "resto del nombre";
+        store.Save(new Profile { Name = name });
+
+        var args = CommandLineToArgs(ProfileStore.ShortcutArguments(name));
+
+        Assert.Equal(name, store.Find(args[1])!.Name);
+    }
+
+    // H-12: Windows device names (with or without extension, any case) get a valid file name and the package is still found.
+    [Theory]
+    [InlineData("CON")]
+    [InlineData("prn")]
+    [InlineData("Aux")]
+    [InlineData("NUL")]
+    [InlineData("com1")]
+    [InlineData("COM9")]
+    [InlineData("lpt1")]
+    [InlineData("LPT9")]
+    [InlineData("con.txt")]
+    [InlineData("Nul.tar.gz")]
+    public void ReservedWindowsNamesGetAValidFileAndAreFound(string name)
+    {
+        using var t = new TempDir();
+        var paths = new AppDataPaths(t.Path);
+        var store = new ProfileStore(paths);
+        store.Save(new Profile { Name = name });
+
+        var file = Path.GetFileName(Assert.Single(Directory.EnumerateFiles(paths.Profiles, "*.json")));
+        Assert.False(IsReservedStem(file), file);
+        Assert.Equal(name, store.Find(name)!.Name);
+        Assert.Equal(name, store.Find(CommandLineToArgs(ProfileStore.ShortcutArguments(name))[1])!.Name);
+        Assert.Equal([name], store.List().Select(p => p.Name));
+    }
+
+    private static bool IsReservedStem(string fileName) =>
+        System.Text.RegularExpressions.Regex.IsMatch(fileName.Split('.')[0].TrimEnd(' '), "^(CON|PRN|AUX|NUL|COM[0-9]|LPT[0-9])$", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
     // H-6: one damaged profiles/*.json must not take down the package list, nor activating a package from its shortcut.
     [Fact]
     public void CorruptPackageFileIsSkippedNotFatal()

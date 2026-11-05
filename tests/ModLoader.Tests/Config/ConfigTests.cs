@@ -125,6 +125,21 @@ public sealed class ConfigFixture : IDisposable
 
 public class ConfigManagerTests
 {
+    // H-12: a preset named like a Windows device gets a valid file name and still reads back.
+    [Theory]
+    [InlineData("CON")]
+    [InlineData("nul.txt")]
+    [InlineData("Com3")]
+    public void ReservedPresetNamesGetAValidFile(string name)
+    {
+        using var f = new ConfigFixture();
+        f.Manager.SavePreset(name, "fps_max 300");
+
+        var stem = Assert.Single(f.Manager.ListPresets());
+        Assert.EndsWith("_", stem.Split('.')[0], StringComparison.Ordinal);
+        Assert.Equal("fps_max 300", f.Manager.ReadPreset(name));
+    }
+
     [Fact]
     public void CreatesAutoexecWhenMissingAndBaselineRecordsAbsence()
     {
