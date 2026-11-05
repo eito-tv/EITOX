@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using ModLoader.Core;
 using ModLoader.Library;
+using ModLoader.Logging;
 
 namespace ModLoader.Modpacks;
 
@@ -63,7 +64,7 @@ public sealed record ResolvedProfile(Profile Profile, IReadOnlyList<ModRecord> P
 }
 
 /// <summary>Persists profiles as one JSON file each under %LOCALAPPDATA%\ModLoader\profiles.</summary>
-public sealed class ProfileStore(AppDataPaths paths)
+public sealed class ProfileStore(AppDataPaths paths, IOperationLog? log = null)
 {
     internal static readonly JsonSerializerOptions Json = new()
     {
@@ -72,13 +73,30 @@ public sealed class ProfileStore(AppDataPaths paths)
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
     };
 
+    /// <summary>Every readable package; a damaged file is logged and left out, never deleted (H-6).</summary>
     public IReadOnlyList<Profile> List() =>
         [.. Directory.EnumerateFiles(paths.Profiles, "*.json")
-            .Select(f => JsonSerializer.Deserialize<Profile>(File.ReadAllText(f), Json))
+            .Select(Read)
             .OfType<Profile>()
             .OrderBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase)];
 
-    public Profile? Find(string name) => File.Exists(FileFor(name)) ? JsonSerializer.Deserialize<Profile>(File.ReadAllText(FileFor(name)), Json) : null;
+    /// <summary>Null when the package does not exist; a clear error (not a crash) when its file is damaged (H-6).</summary>
+    public Profile? Find(string name) =>
+        !File.Exists(FileFor(name)) ? null
+        : Read(FileFor(name)) ?? throw new ModLoaderException(ErrorCode.InvalidFormat, $"El archivo del paquete «{name}» está dañado y no se puede abrir. Los detalles están en los registros de EITOX.");
+
+    private Profile? Read(string file)
+    {
+        try
+        {
+            return JsonSerializer.Deserialize<Profile>(File.ReadAllText(file), Json);
+        }
+        catch (JsonException ex)
+        {
+            log?.Error("profiles", $"Paquete ilegible: {file}", ex);
+            return null;
+        }
+    }
 
     /// <summary>No quotes, control chars or trailing backslash: names end up in command lines and file names (H-3).</summary>
     public static bool IsValidName(string? name) =>

@@ -23,7 +23,7 @@ Registrados, sin corregir salvo los marcados como «Corregido». Detalle en [doc
 | H-3 | **Corregido** (`fix/h3-acceso-directo`): inyección de argumentos en el acceso directo | `src/ModLoader.App/ViewModels/PackagesViewModel.cs`, `App.xaml.cs` |
 | H-4 | Registro de propiedad fuera de la transacción | `src/ModLoader.Install/InstallEngine.cs` |
 | H-5 | Importar `.mlpack` con nombres duplicados deja huérfanos | `src/ModLoader.Modpacks/PackArchive.cs` |
-| H-6 | Un JSON dañado tumba Paquetes y la Papelera | `Profile.cs`, `TrashBin.cs` |
+| H-6 | **Corregido** (`fix/h6-json-corrupto`): un JSON dañado tumbaba Paquetes y la Papelera | `Profile.cs`, `TrashBin.cs` |
 | H-7 | **Corregido** (`fix/h7-readentry-limite`): `ReadEntry` sin límite de tamaño (memoria) | `src/ModLoader.Vpk/VpkArchive.cs` |
 | H-8 | Papelera sin límite | `TrashBin.cs` |
 | H-9 | Restos `.part` y caché de vistas previas | `WorkshopDownloader.cs`, `WorkshopClient.cs` |
