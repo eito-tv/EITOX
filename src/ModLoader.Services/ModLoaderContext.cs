@@ -50,7 +50,7 @@ public sealed class GameServices
         Packages = new ModPackageService(ctx.Profiles, Engine, ctx.Paths, ctx.Log);
         Config = new ConfigManager(game, ctx.Paths, ctx.Journal, ctx.Log);
         Sprays = new SprayInstaller(game, ctx.Paths, ctx.Journal, ctx.Trash, ctx.Log);
-        Diagnostics = new DiagnosticsService(game, Engine, ctx.Journal, ctx.Backups, ctx.Scanner, ctx.Monitor, ctx.Log);
+        Diagnostics = new DiagnosticsService(game, Engine, ctx.Journal, ctx.Backups, ctx.Scanner, ctx.Monitor, ctx.Log, ctx.LibraryStore);
     }
 
     public GameInstallation Game { get; }
@@ -85,8 +85,8 @@ public sealed class ModLoaderContext : IDisposable
         Trash = new TrashBin(paths, Log);
         Backups = new BackupStore(paths, Log, Trash);
         Journal = new TransactionJournal(paths, Backups, Trash, Log);
-        Ownership = new OwnershipRegistry(paths);
-        LibraryStore = new LibraryStore(paths);
+        Ownership = new OwnershipRegistry(paths, Log);
+        LibraryStore = new LibraryStore(paths, Log);
         Scanner = new LibraryScanner(paths, Log);
         Profiles = new ProfileStore(paths, Log);
         _ownsHttp = http is null;

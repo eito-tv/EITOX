@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using ModLoader.Core;
+using ModLoader.Logging;
 
 namespace ModLoader.Library;
 
@@ -27,12 +28,28 @@ public sealed class LibraryStore
     private readonly string _file;
     private Data _data;
 
-    public LibraryStore(AppDataPaths paths)
+    private readonly IOperationLog? _log;
+
+    public LibraryStore(AppDataPaths paths, IOperationLog? log = null)
     {
+        _log = log;
         ArgumentNullException.ThrowIfNull(paths);
         _file = Path.Combine(paths.Library, "library.json");
-        _data = File.Exists(_file) ? JsonSerializer.Deserialize<Data>(File.ReadAllText(_file), Json) ?? new Data() : new Data();
+        try
+        {
+            _data = File.Exists(_file) ? JsonSerializer.Deserialize<Data>(File.ReadAllText(_file), Json) ?? new Data() : new Data();
+        }
+        catch (JsonException)
+        {
+            // Favourites and manual categories only: start without them, but keep the damaged file aside before any save replaces it (#26).
+            _data = new Data();
+            DamagedCopy = AtomicFile.KeepDamagedCopy(_file);
+            _log?.Warn("library", $"No se pudieron leer los favoritos y categorías: se empieza sin ellos. Copia del archivo dañado en {DamagedCopy}.");
+        }
     }
+
+    /// <summary>Copy kept aside when library.json was damaged (favourites and categories start empty), or null.</summary>
+    public string? DamagedCopy { get; }
 
     private sealed class Data
     {

@@ -38,12 +38,14 @@ public sealed partial class DiagnosticsService(
     BackupStore backups,
     LibraryScanner scanner,
     IGameProcessMonitor monitor,
-    IOperationLog log)
+    IOperationLog log,
+    LibraryStore? library = null)
 {
     /// <param name="library">An already scanned library (avoids a second scan); scanned here when null.</param>
     public DiagnosticReport Run(IReadOnlyList<ModRecord>? library = null)
     {
         var issues = new List<DiagnosticIssue>();
+        CheckDamagedRecords(issues);
         CheckInterrupted(issues);
         CheckAbandoned(issues);
         CheckGameInfo(issues);
@@ -84,6 +86,26 @@ public sealed partial class DiagnosticsService(
                 $"tx:{tx.Id}", Severity.Error, $"Operación interrumpida: {tx.Name}",
                 $"Se detuvo en '{tx.CurrentStep ?? "inicio"}' ({tx.StartedAt:g}). Revertirla devuelve los archivos al estado previo.",
                 "Revertir", () => journal.Rollback(tx)));
+        }
+    }
+
+    /// <summary>EITOX's own records damaged on disk (#26): an error while they block game operations, a warning for the favourites.</summary>
+    private void CheckDamagedRecords(List<DiagnosticIssue> issues)
+    {
+        if (engine.DamagedRecords.Count > 0)
+        {
+            issues.Add(new DiagnosticIssue(
+                "records:damaged", Severity.Error, "Registro de EITOX dañado",
+                $"No se pudo leer {string.Join(", ", engine.DamagedRecords.Keys.Select(Path.GetFileName))} (copia en {string.Join(", ", engine.DamagedRecords.Values)}). " +
+                "Hasta resolverlo no se instala, desinstala, monta ni desmonta nada. «Reconstruir registro» empieza esos archivos de nuevo y vuelve a registrar la carpeta del paquete Versus si lleva la marca de EITOX; " +
+                "lo demás que instaló EITOX sigue en su sitio, pero deja de reconocerlo como suyo (una copia local ya no reactivará su versión del Workshop al quitarla).",
+                "Reconstruir registro", engine.RebuildOwnership));
+        }
+
+        if (library?.DamagedCopy is { } copy)
+        {
+            issues.Add(new DiagnosticIssue("library:damaged", Severity.Warning, "Favoritos y categorías no se pudieron leer",
+                $"library.json estaba dañado: se empezó sin favoritos ni categorías manuales. La copia está en {copy}."));
         }
     }
 
