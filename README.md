@@ -9,7 +9,8 @@ Gestor de mods para **Left 4 Dead 2** en Windows. Es una implementación indepen
 - **Mods locales inteligentes:** detecta por sus archivos los mods que solo cambian pantallas de carga, fondos, música o sonidos del menú y ofrece «Instalar como local» (copia verificada en `addons`, con respaldo); mientras están así no entran en paquetes.
 - **Workshop oficial:** metadatos de la Web API de Steam y descarga directa por HTTPS con verificación de tamaño, estructura y CRC.
 - **Juego:** detección por Steam, copias de seguridad automáticas, «estado original» que nunca se borra, restauración y recuperación de operaciones interrumpidas.
-- **Herramientas:** gestor de `autoexec.cfg` por bloques, mira, cámara en tercera persona, ajustes visuales y conversor de sprays a VTF (DXT1/DXT5, GIF animados).
+- **Herramientas:** gestor de `autoexec.cfg` por bloques, mira, cámara en tercera persona y ajustes visuales.
+- **Sprays:** creador con lienzo de 256×256 (mover y escalar), quitar fondo, recorte de márgenes, GIF animados y conversión propia a VTF (DXT1/DXT5, tamaño automático por debajo de 512 KB). Instala en el formato del menú del juego y gestiona la carpeta `left4dead2\sprays` («Mis Sprays»).
 - **Diagnóstico:** rutas de carga rotas, huérfanos, VPK dañados, permisos, espacio en disco y cierres del juego, cada uno con su reparación reversible.
 
 ## Principios de seguridad

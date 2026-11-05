@@ -108,7 +108,7 @@ public class AuditFixTests2
         File.WriteAllText(Path.Combine(f.Engine.MountDir, ModLoader.Install.InstallEngine.MountMarkerName), "[\"local/a.vpk\"]");
         Assert.Equal(["local/a.vpk"], f.Engine.GetMountState().ModIds);
         f.Engine.Unmount();
-        Assert.False(Directory.Exists(f.Engine.MountDir));
+        Assert.Empty(Directory.EnumerateFileSystemEntries(f.Engine.MountDir)); // the mods folder stays, without EITOX's files
     }
 
     [Fact]

@@ -38,7 +38,7 @@ Referencia: `reference/DCE/analisis/INFORME_TECNICO.md` (solo en local, fuera de
 | Viewmodel | — | ⏸ | Sin información verificada (D5) |
 | Configuración visual | `fps_max`, `cl_showfps`, `net_graph`, `mat_monitorgamma` (rango del menú) | 🟡 | `CvarTests` |
 | Colores de siluetas (glows) | — | ⏸ | No se sabe si las variables están protegidas por `sv_cheats` ni si dan ventaja |
-| Sprays: imagen o GIF → VTF/VMT | `Dxt`, `VtfFile` 7.2, `SprayBuilder`, `SprayInstaller` + `cl_logofile` | ✅ / 🟡 | `SprayTests`. Límites reales del juego sin confirmar (D3) |
+| Sprays: imagen o GIF → VTF/VMT | `Dxt`, `VtfFile` 7.2 (lee 7.0–7.5), `SprayBuilder.BuildForGame`, `BackgroundRemover`, `SprayInstaller` (formato del menú del juego) + `cl_logofile` | ✅ / 🟡 | `SprayTests`, `SprayCreatorTests`. Límite de 512 KB con evidencia parcial (D3) |
 | Sprays desde vídeo (ffmpeg) | — | ⏸ | Añadiría 87 MB; se puede incorporar como descarga opcional |
 | Diagnóstico y análisis de cierres | `DiagnosticsService`, `CrashAnalyzer` | ✅ | `DiagnosticsTests`; diagnóstico real H10 |
 | Discord Rich Presence | — | ⏸ | No forma parte de los requisitos |

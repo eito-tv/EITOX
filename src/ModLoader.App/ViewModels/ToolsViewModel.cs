@@ -2,12 +2,10 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using System.IO;
 using System.Windows.Media;
-using System.Windows.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ModLoader.App.Infrastructure;
 using ModLoader.Config;
-using ModLoader.Sprays;
 
 namespace ModLoader.App.ViewModels;
 
@@ -55,7 +53,7 @@ public sealed partial class ToolsViewModel : PageViewModel
     public override string Title => "Herramientas";
     public override string Glyph => "";
 
-    /// <summary>Open tab (0 Autoexec, 1 Mira, 2 Cámara, 3 Visual, 4 Sprays); set from the home page cards.</summary>
+    /// <summary>Open tab (0 Autoexec, 1 Mira, 2 Cámara, 3 Visual); set from the home page cards.</summary>
     [ObservableProperty]
     private int _selectedTab;
 
@@ -92,31 +90,6 @@ public sealed partial class ToolsViewModel : PageViewModel
     [ObservableProperty]
     private string _managedBlocks = string.Empty;
 
-    // Spray studio
-    [ObservableProperty]
-    private string _sprayName = "mi_spray";
-
-    [ObservableProperty]
-    private int _spraySizeIndex = 2;
-
-    [ObservableProperty]
-    private int _sprayFitIndex;
-
-    [ObservableProperty]
-    private int _sprayFps = 10;
-
-    [ObservableProperty]
-    private BitmapSource? _sprayPreview;
-
-    [ObservableProperty]
-    private string _sprayInfo = "Elige una imagen (PNG, JPG, BMP, GIF animado…).";
-
-    private IReadOnlyList<RgbaImage> _sprayFrames = [];
-    private SprayResult? _lastSpray;
-
-    public IReadOnlyList<int> SpraySizes { get; } = [64, 128, 256, 512];
-    public IReadOnlyList<string> SprayFits { get; } = ["Ajustar (bandas transparentes)", "Rellenar (recortar)", "Estirar"];
-
     partial void OnSelectedPresetChanged(string? value)
     {
         if (value is not null)
@@ -139,7 +112,6 @@ public sealed partial class ToolsViewModel : PageViewModel
         }
 
         DescribeBlocks();
-        RefreshSprays();
         return Task.CompletedTask;
     }
 
@@ -242,143 +214,5 @@ public sealed partial class ToolsViewModel : PageViewModel
         Context.RequireGame().Config.DeletePreset(SelectedPreset, userConfirmed: true);
         PresetContent = string.Empty;
         await OnShownAsync();
-    });
-
-    [RelayCommand]
-    private Task PickSprayImage() => RunAsync("Cargando imagen", async () =>
-    {
-        var file = Dialogs.OpenFile("Imágenes|*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.webp;*.tif;*.tiff");
-        if (file is null)
-        {
-            return;
-        }
-
-        _sprayFrames = await Task.Run(() => WicImageLoader.Load(file));
-        SprayName = SprayBuilder.SanitizeName(Path.GetFileNameWithoutExtension(file));
-        await BuildSpray();
-    });
-
-    [RelayCommand]
-    private Task BuildSpray() => RunAsync("Convirtiendo a VTF", async () =>
-    {
-        if (_sprayFrames.Count == 0)
-        {
-            return;
-        }
-
-        var options = new SprayOptions { Size = SpraySizes[SpraySizeIndex], Fit = (FitMode)SprayFitIndex, FramesPerSecond = SprayFps };
-        var frames = _sprayFrames;
-        var name = SprayName;
-        _lastSpray = await Task.Run(() => SprayBuilder.Build(name, frames, options));
-        // Preview the actual compressed result (decoded back from the VTF) so the user sees DXT artefacts honestly.
-        SprayPreview = WicImageLoader.ToBitmap(VtfFile.ReadFrames(_lastSpray.Vtf)[0]);
-        SprayInfo = string.Format(CultureInfo.CurrentCulture, "{0} · {1}×{1} · {2} fotograma(s) · {3} · {4:0.0} KB{5}",
-            _lastSpray.Name, _lastSpray.Info.Width, _lastSpray.Info.Frames, _lastSpray.Info.Format, _lastSpray.Vtf.Length / 1024d,
-            _lastSpray.Warnings.Count > 0 ? Environment.NewLine + string.Join(Environment.NewLine, _lastSpray.Warnings) : string.Empty);
-    });
-
-    [RelayCommand]
-    private Task SaveSprayFiles() => RunAsync("Guardando VTF", () =>
-    {
-        if (_lastSpray is null)
-        {
-            return;
-        }
-
-        var path = Dialogs.SaveFile("Valve Texture (*.vtf)|*.vtf", _lastSpray.Name + ".vtf");
-        if (path is null)
-        {
-            return;
-        }
-
-        File.WriteAllBytes(path, _lastSpray.Vtf);
-        File.WriteAllText(Path.ChangeExtension(path, ".vmt"), _lastSpray.Vmt);
-    });
-
-    [RelayCommand]
-    private Task InstallSpray() => RunAsync("Instalando spray", () =>
-    {
-        if (_lastSpray is null)
-        {
-            return;
-        }
-
-        var gs = Context.RequireGame();
-        var replace = false;
-        if (gs.Sprays.Exists(_lastSpray.Name))
-        {
-            if (!gs.Sprays.IsOwned(_lastSpray.Name))
-            {
-                Dialogs.ShowError("Sprays", $"Ya hay un spray «{_lastSpray.Name}» que no instaló ModLoader. Cambia el nombre para no sobrescribirlo.");
-                return;
-            }
-
-            if (!Dialogs.Confirm("Reemplazar spray", $"Ya instalaste un spray llamado «{_lastSpray.Name}». ¿Reemplazarlo por el nuevo? (Se guarda una copia antes.)"))
-            {
-                return;
-            }
-
-            replace = true;
-        }
-
-        var lines = gs.Sprays.Install(_lastSpray, replaceOwn: replace);
-        RefreshSprays();
-        if (Dialogs.Confirm("Spray instalado", $"Copiado a materials/vgui/logos/{_lastSpray.Name}.vtf.\n\n¿Seleccionarlo también como tu spray (cl_logofile en autoexec.cfg)?"))
-        {
-            gs.Config.ApplyBlock("spray", lines);
-            DescribeBlocks();
-        }
-    });
-
-    public ObservableCollection<InstalledSpray> InstalledSprays { get; } = [];
-
-    [ObservableProperty]
-    private InstalledSpray? _selectedInstalledSpray;
-
-    private void RefreshSprays()
-    {
-        var installed = Context.GameServices?.Sprays.ListInstalled() ?? [];
-        void Apply()
-        {
-            InstalledSprays.Clear();
-            foreach (var s in installed)
-            {
-                InstalledSprays.Add(s);
-            }
-        }
-
-        if (System.Windows.Application.Current?.Dispatcher is { } d && !d.CheckAccess())
-        {
-            d.Invoke(Apply);
-        }
-        else
-        {
-            Apply();
-        }
-    }
-
-    [RelayCommand]
-    private Task RemoveSpray() => RunAsync("Quitando spray", () =>
-    {
-        if (SelectedInstalledSpray is not { } spray)
-        {
-            Dialogs.Info("Sprays", "Selecciona un spray instalado de la lista.");
-            return;
-        }
-
-        if (!Dialogs.Confirm("Quitar spray", $"¿Mover el spray «{spray.Name}» a la papelera de ModLoader? Podrás recuperarlo desde la página Juego.", danger: true))
-        {
-            return;
-        }
-
-        var gs = Context.RequireGame();
-        gs.Sprays.Uninstall(spray.Name, userConfirmed: true);
-        if (gs.Config.LoadAutoexec().GetBlock("spray") is { } block && block.Any(l => l.Contains($"/{spray.Name}.vtf", StringComparison.OrdinalIgnoreCase)))
-        {
-            gs.Config.RemoveBlock("spray");
-        }
-
-        RefreshSprays();
-        DescribeBlocks();
     });
 }

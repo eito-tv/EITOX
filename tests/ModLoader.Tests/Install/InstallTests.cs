@@ -256,7 +256,7 @@ public class MountTests
         f.Engine.Unmount();
 
         Assert.Equal(originalGameInfo, File.ReadAllText(f.Game.GameInfoPath));
-        Assert.False(Directory.Exists(f.Engine.MountDir));
+        Assert.Empty(Directory.EnumerateFileSystemEntries(f.Engine.MountDir)); // the mods folder stays, without EITOX's files
         Assert.False(f.Engine.GetMountState().LinePresent);
     }
 
@@ -453,7 +453,7 @@ public class MountTests
 
         f.Engine.ApplyVersusSet([], [b], f.Scan());
         Assert.False(f.Engine.GetMountState().LinePresent);
-        Assert.False(Directory.Exists(f.Engine.MountDir));
+        Assert.Empty(Directory.EnumerateFileSystemEntries(f.Engine.MountDir)); // the mods folder stays, without EITOX's files
         Assert.False(AddonListFile.Load(f.Game.AddonListPath).Get("b.vpk"));
     }
 
@@ -490,7 +490,7 @@ public class MountTests
 
         Assert.Equal(gameInfo, File.ReadAllText(f.Game.GameInfoPath));
         Assert.Equal(addonList, File.ReadAllText(f.Game.AddonListPath));
-        Assert.False(Directory.Exists(f.Engine.MountDir));
+        Assert.Empty(Directory.EnumerateFileSystemEntries(f.Engine.MountDir)); // the mods folder stays, without EITOX's files
     }
 }
 

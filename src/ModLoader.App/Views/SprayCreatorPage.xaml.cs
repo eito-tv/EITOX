@@ -1,0 +1,273 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Media;
+using ModLoader.App.ViewModels;
+
+namespace ModLoader.App.Views;
+
+/// <summary>
+/// «Creador de Sprays». The code-behind only turns mouse gestures and dropped files into calls on the view model;
+/// pointer positions are read on the 256×256 board, so the scale of the surrounding Viewbox does not matter.
+/// </summary>
+public partial class SprayCreatorPage : UserControl
+{
+    private const double HandleWidth = 14;
+
+    private Point _dragStart;
+
+    /// <summary>The press landed outside the image: it only deselected it, nothing moves.</summary>
+    private bool _deselectOnly;
+    private SprayCreatorViewModel? _watched;
+
+    public SprayCreatorPage()
+    {
+        InitializeComponent();
+        DataContextChanged += (_, _) => WatchViewModel();
+        // Shortcuts work as soon as the page is shown.
+        IsVisibleChanged += (_, _) =>
+        {
+            if (IsVisible)
+            {
+                Dispatcher.BeginInvoke(() => Focus(), System.Windows.Threading.DispatcherPriority.Input);
+            }
+        };
+    }
+
+    private SprayCreatorViewModel? Vm => DataContext as SprayCreatorViewModel;
+
+    // ---------- GIF selection bar (view geometry only: the range itself lives in the view model) ----------
+
+    private void WatchViewModel()
+    {
+        if (_watched is not null)
+        {
+            _watched.PropertyChanged -= OnViewModelChanged;
+        }
+
+        _watched = Vm;
+        if (_watched is not null)
+        {
+            _watched.PropertyChanged += OnViewModelChanged;
+        }
+
+        LayoutRange();
+    }
+
+    private void OnViewModelChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(SprayCreatorViewModel.TimelineStart) or nameof(SprayCreatorViewModel.TimelineEnd) or nameof(SprayCreatorViewModel.TimelineCount))
+        {
+            LayoutRange();
+        }
+    }
+
+    private void OnRangeSizeChanged(object sender, SizeChangedEventArgs e) => LayoutRange();
+
+    /// <summary>Pixels between two frames on the bar.</summary>
+    private double RangeStep(int count) => count > 1 ? Math.Max(0, RangeCanvas.ActualWidth - HandleWidth) / (count - 1) : 0;
+
+    private void LayoutRange()
+    {
+        if (Vm is not { TimelineCount: > 0 } vm)
+        {
+            return;
+        }
+
+        var step = RangeStep(vm.TimelineCount);
+        var x0 = vm.TimelineStart * step;
+        var x1 = vm.TimelineEnd * step;
+        Canvas.SetLeft(LowerHandle, x0);
+        Canvas.SetLeft(UpperHandle, x1);
+        Canvas.SetLeft(RangeFill, x0 + (HandleWidth / 2));
+        RangeFill.Width = Math.Max(0, x1 - x0);
+    }
+
+    /// <summary>The frame under the pointer on the bar.</summary>
+    private int FrameAtPointer(int count)
+    {
+        var step = RangeStep(count);
+        return step <= 0 ? 0 : (int)Math.Round((Mouse.GetPosition(RangeCanvas).X - (HandleWidth / 2)) / step);
+    }
+
+    private void OnLowerHandleDrag(object sender, DragDeltaEventArgs e)
+    {
+        if (Vm is { TimelineCount: > 0 } vm)
+        {
+            vm.SetRange(Math.Min(FrameAtPointer(vm.TimelineCount), vm.TimelineEnd), vm.TimelineEnd);
+        }
+    }
+
+    private void OnUpperHandleDrag(object sender, DragDeltaEventArgs e)
+    {
+        if (Vm is { TimelineCount: > 0 } vm)
+        {
+            vm.SetRange(vm.TimelineStart, Math.Max(FrameAtPointer(vm.TimelineCount), vm.TimelineStart));
+        }
+    }
+
+    /// <summary>Holding Alt moves or scales freely, without the guides' magnet.</summary>
+    private static bool Snap => (Keyboard.Modifiers & ModifierKeys.Alt) == 0;
+
+    private void OnMoveStarted(object sender, DragStartedEventArgs e)
+    {
+        Focus();
+        _dragStart = Mouse.GetPosition(Board);
+        _deselectOnly = Vm is { } vm && !vm.HitImage(_dragStart);
+        if (Vm is { } model)
+        {
+            // Like photo editors: a click outside the image hides its handles, a click on it shows them again.
+            model.IsImageSelected = !_deselectOnly;
+        }
+
+        if (!_deselectOnly)
+        {
+            Vm?.BeginGesture();
+        }
+    }
+
+    // Thumb.DragDelta is measured from the press point; the absolute pointer is used instead so nothing drifts.
+    private void OnMoveDelta(object sender, DragDeltaEventArgs e)
+    {
+        if (_deselectOnly)
+        {
+            return;
+        }
+
+        var p = Mouse.GetPosition(Board);
+        Vm?.MoveBy(p.X - _dragStart.X, p.Y - _dragStart.Y, Snap);
+    }
+
+    private void OnCornerStarted(object sender, DragStartedEventArgs e) => Vm?.BeginGesture();
+
+    private void OnCornerDelta(object sender, DragDeltaEventArgs e)
+    {
+        if (sender is FrameworkElement { Tag: string tag } && int.TryParse(tag, out var corner))
+        {
+            Vm?.ResizeCorner(corner, Mouse.GetPosition(Board), Snap);
+        }
+    }
+
+    private void OnGestureCompleted(object sender, DragCompletedEventArgs e) => Vm?.EndGesture();
+
+    /// <summary>Ctrl+Z / Ctrl+Y (or Ctrl+Shift+Z) / Ctrl+V on the page; inside a text box they keep their usual meaning.</summary>
+    private void OnPageKeyDown(object sender, KeyEventArgs e)
+    {
+        if (Vm is not { } vm || (Keyboard.Modifiers & ModifierKeys.Control) == 0 || Keyboard.FocusedElement is TextBox)
+        {
+            return;
+        }
+
+        var shift = (Keyboard.Modifiers & ModifierKeys.Shift) != 0;
+        System.Windows.Input.ICommand? command = e.Key switch
+        {
+            Key.Z when shift => vm.RedoCommand,
+            Key.Z => vm.UndoCommand,
+            Key.Y => vm.RedoCommand,
+            Key.V => vm.PasteCommand,
+            _ => null,
+        };
+        if (command is not null)
+        {
+            if (command.CanExecute(null))
+            {
+                command.Execute(null);
+            }
+
+            e.Handled = true;
+        }
+    }
+
+    /// <summary>The (?) also opens its help on click, not only on hover.</summary>
+    private void OnLightingHelpClick(object sender, RoutedEventArgs e)
+    {
+        if (LightingHelpButton.ToolTip is ToolTip tip)
+        {
+            tip.PlacementTarget = LightingHelpButton;
+            tip.IsOpen = !tip.IsOpen;
+        }
+    }
+
+    // A spray just saved or equipped is selected by the view model; bring it into view so its blink is seen.
+    private void OnSpraySelected(object sender, SelectionChangedEventArgs e)
+    {
+        if (SprayList.SelectedItem is { } item)
+        {
+            SprayList.ScrollIntoView(item);
+        }
+    }
+
+    /// <summary>
+    /// Selects the row under the pointer on the press and stops the ListBox's own press-and-drag selection: that selection
+    /// follows the pointer, so when the layout moved while the button was held, the neighbouring row ended up selected.
+    /// Buttons inside a row (the trash can) keep working.
+    /// </summary>
+    private void OnSprayListMouseDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.OriginalSource is not DependencyObject source || IsInsideButton(source))
+        {
+            return;
+        }
+
+        if (ItemsControl.ContainerFromElement(SprayList, source) is ListBoxItem { DataContext: SprayEntry entry })
+        {
+            SprayList.Focus();
+            if (!ReferenceEquals(SprayList.SelectedItem, entry))
+            {
+                SprayList.SelectedItem = entry;
+            }
+
+            e.Handled = true;
+        }
+    }
+
+    private static bool IsInsideButton(DependencyObject? element)
+    {
+        for (; element is not null and not ListBoxItem; element = element is Visual or System.Windows.Media.Media3D.Visual3D ? VisualTreeHelper.GetParent(element) : LogicalTreeHelper.GetParent(element))
+        {
+            if (element is ButtonBase)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>A file dropped on one of the small canvases goes to that canvas.</summary>
+    private void OnSlotDrop(object sender, DragEventArgs e)
+    {
+        if (DroppedImage(e) is { } file && sender is FrameworkElement { DataContext: CanvasSlot slot })
+        {
+            _ = Vm?.LoadIntoSlot(file, slot);
+        }
+
+        e.Handled = true;
+    }
+
+    private void OnStageWheel(object sender, MouseWheelEventArgs e)
+    {
+        Vm?.ZoomAt(e.GetPosition(Board), e.Delta > 0 ? 1.1 : 1 / 1.1);
+        e.Handled = true;
+    }
+
+    private static string? DroppedImage(DragEventArgs e) =>
+        e.Data.GetData(DataFormats.FileDrop) is string[] { Length: > 0 } files && SprayCreatorViewModel.IsSupportedImage(files[0]) ? files[0] : null;
+
+    private void OnDragOver(object sender, DragEventArgs e)
+    {
+        e.Effects = DroppedImage(e) is null ? DragDropEffects.None : DragDropEffects.Copy;
+        e.Handled = true;
+    }
+
+    private void OnDrop(object sender, DragEventArgs e)
+    {
+        if (DroppedImage(e) is { } file)
+        {
+            Vm?.LoadFileCommand.Execute(file);
+        }
+
+        e.Handled = true;
+    }
+}

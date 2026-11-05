@@ -71,9 +71,11 @@ public static class ModPresentation
             return CompatStatus.CampaignOnly;
         }
 
+        // Only what can spoil a match is flagged: host-only game values and a clash with another mod (a model with another
+        // mod's textures). Other notes (silenced sounds, a different vision filter…) stay in the details, without the warning.
         return mod.Versus?.Verdict switch
         {
-            VersusVerdict.Compatible => hasConflict || mod.Versus.Has(VersusTag.Warning) ? CompatStatus.CompatibleWithWarnings : CompatStatus.Compatible,
+            VersusVerdict.Compatible => hasConflict || mod.Versus.Has(VersusTag.Gameplay) ? CompatStatus.CompatibleWithWarnings : CompatStatus.Compatible,
             VersusVerdict.Unknown => CompatStatus.Unknown,
             VersusVerdict.CampaignOnly => CompatStatus.CampaignOnly,
             VersusVerdict.Incompatible => CompatStatus.Incompatible,
@@ -132,11 +134,21 @@ public static class ModPresentation
         _ => "El archivo de este mod está dañado.",
     };
 
-    /// <summary>Why the package checkbox is locked, in casual words (null when the mod can be ticked).</summary>
+    /// <summary>
+    /// Can be added to the package from the library: works in Versus (so never a map) and comes from the Workshop. Local VPKs
+    /// (put in addons by hand) keep loading from there and are locked here.
+    /// </summary>
+    public static bool CanPackage(ModRecord mod)
+    {
+        ArgumentNullException.ThrowIfNull(mod);
+        return mod.VersusCompatible && mod.Source != ModSource.Local;
+    }
+
+    /// <summary>Why the mod is locked in the library, in casual words (null when it can be added to the package).</summary>
     public static string? LockReason(ModRecord mod)
     {
         ArgumentNullException.ThrowIfNull(mod);
-        if (mod.VersusCompatible)
+        if (CanPackage(mod))
         {
             return null;
         }
@@ -149,6 +161,11 @@ public static class ModPresentation
         if (mod.InstalledAsLocal)
         {
             return "Ya lo tienes instalado como local y el juego lo carga solo: no hace falta meterlo al paquete.";
+        }
+
+        if (mod.VersusCompatible)
+        {
+            return "Es un mod local (está en tu carpeta addons): se carga desde ahí, no va en el paquete.";
         }
 
         var v = mod.Versus;

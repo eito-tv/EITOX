@@ -1,0 +1,10 @@
+#!/bin/sh
+# Rechaza cualquier push a main: GitHub no protege ramas en un repositorio privado del plan gratuito
+# (ver docs-proyecto/FLUJO_TRABAJO.md, «Git»). Git pasa por stdin una línea por ref: <local> <sha> <remota> <sha>.
+while read -r local_ref local_sha remote_ref remote_sha; do
+  if [ "$remote_ref" = "refs/heads/main" ]; then
+    echo "No se sube directo a main. Abre una rama y un PR (gh pr create)." >&2
+    exit 1
+  fi
+done
+exit 0

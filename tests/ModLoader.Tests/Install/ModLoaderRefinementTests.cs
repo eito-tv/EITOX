@@ -90,7 +90,9 @@ public class ModLoaderRefinementTests
 
         Assert.True(mods["mute.vpk"].Versus!.Has(VersusTag.Silence));
         Assert.True(mods["mute.vpk"].VersusCompatible);
-        Assert.Equal(CompatStatus.CompatibleWithWarnings, ModPresentation.Status(mods["mute.vpk"], false));
+        // Detected and explained in the details, but muting sounds no longer earns the «Con advertencias» label.
+        Assert.Contains(ModPresentation.Warnings(mods["mute.vpk"]), w => w.Contains("oír", StringComparison.Ordinal));
+        Assert.Equal(CompatStatus.Compatible, ModPresentation.Status(mods["mute.vpk"], false));
         Assert.Equal(CompatStatus.Compatible, ModPresentation.Status(mods["loud.vpk"], false));
     }
 

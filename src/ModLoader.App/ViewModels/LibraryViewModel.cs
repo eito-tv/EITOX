@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Globalization;
 using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -13,9 +13,6 @@ using ModLoader.Vpk;
 namespace ModLoader.App.ViewModels;
 
 public sealed record TagChip(string Text, Tone Tone, string Reason);
-
-/// <summary>A mod in a visual confirmation list: thumbnail, title and a short state pill (reason on hover).</summary>
-public sealed record ModPill(string Title, string? Preview, string Pill, Tone Tone, string Reason);
 
 public sealed partial class ModItemViewModel(ModRecord mod, LibraryStore store, Action? favoriteChanged = null, Action<ModItemViewModel>? selectionChanged = null) : ObservableObject
 {
@@ -35,8 +32,8 @@ public sealed partial class ModItemViewModel(ModRecord mod, LibraryStore store, 
     public string InstallStateText => ModPresentation.InstallState(Mod)
         + (!Mod.Mounted && Mod.EnabledInAddonList == true && CanSelect ? " Si lo añades al paquete, dejará de cargarse por separado (el archivo no se mueve)." : string.Empty);
 
-    /// <summary>Same rule as the engine: only these can go into the Versus package.</summary>
-    public bool CanSelect => Mod.VersusCompatible;
+    /// <summary>Can be added to the package (maps and local mods are locked, see <see cref="ModPresentation.CanPackage"/>).</summary>
+    public bool CanSelect => ModPresentation.CanPackage(Mod);
 
     /// <summary>Why the checkbox is locked (installed as local, map, campaign/zombie mode…); null when it can be ticked.</summary>
     public string? LockReason => ModPresentation.LockReason(Mod);
@@ -95,7 +92,7 @@ public sealed partial class ModItemViewModel(ModRecord mod, LibraryStore store, 
                 {
                     VersusTag.Map => new TagChip("Mapa", Tone.Info, f.Reason),
                     VersusTag.VScript => new TagChip("VScript", Tone.Info, f.Reason),
-                    VersusTag.Silence => new TagChip("Silencia sonidos", Tone.Warn, f.Reason),
+                    VersusTag.Silence => new TagChip("Silencia sonidos", Tone.Info, f.Reason),
                     VersusTag.Gameplay => new TagChip("Solo si eres Host", Tone.Warn,
                         $"{f.Reason} Estos valores solo cuentan en las partidas que alojas tú; «Seleccionar todos» no lo marca. Márcalo a mano si vas a ser el host."),
                     _ => null,
@@ -244,9 +241,18 @@ public sealed class CategoryFilter(ModGroup? group, string label, string glyph) 
 }
 
 /// <summary>Where the mod comes from; Source null means «Todos».</summary>
-public sealed class OriginFilter(ModSource? source, string label) : FilterOption(label, source is null)
+public sealed class OriginFilter(ModSource? source, string label, string glyph) : FilterOption(label, source is null)
 {
     public ModSource? Source { get; } = source;
+    public string Glyph { get; } = glyph;
+}
+
+/// <summary>What the main package button does with the current ticks.</summary>
+public enum PackageAction
+{
+    Create,
+    Update,
+    Vanilla,
 }
 
 public enum CompatFilter
@@ -310,7 +316,7 @@ public sealed partial class LibraryViewModel : PageViewModel
             new(CompatFilter.Conflicts, "Con conflicto", Tone.Warn),
             new(CompatFilter.LocalCapable, "Instalables como local", Tone.Info),
         ];
-        OriginFilters = [new(null, "Todos"), new(ModSource.Workshop, "Workshop"), new(ModSource.Local, "Locales")];
+        OriginFilters = [new(null, "Todos", ""), new(ModSource.Workshop, "Workshop", ""), new(ModSource.Local, "Locales", "")];
         foreach (var o in CategoryFilters)
         {
             o.Toggled = c => OnFilterToggled(CategoryFilters, c);
@@ -377,9 +383,6 @@ public sealed partial class LibraryViewModel : PageViewModel
     private ModItemViewModel? _selected;
 
     [ObservableProperty]
-    private string _summary = string.Empty;
-
-    [ObservableProperty]
     private string _conflictText = string.Empty;
 
     [ObservableProperty]
@@ -430,12 +433,30 @@ public sealed partial class LibraryViewModel : PageViewModel
     private bool PackageChanged =>
         !_checked.SetEquals(State.Mods.Where(m => m.Mounted).Select(m => m.Id)) || _chosenPriority is not null || _packageOutdated;
 
-    /// <summary>Protected mode, shared by «Crear» and «Actualizar» (the 2.5 GB weight is a warning, not a block).</summary>
-    private bool CanWrite => !State.GameRunning && _checked.Count > 0;
+    /// <summary>What the main button does with the ticks: create the first package, update it, or leave the game vanilla.</summary>
+    public PackageAction Action => !HasPackage ? PackageAction.Create : _checked.Count == 0 ? PackageAction.Vanilla : PackageAction.Update;
 
-    public bool CanCreate => CanWrite && !HasPackage;
-    public bool CanUpdate => CanWrite && HasPackage && PackageChanged;
-    public bool CanVanilla => !State.GameRunning && HasPackage;
+    public string ActionLabel => Action switch
+    {
+        PackageAction.Create => "Crear paquete",
+        PackageAction.Update => "Actualizar paquete",
+        _ => "Dejar Vanilla",
+    };
+
+    public string ActionTip => Action switch
+    {
+        PackageAction.Create => "Crea tu paquete Versus con los mods marcados. Antes verás un resumen y nada cambia hasta que aceptes.",
+        PackageAction.Update => "Rehace tu paquete desde cero con exactamente los mods marcados. Antes verás un resumen.",
+        _ => "Has desmarcado todo: se quita el paquete y el juego vuelve a como estaba. La carpeta mods se queda.",
+    };
+
+    /// <summary>Protected mode (game closed) and something to do; the 2.5 GB weight is a warning, never a block.</summary>
+    public bool CanApply => !State.GameRunning && Action switch
+    {
+        PackageAction.Create => _checked.Count > 0,
+        PackageAction.Update => PackageChanged,
+        _ => true,
+    };
 
     /// <summary>Why nothing can be installed right now (empty when it can), shown above the action buttons.</summary>
     public string BlockedText => State.GameRunning ? "Cierra L4D2 para instalar"
@@ -448,10 +469,11 @@ public sealed partial class LibraryViewModel : PageViewModel
     /// <summary>Re-evaluates the action buttons after the ticks, the package or the game state change.</summary>
     private void RefreshActions()
     {
+        OnPropertyChanged(nameof(Action));
+        OnPropertyChanged(nameof(ActionLabel));
+        OnPropertyChanged(nameof(ActionTip));
         OnPropertyChanged(nameof(BlockedText));
-        CreateCommand.NotifyCanExecuteChanged();
-        UpdateCommand.NotifyCanExecuteChanged();
-        VanillaCommand.NotifyCanExecuteChanged();
+        ApplyCommand.NotifyCanExecuteChanged();
     }
 
     /// <summary>The (i) next to the weight: why the limit is 2.5 GB.</summary>
@@ -596,7 +618,7 @@ public sealed partial class LibraryViewModel : PageViewModel
             {
                 ConflictsWith = _conflicts.GetValueOrDefault(m.Id),
                 DuplicateNote = _duplicates.GetValueOrDefault(m.Id),
-                IsSelected = _checked.Contains(m.Id) && m.VersusCompatible,
+                IsSelected = _checked.Contains(m.Id) && ModPresentation.CanPackage(m),
             });
         }
 
@@ -624,8 +646,6 @@ public sealed partial class LibraryViewModel : PageViewModel
         IncompatibleCount = mods.Count(m => MatchesCompat(m, CompatFilter.Incompatible));
         PackagedCount = mods.Count(m => m.Mounted);
         ConflictCount = _conflicts.Count;
-        var locals = mods.Count(m => m.Source == ModSource.Local);
-        Summary = string.Format(CultureInfo.CurrentCulture, "{0} de {1} mods · {2} del Workshop · {3} locales", Items.Count, mods.Count, mods.Count - locals, locals);
         EmptyText = Items.Count > 0 ? string.Empty
             : !State.GameFound ? "No se ha encontrado Left 4 Dead 2. Indica su carpeta en la sección Juego."
             : mods.Count == 0 ? "Todavía no tienes mods. Suscríbete a alguno en el Workshop o usa «Más acciones › Instalar VPK»."
@@ -665,8 +685,8 @@ public sealed partial class LibraryViewModel : PageViewModel
     private async void OnLibraryReloaded()
     {
         var before = _checked.ToHashSet(StringComparer.Ordinal);
-        _checked.IntersectWith(State.Mods.Where(m => m.VersusCompatible).Select(m => m.Id));
-        _checked.UnionWith(State.Mods.Where(m => m.Mounted && m.VersusCompatible).Select(m => m.Id));
+        _checked.IntersectWith(State.Mods.Where(ModPresentation.CanPackage).Select(m => m.Id));
+        _checked.UnionWith(State.Mods.Where(m => m.Mounted && ModPresentation.CanPackage(m)).Select(m => m.Id));
         if (!_checked.SetEquals(before))
         {
             _chosenPriority = null;
@@ -699,28 +719,24 @@ public sealed partial class LibraryViewModel : PageViewModel
     [RelayCommand]
     private Task Refresh() => RunAsync("Analizando la biblioteca", State.ReloadLibraryAsync);
 
-    /// <summary>«Crear paquete»: the first package, made of the ticked mods.</summary>
-    [RelayCommand(CanExecute = nameof(CanCreate))]
-    private Task Create() => RunAsync("Preparando el paquete Versus", () => InstallTicksAsync("Creando e instalando el paquete"));
-
-    /// <summary>«Actualizar paquete»: the installed package becomes exactly the ticked mods.</summary>
-    [RelayCommand(CanExecute = nameof(CanUpdate))]
-    private Task Update() => RunAsync("Preparando el paquete Versus", () => InstallTicksAsync("Actualizando el paquete"));
-
     /// <summary>
-    /// «Dejar juego vanilla»: removes the package whatever is ticked (the engine deletes only its own files and the gameinfo.txt
-    /// line; the mods folder stays unless EITOX's files were all it held) and every mod goes back to how it loaded before.
+    /// The main button. The package is always rebuilt from scratch with exactly the ticked mods (clean install); with nothing
+    /// ticked that leaves the game vanilla: the engine removes pak01_dir.vpk and its gameinfo.txt line, the mods folder stays.
     /// </summary>
-    [RelayCommand(CanExecute = nameof(CanVanilla))]
-    private Task Vanilla() => RunAsync("Dejando el juego vanilla", () => BuildPackageAsync([], [], [], "Quitando el paquete", cleanInstall: true));
-
-    private Task InstallTicksAsync(string working)
+    [RelayCommand(CanExecute = nameof(CanApply))]
+    private Task Apply() => RunAsync("Preparando el paquete Versus", () =>
     {
         // Mods already packaged keep the load order they had (and the conflicts it settled); new ones go after them.
         List<string> order = [.. Context.RequireGame().Engine.GetMountState().ModIds];
-        var enable = Chosen().Where(m => m.VersusCompatible).OrderBy(m => order.IndexOf(m.Id) is var i and >= 0 ? i : order.Count).ToList();
+        var enable = Chosen().Where(ModPresentation.CanPackage).OrderBy(m => order.IndexOf(m.Id) is var i and >= 0 ? i : order.Count).ToList();
+        var working = Action switch
+        {
+            PackageAction.Create => "Creando el paquete",
+            PackageAction.Update => "Actualizando el paquete",
+            _ => "Dejando el juego vanilla",
+        };
         return BuildPackageAsync(enable, [], [], working, cleanInstall: true);
-    }
+    });
 
     /// <summary>Old «Desactivar»: takes the ticked (or highlighted) mods out of the package and keeps them switched off.</summary>
     [RelayCommand]
@@ -795,44 +811,16 @@ public sealed partial class LibraryViewModel : PageViewModel
     }
 
     /// <summary>
-    /// «Seleccionar todos», safe for public matches: only Workshop mods that work in Versus and change nothing the server decides.
-    /// Mods already in the package are left as they are; host-only (game values) and local mods are never ticked here.
+    /// «Seleccionar todos», safe for public matches and silent: ticks only the plainly compatible mods that can be packaged.
+    /// Maps and local mods are locked already; host-only, VScript and anything with a warning or an unknown result is left
+    /// for the user to tick by hand. Mods already in the package are left as they are.
     /// </summary>
     [RelayCommand]
     private void SelectCompatible()
     {
-        // Maps are already locked (not VersusCompatible); host-only, VScript and local mods are left for the user to tick.
-        var safe = new List<ModRecord>();
-        int hostOnly = 0, scripts = 0, local = 0;
-        foreach (var m in State.Mods.Where(m => !m.Mounted && !_checked.Contains(m.Id) && m.VersusCompatible))
-        {
-            if (ModItemViewModel.IsHostOnly(m))
-            {
-                hostOnly++;
-            }
-            else if (m.UsesVScript)
-            {
-                scripts++;
-            }
-            else if (m.Source == ModSource.Local || m.InstalledAsLocal)
-            {
-                local++;
-            }
-            else
-            {
-                safe.Add(m);
-            }
-        }
-
-        var pick = PackageGuide.SelectAllCompatible(safe, _conflicts.Keys.ToHashSet(StringComparer.Ordinal));
-        var targets = pick.Automatic.ToList();
-        if (pick.NeedConfirmation.Count > 0 && Dialogs.ConfirmMods("Mods con advertencias",
-                $"Se marcarán {pick.Automatic.Count} mod(s) seguros. Estos {pick.NeedConfirmation.Count} también funcionan, pero conviene revisarlos:",
-                [.. pick.NeedConfirmation.Select(PillOf)], "Marcarlos también", "Solo los seguros"))
-        {
-            targets.AddRange(pick.NeedConfirmation);
-        }
-
+        var candidates = State.Mods.Where(m => !m.Mounted && !_checked.Contains(m.Id) && ModPresentation.CanPackage(m)
+            && !ModItemViewModel.IsHostOnly(m) && !m.UsesVScript);
+        var targets = PackageGuide.SelectAllCompatible(candidates, _conflicts.Keys.ToHashSet(StringComparer.Ordinal)).Automatic;
         foreach (var m in targets)
         {
             _checked.Add(m.Id);
@@ -845,39 +833,7 @@ public sealed partial class LibraryViewModel : PageViewModel
         }
 
         Rebuild();
-        var skipped = new List<string>();
-        if (hostOnly > 0)
-        {
-            skipped.Add($"{hostOnly} «Solo si eres Host»");
-        }
-
-        if (scripts > 0)
-        {
-            skipped.Add($"{scripts} con scripts");
-        }
-
-        if (local > 0)
-        {
-            skipped.Add($"{local} local(es)");
-        }
-
-        Status = (targets.Count == 0 ? "No hay mods nuevos seguros para marcar." : $"✓ {targets.Count} mod(s) marcados.")
-            + (skipped.Count > 0 ? $" Sin marcar: {string.Join(", ", skipped)}; márcalos a mano si los quieres." : string.Empty);
-    }
-
-    /// <summary>One row of the warnings list: thumbnail, title and a short pill; the full reason only on hover.</summary>
-    private ModPill PillOf(ModRecord m)
-    {
-        var status = StatusOf(m);
-        var content = m.Info?.Content ?? AddonContent.None;
-        var (text, tone) = m.Versus?.Has(VersusTag.Silence) == true ? ("Advertencia de sonido", Tone.Warn)
-            : _conflicts.ContainsKey(m.Id) ? ("Conflicto", Tone.Warn)
-            : status is CompatStatus.Unknown or CompatStatus.NotAnalyzed ? ("Revisar", Tone.Info)
-            : (content & (AddonContent.Material | AddonContent.Particle | AddonContent.Model)) != 0 ? ("Efecto visual", Tone.Warn)
-            : ("Advertencia", Tone.Warn);
-        var reason = m.Versus?.Findings.FirstOrDefault(f => f.Tag is VersusTag.Warning or VersusTag.Unknown)?.Reason
-            ?? ModPresentation.Headline(status, _conflicts.ContainsKey(m.Id));
-        return new ModPill(m.DisplayTitle, m.PreviewPath, text, tone, reason);
+        Status = targets.Count == 0 ? "No hay mods nuevos que marcar." : $"✓ {targets.Count} mod(s) marcados.";
     }
 
     /// <summary>«Desmarcar todos»: unticks everything except the mods already in the package (those are unticked one by one).</summary>
@@ -1066,7 +1022,7 @@ public sealed partial class LibraryViewModel : PageViewModel
     {
         var engine = Context.RequireGame().Engine;
         var library = State.Mods;
-        var chosen = library.Where(m => _checked.Contains(m.Id) && m.VersusCompatible).ToList();
+        var chosen = library.Where(m => _checked.Contains(m.Id) && ModPresentation.CanPackage(m)).ToList();
         if (chosen.Count > 0 || library.Any(m => m.Mounted))
         {
             // Same plan «Crear e instalar paquete» would make: the ticked mods alone (or, with none, the installed package).

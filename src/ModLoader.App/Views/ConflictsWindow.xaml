@@ -70,7 +70,7 @@
                                             </Border.Style>
                                             <TextBlock Text="{Binding WinnerText}" FontWeight="SemiBold" FontSize="12"/>
                                         </Border>
-                                        <TextBlock Text="{Binding Intro}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                        <TextBlock Text="Estos mods cambian lo mismo. Elige cuál quieres que se vea en el juego." FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap"/>
                                     </DockPanel>
 
                                     <ItemsControl ItemsSource="{Binding Mods}" HorizontalAlignment="Center">
@@ -131,8 +131,8 @@
                                     </ItemsControl>
 
                                     <StackPanel Margin="10,8,0,0">
-                                        <TextBlock Text="El mod que elijas gana lo que comparten, y del otro se quitan las texturas y piezas de eso mismo para que no se mezclen. El otro sigue aportando todo lo demás."
-                                                   Style="{StaticResource Dim}" FontSize="12" TextWrapping="Wrap"/>
+                                        <TextBlock Text="El otro seguirá aportando sus demás archivos." Style="{StaticResource Dim}" FontSize="12" TextWrapping="Wrap"
+                                                   ToolTip="De lo que cambian los dos no queda nada del otro (ni texturas ni piezas), para que no se mezcle con el que elijas."/>
                                         <TextBlock Text="{Binding MixWarning}" Foreground="{StaticResource Warn}" FontSize="12" Margin="0,3,0,0"
                                                    Visibility="{Binding MixWarning, Converter={StaticResource Vis}}"/>
                                     </StackPanel>

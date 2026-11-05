@@ -156,10 +156,11 @@ public sealed partial class MainViewModel : ObservableObject
         Packages = new PackagesViewModel(state);
         Game = new GameViewModel(state);
         Tools = new ToolsViewModel(state);
+        Sprays = new SprayCreatorViewModel(state);
         Diagnostics = new DiagnosticsViewModel(state);
         Home = new HomeViewModel(state, this);
         Eito = new EitoViewModel(state);
-        NavPages = [Home, Library, Packages, Tools, Game, Diagnostics, new ActivityViewModel(state)];
+        NavPages = [Home, Library, Packages, Sprays, Tools, Game, Diagnostics, new ActivityViewModel(state)];
         Pages = [.. NavPages, Eito];
         _current = Home;
     }
@@ -170,6 +171,7 @@ public sealed partial class MainViewModel : ObservableObject
     public PackagesViewModel Packages { get; }
     public GameViewModel Game { get; }
     public ToolsViewModel Tools { get; }
+    public SprayCreatorViewModel Sprays { get; }
     public DiagnosticsViewModel Diagnostics { get; }
     public EitoViewModel Eito { get; }
 
@@ -204,7 +206,7 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void Navigate(PageViewModel page) => Current = page;
 
-    /// <summary>Opens Herramientas on a given tab (0 Autoexec, 1 Mira, 2 Cámara, 3 Visual, 4 Sprays).</summary>
+    /// <summary>Opens Herramientas on a given tab (0 Autoexec, 1 Mira, 2 Cámara, 3 Visual).</summary>
     public void OpenTools(int tab)
     {
         Tools.SelectedTab = tab;

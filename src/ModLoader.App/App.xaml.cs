@@ -220,6 +220,18 @@ public static class ScreenshotMode
             await CaptureAsync(window, Path.Combine(dir, $"{main.Pages.IndexOf(page) + 1}-{page.GetType().Name.Replace("ViewModel", string.Empty, StringComparison.Ordinal)}.png"));
         }
 
+        // Spray creator with a sample image (EITOX_SCREENSHOT_SPRAY = path of a PNG/GIF): loaded, then without background. Nothing is installed.
+        if (Environment.GetEnvironmentVariable("EITOX_SCREENSHOT_SPRAY") is { Length: > 0 } sprayImage && File.Exists(sprayImage))
+        {
+            main.Current = main.Sprays;
+            await main.Sprays.LoadFileCommand.ExecuteAsync(sprayImage);
+            await Task.Delay(2500); // debounced conversion
+            await CaptureAsync(window, Path.Combine(dir, "sprays-loaded.png"));
+            await main.Sprays.RemoveBackgroundCommand.ExecuteAsync(null);
+            await Task.Delay(2500);
+            await CaptureAsync(window, Path.Combine(dir, "sprays-no-background.png"));
+        }
+
         // The library under each compatibility filter, so every status and its explanation can be reviewed.
         main.Current = main.Library;
         foreach (var filter in new[] { CompatFilter.Incompatible, CompatFilter.CampaignOnly, CompatFilter.Warnings, CompatFilter.Conflicts, CompatFilter.LocalCapable })

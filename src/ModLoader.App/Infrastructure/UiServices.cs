@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.ComTypes;
@@ -8,6 +8,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Microsoft.Win32;
 using ModLoader.App.Views;
+using ModLoader.Core;
 using ModLoader.Sprays;
 
 namespace ModLoader.App.Infrastructure;
@@ -34,9 +35,6 @@ public interface IDialogService
 
     /// <summary>Asks for one line of text; null when cancelled.</summary>
     string? Prompt(string title, string message, string placeholder);
-
-    /// <summary>A visual list of mods (thumbnail, title, short pill) with two answers; true = <paramref name="confirmText"/>.</summary>
-    bool ConfirmMods(string title, string intro, IReadOnlyList<ModLoader.App.ViewModels.ModPill> mods, string confirmText, string cancelText);
 
     /// <summary>«Editar contenido» of a mod package; null when cancelled (nothing is saved by the window itself).</summary>
     ModLoader.App.ViewModels.PackageEditResult? EditPackage(ModLoader.App.ViewModels.PackageEditorViewModel editor);
@@ -76,9 +74,6 @@ public sealed class DialogService : IDialogService
     public bool ConfirmPackage(ModLoader.Services.PackageSummary summary) => OnUi(() =>
         new ModLoader.App.Views.PackageSummaryWindow(summary) { Owner = Application.Current.MainWindow }.ShowDialog() == true);
 
-    public bool ConfirmMods(string title, string intro, IReadOnlyList<ModLoader.App.ViewModels.ModPill> mods, string confirmText, string cancelText) => OnUi(() =>
-        new ModListWindow(title, intro, mods, confirmText, cancelText) { Owner = Application.Current.MainWindow }.ShowDialog() == true);
-
     public string? Prompt(string title, string message, string placeholder) => OnUi(() =>
     {
         var w = new ModLoader.App.Views.PromptWindow(title, message, placeholder) { Owner = Application.Current.MainWindow };
@@ -113,20 +108,58 @@ public sealed class DialogService : IDialogService
     });
 }
 
+/// <param name="FramesPerSecond">Animated GIFs: the rate stored in the file (average frame delay); null for still images.</param>
+/// <param name="TotalSeconds">Animated GIFs: length of the whole animation.</param>
+/// <param name="TotalFrames">Animated GIFs: frames in the file (more than <paramref name="Frames"/> when the file had more than the maximum).</param>
+public sealed record LoadedImage(IReadOnlyList<RgbaImage> Frames, int? FramesPerSecond, double TotalSeconds = 0, int TotalFrames = 1);
+
 /// <summary>Decodes PNG/JPEG/BMP/GIF/WebP (installed codecs) through WIC into RGBA frames. Animated GIFs are composited.</summary>
 public static class WicImageLoader
 {
-    public static IReadOnlyList<RgbaImage> Load(string path, int maxFrames = 64)
+    /// <param name="sampleFps">
+    /// Animated GIFs: keep only the frames on screen at this rate (from the GIF's real timing); null keeps every frame.
+    /// At most <paramref name="maxFrames"/> are kept either way.
+    /// </param>
+    /// <param name="pixelBudget">
+    /// Animated GIFs: pixels all kept frames may hold together; bigger frames are reduced (aspect kept) as they are decoded,
+    /// so a long, large GIF never needs more memory than this (4 bytes per pixel).
+    /// </param>
+    public static LoadedImage Load(string path, int maxFrames = 64, int? sampleFps = null, long pixelBudget = 48_000_000)
     {
         using var stream = File.OpenRead(path);
-        var decoder = BitmapDecoder.Create(stream, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad);
+        // Frames are decoded one by one while the file stays open: decoding a big GIF up front would hold every frame twice.
+        var decoder = BitmapDecoder.Create(stream, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnDemand);
         if (decoder is GifBitmapDecoder && decoder.Frames.Count > 1)
         {
-            return ComposeGif(decoder, maxFrames);
+            var delays = GifDelaysMs(decoder);
+            var keep = sampleFps is { } fps ? ImageOps.SampleAtRate(delays, fps, maxFrames) : [.. Enumerable.Range(0, Math.Min(maxFrames, delays.Count))];
+            var fileFps = Math.Clamp((int)Math.Round(1000 / delays.Average()), 1, 30);
+            // Never more than 1024 × 1024 per frame (nothing needs more), and all frames together within the budget.
+            var maxPixels = Math.Clamp(pixelBudget / Math.Max(1, keep.Count), 64 * 64, 1024 * 1024);
+            return new LoadedImage(ComposeGif(decoder, keep, maxPixels), fileFps, delays.Sum() / 1000.0, decoder.Frames.Count);
         }
 
-        return [ToRgba(decoder.Frames[0])];
+        return new LoadedImage([ToRgba(decoder.Frames[0])], null);
     }
+
+    /// <summary>The frame itself when it holds at most <paramref name="maxPixels"/> pixels, otherwise reduced to that (aspect kept).</summary>
+    private static RgbaImage Shrink(RgbaImage frame, long maxPixels)
+    {
+        var pixels = (long)frame.Width * frame.Height;
+        if (pixels <= maxPixels)
+        {
+            return frame;
+        }
+
+        var k = Math.Sqrt((double)maxPixels / pixels);
+        return ImageOps.Fit(frame, Math.Max(1, (int)(frame.Width * k)), Math.Max(1, (int)(frame.Height * k)), FitMode.Stretch);
+    }
+
+    /// <summary>GIF delays are in hundredths of a second; 0 or 1 means «as fast as possible», which viewers play at 10 (as browsers do).</summary>
+    private static List<int> GifDelaysMs(BitmapDecoder decoder) =>
+        [.. decoder.Frames
+            .Select(f => Convert.ToInt32((f.Metadata as BitmapMetadata)?.GetQuery("/grctlext/Delay") ?? 10, CultureInfo.InvariantCulture))
+            .Select(d => (d <= 1 ? 10 : d) * 10)];
 
     public static RgbaImage ToRgba(BitmapSource source)
     {
@@ -157,8 +190,11 @@ public static class WicImageLoader
         return bmp;
     }
 
-    private static List<RgbaImage> ComposeGif(BitmapDecoder decoder, int maxFrames)
+    /// <summary>Composites the GIF frame by frame (every frame is needed for the disposal rules) and keeps those in <paramref name="keep"/>.</summary>
+    private static List<RgbaImage> ComposeGif(BitmapDecoder decoder, IReadOnlyList<int> keep, long maxPixels)
     {
+        var wanted = new HashSet<int>(keep);
+        var last = keep.Count == 0 ? -1 : keep.Max();
         var first = decoder.Frames[0];
         var width = first.PixelWidth;
         var height = first.PixelHeight;
@@ -169,45 +205,128 @@ public static class WicImageLoader
         }
 
         var canvas = new RgbaImage(width, height);
-        var frames = new List<RgbaImage>();
-        foreach (var frame in decoder.Frames.Take(maxFrames))
+        var frames = new Dictionary<int, RgbaImage>();
+        for (var index = 0; index <= last; index++)
         {
+            var frame = decoder.Frames[index];
             var fm = frame.Metadata as BitmapMetadata;
             var left = Convert.ToInt32(fm?.GetQuery("/imgdesc/Left") ?? 0, CultureInfo.InvariantCulture);
             var top = Convert.ToInt32(fm?.GetQuery("/imgdesc/Top") ?? 0, CultureInfo.InvariantCulture);
             var disposal = Convert.ToInt32(fm?.GetQuery("/grctlext/Disposal") ?? 0, CultureInfo.InvariantCulture);
             var piece = ToRgba(frame);
-            var before = (byte[])canvas.Pixels.Clone();
+            var before = disposal == 3 ? (byte[])canvas.Pixels.Clone() : null;
+            var src = piece.Pixels;
+            var dst = canvas.Pixels;
             for (var y = 0; y < piece.Height && top + y < height; y++)
             {
                 for (var x = 0; x < piece.Width && left + x < width; x++)
                 {
-                    var (r, g, b, a) = piece.Get(x, y);
-                    if (a > 0)
+                    var si = ((y * piece.Width) + x) * 4;
+                    if (src[si + 3] > 0)
                     {
-                        canvas.Set(left + x, top + y, r, g, b, a);
+                        Buffer.BlockCopy(src, si, dst, (((top + y) * width) + left + x) * 4, 4);
                     }
                 }
             }
 
-            frames.Add(new RgbaImage(width, height, (byte[])canvas.Pixels.Clone()));
+            if (wanted.Contains(index))
+            {
+                frames[index] = Shrink(new RgbaImage(width, height, (byte[])canvas.Pixels.Clone()), maxPixels);
+            }
+
             if (disposal == 2)
             {
-                for (var y = 0; y < piece.Height && top + y < height; y++)
+                for (var y = 0; y < piece.Height && top + y < height && left < width; y++)
                 {
-                    for (var x = 0; x < piece.Width && left + x < width; x++)
-                    {
-                        canvas.Set(left + x, top + y, 0, 0, 0, 0);
-                    }
+                    Array.Clear(dst, (((top + y) * width) + left) * 4, Math.Min(piece.Width, width - left) * 4);
                 }
             }
-            else if (disposal == 3)
+            else if (before is not null)
             {
                 before.CopyTo(canvas.Pixels, 0);
             }
         }
 
-        return frames;
+        return [.. keep.Select(i => frames[i])];
+    }
+}
+
+/// <summary>
+/// Frames of a short video (.mp4, .webm) through Windows' own media player (no extra libraries): the first
+/// <c>maxSeconds</c> are sampled at <c>fps</c>. WebM needs the «Extensiones de multimedia web» of Windows.
+/// Runs on the UI thread (the player needs it) but awaits between frames, so the window keeps responding.
+/// </summary>
+public static class VideoFrameLoader
+{
+    public static readonly string[] Extensions = [".mp4", ".webm"];
+
+    public static bool IsVideo(string path) => Extensions.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase);
+
+    public static async Task<LoadedImage> LoadAsync(string path, double maxSeconds, int fps, int maxEdge)
+    {
+        var player = new MediaPlayer { ScrubbingEnabled = true, IsMuted = true, Volume = 0 };
+        var opened = new TaskCompletionSource();
+        player.MediaOpened += (_, _) => opened.TrySetResult();
+        player.MediaFailed += (_, e) => opened.TrySetException(e.ErrorException ?? new InvalidOperationException("formato no compatible"));
+        try
+        {
+            player.Open(new Uri(Path.GetFullPath(path)));
+            if (await Task.WhenAny(opened.Task, Task.Delay(TimeSpan.FromSeconds(20))) != opened.Task)
+            {
+                throw new ModLoaderException(ErrorCode.InvalidFormat, "El vídeo tarda demasiado en abrirse.");
+            }
+
+            try
+            {
+                await opened.Task;
+            }
+            catch (Exception ex) when (ex is not ModLoaderException)
+            {
+                throw new ModLoaderException(ErrorCode.Unsupported,
+                    $"Windows no puede abrir este vídeo ({ex.Message}). Para WebM instala las «Extensiones de multimedia web» de Microsoft Store.");
+            }
+
+            // Playing a moment makes the first picture available; then every frame is reached by seeking while paused.
+            player.Play();
+            for (var i = 0; i < 40 && player.NaturalVideoWidth == 0; i++)
+            {
+                await Task.Delay(50);
+            }
+
+            player.Pause();
+            if (player.NaturalVideoWidth == 0 || player.NaturalVideoHeight == 0)
+            {
+                throw new ModLoaderException(ErrorCode.InvalidFormat, "El vídeo no tiene imagen.");
+            }
+
+            var total = player.NaturalDuration.HasTimeSpan ? player.NaturalDuration.TimeSpan.TotalSeconds : maxSeconds;
+            var seconds = Math.Min(total, maxSeconds);
+            var count = Math.Max(1, (int)Math.Floor(seconds * fps));
+            var k = Math.Min(1.0, (double)maxEdge / Math.Max(player.NaturalVideoWidth, player.NaturalVideoHeight));
+            var w = Math.Max(1, (int)(player.NaturalVideoWidth * k));
+            var h = Math.Max(1, (int)(player.NaturalVideoHeight * k));
+            var frames = new List<RgbaImage>(count);
+            for (var i = 0; i < count; i++)
+            {
+                player.Position = TimeSpan.FromSeconds(i / (double)fps);
+                await Task.Delay(i == 0 ? 250 : 90);
+                var visual = new DrawingVisual();
+                using (var dc = visual.RenderOpen())
+                {
+                    dc.DrawVideo(player, new Rect(0, 0, w, h));
+                }
+
+                var target = new RenderTargetBitmap(w, h, 96, 96, PixelFormats.Pbgra32);
+                target.Render(visual);
+                frames.Add(WicImageLoader.ToRgba(target));
+            }
+
+            return new LoadedImage(frames, fps, seconds, (int)Math.Floor(total * fps));
+        }
+        finally
+        {
+            player.Close();
+        }
     }
 }
 
@@ -337,6 +456,32 @@ public sealed class NullToCollapsedConverter : IValueConverter
         }
 
         return visible ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => throw new NotSupportedException();
+}
+
+/// <summary>
+/// Width of each card in the library grid: as many columns of about <see cref="MinCard"/> px as fit in the available width,
+/// sharing what is left, so the row is always full whatever the window size.
+/// </summary>
+public sealed class CardWidthConverter : IValueConverter
+{
+    private const double MinCard = 230;
+
+    /// <summary>Room the list keeps for its vertical scrollbar and borders.</summary>
+    private const double Chrome = 24;
+
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+    {
+        if (value is not double listWidth || listWidth <= Chrome)
+        {
+            return double.NaN;
+        }
+
+        var width = listWidth - Chrome;
+        var columns = Math.Max(1, Math.Floor(width / MinCard));
+        return Math.Floor(width / columns);
     }
 
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => throw new NotSupportedException();

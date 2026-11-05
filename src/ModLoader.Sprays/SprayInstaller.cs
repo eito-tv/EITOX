@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json;
 using ModLoader.Backup;
 using ModLoader.Core;
@@ -5,12 +6,19 @@ using ModLoader.Logging;
 
 namespace ModLoader.Sprays;
 
-public sealed record InstalledSpray(string Name, string VtfSha256, string VmtSha256, DateTimeOffset InstalledAt);
+/// <param name="Files">Files written, relative to the game folder (<c>left4dead2</c>) → SHA-256. Null on records made before
+/// the game-format layout, which only wrote <c>materials/vgui/logos/&lt;name&gt;.vtf/.vmt</c> (hashes in the other two fields).</param>
+public sealed record InstalledSpray(string Name, string VtfSha256, string VmtSha256, DateTimeOffset InstalledAt, Dictionary<string, string>? Files = null);
+
+/// <summary>One <c>.vtf</c> of the <c>left4dead2\sprays</c> folder («Mis Sprays»).</summary>
+public sealed record SprayFile(string Name, string Path, long Bytes, bool InstalledByEitox);
 
 /// <summary>
-/// Copies sprays into left4dead2/materials/vgui/logos/ through journaled transactions and keeps a registry
-/// (SHA-256 of each file) so that only sprays ModLoader installed, and that nobody changed since, can be
-/// replaced or uninstalled. Files of any other origin are never overwritten or removed.
+/// Installs sprays the way the game's own «Importar spray» leaves them, so they show up in Opciones → Multijugador:
+/// <c>materials/vgui/logos/custom/&lt;name&gt;.vtf/.vmt</c> and <c>materials/vgui/logos/UI/&lt;name&gt;.vmt</c>, plus a copy of the
+/// texture in <c>left4dead2/sprays</c>, the user's spray collection. Every write goes through a journaled transaction, and a
+/// registry (SHA-256 of each file) makes sure only sprays EITOX wrote, unchanged since, are ever replaced. Removing a spray
+/// from the collection (with confirmation) moves it and its game files to the trash, whoever made them.
 /// </summary>
 public sealed class SprayInstaller(GameInstallation game, AppDataPaths paths, TransactionJournal journal, TrashBin trash, IOperationLog log)
 {
@@ -18,28 +26,64 @@ public sealed class SprayInstaller(GameInstallation game, AppDataPaths paths, Tr
 
     public string LogosDir => Path.Combine(game.GameDir, "materials", "vgui", "logos");
 
+    public string CustomDir => Path.Combine(LogosDir, "custom");
+
+    public string MenuDir => Path.Combine(LogosDir, "UI");
+
+    /// <summary><c>left4dead2\sprays</c>: the collection listed in «Mis Sprays».</summary>
+    public string SpraysDir => Path.Combine(game.GameDir, "sprays");
+
     private string RegistryFile => Path.Combine(paths.Config, "sprays.json");
 
-    public static string SelectionLine(string name) => $"cl_logofile \"materials/vgui/logos/{name}.vtf\"";
+    public static string SelectionLine(string name) => $"cl_logofile \"materials/vgui/logos/custom/{name}.vtf\"";
 
-    /// <summary>Sprays installed by ModLoader whose files are still present.</summary>
+    /// <summary>The four files of a spray, relative to the game folder: texture and decal material, menu material, collection copy.</summary>
+    public static IReadOnlyList<string> GameFiles(string name) =>
+    [
+        Path.Combine("materials", "vgui", "logos", "custom", name + ".vtf"),
+        Path.Combine("materials", "vgui", "logos", "custom", name + ".vmt"),
+        Path.Combine("materials", "vgui", "logos", "UI", name + ".vmt"),
+        Path.Combine("sprays", name + ".vtf"),
+    ];
+
+    /// <summary>Sprays installed by EITOX with at least one of their files still present.</summary>
     public IReadOnlyList<InstalledSpray> ListInstalled() =>
-        [.. LoadRegistry().Values.Where(s => File.Exists(VtfPath(s.Name))).OrderBy(s => s.Name, StringComparer.Ordinal)];
+        [.. LoadRegistry().Values.Where(s => Owned(s).Keys.Any(f => File.Exists(Full(f)))).OrderBy(s => s.Name, StringComparer.Ordinal)];
 
-    /// <summary>True when both files exist and are byte-identical to what ModLoader wrote.</summary>
+    /// <summary>Every <c>.vtf</c> of <see cref="SpraysDir"/>, by name. The folder is created when missing.</summary>
+    public IReadOnlyList<SprayFile> ListLibrary()
+    {
+        if (!Directory.Exists(SpraysDir))
+        {
+            Directory.CreateDirectory(SpraysDir);
+            log.Info("spray", $"Carpeta de sprays creada: {SpraysDir}");
+        }
+
+        var registry = LoadRegistry();
+        return [.. Directory.EnumerateFiles(SpraysDir, "*.vtf")
+            .Select(f => new FileInfo(f))
+            .Select(f =>
+            {
+                var name = Path.GetFileNameWithoutExtension(f.Name);
+                var mine = registry.TryGetValue(name, out var s)
+                    && Owned(s).TryGetValue(Path.Combine("sprays", f.Name), out var sha)
+                    && AtomicFile.Sha256(f.FullName) == sha;
+                return new SprayFile(name, f.FullName, f.Length, mine);
+            })
+            .OrderBy(s => s.Name, StringComparer.OrdinalIgnoreCase)];
+    }
+
+    /// <summary>True when every file EITOX wrote for this spray exists and is byte-identical to what it wrote.</summary>
     public bool IsOwned(string name) =>
         LoadRegistry().TryGetValue(name, out var s)
-        && File.Exists(VtfPath(name)) && File.Exists(VmtPath(name))
-        && AtomicFile.Sha256(VtfPath(name)) == s.VtfSha256
-        && AtomicFile.Sha256(VmtPath(name)) == s.VmtSha256;
+        && Owned(s).All(f => File.Exists(Full(f.Key)) && AtomicFile.Sha256(Full(f.Key)) == f.Value);
 
-    public bool Exists(string name) => File.Exists(VtfPath(name)) || File.Exists(VmtPath(name));
+    /// <summary>Any of the spray's files (in the game format) is already there.</summary>
+    public bool Exists(string name) => GameFiles(name).Any(f => File.Exists(Full(f)));
 
     public IReadOnlyList<string> Install(SprayResult spray, bool replaceOwn = false)
     {
         ArgumentNullException.ThrowIfNull(spray);
-        var vtfPath = VtfPath(spray.Name);
-        var vmtPath = VmtPath(spray.Name);
         if (Exists(spray.Name))
         {
             if (!replaceOwn)
@@ -49,50 +93,85 @@ public sealed class SprayInstaller(GameInstallation game, AppDataPaths paths, Tr
 
             if (!IsOwned(spray.Name))
             {
-                throw new ModLoaderException(ErrorCode.NotOwned, $"El spray '{spray.Name}' no lo instaló ModLoader (o se modificó después); no se sobrescribe.");
+                throw new ModLoaderException(ErrorCode.NotOwned, $"El spray '{spray.Name}' no lo instaló EITOX (o se modificó después); no se sobrescribe.");
             }
         }
 
-        using var tx = journal.Begin($"Instalar spray {spray.Name}", [vtfPath, vmtPath]);
+        var files = GameFiles(spray.Name);
+        byte[][] contents = [spray.Vtf, Encoding.UTF8.GetBytes(spray.Vmt), Encoding.UTF8.GetBytes(spray.UiVmt), spray.Vtf];
+        var targets = files.Select(Full).ToList();
+        using var tx = journal.Begin($"Instalar spray {spray.Name}", targets);
         tx.Step("copiar VTF y VMT", () =>
         {
-            AtomicFile.WriteAllBytes(vtfPath, spray.Vtf);
-            AtomicFile.WriteAllText(vmtPath, spray.Vmt);
+            for (var i = 0; i < targets.Count; i++)
+            {
+                if (!File.Exists(targets[i]))
+                {
+                    tx.TrackCreated(targets[i]);
+                }
+
+                AtomicFile.WriteAllBytes(targets[i], contents[i]);
+            }
         });
         tx.Step("registrar spray", () => UpdateRegistry(r =>
-            r[spray.Name] = new InstalledSpray(spray.Name, AtomicFile.Sha256(vtfPath), AtomicFile.Sha256(vmtPath), DateTimeOffset.Now)));
+            r[spray.Name] = new InstalledSpray(spray.Name, AtomicFile.Sha256(targets[0]), AtomicFile.Sha256(targets[1]), DateTimeOffset.Now,
+                files.Zip(targets).ToDictionary(p => p.First, p => AtomicFile.Sha256(p.Second), StringComparer.OrdinalIgnoreCase))));
         tx.Commit();
         log.Info("spray", $"Spray instalado: {spray.Name}");
         return [SelectionLine(spray.Name)];
     }
 
-    /// <summary>Moves a ModLoader-installed spray to the trash (recoverable). Requires user confirmation.</summary>
-    public void Uninstall(string name, bool userConfirmed)
+    /// <summary>
+    /// Moves a spray of the collection to the trash (recoverable from «Juego»), together with its files in the game format
+    /// and any older EITOX files of the same name. Works for sprays of any origin; requires the user's confirmation.
+    /// </summary>
+    /// <returns>The files moved.</returns>
+    public IReadOnlyList<string> Remove(string name, bool userConfirmed)
     {
         if (!userConfirmed)
         {
             throw new ModLoaderException(ErrorCode.Cancelled, "Quitar un spray requiere confirmación del usuario.");
         }
 
-        if (!IsOwned(name))
+        var registry = LoadRegistry();
+        var candidates = GameFiles(name).AsEnumerable();
+        if (registry.TryGetValue(name, out var record))
         {
-            throw new ModLoaderException(ErrorCode.NotOwned, $"El spray '{name}' no lo instaló ModLoader o se modificó después; no se elimina.");
+            candidates = candidates.Concat(Owned(record).Keys);
+        }
+
+        var found = candidates.Select(Full).Distinct(StringComparer.OrdinalIgnoreCase).Where(File.Exists).ToList();
+        if (found.Count == 0)
+        {
+            throw new ModLoaderException(ErrorCode.NotFound, $"No hay ningún spray llamado '{name}'.");
         }
 
         using var tx = journal.Begin($"Quitar spray {name}", []);
         tx.Step("mover a la papelera", () =>
         {
-            trash.Move(VtfPath(name), $"spray {name}");
-            trash.Move(VmtPath(name), $"spray {name}");
+            foreach (var f in found)
+            {
+                trash.Move(f, $"spray {name}");
+            }
         });
-        tx.Step("actualizar registro", () => UpdateRegistry(r => r.Remove(name)));
+        if (record is not null)
+        {
+            tx.Step("actualizar registro", () => UpdateRegistry(r => r.Remove(name)));
+        }
+
         tx.Commit();
-        log.Info("spray", $"Spray quitado: {name}");
+        log.Info("spray", $"Spray quitado: {name} ({found.Count} archivos a la papelera)");
+        return found;
     }
 
-    private string VtfPath(string name) => PathGuard.EnsureWithin(LogosDir, name + ".vtf");
+    /// <summary>Files of a registry record, relative to the game folder → SHA-256 (older records: the two files in <c>logos/</c>).</summary>
+    private static Dictionary<string, string> Owned(InstalledSpray s) => s.Files ?? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+    {
+        [Path.Combine("materials", "vgui", "logos", s.Name + ".vtf")] = s.VtfSha256,
+        [Path.Combine("materials", "vgui", "logos", s.Name + ".vmt")] = s.VmtSha256,
+    };
 
-    private string VmtPath(string name) => PathGuard.EnsureWithin(LogosDir, name + ".vmt");
+    private string Full(string relative) => PathGuard.EnsureWithin(game.GameDir, relative);
 
     private Dictionary<string, InstalledSpray> LoadRegistry()
     {
@@ -100,7 +179,7 @@ public sealed class SprayInstaller(GameInstallation game, AppDataPaths paths, Tr
         {
             if (File.Exists(RegistryFile) && JsonSerializer.Deserialize<List<InstalledSpray>>(File.ReadAllText(RegistryFile), Json) is { } list)
             {
-                return list.ToDictionary(s => s.Name, StringComparer.Ordinal);
+                return list.ToDictionary(s => s.Name, StringComparer.OrdinalIgnoreCase);
             }
         }
         catch (JsonException ex)
@@ -108,7 +187,7 @@ public sealed class SprayInstaller(GameInstallation game, AppDataPaths paths, Tr
             log.Warn("spray", $"Registro de sprays ilegible: {ex.Message}");
         }
 
-        return new Dictionary<string, InstalledSpray>(StringComparer.Ordinal);
+        return new Dictionary<string, InstalledSpray>(StringComparer.OrdinalIgnoreCase);
     }
 
     private void UpdateRegistry(Action<Dictionary<string, InstalledSpray>> change)
