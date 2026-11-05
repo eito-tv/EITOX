@@ -13,6 +13,13 @@ Agente · Rama · Commits
 
 ---
 
+## 2026-11-05 — H-7: `ReadEntry` exige un límite de tamaño
+Claude Code (Opus 5.5) para Juan · fix/h7-readentry-limite · «fix: ReadEntry exige un límite de tamaño (H-7)»
+- `VpkArchive.ReadEntry(entry, maxBytes)`: el límite es obligatorio (ya no existe la versión sin él) y, si la entrada declara más, lanza `ModLoaderException` antes de reservar memoria. Constantes `VpkArchive.MaxTextBytes` (1 MB) y `MaxImageBytes` (16 MB).
+- Puntos de llamada: vista previa de `LibraryScanner` 16 MB (era el único sin tope: la imagen se omite con un aviso en el registro); `AddonInfo`, misiones, scripts de juego y `.nut` de `VersusClassifier` 1 MB; `.wav` para detectar silencio 512 KB y scripts del juego original (`StockGameIndex.ReadText`) 4 MB, los mismos topes que ya filtraban antes, ahora pasados también a `ReadEntry`. Sprays no lee VPK. `VpkWriter` usa `CopyEntryTo` (por bloques) y no cambia.
+- Validación: `dotnet test -c Release` 371/371 (2 casos nuevos: `VpkArchiveTests.ReadEntryRefusesADeclaredSizeOverTheCapWithoutAllocatingIt`, `ModLoaderRefinementTests.HugeDeclaredPreviewDoesNotCrashTheScan`). Con el límite desactivado fallan los 2: el escaneo cae con `OverflowException` y la lectura reserva ~200 MB. Las llamadas de las pruebas existentes pasan `MaxTextBytes`.
+- Pendiente: nada de H-7. Interfaz no probada a mano con un addon real dañado.
+
 ## 2026-11-05 — H-3: el nombre del paquete ya no entra en los argumentos del acceso directo
 Claude Code (Opus 5.5) para Juan · fix/h3-acceso-directo · «fix: nombres de paquete seguros para el acceso directo (H-3)», «fix: el acceso directo usa el nombre de archivo del paquete (H-3)»
 - `ProfileStore.IsValidName`: rechaza `"`, caracteres de control y `\` al final. Lo aplican `ProfileStore.Save` (crear y renombrar) y `PackArchive.Validate` (importar `.mlpack`, con mensaje claro).

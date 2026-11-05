@@ -197,9 +197,24 @@ public sealed class VpkArchive
         return System.IO.Path.Combine(System.IO.Path.GetDirectoryName(FilePath)!, $"{stem}_{archiveIndex:D3}.vpk");
     }
 
-    public byte[] ReadEntry(VpkEntry entry)
+    /// <summary>Cap for text entries read whole: addoninfo.txt, missions, scripts (H-7).</summary>
+    public const int MaxTextBytes = 1024 * 1024;
+
+    /// <summary>Cap for images read whole: addonimage.jpg/png (H-7).</summary>
+    public const int MaxImageBytes = 16 * 1024 * 1024;
+
+    /// <summary>
+    /// Reads a whole entry into memory. The limit is required: the size comes from the VPK itself, so a damaged or hostile
+    /// addon could otherwise make EITOX reserve ~4 GB (H-7). Over <paramref name="maxBytes"/> it throws before allocating.
+    /// </summary>
+    public byte[] ReadEntry(VpkEntry entry, int maxBytes)
     {
         ArgumentNullException.ThrowIfNull(entry);
+        if (entry.TotalLength > maxBytes)
+        {
+            throw Invalid(FilePath, $"'{entry.Path}' declara {entry.TotalLength} bytes y el máximo es {maxBytes}");
+        }
+
         var buffer = new byte[entry.TotalLength];
         using var stream = new MemoryStream(buffer);
         CopyEntryTo(entry, stream);

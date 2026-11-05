@@ -71,6 +71,8 @@ public sealed record VersusAssessment(VersusVerdict Verdict, IReadOnlyList<Versu
 /// </summary>
 public sealed class StockGameIndex
 {
+    /// <summary>The game's own scripts, compared with a mod's; larger than a mod's text cap because they are the game's files.</summary>
+    private const int MaxStockTextBytes = 4 * 1024 * 1024;
     private static readonly string[] Folders = ["update", "left4dead2_dlc3", "left4dead2_dlc2", "left4dead2_dlc1", GameInstallation.GameFolderName];
     private readonly List<VpkArchive> _archives;
 
@@ -107,7 +109,7 @@ public sealed class StockGameIndex
         {
             if (a.Find(path) is { } e)
             {
-                return e.TotalLength > 4 * 1024 * 1024 ? null : Encoding.UTF8.GetString(a.ReadEntry(e));
+                return e.TotalLength > MaxStockTextBytes ? null : Encoding.UTF8.GetString(a.ReadEntry(e, MaxStockTextBytes));
             }
         }
 
@@ -122,6 +124,9 @@ public sealed class StockGameIndex
 /// </summary>
 public static partial class VersusClassifier
 {
+    /// <summary>Only short sounds are checked for silence: a replaced menu or warning sound fits well within it.</summary>
+    private const int MaxWavBytes = 512 * 1024;
+
     /// <summary>Size of a valid Source colour-correction table (32×32×32 RGB).</summary>
     public const long ColorCorrectionBytes = 32 * 32 * 32 * 3;
 
@@ -190,9 +195,9 @@ public static partial class VersusClassifier
         }
 
         var modes = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var m in missions.Where(m => m.TotalLength < 1024 * 1024))
+        foreach (var m in missions.Where(m => m.TotalLength < VpkArchive.MaxTextBytes))
         {
-            var root = KeyValuesParser.Parse(Encoding.UTF8.GetString(archive.ReadEntry(m)), KvParseOptions.GameFile);
+            var root = KeyValuesParser.Parse(Encoding.UTF8.GetString(archive.ReadEntry(m, VpkArchive.MaxTextBytes)), KvParseOptions.GameFile);
             var mission = root.Children.FirstOrDefault(c => c.IsBlock) ?? root;
             foreach (var mode in mission["modes"]?.Children.Where(c => c.IsBlock) ?? [])
             {
@@ -231,7 +236,7 @@ public static partial class VersusClassifier
             return;
         }
 
-        foreach (var entry in candidates.Where(e => e.TotalLength < 1024 * 1024))
+        foreach (var entry in candidates.Where(e => e.TotalLength < VpkArchive.MaxTextBytes))
         {
             var original = stock.ReadText(entry.Path);
             if (original is null)
@@ -239,7 +244,7 @@ public static partial class VersusClassifier
                 continue; // a script for a weapon the game does not have is never read
             }
 
-            var changes = GameplayDifferences(original, Encoding.UTF8.GetString(archive.ReadEntry(entry)));
+            var changes = GameplayDifferences(original, Encoding.UTF8.GetString(archive.ReadEntry(entry, VpkArchive.MaxTextBytes)));
             if (changes.Count > 0)
             {
                 findings.Add(new(VersusTag.Gameplay,
@@ -362,11 +367,11 @@ public static partial class VersusClassifier
         var modes = scripts.Select(e => Path.GetFileNameWithoutExtension(e.Path).ToLowerInvariant())
             .Where(n => ModeScripts.Contains(n) || n.StartsWith("mutation", StringComparison.Ordinal) || n.StartsWith("community", StringComparison.Ordinal))
             .Distinct().ToList();
-        var readable = scripts.Where(e => e.Path.EndsWith(".nut", StringComparison.Ordinal) && e.TotalLength < 1024 * 1024).ToList();
+        var readable = scripts.Where(e => e.Path.EndsWith(".nut", StringComparison.Ordinal) && e.TotalLength < VpkArchive.MaxTextBytes).ToList();
         var campaign = new List<(string What, VpkEntry File)>();
         foreach (var e in readable)
         {
-            var text = Encoding.UTF8.GetString(archive.ReadEntry(e));
+            var text = Encoding.UTF8.GetString(archive.ReadEntry(e, VpkArchive.MaxTextBytes));
             if (BotControlRegex().Match(text) is { Success: true } bot)
             {
                 campaign.Add(($"controla los bots ({bot.Value})", e));
@@ -405,8 +410,8 @@ public static partial class VersusClassifier
     /// <summary>Sounds replaced by real silence (every sample at zero): the player stops hearing those actions.</summary>
     private static void CheckSilencedSounds(VpkArchive archive, List<VpkEntry> paths, List<VersusFinding> findings)
     {
-        var silent = paths.Where(e => e.Path.StartsWith("sound/", StringComparison.Ordinal) && e.Path.EndsWith(".wav", StringComparison.Ordinal) && e.TotalLength < 512 * 1024)
-            .Where(e => IsSilentWav(archive.ReadEntry(e)))
+        var silent = paths.Where(e => e.Path.StartsWith("sound/", StringComparison.Ordinal) && e.Path.EndsWith(".wav", StringComparison.Ordinal) && e.TotalLength < MaxWavBytes)
+            .Where(e => IsSilentWav(archive.ReadEntry(e, MaxWavBytes)))
             .ToList();
         if (silent.Count > 0)
         {
