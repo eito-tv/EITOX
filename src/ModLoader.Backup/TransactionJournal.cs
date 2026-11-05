@@ -10,6 +10,9 @@ public enum TransactionState
     Pending,
     Committed,
     RolledBack,
+
+    /// <summary>Could not be rolled back (backup missing or damaged, or a restore stopped halfway); kept for Diagnostics (H-2).</summary>
+    Abandoned,
 }
 
 public sealed class TransactionRecord
@@ -24,6 +27,14 @@ public sealed class TransactionRecord
 
     /// <summary>Files or directories this transaction created and that a rollback must remove (to the trash).</summary>
     public List<string> Created { get; init; } = [];
+
+    /// <summary>Game files the transaction was started for (what Diagnostics can restore from a baseline if it is abandoned).</summary>
+    public List<string> Files { get; init; } = [];
+
+    /// <summary>Why it was <see cref="TransactionState.Abandoned"/>, with the path that failed when there is one.</summary>
+    public string? AbandonReason { get; set; }
+
+    public DateTimeOffset? AbandonedAt { get; set; }
 }
 
 /// <summary>
@@ -68,6 +79,7 @@ public sealed class TransactionJournal(AppDataPaths paths, BackupStore backups, 
                 StartedAt = DateTimeOffset.Now,
                 BackupSetId = set.Id,
                 State = TransactionState.Pending,
+                Files = [.. files.Select(Path.GetFullPath)],
             };
             Save(record);
             log.Info("tx", $"Inicio: {name}", new Dictionary<string, string> { ["id"] = record.Id });
@@ -79,6 +91,14 @@ public sealed class TransactionJournal(AppDataPaths paths, BackupStore backups, 
             throw;
         }
     }
+
+    /// <summary>How long abandoned records stay, so Diagnostics can show them.</summary>
+    public TimeSpan AbandonedRetention { get; set; } = TimeSpan.FromDays(14);
+
+    /// <summary>Abandoned within <see cref="AbandonedRetention"/>, newest first.</summary>
+    public IReadOnlyList<TransactionRecord> FindRecentlyAbandoned() =>
+        [.. LoadRecords().Where(r => r.State == TransactionState.Abandoned && (r.AbandonedAt ?? r.StartedAt) > DateTimeOffset.Now - AbandonedRetention)
+            .OrderByDescending(r => r.AbandonedAt ?? r.StartedAt)];
 
     /// <summary>Transactions left Pending by a crash or power loss.</summary>
     public IReadOnlyList<TransactionRecord> FindInterrupted() =>
@@ -102,16 +122,42 @@ public sealed class TransactionJournal(AppDataPaths paths, BackupStore backups, 
             }
         }
 
-        var set = backups.Find(record.BackupSetId)
-            ?? throw new ModLoaderException(ErrorCode.NotFound, $"No se encuentra el respaldo {record.BackupSetId}.");
-        backups.Restore(set);
+        if (backups.Find(record.BackupSetId) is not { } set)
+        {
+            Abandon(record, $"Falta su respaldo ({record.BackupSetId}) o está dañado.");
+            throw new ModLoaderException(ErrorCode.NotFound, $"No se pudo revertir «{record.Name}»: falta su respaldo o está dañado. Revisa Diagnóstico.");
+        }
+
+        try
+        {
+            backups.Restore(set);
+        }
+        catch (ModLoaderException ex) when (ex.Code == ErrorCode.IntegrityMismatch)
+        {
+            // Restore stops at the first damaged copy: earlier files are already back, so retrying cannot finish it either.
+            Abandon(record, ex.Message);
+            throw new ModLoaderException(ErrorCode.IntegrityMismatch, $"No se pudo revertir «{record.Name}» del todo: {ex.Message} Revisa Diagnóstico.", ex);
+        }
+
         record.State = TransactionState.RolledBack;
         Save(record);
         log.Warn("tx", $"Revertida: {record.Name}", new Dictionary<string, string> { ["id"] = record.Id, ["paso"] = record.CurrentStep ?? "-" });
     }
 
+    private void Abandon(TransactionRecord record, string reason)
+    {
+        record.State = TransactionState.Abandoned;
+        record.AbandonReason = reason;
+        record.AbandonedAt = DateTimeOffset.Now;
+        Save(record);
+        log.Warn("tx", $"Abandonada: {record.Name}. {reason}", new Dictionary<string, string> { ["id"] = record.Id, ["paso"] = record.CurrentStep ?? "-" });
+    }
+
     internal void Save(TransactionRecord record) =>
         AtomicFile.WriteAllText(Path.Combine(paths.Journal, $"{record.Id}.json"), JsonSerializer.Serialize(record, Json));
+
+    internal void RollbackFailed(TransactionRecord record, Exception ex) =>
+        log.Error("tx", $"No se pudo revertir «{record.Name}» (paso: {record.CurrentStep ?? "-"}).", ex);
 
     internal void Committed(TransactionRecord record)
     {
@@ -128,9 +174,13 @@ public sealed class TransactionJournal(AppDataPaths paths, BackupStore backups, 
         try
         {
             var records = LoadRecords();
-            var protectedSets = records.Where(r => r.State == TransactionState.Pending).Select(r => r.BackupSetId).ToHashSet(StringComparer.Ordinal);
+            // Only finished records count towards the history; abandoned ones go by age, and a state this version does not know is never touched.
+            var finished = records.Where(r => r.State is TransactionState.Committed or TransactionState.RolledBack).ToList();
+            var protectedSets = records.Except(finished).Select(r => r.BackupSetId).ToHashSet(StringComparer.Ordinal);
             var removedSets = backups.Prune(RetainedHistory, protectedSets);
-            var stale = records.Where(r => r.State != TransactionState.Pending).OrderByDescending(r => r.StartedAt).Skip(RetainedHistory).ToList();
+            var stale = finished.OrderByDescending(r => r.StartedAt).Skip(RetainedHistory)
+                .Concat(records.Where(r => r.State == TransactionState.Abandoned && (r.AbandonedAt ?? r.StartedAt) <= DateTimeOffset.Now - AbandonedRetention))
+                .ToList();
             foreach (var r in stale)
             {
                 File.Delete(Path.Combine(paths.Journal, $"{r.Id}.json"));
@@ -174,6 +224,7 @@ public sealed class Transaction : IDisposable
 {
     private readonly TransactionJournal _journal;
     private OperationLock? _lock;
+    private Exception? _failure;
 
     internal Transaction(TransactionJournal journal, TransactionRecord record, OperationLock opLock)
     {
@@ -190,7 +241,16 @@ public sealed class Transaction : IDisposable
         EnsurePending();
         Record.CurrentStep = name;
         _journal.Save(Record);
-        action();
+        try
+        {
+            action();
+        }
+        catch (Exception ex)
+        {
+            _failure = ex;
+            throw;
+        }
+
         Record.CompletedSteps.Add(name);
         Record.CurrentStep = null;
         _journal.Save(Record);
@@ -229,7 +289,16 @@ public sealed class Transaction : IDisposable
         {
             if (Record.State == TransactionState.Pending)
             {
-                _journal.RollbackCore(Record);
+                try
+                {
+                    _journal.RollbackCore(Record);
+                }
+                catch (Exception ex)
+                {
+                    // Never replaces the error that made the operation fail (H-2): logged, attached to it, and the record says what happened.
+                    _journal.RollbackFailed(Record, ex);
+                    _failure?.Data["rollback"] = ex;
+                }
             }
         }
         finally

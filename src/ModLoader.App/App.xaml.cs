@@ -64,8 +64,14 @@ public partial class App : Application
         }
 
         window.Show();
-        OfferInterruptedRecovery(dialogs);
-        await main.InitializeAsync();
+        try
+        {
+            OfferInterruptedRecovery(dialogs);
+        }
+        finally
+        {
+            await main.InitializeAsync(); // always, even if recovery failed (H-2)
+        }
     }
 
     protected override void OnExit(ExitEventArgs e)
@@ -77,13 +83,11 @@ public partial class App : Application
 
     private void OfferInterruptedRecovery(DialogService dialogs)
     {
-        foreach (var tx in _context!.Journal.FindInterrupted())
+        var results = new ModLoader.Backup.InterruptedRecoveryService(_context!.Journal, _context.Log).Run(tx => dialogs.Confirm("Operación interrumpida",
+            $"La operación «{tx.Name}» ({tx.StartedAt:g}) no terminó, probablemente por un cierre inesperado.\n\n¿Revertirla para dejar los archivos como estaban antes?", danger: true));
+        foreach (var failed in results.Where(r => r.Outcome == ModLoader.Backup.RecoveryOutcome.Failed))
         {
-            if (dialogs.Confirm("Operación interrumpida",
-                    $"La operación «{tx.Name}» ({tx.StartedAt:g}) no terminó, probablemente por un cierre inesperado.\n\n¿Revertirla para dejar los archivos como estaban antes?", danger: true))
-            {
-                _context.Journal.Rollback(tx);
-            }
+            dialogs.ShowError("No se pudo revertir", $"«{failed.Record.Name}»: {failed.Error}");
         }
     }
 

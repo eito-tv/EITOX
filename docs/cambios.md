@@ -13,6 +13,15 @@ Agente · Rama · Commits
 
 ---
 
+## 2026-11-05 — H-2: una reversión fallida ya no oculta el error ni deja operaciones `Pending` para siempre
+Claude Code (Opus 5.5) para Juan · fix/h2-rollback-oculta-error · «fix: una reversión fallida ya no oculta el error original (H-2)»
+- `Transaction.Dispose`: si la reversión falla, se registra (con el paso) y se adjunta como `ex.Data["rollback"]` a la excepción del paso que falló, que es la que sigue. El aviso de error de la interfaz añade «Además, no se pudo deshacer: …».
+- Estado nuevo `Abandoned`, para cuando falta el respaldo o está dañado y para un `Restore` que se para a medias por `IntegrityMismatch` (`AbandonReason` lleva la ruta). `FindInterrupted` ya no lo devuelve; `FindRecentlyAbandoned` da los de los últimos 14 días. `Maintain` borra los `Abandoned` solo con más de 14 días y no toca registros con un estado que no conoce (ni sus respaldos). Cada registro guarda los archivos de la operación (`Files`).
+- Arranque: `InterruptedRecoveryService` (en `ModLoader.Backup`, sin interfaz) pregunta por cada operación interrumpida, revierte cada una en su propio `try/catch` y devuelve el resultado; `App.xaml.cs` solo muestra los diálogos, y `InitializeAsync` se ejecuta siempre.
+- Diagnóstico: cada `Abandoned` reciente aparece como aviso («No se pudo revertir: …») con el motivo y, si hay copia original (`baseline`) de sus archivos, el botón «Restaurar original».
+- Validación: `dotnet test -c Release` 380/380 en la rama, 411/411 tras unir `main` con H-12 (7 casos nuevos: 6 en `TransactionJournalTests` y 1 en `DiagnosticsTests`). Con el código anterior fallan 6; `UnknownStateDoesNotBreakTheJournal` ya pasaba (la carga ya omitía los registros ilegibles) y queda como protección. Interfaz no probada a mano.
+- Pendiente: si `Dispose` se llama sin `Commit` y sin que haya fallado ningún `Step`, un fallo de la reversión solo queda en el registro y en el estado del diario (no hay excepción a la que adjuntarlo).
+
 ## 2026-11-05 — Nombres de archivo seguros: corte a 80 caracteres y nombres reservados (H-12)
 Claude Code (Opus 5.5) para Juan · fix/nombres-seguros · «fix: nombres de archivo seguros tras cortar y sin nombres reservados (H-12)»
 - `PathGuard.ToSafeFileName`: tras cortar a 80 caracteres quita puntos y espacios finales (un nombre largo con punto o espacio en el carácter 80 ya se encuentra desde el acceso directo; queda resuelto el pendiente de H-3 y se quita la nota `shortcut:` de `ProfileStore`). Si la raíz (lo que va antes del primer punto) es un nombre de dispositivo de Windows (`CON`, `PRN`, `AUX`, `NUL`, `COM0-9`, `LPT0-9`, `COM¹²³`, `LPT¹²³`, `CONIN$`, `CONOUT$`, con o sin extensión, sin distinguir mayúsculas), le añade `_`: `CON` → `CON_`, `nul.txt` → `nul_.txt`. El resultado es estable: aplicar la función dos veces da lo mismo.

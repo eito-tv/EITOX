@@ -179,6 +179,125 @@ public class TransactionJournalTests
         Assert.Contains(f.Log.Entries, e => e.Operation == "tx" && e.Message.StartsWith("Revertida", StringComparison.Ordinal));
     }
 
+    // H-2: a rollback that fails inside Dispose must not replace the error that caused it.
+    [Fact]
+    public void FailedRollbackDoesNotHideTheOriginalError()
+    {
+        using var f = new BackupFixture();
+        var file = f.Dir.WriteFile("game/gameinfo.txt", "v1");
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+        {
+            using var tx = f.Journal.Begin("fallida", [file]);
+            Directory.Delete(Path.Combine(f.Paths.Backups, tx.Record.BackupSetId), recursive: true);
+            tx.Step("explota", () => throw new InvalidOperationException("error original"));
+        });
+
+        Assert.Equal("error original", ex.Message);
+        Assert.IsType<ModLoaderException>(ex.Data["rollback"]);
+        Assert.Contains(f.Log.Entries, e => e.Level == LogLevel.Error && e.Operation == "tx" && e.Message.Contains("explota", StringComparison.Ordinal));
+    }
+
+    // H-2: with its backup gone the record is abandoned (kept for Diagnostics), never Pending forever.
+    [Fact]
+    public void MissingBackupLeavesNoEternalPendingRecord()
+    {
+        using var f = new BackupFixture();
+        var file = f.Dir.WriteFile("game/addonlist.txt", "antes");
+        var tx = f.Journal.Begin("interrumpida", [file]);
+        tx.SimulateCrash();
+        Directory.Delete(Path.Combine(f.Paths.Backups, tx.Record.BackupSetId), recursive: true);
+        var record = Assert.Single(f.Journal.FindInterrupted());
+
+        Assert.Equal(ErrorCode.NotFound, Assert.Throws<ModLoaderException>(() => f.Journal.Rollback(record)).Code);
+
+        Assert.Empty(f.Journal.FindInterrupted());
+        var abandoned = Assert.Single(f.Journal.FindRecentlyAbandoned());
+        Assert.Equal(TransactionState.Abandoned, abandoned.State);
+        Assert.Equal([Path.GetFullPath(file)], abandoned.Files);
+        Assert.Contains(f.Log.Entries, e => e.Level == LogLevel.Warning && e.Operation == "tx");
+    }
+
+    // H-2: a restore that stops halfway on a damaged copy is abandoned with the path that failed.
+    [Fact]
+    public void HalfRestoreOnIntegrityMismatchIsAbandonedWithThePath()
+    {
+        using var f = new BackupFixture();
+        var a = f.Dir.WriteFile("game/a.txt", "a1");
+        var b = f.Dir.WriteFile("game/b.txt", "b1");
+        var tx = f.Journal.Begin("dos archivos", [a, b]);
+        tx.Step("editar", () => { File.WriteAllText(a, "a2"); File.WriteAllText(b, "b2"); });
+        tx.SimulateCrash();
+        var set = f.Store.Find(tx.Record.BackupSetId)!;
+        var stored = set.Entries.Single(e => e.OriginalPath == Path.GetFullPath(b)).StoredName!;
+        File.WriteAllText(Path.Combine(f.Paths.Backups, set.Id, stored), "copia dañada");
+
+        Assert.Equal(ErrorCode.IntegrityMismatch, Assert.Throws<ModLoaderException>(() => f.Journal.Rollback(Assert.Single(f.Journal.FindInterrupted()))).Code);
+
+        Assert.Empty(f.Journal.FindInterrupted());
+        Assert.Contains(Path.GetFullPath(b), Assert.Single(f.Journal.FindRecentlyAbandoned()).AbandonReason, StringComparison.OrdinalIgnoreCase);
+    }
+
+    // H-2: at startup one failed rollback neither stops the others nor reaches the caller.
+    [Fact]
+    public void StartupRecoveryKeepsGoingAfterAFailedRollback()
+    {
+        using var f = new BackupFixture();
+        var broken = f.Dir.WriteFile("game/a.txt", "a1");
+        var good = f.Dir.WriteFile("game/b.txt", "b1");
+        var first = f.Journal.Begin("sin respaldo", [broken]);
+        first.SimulateCrash();
+        Directory.Delete(Path.Combine(f.Paths.Backups, first.Record.BackupSetId), recursive: true);
+        var second = f.Journal.Begin("buena", [good]);
+        second.Step("editar", () => File.WriteAllText(good, "b2"));
+        second.SimulateCrash();
+
+        var results = new InterruptedRecoveryService(f.Journal, f.Log).Run(_ => true);
+
+        Assert.Equal([RecoveryOutcome.Failed, RecoveryOutcome.RolledBack], results.Select(r => r.Outcome));
+        Assert.NotNull(results[0].Error);
+        Assert.Equal("b1", File.ReadAllText(good));
+    }
+
+    // H-2: abandoned records stay 14 days for Diagnostics, then go.
+    [Fact]
+    public void MaintainKeepsRecentAbandonedAndDropsOldOnes()
+    {
+        using var f = new BackupFixture();
+        TransactionRecord Abandoned(string id, int daysAgo) => new()
+        {
+            Id = id, Name = id, BackupSetId = id, State = TransactionState.Abandoned,
+            StartedAt = DateTimeOffset.Now.AddDays(-daysAgo), AbandonedAt = DateTimeOffset.Now.AddDays(-daysAgo),
+        };
+        f.Journal.Save(Abandoned("ayer", 1));
+        f.Journal.Save(Abandoned("viejo", 15));
+
+        using (var tx = f.Journal.Begin("cualquiera", []))
+        {
+            tx.Commit(); // Maintain runs after every commit
+        }
+
+        Assert.True(File.Exists(Path.Combine(f.Paths.Journal, "ayer.json")));
+        Assert.False(File.Exists(Path.Combine(f.Paths.Journal, "viejo.json")));
+    }
+
+    // A record written by a future version with a state this one does not know is skipped, never deleted or rolled back.
+    [Fact]
+    public void UnknownStateDoesNotBreakTheJournal()
+    {
+        using var f = new BackupFixture();
+        var future = Path.Combine(f.Paths.Journal, "futuro.json");
+        File.WriteAllText(future, "{ \"Id\": \"futuro\", \"Name\": \"x\", \"StartedAt\": \"2020-01-01T00:00:00+00:00\", \"BackupSetId\": \"futuro\", \"State\": \"Pausada\" }");
+
+        Assert.Empty(f.Journal.FindInterrupted());
+        Assert.Empty(f.Journal.FindRecentlyAbandoned());
+        using (var tx = f.Journal.Begin("cualquiera", []))
+        {
+            tx.Commit();
+        }
+
+        Assert.True(File.Exists(future));
+    }
+
     [Fact]
     public void CrashLeavesPendingRecordThatCanBeRolledBackLater()
     {

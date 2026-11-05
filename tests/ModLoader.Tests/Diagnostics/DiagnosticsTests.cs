@@ -112,6 +112,26 @@ public class DiagnosticsTests
         Assert.Contains("AddonList", File.ReadAllText(f.Game.AddonListPath), StringComparison.Ordinal);
     }
 
+    // H-2: an operation that could not be rolled back is shown as a warning and its files can go back to the baseline copy.
+    [Fact]
+    public void AbandonedTransactionIsShownAndRestoresTheOriginal()
+    {
+        using var f = new EngineFixture();
+        var original = File.ReadAllText(f.Game.AddonListPath);
+        var tx = f.Journal.Begin("sin respaldo", [f.Game.AddonListPath], baseline: true);
+        tx.Step("editar", () => File.WriteAllText(f.Game.AddonListPath, "roto"));
+        tx.SimulateCrash();
+        Directory.Delete(Path.Combine(f.Paths.Backups, tx.Record.BackupSetId), recursive: true);
+        Assert.Throws<ModLoaderException>(() => f.Journal.Rollback(Assert.Single(f.Journal.FindInterrupted())));
+
+        var svc = Service(f);
+        var issue = Assert.Single(svc.Run().Issues, i => i.Id.StartsWith("tx-abandoned:", StringComparison.Ordinal));
+        Assert.Equal(Severity.Warning, issue.Severity);
+        Assert.Equal("Restaurar original", issue.RepairLabel);
+        svc.Repair(issue, true);
+        Assert.Equal(original, File.ReadAllText(f.Game.AddonListPath));
+    }
+
     [Fact]
     public void DetectsAndCleansAddonListOrphansAndMountLeftovers()
     {
