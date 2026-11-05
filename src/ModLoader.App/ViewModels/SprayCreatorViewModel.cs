@@ -415,8 +415,10 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
     /// <summary>A spray opened from the list is locked until «Habilitar Edición».</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowHandles), nameof(CanEdit))]
-    [NotifyCanExecuteChangedFor(nameof(InstallCommand), nameof(AddSlotCommand))]
+    [NotifyCanExecuteChangedFor(nameof(InstallCommand), nameof(AddSlotCommand), nameof(PickForSlotCommand))]
     private bool _isReadOnly;
+
+    private bool CanPickForSlot => !IsReadOnly;
 
     /// <summary>Changed since it was opened or saved: a spray of the list is then «Actualizar Spray».</summary>
     [ObservableProperty]
@@ -553,15 +555,23 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         Status = "Edición habilitada: mueve, escala o limpia la imagen y pulsa «Actualizar Spray».";
     }
 
-    /// <summary>«Crear nuevo»: a clean canvas, straight away.</summary>
+    /// <summary>«Crear nuevo»: clean canvases of the same kind and no name, straight away.</summary>
     [RelayCommand]
     private void NewSpray()
     {
-        StartNewSpray(string.Empty, SprayMode.Static);
+        StartNewSpray(string.Empty, Mode);
         IsOverLimit = false;
         ResultHint = string.Empty;
         ResultText = "Sin imagen";
-        Status = "Lienzo nuevo.";
+        Status = "Creando un spray nuevo: elige, suelta o pega una imagen y escribe su nombre.";
+    }
+
+    /// <summary>The big «Crear nuevo spray aquí» area: starts a new spray and offers to pick its image.</summary>
+    [RelayCommand]
+    private Task CreateNew()
+    {
+        NewSpray();
+        return PickImage();
     }
 
     /// <summary>Ctrl+V: a picture copied anywhere (or a copied image file) goes on the canvas without saving it first.</summary>
@@ -577,7 +587,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
 
             if (ReadClipboardImage() is { } image)
             {
-                return LoadingAsync("Pegando imagen", () => ApplyLoadedAsync(new LoadedImage(LimitSize([image]), null), "pegado", null));
+                return LoadingAsync("Pegando imagen", () => ApplyLoadedAsync(new LoadedImage(LimitSize([image]), null), null));
             }
         }
         catch (Exception ex) when (ex is System.Runtime.InteropServices.ExternalException or InvalidOperationException)
@@ -823,6 +833,14 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
     [RelayCommand]
     private Task LoadFile(string path) => LoadIntoAsync(path, null);
 
+    /// <summary>«Elegir imagen para este lienzo»: a file for the selected canvas of an animated or lenticular spray, keeping the others.</summary>
+    [RelayCommand(CanExecute = nameof(CanPickForSlot))]
+    private Task PickForSlot()
+    {
+        var file = Dialogs.OpenFile(ImageFilter);
+        return file is null ? Task.CompletedTask : LoadIntoAsync(file, SelectedSlot);
+    }
+
     /// <summary>A file dropped on one of the small canvases.</summary>
     public Task LoadIntoSlot(string path, CanvasSlot slot) => LoadIntoAsync(path, slot);
 
@@ -836,16 +854,19 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         var loaded = VideoFrameLoader.IsVideo(path)
             ? await VideoFrameLoader.LoadAsync(path, MaxVideoSeconds, SprayBuilder.AnimationFps, SprayBuilder.MaxSize)
             : await Task.Run(() => Decode(path));
-        await ApplyLoadedAsync(loaded, SprayBuilder.SanitizeName(Path.GetFileNameWithoutExtension(path)), target);
+        await ApplyLoadedAsync(loaded, target);
     });
 
-    /// <summary>Puts a decoded file (or a pasted picture) on the canvas: an animation starts a new animated spray.</summary>
-    private async Task ApplyLoadedAsync(LoadedImage loaded, string name, CanvasSlot? target)
+    /// <summary>
+    /// Puts a decoded file (or a pasted picture) on the canvas: an animation starts a new animated spray. A new spray starts
+    /// without a name: the user always types it (saving waits for it), never the file's name.
+    /// </summary>
+    private async Task ApplyLoadedAsync(LoadedImage loaded, CanvasSlot? target)
     {
         if (loaded.Frames.Count > 1)
         {
             var thumbs = await Task.Run(() => MakeThumbs(loaded.Frames));
-            StartNewSpray(name, SprayMode.Animated);
+            StartNewSpray(string.Empty, SprayMode.Animated);
             _gifFramesInFile = loaded.TotalFrames;
             await SetTimelineAsync(loaded.Frames, thumbs, selectAll: false);
             ReleaseMemory();
@@ -858,15 +879,11 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         if (Mode == SprayMode.Static || HasTimeline || IsReadOnly)
         {
             // A picture replaces a GIF, the only canvas or a locked spray: a new spray of the same kind.
-            StartNewSpray(name, Mode);
+            StartNewSpray(string.Empty, Mode);
         }
         else
         {
             Remember();
-            if (string.IsNullOrWhiteSpace(SprayName))
-            {
-                SprayName = name;
-            }
         }
 
         var slot = target is not null && Slots.Contains(target) ? target : SelectedSlot;
@@ -907,7 +924,6 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         SprayName = name;
         IsReadOnly = false;
         IsImageSelected = true;
-        NeonGlow = true; // a new spray starts with the default light
         ClearHistory();
         SlotsChanged();
         IsDirty = false;
@@ -1818,7 +1834,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
                 var data = System.IO.File.ReadAllBytes(path);
                 var info = VtfFile.ReadInfo(data);
                 int? rate = info.Frames > 1 ? SprayBuilder.AnimationFps : null;
-                var spray = new SprayResult(name, data, SprayBuilder.BuildVmt(name, info.Width, rate), SprayBuilder.BuildUiVmt(name, rate), info, []);
+                var spray = new SprayResult(name, data, SprayBuilder.BuildVmt(name, info.Width, rate, realisticLighting: !NeonGlow), SprayBuilder.BuildUiVmt(name, rate), info, []);
                 var owned = gs.Sprays.IsOwned(name);
                 if (!owned)
                 {

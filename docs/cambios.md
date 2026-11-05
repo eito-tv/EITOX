@@ -13,6 +13,15 @@ Agente · Rama · Commits
 
 ---
 
+## 2026-11-05 — Sprays: corrección del shader, «Crear nuevo spray» y rediseño del editor
+Claude Code para Eito · main · «Sprays: shader del interruptor, Crear nuevo spray y editor rediseñado»
+- Bug del shader: al cargar otra imagen o cambiar de modo, `StartNewSpray` volvía a encender «Brillo Neón» sin avisar, y el spray se guardaba con `UnlitGeneric` aunque el usuario lo hubiera apagado. Ahora el interruptor conserva la elección (solo al abrir un spray de la lista se lee su shader). «Equipar» de un spray ajeno también escribe el shader del interruptor. El VMT del decal lleva solo `$translucent`, `$decal` y `$decalscale` (nada que fuerce la luz).
+- «Crear nuevo spray aquí» es ahora un único botón grande: limpia el lienzo y el nombre (mismo modo) y abre el selector de archivo; admite soltar archivos y tiene menú contextual (Pegar imagen, Elegir archivo…, Empezar de cero). El botón pequeño se quitó.
+- Una imagen nueva deja el nombre vacío (nada de nombres automáticos ni del archivo); guardar espera a que se escriba.
+- Rediseño responsivo: columnas proporcionales (izquierda `*` entre 320 y 400 px, derecha `2.6*`); arriba el tipo de spray y «Brillo Neón»; lienzo grande con una columna lateral (vista previa de 180 px «Así se verá», lienzos en dos columnas, «Imagen para este lienzo» y «Añadir lienzo»); debajo del lienzo el banner de calidad, la línea de tiempo, las herramientas y el botón de guardar. Margen alrededor del tablero de 64 a 40 px (lienzo más grande).
+- Validación: `dotnet build -c Release` sin avisos; `dotnet test` 357/357. UI Automation sobre la copia del juego: 29 comprobaciones, entre ellas apagar «Brillo Neón», cargar otra imagen y guardar → `VertexLitGeneric`; nombre vacío tras cargar, pegar o crear; «Crear nuevo spray» mantiene el modo; Lenticular con «Imagen para este lienzo».
+- Pendiente: comprobar en partida la diferencia Unlit / VertexLit.
+
 ## 2026-11-05 — Sprays: deshacer/rehacer, modo lectura, pegar, vídeo y Brillo Neón
 Claude Code para Eito · main · «Sprays: deshacer/rehacer, modo lectura, pegar, vídeo y Brillo Neón»
 - Deshacer / Rehacer (Ctrl+Z, Ctrl+Y o Ctrl+Shift+Z) en la barra: pila de estados (imagen y posición/tamaño de cada lienzo, lienzo elegido y, en un GIF, rango y limpiezas). Un arrastre o una ráfaga de rueda o de rango cuentan como un paso; Rehacer solo tras Deshacer. No hay rotación en el editor, así que no se guarda.
