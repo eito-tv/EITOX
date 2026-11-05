@@ -18,7 +18,7 @@ Registrados, sin corregir salvo los marcados como «Corregido». Detalle en [doc
 
 | Id | Hallazgo | Archivo |
 |---|---|---|
-| H-1 | Remontaje fallido deja el pak nuevo con el marcador antiguo | `src/ModLoader.Install/InstallEngine.cs` |
+| H-1 | **Corregido** (`fix/h1-remontaje-coherente`): un remontaje fallido dejaba el pak nuevo con el marcador antiguo | `src/ModLoader.Install/InstallEngine.cs` |
 | H-2 | **Corregido** (`fix/h2-rollback-oculta-error`): `Dispose` ocultaba el error original; transacción `Pending` eterna | `src/ModLoader.Backup/TransactionJournal.cs` |
 | H-3 | **Corregido** (`fix/h3-acceso-directo`): inyección de argumentos en el acceso directo | `src/ModLoader.App/ViewModels/PackagesViewModel.cs`, `App.xaml.cs` |
 | H-4 | Registro de propiedad fuera de la transacción | `src/ModLoader.Install/InstallEngine.cs` |

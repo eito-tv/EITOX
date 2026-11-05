@@ -13,15 +13,12 @@ Agente · Rama · Commits
 
 ---
 
-## 2026-11-05 — #26: JSON internos dañados ya no impiden arrancar ni se sobrescriben
-Claude Code (Opus 5.5) para Juan · fix/26-json-internos · «fix: los JSON internos dañados ya no tumban EITOX ni se sobrescriben (#26)»
-- `ownership.json`, `versus-package.json` y `local-copies.json`: si están dañados, nunca se tratan como vacíos ni se sobrescriben. Se guarda una copia `<archivo>.corrupt-<fecha>` (una por contenido, aunque se arranque varias veces) y el error queda en el registro. `OwnershipRegistry` no escribe nada mientras haya uno dañado, e `InstallEngine` bloquea con un mensaje claro instalar, desinstalar, instalar o quitar como local, montar, desmontar, aplicar Versus y limpiar restos. EITOX y la CLI arrancan igual; en la CLI esas operaciones salen con el mensaje y código 2.
-- Diagnóstico: error «Registro de EITOX dañado» con «Reconstruir registro»: empieza de nuevo los archivos dañados (sus copias quedan) y vuelve a registrar la carpeta del paquete Versus si lleva la marca de EITOX. No hay «Restaurar desde respaldo» porque estos archivos no tienen copia en ningún sitio. Es seguro porque el registro solo permite a EITOX quitar lo que creó: con menos datos quita menos, nunca más. Lo que se pierde: lo demás que instaló EITOX deja de reconocerse como suyo, y una copia local ya no reactiva su versión del Workshop al quitarla.
-- «Reconstruir registro» pide confirmación antes con su propio texto (`DiagnosticIssue.Confirmation`): qué archivos se empiezan de nuevo; que las copias locales de mods del Workshop pasan a verse como ajenas (se quitan como cualquier mod local o a mano, y su versión del Workshop no se reactiva sola); que los VPK instalados con EITOX se siguen pudiendo desinstalar; que las copias `.corrupt` se conservan. Sin confirmar, `DiagnosticsService.Repair` no hace nada.
-- `library.json` dañado: se sigue sin favoritos ni categorías manuales, con copia `.corrupt-<fecha>`, aviso en el registro y en Diagnóstico.
-- `ProfileActivator.ActiveProfileName` dañado: `null` y aviso en el registro (es solo una pista que la siguiente activación vuelve a escribir).
-- Validación: `dotnet test -c Release` 418/418 tras unir `main` con H-2 (7 casos nuevos en `DamagedRecordsTests`); fallan los 7 sin el arreglo. Interfaz y CLI no probadas a mano.
-- Pendiente: H-4 (el registro se escribe fuera de la transacción) sigue abierto.
+## 2026-11-05 — H-1: un montaje que falla ya no deja el pak nuevo con el marcador antiguo
+Claude Code (Opus 5.5) para Juan · fix/h1-remontaje-coherente · «fix: el pak nuevo se pone al final del montaje (H-1)»
+- `InstallEngine.Mount`, orden nuevo: combinar y verificar en `pak01_dir.vpk.modloader-building`, `addonlist.txt`, `gameinfo.txt`, marcador y nota, apartar paquete ajeno, limpiar instalación antigua, y por último `File.Move` del pak; después `Register`/`SetPackage` y `Commit`. El marcador y la nota entran en el respaldo de la transacción, así que la reversión los devuelve. El temporal `.modloader-building` se borra si algo falla. Los restos que se dejan fuera del paquete y `CleanOrphans` no cambian.
+- Efecto: cualquier fallo deja el pak anterior con su marcador, `addonlist.txt` y `gameinfo.txt` como estaban (sin pak nuevo bajo marcador viejo ni carga doble). Si falla el propio reemplazo del pak (por ejemplo, abierto por el juego u otro programa), la reversión devuelve todo lo demás y el paquete anterior sigue montado. Un montaje sobre la carpeta `mods` de otra herramienta que falla ya no manda sus archivos a la papelera.
+- Validación: `dotnet test -c Release` 416/416 (5 casos nuevos en `RemountTests`). Con el orden anterior fallan 3 (pak nuevo bajo el marcador viejo, fallo en `gameinfo.txt` tras el reemplazo, paquete ajeno a la papelera); las otras 2 (fallo en el reemplazo final y primer montaje fallido) son de regresión y pasan en ambos. No probado con el juego.
+- Pendiente: H-4 (el registro de propiedad se escribe fuera de la transacción), aplazado a v0.6.1. `Register`/`SetPackage` de `Mount` ya quedan después del reemplazo del pak.
 
 ## 2026-11-05 — H-2: una reversión fallida ya no oculta el error ni deja operaciones `Pending` para siempre
 Claude Code (Opus 5.5) para Juan · fix/h2-rollback-oculta-error · «fix: una reversión fallida ya no oculta el error original (H-2)»
