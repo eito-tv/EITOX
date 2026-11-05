@@ -14,7 +14,7 @@ Agente · Rama · Commits
 ---
 
 ## 2026-11-05 — #26: JSON internos dañados ya no impiden arrancar ni se sobrescriben
-Claude Code (Opus 5.5) para Juan · fix/26-json-internos (sale de fix/h2-rollback-oculta-error: los dos tocan `DiagnosticsService.Run`) · «fix: los JSON internos dañados ya no tumban EITOX ni se sobrescriben (#26)»
+Claude Code (Opus 5.5) para Juan · fix/26-json-internos · «fix: los JSON internos dañados ya no tumban EITOX ni se sobrescriben (#26)»
 - `ownership.json`, `versus-package.json` y `local-copies.json`: si están dañados, nunca se tratan como vacíos ni se sobrescriben. Se guarda una copia `<archivo>.corrupt-<fecha>` (una por contenido, aunque se arranque varias veces) y el error queda en el registro. `OwnershipRegistry` no escribe nada mientras haya uno dañado, e `InstallEngine` bloquea con un mensaje claro instalar, desinstalar, instalar o quitar como local, montar, desmontar, aplicar Versus y limpiar restos. EITOX y la CLI arrancan igual; en la CLI esas operaciones salen con el mensaje y código 2.
 - Diagnóstico: error «Registro de EITOX dañado» con «Reconstruir registro»: empieza de nuevo los archivos dañados (sus copias quedan) y vuelve a registrar la carpeta del paquete Versus si lleva la marca de EITOX. No hay «Restaurar desde respaldo» porque estos archivos no tienen copia en ningún sitio. Es seguro porque el registro solo permite a EITOX quitar lo que creó: con menos datos quita menos, nunca más. Lo que se pierde: lo demás que instaló EITOX deja de reconocerse como suyo, y una copia local ya no reactiva su versión del Workshop al quitarla.
 - `library.json` dañado: se sigue sin favoritos ni categorías manuales, con copia `.corrupt-<fecha>`, aviso en el registro y en Diagnóstico.
