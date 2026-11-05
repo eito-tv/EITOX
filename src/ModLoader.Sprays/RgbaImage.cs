@@ -99,10 +99,20 @@ public static class ImageOps
                 break;
         }
 
-        var drawW = src.Width * scaleX;
-        var drawH = src.Height * scaleY;
-        var offX = (width - drawW) / 2;
-        var offY = (height - drawH) / 2;
+        var offX = (width - (src.Width * scaleX)) / 2;
+        var offY = (height - (src.Height * scaleY)) / 2;
+        return Place(src, width, height, scaleX, scaleY, offX, offY);
+    }
+
+    /// <summary>
+    /// Draws <paramref name="src"/> on a transparent canvas scaled by (<paramref name="scaleX"/>, <paramref name="scaleY"/>) with its
+    /// top-left corner at (<paramref name="offX"/>, <paramref name="offY"/>) canvas pixels; whatever falls outside is cut.
+    /// </summary>
+    public static RgbaImage Place(RgbaImage src, int width, int height, double scaleX, double scaleY, double offX, double offY)
+    {
+        ArgumentNullException.ThrowIfNull(src);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(scaleX);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(scaleY);
         var dst = new RgbaImage(width, height);
 
         for (var y = 0; y < height; y++)
@@ -188,5 +198,99 @@ public static class ImageOps
         return dst;
     }
 
+    /// <summary>Smallest rectangle holding every visible pixel (alpha above 8); null when nothing is visible.</summary>
+    public static (int X, int Y, int Width, int Height)? VisibleBounds(RgbaImage src)
+    {
+        ArgumentNullException.ThrowIfNull(src);
+        int minX = src.Width, minY = src.Height, maxX = -1, maxY = -1;
+        for (var y = 0; y < src.Height; y++)
+        {
+            for (var x = 0; x < src.Width; x++)
+            {
+                if (src.Pixels[(((y * src.Width) + x) * 4) + 3] > 8)
+                {
+                    minX = Math.Min(minX, x);
+                    maxX = Math.Max(maxX, x);
+                    minY = Math.Min(minY, y);
+                    maxY = Math.Max(maxY, y);
+                }
+            }
+        }
+
+        return maxX < 0 ? null : (minX, minY, maxX - minX + 1, maxY - minY + 1);
+    }
+
+    /// <summary>
+    /// Crops the fully transparent margins. Every frame is cut by the same rectangle (the union of what any frame shows),
+    /// so an animation stays aligned. Frames with nothing visible are returned unchanged.
+    /// </summary>
+    public static IReadOnlyList<RgbaImage> TrimTransparent(IReadOnlyList<RgbaImage> frames)
+    {
+        ArgumentNullException.ThrowIfNull(frames);
+        int minX = int.MaxValue, minY = int.MaxValue, maxX = -1, maxY = -1;
+        foreach (var f in frames)
+        {
+            if (VisibleBounds(f) is { } b)
+            {
+                minX = Math.Min(minX, b.X);
+                minY = Math.Min(minY, b.Y);
+                maxX = Math.Max(maxX, b.X + b.Width);
+                maxY = Math.Max(maxY, b.Y + b.Height);
+            }
+        }
+
+        return maxX < 0 ? frames : [.. frames.Select(f => Crop(f, minX, minY, maxX - minX, maxY - minY))];
+    }
+
+    public static RgbaImage Crop(RgbaImage src, int x, int y, int width, int height)
+    {
+        ArgumentNullException.ThrowIfNull(src);
+        if (x < 0 || y < 0 || width < 1 || height < 1 || x + width > src.Width || y + height > src.Height)
+        {
+            throw new ArgumentOutOfRangeException(nameof(width), "El recorte se sale de la imagen.");
+        }
+
+        var dst = new RgbaImage(width, height);
+        for (var row = 0; row < height; row++)
+        {
+            Buffer.BlockCopy(src.Pixels, (((y + row) * src.Width) + x) * 4, dst.Pixels, row * width * 4, width * 4);
+        }
+
+        return dst;
+    }
+
     public static byte ClampByte(double v) => (byte)Math.Clamp((int)Math.Round(v), 0, 255);
+
+    /// <summary>
+    /// Re-times an animation for a fixed playback rate: for every tick of <paramref name="fps"/> (0, 1/fps, 2/fps… seconds),
+    /// the index of the frame on screen at that moment, given each frame's delay in milliseconds. A long frame repeats;
+    /// frames shorter than a tick may be skipped. At most <paramref name="maxFrames"/> ticks.
+    /// </summary>
+    public static IReadOnlyList<int> SampleAtRate(IReadOnlyList<int> delaysMs, int fps, int maxFrames)
+    {
+        ArgumentNullException.ThrowIfNull(delaysMs);
+        if (delaysMs.Count == 0 || fps < 1 || maxFrames < 1)
+        {
+            return [];
+        }
+
+        var total = delaysMs.Sum(d => (long)Math.Max(1, d));
+        var ticks = (int)Math.Clamp((long)Math.Ceiling(total * fps / 1000.0), 1, maxFrames);
+        var result = new List<int>(ticks);
+        var frame = 0;
+        long frameEnd = Math.Max(1, delaysMs[0]);
+        for (var t = 0; t < ticks; t++)
+        {
+            var at = t * 1000L / fps;
+            while (at >= frameEnd && frame < delaysMs.Count - 1)
+            {
+                frame++;
+                frameEnd += Math.Max(1, delaysMs[frame]);
+            }
+
+            result.Add(frame);
+        }
+
+        return result;
+    }
 }

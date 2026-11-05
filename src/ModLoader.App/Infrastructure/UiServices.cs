@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.ComTypes;
@@ -34,9 +34,6 @@ public interface IDialogService
 
     /// <summary>Asks for one line of text; null when cancelled.</summary>
     string? Prompt(string title, string message, string placeholder);
-
-    /// <summary>A visual list of mods (thumbnail, title, short pill) with two answers; true = <paramref name="confirmText"/>.</summary>
-    bool ConfirmMods(string title, string intro, IReadOnlyList<ModLoader.App.ViewModels.ModPill> mods, string confirmText, string cancelText);
 
     /// <summary>«Editar contenido» of a mod package; null when cancelled (nothing is saved by the window itself).</summary>
     ModLoader.App.ViewModels.PackageEditResult? EditPackage(ModLoader.App.ViewModels.PackageEditorViewModel editor);
@@ -76,9 +73,6 @@ public sealed class DialogService : IDialogService
     public bool ConfirmPackage(ModLoader.Services.PackageSummary summary) => OnUi(() =>
         new ModLoader.App.Views.PackageSummaryWindow(summary) { Owner = Application.Current.MainWindow }.ShowDialog() == true);
 
-    public bool ConfirmMods(string title, string intro, IReadOnlyList<ModLoader.App.ViewModels.ModPill> mods, string confirmText, string cancelText) => OnUi(() =>
-        new ModListWindow(title, intro, mods, confirmText, cancelText) { Owner = Application.Current.MainWindow }.ShowDialog() == true);
-
     public string? Prompt(string title, string message, string placeholder) => OnUi(() =>
     {
         var w = new ModLoader.App.Views.PromptWindow(title, message, placeholder) { Owner = Application.Current.MainWindow };
@@ -113,20 +107,37 @@ public sealed class DialogService : IDialogService
     });
 }
 
+/// <param name="FramesPerSecond">Animated GIFs: the rate stored in the file (average frame delay); null for still images.</param>
+/// <param name="TotalSeconds">Animated GIFs: length of the whole animation.</param>
+public sealed record LoadedImage(IReadOnlyList<RgbaImage> Frames, int? FramesPerSecond, double TotalSeconds = 0);
+
 /// <summary>Decodes PNG/JPEG/BMP/GIF/WebP (installed codecs) through WIC into RGBA frames. Animated GIFs are composited.</summary>
 public static class WicImageLoader
 {
-    public static IReadOnlyList<RgbaImage> Load(string path, int maxFrames = 64)
+    /// <param name="sampleFps">
+    /// Animated GIFs: keep only the frames on screen at this rate (from the GIF's real timing), as the game will play them;
+    /// null keeps every frame. At most <paramref name="maxFrames"/> are kept either way.
+    /// </param>
+    public static LoadedImage Load(string path, int maxFrames = 64, int? sampleFps = null)
     {
         using var stream = File.OpenRead(path);
         var decoder = BitmapDecoder.Create(stream, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad);
         if (decoder is GifBitmapDecoder && decoder.Frames.Count > 1)
         {
-            return ComposeGif(decoder, maxFrames);
+            var delays = GifDelaysMs(decoder);
+            var keep = sampleFps is { } fps ? ImageOps.SampleAtRate(delays, fps, maxFrames) : [.. Enumerable.Range(0, Math.Min(maxFrames, delays.Count))];
+            var fileFps = Math.Clamp((int)Math.Round(1000 / delays.Average()), 1, 30);
+            return new LoadedImage(ComposeGif(decoder, keep), fileFps, delays.Sum() / 1000.0);
         }
 
-        return [ToRgba(decoder.Frames[0])];
+        return new LoadedImage([ToRgba(decoder.Frames[0])], null);
     }
+
+    /// <summary>GIF delays are in hundredths of a second; 0 or 1 means «as fast as possible», which viewers play at 10 (as browsers do).</summary>
+    private static List<int> GifDelaysMs(BitmapDecoder decoder) =>
+        [.. decoder.Frames
+            .Select(f => Convert.ToInt32((f.Metadata as BitmapMetadata)?.GetQuery("/grctlext/Delay") ?? 10, CultureInfo.InvariantCulture))
+            .Select(d => (d <= 1 ? 10 : d) * 10)];
 
     public static RgbaImage ToRgba(BitmapSource source)
     {
@@ -157,8 +168,11 @@ public static class WicImageLoader
         return bmp;
     }
 
-    private static List<RgbaImage> ComposeGif(BitmapDecoder decoder, int maxFrames)
+    /// <summary>Composites the GIF frame by frame (every frame is needed for the disposal rules) and keeps those in <paramref name="keep"/>.</summary>
+    private static List<RgbaImage> ComposeGif(BitmapDecoder decoder, IReadOnlyList<int> keep)
     {
+        var wanted = new HashSet<int>(keep);
+        var last = keep.Count == 0 ? -1 : keep.Max();
         var first = decoder.Frames[0];
         var width = first.PixelWidth;
         var height = first.PixelHeight;
@@ -169,9 +183,10 @@ public static class WicImageLoader
         }
 
         var canvas = new RgbaImage(width, height);
-        var frames = new List<RgbaImage>();
-        foreach (var frame in decoder.Frames.Take(maxFrames))
+        var frames = new Dictionary<int, RgbaImage>();
+        for (var index = 0; index <= last; index++)
         {
+            var frame = decoder.Frames[index];
             var fm = frame.Metadata as BitmapMetadata;
             var left = Convert.ToInt32(fm?.GetQuery("/imgdesc/Left") ?? 0, CultureInfo.InvariantCulture);
             var top = Convert.ToInt32(fm?.GetQuery("/imgdesc/Top") ?? 0, CultureInfo.InvariantCulture);
@@ -190,7 +205,10 @@ public static class WicImageLoader
                 }
             }
 
-            frames.Add(new RgbaImage(width, height, (byte[])canvas.Pixels.Clone()));
+            if (wanted.Contains(index))
+            {
+                frames[index] = new RgbaImage(width, height, (byte[])canvas.Pixels.Clone());
+            }
             if (disposal == 2)
             {
                 for (var y = 0; y < piece.Height && top + y < height; y++)
@@ -207,7 +225,7 @@ public static class WicImageLoader
             }
         }
 
-        return frames;
+        return [.. keep.Select(i => frames[i])];
     }
 }
 
@@ -337,6 +355,32 @@ public sealed class NullToCollapsedConverter : IValueConverter
         }
 
         return visible ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => throw new NotSupportedException();
+}
+
+/// <summary>
+/// Width of each card in the library grid: as many columns of about <see cref="MinCard"/> px as fit in the available width,
+/// sharing what is left, so the row is always full whatever the window size.
+/// </summary>
+public sealed class CardWidthConverter : IValueConverter
+{
+    private const double MinCard = 230;
+
+    /// <summary>Room the list keeps for its vertical scrollbar and borders.</summary>
+    private const double Chrome = 24;
+
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+    {
+        if (value is not double listWidth || listWidth <= Chrome)
+        {
+            return double.NaN;
+        }
+
+        var width = listWidth - Chrome;
+        var columns = Math.Max(1, Math.Floor(width / MinCard));
+        return Math.Floor(width / columns);
     }
 
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => throw new NotSupportedException();

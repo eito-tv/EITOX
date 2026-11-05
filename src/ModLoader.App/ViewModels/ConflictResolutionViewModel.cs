@@ -51,9 +51,6 @@ public sealed class ConflictGroupViewModel(ConflictGroup group)
     public string Consequence { get; private set; } = string.Empty;
     public bool Resolved { get; private set; }
 
-    /// <summary>"Estos 2 mods cambian lo mismo…": the question in plain words.</summary>
-    public string Intro => $"Estos {Group.Mods.Count} mods cambian lo mismo. Elige cuál quieres que se vea en el juego.";
-
     /// <summary>One mod's model with another's textures: shown small, only when it applies.</summary>
     public string? MixWarning => Group.Kinds.Contains(ConflictKind.Model) && Group.Kinds.Contains(ConflictKind.Material)
         ? "Mezclar modelo y textura puede verse raro."

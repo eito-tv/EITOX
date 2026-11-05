@@ -137,7 +137,7 @@ public class MountStorageTests
         f.AddInstalled("a.vpk", b => b.AddText("a.txt", "1"));
         f.Engine.Mount(f.Scan());
         f.Engine.Unmount();
-        Assert.False(Directory.Exists(f.Engine.MountDir));
+        Assert.Empty(Directory.EnumerateFileSystemEntries(f.Engine.MountDir)); // the mods folder stays, without EITOX's files
         Assert.Empty(f.Trash.List());
     }
 

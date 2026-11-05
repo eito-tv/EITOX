@@ -32,7 +32,7 @@ public sealed partial class HomeViewModel : PageViewModel
         Tools =
         [
             new("ModLoader", "Instala, organiza y administra mods.", "", "Violet", Go(() => _shell.Current = _shell.Library)),
-            new("Sprites", "Convierte imágenes en sprays e instálalos.", "", "Blue", Go(() => _shell.OpenTools(4))),
+            new("Sprites", "Convierte imágenes en sprays e instálalos.", "", "Blue", Go(() => _shell.Current = _shell.Sprays)),
             new("HUD", "Personaliza la interfaz del juego.", "", "Orange", null),
             new("Crosshair", "Configura y personaliza la mira.", string.Empty, "Ok", Go(() => _shell.OpenTools(1)), CrosshairIcon: true),
             new("Autoexec", "Administra configuraciones y comandos.", "", "Accent", Go(() => _shell.OpenTools(0))),

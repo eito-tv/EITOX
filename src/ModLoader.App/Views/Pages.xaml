@@ -1,7 +1,8 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:vm="clr-namespace:ModLoader.App.ViewModels"
-                    xmlns:inf="clr-namespace:ModLoader.App.Infrastructure">
+                    xmlns:inf="clr-namespace:ModLoader.App.Infrastructure"
+                    xmlns:views="clr-namespace:ModLoader.App.Views">
 
     <inf:NullToCollapsedConverter x:Key="Vis"/>
     <inf:PathToImageConverter x:Key="Img"/>
@@ -461,59 +462,13 @@
                     </Border>
                 </TabItem>
 
-                <TabItem Header="Sprays">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="380"/>
-                            <ColumnDefinition Width="16"/>
-                            <ColumnDefinition Width="*"/>
-                        </Grid.ColumnDefinitions>
-                        <Border Style="{StaticResource Card}">
-                            <StackPanel>
-                                <TextBlock Text="Conversor de sprays a VTF" Style="{StaticResource Subtitle}"/>
-                                <TextBlock Text="Imagen o GIF animado → VTF (DXT1/DXT5 con mipmaps) + VMT." Style="{StaticResource Dim}" Margin="0,4,0,14"/>
-                                <Button Content="Elegir imagen…" Command="{Binding PickSprayImageCommand}" Style="{StaticResource Primary}" HorizontalAlignment="Left" Margin="0,0,0,14"/>
-                                <TextBlock Text="Nombre" Margin="0,0,0,4"/>
-                                <TextBox Text="{Binding SprayName, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,10"/>
-                                <TextBlock Text="Tamaño" Margin="0,0,0,4"/>
-                                <ComboBox ItemsSource="{Binding SpraySizes}" SelectedIndex="{Binding SpraySizeIndex}" Margin="0,0,0,10" HorizontalAlignment="Left"/>
-                                <TextBlock Text="Encaje" Margin="0,0,0,4"/>
-                                <ComboBox ItemsSource="{Binding SprayFits}" SelectedIndex="{Binding SprayFitIndex}" Margin="0,0,0,10" HorizontalAlignment="Left" MinWidth="240"/>
-                                <TextBlock Text="{Binding SprayFps, StringFormat=Fotogramas por segundo (animados): {0}}" Margin="0,0,0,4"/>
-                                <Slider Minimum="1" Maximum="30" Value="{Binding SprayFps}" IsSnapToTickEnabled="True" TickFrequency="1" Margin="0,0,0,14"/>
-                                <WrapPanel>
-                                    <Button Content="Convertir" Command="{Binding BuildSprayCommand}"/>
-                                    <Button Content="Guardar VTF…" Command="{Binding SaveSprayFilesCommand}"/>
-                                    <Button Content="Instalar en el juego" Command="{Binding InstallSprayCommand}" Style="{StaticResource Primary}"/>
-                                </WrapPanel>
-                                <TextBlock Text="Sprays instalados por ModLoader" Margin="0,18,0,4"/>
-                                <ListBox ItemsSource="{Binding InstalledSprays}" SelectedItem="{Binding SelectedInstalledSpray}" DisplayMemberPath="Name" Height="90"
-                                         Background="{StaticResource Surface2}" AutomationProperties.Name="Sprays instalados"/>
-                                <Button Content="Quitar spray" Command="{Binding RemoveSprayCommand}" Style="{StaticResource DangerButton}" HorizontalAlignment="Left" Margin="0,8,0,0"/>
-                            </StackPanel>
-                        </Border>
-                        <Border Grid.Column="2" Style="{StaticResource Card}">
-                            <DockPanel>
-                                <TextBlock DockPanel.Dock="Bottom" Text="{Binding SprayInfo}" Style="{StaticResource Dim}" Margin="0,10,0,0"/>
-                                <Border CornerRadius="8">
-                                    <Border.Background>
-                                        <DrawingBrush TileMode="Tile" Viewport="0,0,24,24" ViewportUnits="Absolute">
-                                            <DrawingBrush.Drawing>
-                                                <DrawingGroup>
-                                                    <GeometryDrawing Brush="#1E2738" Geometry="M0,0 H2 V2 H0Z"/>
-                                                    <GeometryDrawing Brush="#273246" Geometry="M0,0 H1 V1 H0Z M1,1 H2 V2 H1Z"/>
-                                                </DrawingGroup>
-                                            </DrawingBrush.Drawing>
-                                        </DrawingBrush>
-                                    </Border.Background>
-                                    <Image Source="{Binding SprayPreview}" Stretch="Uniform" Margin="16" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
-                                </Border>
-                            </DockPanel>
-                        </Border>
-                    </Grid>
-                </TabItem>
             </TabControl>
         </Grid>
+    </DataTemplate>
+
+    <!-- ===================== Sprays ===================== -->
+    <DataTemplate DataType="{x:Type vm:SprayCreatorViewModel}">
+        <views:SprayCreatorPage/>
     </DataTemplate>
 
     <!-- ===================== Diagnostics ===================== -->
