@@ -25,7 +25,8 @@ public partial class App : Application
         base.OnStartup(e);
         var args = e.Args;
 
-        if (Arg(args, "--render-icon") is { } icoPath)
+        // Only alone: a crafted package name must not be able to smuggle it into a shortcut's arguments (H-3).
+        if (args is ["--render-icon", var icoPath])
         {
             IconRenderer.WriteIco((ImageSource)Resources["LogoImage"], icoPath);
             Shutdown(0);

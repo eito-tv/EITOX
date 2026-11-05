@@ -13,6 +13,12 @@ Agente · Rama · Commits
 
 ---
 
+## 2026-11-05 — H-3: el nombre del paquete ya no entra en los argumentos del acceso directo
+Claude Code (Opus 5.5) para Juan · fix/h3-acceso-directo · «fix: nombres de paquete seguros para el acceso directo (H-3)»
+- `ProfileStore.IsValidName`: rechaza `"`, caracteres de control y `\` al final. Lo aplican `ProfileStore.Save` (crear y renombrar), `PackArchive.Validate` (importar `.mlpack`) y «Crear acceso directo» (paquetes guardados antes del arreglo).
+- `--render-icon` solo se atiende cuando es el único argumento.
+- Validación: `dotnet build -c Release` sin avisos; `dotnet test` 353/353 (3 nuevas en `PackArchiveTests`). Acceso directo real no probado a mano.
+
 ## 2026-11-04 — v0.6.0: Spray Maker (estático, animado y lenticular)
 Claude Code para Eito · main · «v0.6.0: Spray Maker (estático, animado y lenticular)»
 - Versión 0.6.0 (`Directory.Build.props` e instalador).

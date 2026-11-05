@@ -80,12 +80,21 @@ public sealed class ProfileStore(AppDataPaths paths)
 
     public Profile? Find(string name) => File.Exists(FileFor(name)) ? JsonSerializer.Deserialize<Profile>(File.ReadAllText(FileFor(name)), Json) : null;
 
+    /// <summary>The name goes quoted into the shortcut's command line: a quote, a control char or a trailing backslash would break out of it (H-3).</summary>
+    public static bool IsValidName(string? name) =>
+        !string.IsNullOrWhiteSpace(name) && !name.Any(c => c == '"' || char.IsControl(c)) && !name.EndsWith('\\');
+
     public void Save(Profile profile)
     {
         ArgumentNullException.ThrowIfNull(profile);
         if (string.IsNullOrWhiteSpace(profile.Name))
         {
             throw new ModLoaderException(ErrorCode.InvalidFormat, "El paquete necesita un nombre.");
+        }
+
+        if (!IsValidName(profile.Name))
+        {
+            throw new ModLoaderException(ErrorCode.InvalidFormat, "El nombre del paquete no puede llevar comillas (\"), caracteres de control ni terminar en \\.");
         }
 
         AtomicFile.WriteAllText(FileFor(profile.Name), JsonSerializer.Serialize(profile, Json));

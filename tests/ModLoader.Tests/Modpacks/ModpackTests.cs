@@ -1,5 +1,6 @@
 using System.IO.Compression;
 using System.Text;
+using System.Text.Json;
 using ModLoader.Core;
 using ModLoader.Install;
 using ModLoader.Library;
@@ -140,8 +141,20 @@ public class PackArchiveTests
         return path;
     }
 
-    private static byte[] Manifest(string modsJson, int version = 1) =>
-        Encoding.UTF8.GetBytes($$"""{"Format":"modloader-pack","Version":{{version}},"Name":"x","Mods":[{{modsJson}}]}""");
+    private static byte[] Manifest(string modsJson, int version = 1, string name = "\"x\"") =>
+        Encoding.UTF8.GetBytes($$"""{"Format":"modloader-pack","Version":{{version}},"Name":{{name}},"Mods":[{{modsJson}}]}""");
+
+    [Theory]
+    [InlineData("x\" --render-icon \"C:\\a.txt")]
+    [InlineData("x\\")]
+    [InlineData("x\ny")]
+    public void RejectsPackageNamesThatBreakTheShortcut(string name)
+    {
+        using var t = new TempDir();
+        var bad = MakeZip(t, ("modloader.json", Manifest("""{"FileName":"a.vpk","Included":false}""", name: JsonSerializer.Serialize(name))));
+        Assert.False(PackArchive.Validate(bad).IsValid);
+        Assert.False(ProfileStore.IsValidName(name));
+    }
 
     [Fact]
     public void RejectsTraversalAndForeignFiles()
