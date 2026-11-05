@@ -58,10 +58,10 @@ public class CleanPackageTests
         using var f = new EngineFixture();
         var mods = ThreeMods(f);
         f.Engine.ApplyVersusPlan(f.Engine.PlanVersus(mods, [], mods));
-        var ownTemp = Path.Combine(f.Engine.MountDir, ".pak01_dir.vpk.0123456789abcdef.tmp");
+        var ownTemp = Path.Combine(f.Engine.MountDir, $".pak01_dir.vpk.modloader-building.{Guid.NewGuid():N}.tmp");
         var building = Path.Combine(f.Engine.MountDir, "pak01_dir.vpk.modloader-building");
-        var foreignBak = Path.Combine(f.Engine.MountDir, "pak01_dir.vpk.bak");
-        foreach (var file in new[] { ownTemp, building, foreignBak })
+        var unknownBak = Path.Combine(f.Engine.MountDir, "pak01_dir.vpk.bak");
+        foreach (var file in new[] { ownTemp, building, unknownBak })
         {
             File.WriteAllText(file, "x");
         }
@@ -71,8 +71,8 @@ public class CleanPackageTests
 
         Assert.False(File.Exists(ownTemp));
         Assert.False(File.Exists(building));
-        Assert.False(File.Exists(foreignBak));
-        Assert.Contains(f.Trash.List(), t => Path.GetFileName(t.OriginalPath) == "pak01_dir.vpk.bak");
+        Assert.Equal("x", File.ReadAllText(unknownBak)); // ModLoader never writes .bak files: not its to clean
+        Assert.DoesNotContain(f.Trash.List(), t => Path.GetFileName(t.OriginalPath) == "pak01_dir.vpk.bak");
         Assert.Empty(Directory.EnumerateFiles(f.Paths.Backups, "*.vpk", SearchOption.AllDirectories));
         Assert.DoesNotContain(f.Trash.List(), t => Path.GetFileName(t.OriginalPath) == InstallEngine.PakName);
     }

@@ -139,8 +139,9 @@ public sealed class InstallEngine(
     }
 
     /// <summary>
-    /// Removes the .tmp/.bak files an interrupted write left in the package folder (runs at the start of every mount and
-    /// unmount, under the operation lock). ModLoader's own temporaries are deleted; anything else goes to the recoverable trash.
+    /// Deletes the temporaries an interrupted write of ModLoader left in the package folder (runs at the start of every mount
+    /// and unmount, under the operation lock). Only the exact names ModLoader creates are matched, so a folder of another
+    /// tool keeps its own .tmp/.bak files.
     /// </summary>
     private void CleanOrphans()
     {
@@ -149,26 +150,20 @@ public sealed class InstallEngine(
             return;
         }
 
-        foreach (var file in Directory.EnumerateFiles(MountDir).ToList())
-        {
-            var name = Path.GetFileName(file);
-            var ours = name.EndsWith(BuildingSuffix, StringComparison.OrdinalIgnoreCase)
-                || (name.StartsWith('.') && name.EndsWith(".tmp", StringComparison.OrdinalIgnoreCase));
-            if (ours)
-            {
-                AtomicFile.ClearReadOnly(file);
-                File.Delete(file);
-            }
-            else if (name.EndsWith(".tmp", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".bak", StringComparison.OrdinalIgnoreCase))
-            {
-                trash.Move(file, "archivo temporal huérfano en la carpeta mods");
-            }
-            else
-            {
-                continue;
-            }
+        // AtomicFile writes each of these through ".{name}.{guid:N}.tmp".
+        string[] written = [PakName + BuildingSuffix, MountMarkerName, ContentsFileName];
+        bool IsOwnTemporary(string name) =>
+            name.Equals(PakName + BuildingSuffix, StringComparison.OrdinalIgnoreCase)
+            || written.Any(n => name.Length == n.Length + 38
+                && name.StartsWith($".{n}.", StringComparison.OrdinalIgnoreCase)
+                && name.EndsWith(".tmp", StringComparison.OrdinalIgnoreCase)
+                && Guid.TryParseExact(name.Substring(n.Length + 2, 32), "N", out _));
 
-            log.Info("mount", $"Temporal huérfano retirado de la carpeta mods: {name}.");
+        foreach (var file in Directory.EnumerateFiles(MountDir).Where(f => IsOwnTemporary(Path.GetFileName(f))).ToList())
+        {
+            AtomicFile.ClearReadOnly(file);
+            File.Delete(file);
+            log.Info("mount", $"Temporal huérfano retirado de la carpeta mods: {Path.GetFileName(file)}.");
         }
     }
 

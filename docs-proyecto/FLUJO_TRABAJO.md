@@ -7,6 +7,7 @@ Varias personas, cada una con su agente de IA, trabajan en EITOX a la vez. Estas
 - Prohibido: `git push --force`, `git reset --hard` y descartar cambios ajenos. Si hay cambios de otro sin commit, no se incluyen ni se borran: se avisa.
 - Con cambios locales, primero commit y después `git pull --ff-only`. Si el pull no es fast-forward, `git pull --rebase` sobre tus commits sin publicar o se pregunta; nunca se borra la carpeta para volver a clonar.
 - Sin coautoría de Claude o Anthropic en commits ni PR, y sin cambiar autor ni correo: ver «Commits y autoría» en [AGENTS.md](../AGENTS.md). Tras clonar: `git config core.hooksPath .githooks`.
+- Nada se sube directo a `main`: rama propia y PR (`gh pr create`). GitHub no permite proteger ramas en un repositorio privado del plan gratuito, así que lo hace en local el hook `.githooks/pre-push`, que rechaza cualquier push con destino `main` (se activa con el mismo `core.hooksPath`). Saltarse los hooks con `--no-verify` está prohibido salvo acuerdo de los dos.
 - Nada de secretos, IDs de cuentas (Steam ID, claves de la Web API) ni nombres de cuentas de prueba en git: se tapan (`ID_REDACTADO`, `User_<id de la cuenta de prueba>`). Tampoco rutas personales (`C:\Users\<nombre>`). No se reescribe el historial para quitarlos; se quitan de ahí en adelante.
 
 ## Al empezar cada sesión
@@ -17,7 +18,7 @@ Varias personas, cada una con su agente de IA, trabajan en EITOX a la vez. Estas
 ## Al cerrar cada sesión
 1. `dotnet test` en verde (o anotar por qué no).
 2. Entrada en [docs/cambios.md](../docs/cambios.md), arriba, con la línea `Agente · Rama · Commits`.
-3. `git fetch`, `git pull --ff-only`, `git push` y comprobar que `git status -sb` dice `## main...origin/main` sin `ahead`/`behind`.
+3. `git fetch`, `git push` de tu rama y PR a `main`; comprobar que `git status -sb` dice `## <tu rama>...origin/<tu rama>` sin `ahead`/`behind`.
 4. Informe final con 4 secciones:
    - **Trabajo realizado**
    - **Estado de git**: rama, commits, conflictos, sin `--force`

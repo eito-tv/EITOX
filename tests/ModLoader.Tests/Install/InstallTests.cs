@@ -302,6 +302,65 @@ public class MountTests
         Assert.False(File.Exists(Path.Combine(f.Engine.MountDir, InstallEngine.PakName)));
     }
 
+    /// <summary>A mods folder left by another tool, with temporaries of its own that ModLoader must not touch.</summary>
+    private static (string Tmp, string Bak) ForeignModsFolderWithTemporaries(EngineFixture f)
+    {
+        Directory.CreateDirectory(f.Engine.MountDir);
+        new RawVpkBuilder().AddText("old.txt", "dce").Build(Path.Combine(f.Engine.MountDir, InstallEngine.PakName));
+        File.WriteAllText(Path.Combine(f.Engine.MountDir, ".l4d2_mod_loader_managed"), "managed");
+        var tmp = Path.Combine(f.Engine.MountDir, ".cache.tmp");
+        var bak = Path.Combine(f.Engine.MountDir, "active_mods.json.bak");
+        File.WriteAllText(tmp, "dce tmp");
+        File.WriteAllText(bak, "dce bak");
+        return (tmp, bak);
+    }
+
+    [Fact]
+    public void MountLeavesAnotherToolsTemporariesAlone()
+    {
+        using var f = new EngineFixture();
+        var (tmp, bak) = ForeignModsFolderWithTemporaries(f);
+        f.AddInstalled("a.vpk", b => b.AddText("models/a.mdl", "1"));
+
+        f.Engine.Mount(f.Scan());
+
+        Assert.Equal("dce tmp", File.ReadAllText(tmp));
+        Assert.Equal("dce bak", File.ReadAllText(bak));
+        Assert.Equal(2, f.Trash.List().Count); // only the other tool's pak and marker
+    }
+
+    [Fact]
+    public void UnmountWithUnmarkedLineDoesNotTouchForeignFolder()
+    {
+        using var f = new EngineFixture();
+        var (tmp, bak) = ForeignModsFolderWithTemporaries(f);
+        var gi = File.ReadAllText(f.Game.GameInfoPath).Replace("\t\t\tGame\t\t\t\tupdate", "Game\t\t\tmods\n\t\t\tGame\t\t\t\tupdate", StringComparison.Ordinal);
+        File.WriteAllText(f.Game.GameInfoPath, gi);
+
+        // Regression guard: without a marker neither the folder nor the unmarked line is ours, so Unmount returns early.
+        f.Engine.Unmount();
+
+        Assert.Equal("dce tmp", File.ReadAllText(tmp));
+        Assert.Equal("dce bak", File.ReadAllText(bak));
+        Assert.Empty(f.Trash.List());
+    }
+
+    [Fact]
+    public void UnmountWithMarkedLineLeavesForeignTemporariesAlone()
+    {
+        using var f = new EngineFixture();
+        var (tmp, bak) = ForeignModsFolderWithTemporaries(f);
+        var editor = GameInfoEditor.Load(f.Game.GameInfoPath);
+        editor.AddModLoaderPath(InstallEngine.MountFolderName);
+        File.WriteAllText(f.Game.GameInfoPath, editor.Serialize());
+
+        f.Engine.Unmount();
+
+        Assert.Equal("dce tmp", File.ReadAllText(tmp));
+        Assert.Equal("dce bak", File.ReadAllText(bak));
+        Assert.Empty(f.Trash.List());
+    }
+
     [Fact]
     public void FailureDuringMountRollsBackEverything()
     {
