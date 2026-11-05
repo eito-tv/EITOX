@@ -42,11 +42,27 @@ public sealed class TrashBin
         return item;
     }
 
-    public IReadOnlyList<TrashItem> List() =>
-        [.. Directory.EnumerateFiles(_root, "item.json", SearchOption.AllDirectories)
-            .Select(f => JsonSerializer.Deserialize<TrashItem>(File.ReadAllText(f), Json))
-            .OfType<TrashItem>()
-            .OrderByDescending(i => i.DeletedAt)];
+    /// <summary>Every readable item; a damaged item.json is logged and left out, never deleted (H-6).</summary>
+    public IReadOnlyList<TrashItem> List()
+    {
+        var result = new List<TrashItem>();
+        foreach (var f in Directory.EnumerateFiles(_root, "item.json", SearchOption.AllDirectories))
+        {
+            try
+            {
+                if (JsonSerializer.Deserialize<TrashItem>(File.ReadAllText(f), Json) is { } item)
+                {
+                    result.Add(item);
+                }
+            }
+            catch (JsonException ex)
+            {
+                _log.Error("trash", $"Elemento de la papelera ilegible: {f}", ex);
+            }
+        }
+
+        return [.. result.OrderByDescending(i => i.DeletedAt)];
+    }
 
     /// <summary>Puts an item back. Refuses to overwrite something that now occupies the original path.</summary>
     public void RestoreItem(TrashItem item)

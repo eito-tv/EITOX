@@ -49,6 +49,26 @@ public class ProfileStoreTests
         Assert.Equal(name, store.Find(args[1])!.Name);
     }
 
+    // H-6: one damaged profiles/*.json must not take down the package list, nor activating a package from its shortcut.
+    [Fact]
+    public void CorruptPackageFileIsSkippedNotFatal()
+    {
+        using var t = new TempDir();
+        var paths = new AppDataPaths(t.Path);
+        var log = new ModLoader.Logging.MemoryOperationLog();
+        var store = new ProfileStore(paths, log);
+        store.Save(new Profile { Name = "Bueno", Mods = [new ModRef("a.vpk", null, "A", null, 1)] });
+        var broken = Path.Combine(paths.Profiles, "Roto.json");
+        File.WriteAllText(broken, "{ \"Name\": \"Roto\", \"Mods\": [");
+
+        Assert.Equal(["Bueno"], store.List().Select(p => p.Name));
+        Assert.Equal("a.vpk", store.Find("Bueno")!.Mods[0].FileName);
+        var ex = Assert.Throws<ModLoaderException>(() => store.Find("Roto"));
+        Assert.Contains("dañado", ex.Message, StringComparison.Ordinal);
+        Assert.True(File.Exists(broken));
+        Assert.Contains(log.Entries, e => e.Level == ModLoader.Logging.LogLevel.Error);
+    }
+
     [Theory]
     [InlineData("a\"b")]
     [InlineData("a\nb")]

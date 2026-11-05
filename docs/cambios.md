@@ -13,6 +13,13 @@ Agente · Rama · Commits
 
 ---
 
+## 2026-11-05 — H-6: un JSON dañado ya no tumba Paquetes ni la Papelera
+Claude Code (Opus 5.5) para Juan · fix/h6-json-corrupto · «fix: un JSON dañado ya no tumba Paquetes ni la Papelera (H-6)»
+- `ProfileStore.List` y `TrashBin.List`: mismo `try/catch (JsonException)` + registro que `BackupStore.List`. El archivo dañado se omite y se queda donde está (no se borra ni se sobrescribe: `Create` sigue viendo que el nombre existe).
+- `ProfileStore.Find` (acceso directo, renombrar): si el `.json` del paquete está dañado lanza `ModLoaderException` con un mensaje claro en vez de `JsonException`; el acceso directo lo muestra en su aviso. `ProfileStore` recibe el registro (`ModLoaderContext` le pasa `Log`; parámetro opcional, las pruebas existentes no cambian).
+- Validación: `dotnet test -c Release` 371/371 (2 casos nuevos: `ProfileStoreTests.CorruptPackageFileIsSkippedNotFatal`, `TrashBinTests.CorruptItemIsSkippedNotFatal`); con el código anterior fallan los 2 con `JsonException`. Interfaz no probada a mano.
+- Pendiente: otros lectores sin `catch` que no entran en H-6: `OwnershipRegistry` (constructor), `LibraryStore` (constructor) y `ProfileActivator.ActiveProfileName`. En `ownership.json` tratar el archivo dañado como vacío haría que el siguiente guardado lo sobrescriba y se pierda qué es de EITOX; necesita decisión aparte.
+
 ## 2026-11-05 — H-3: el nombre del paquete ya no entra en los argumentos del acceso directo
 Claude Code (Opus 5.5) para Juan · fix/h3-acceso-directo · «fix: nombres de paquete seguros para el acceso directo (H-3)», «fix: el acceso directo usa el nombre de archivo del paquete (H-3)»
 - `ProfileStore.IsValidName`: rechaza `"`, caracteres de control y `\` al final. Lo aplican `ProfileStore.Save` (crear y renombrar) y `PackArchive.Validate` (importar `.mlpack`, con mensaje claro).
