@@ -165,6 +165,34 @@ public class InstallEngineTests
         Assert.True(plan.CanApply);
     }
 
+    // #27: a VPK installed before the H-12 names (a device name, or cut at 80 on a dot) is found again by its old name:
+    // installing the same file again is "already installed", not a second copy; uninstalling it leaves nothing behind.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void VpkInstalledUnderItsOldNameIsNotCopiedTwiceAndUninstallsCleanly(bool longName)
+    {
+        using var f = new EngineFixture();
+        var source = longName ? new string('a', 79) + ".mod de prueba.vpk" : "con.vpk";
+        var oldName = longName ? new string('a', 79) + "..vpk" : "con.vpk"; // what ToSafeFileName gave before H-12
+        var src = f.Source(source, b => b.AddText("a.txt", "x"));
+        var installed = Path.Combine(f.Game.AddonsDir, oldName);
+        File.Copy(src, installed);
+        f.Ownership.Register(installed, "addon");
+        var list = AddonListFile.Load(f.Game.AddonListPath);
+        list.Set(oldName, true);
+        list.Save(f.Game.AddonListPath);
+
+        var plan = f.Engine.PlanInstall(src, null, []);
+        Assert.False(plan.CanApply);
+        Assert.True(plan.IdenticalToExisting);
+
+        f.Engine.Uninstall(Assert.Single(f.Scan()), userConfirmed: true);
+        Assert.Empty(Directory.EnumerateFiles(f.Game.AddonsDir));
+        Assert.False(f.Ownership.IsOwned(installed));
+        Assert.Empty(AddonListFile.Load(f.Game.AddonListPath).Entries);
+    }
+
     [Fact]
     public void NeverOverwritesExistingFile()
     {

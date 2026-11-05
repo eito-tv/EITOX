@@ -13,6 +13,13 @@ Agente · Rama · Commits
 
 ---
 
+## 2026-11-05 — Nombres de archivo seguros: corte a 80 caracteres y nombres reservados (H-12)
+Claude Code (Opus 5.5) para Juan · fix/nombres-seguros · «fix: nombres de archivo seguros tras cortar y sin nombres reservados (H-12)»
+- `PathGuard.ToSafeFileName`: tras cortar a 80 caracteres quita puntos y espacios finales (un nombre largo con punto o espacio en el carácter 80 ya se encuentra desde el acceso directo; queda resuelto el pendiente de H-3 y se quita la nota `shortcut:` de `ProfileStore`). Si la raíz (lo que va antes del primer punto) es un nombre de dispositivo de Windows (`CON`, `PRN`, `AUX`, `NUL`, `COM0-9`, `LPT0-9`, `COM¹²³`, `LPT¹²³`, `CONIN$`, `CONOUT$`, con o sin extensión, sin distinguir mayúsculas), le añade `_`: `CON` → `CON_`, `nul.txt` → `nul_.txt`. El resultado es estable: aplicar la función dos veces da lo mismo.
+- Vale para paquetes (`ProfileStore`), presets (`ConfigManager`) y la carpeta de un `.mlpack` importado. **No** para el nombre del VPK instalado: `InstallEngine.PlanInstall` es el único sitio que recalcula el nombre de un VPK, y con las reglas nuevas reinstalar un VPK puesto antes como `con.vpk` (o con nombre largo cortado en un punto) creaba una segunda copia (`con_.vpk`) en vez de decir «ya está instalado». Por eso `InstallEngine.AddonFileName` conserva las reglas anteriores. Desinstalar y montar no cambian: usan la ruta escaneada (`mod.FullPath`).
+- Validación: `dotnet test -c Release` 404/404 tras unir `main` (31 casos nuevos: 29 en `PathGuardTests`, `ProfileStoreTests` y `ConfigManagerTests`, de los que 27 fallan con el código anterior y 2 son controles; y 2 en `InstallEngineTests.VpkInstalledUnderItsOldNameIsNotCopiedTwiceAndUninstallsCleanly`, que fallaban con `ToSafeFileName` aplicado a los VPK).
+- Pendiente: Windows 11 sí deja guardar `CON.json` o `CON.cfg`. Un paquete o preset guardado antes con un nombre reservado exacto ya no se encuentra por su nombre (sigue en la lista). Sin migración; parece improbable que exista alguno.
+
 ## 2026-11-05 — H-7: `ReadEntry` exige un límite de tamaño
 Claude Code (Opus 5.5) para Juan · fix/h7-readentry-limite · «fix: ReadEntry exige un límite de tamaño (H-7)»
 - `VpkArchive.ReadEntry(entry, maxBytes)`: el límite es obligatorio (ya no existe la versión sin él) y, si la entrada declara más, lanza `ModLoaderException` antes de reservar memoria. Constantes `VpkArchive.MaxTextBytes` (1 MB) y `MaxImageBytes` (16 MB).

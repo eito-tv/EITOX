@@ -45,8 +45,40 @@ public class PathGuardTests
     [Theory]
     [InlineData("Mi pack: v2?", "Mi pack_ v2_")]
     [InlineData("   ", "sin_nombre")]
+    [InlineData("CON", "CON_")]
+    [InlineData("nul", "nul_")]
+    [InlineData("Aux.txt", "Aux_.txt")]
+    [InlineData("com1", "com1_")]
+    [InlineData("LPT9.tar.gz", "LPT9_.tar.gz")]
+    [InlineData("prn .vpk", "prn_ .vpk")]
+    [InlineData("con.vpk", "con_.vpk")]
+    [InlineData("COM10", "COM10")]
+    [InlineData("Consola", "Consola")]
     [InlineData("..", "sin_nombre")]
     public void ToSafeFileName(string input, string expected) => Assert.Equal(expected, PathGuard.ToSafeFileName(input));
+
+    // Cut at 80 can leave a trailing dot or space, which Windows drops: the name must already come without it.
+    [Theory]
+    [InlineData('.')]
+    [InlineData(' ')]
+    public void ToSafeFileNameHasNoTrailingDotOrSpaceAfterCutting(char at80) =>
+        Assert.Equal(new string('a', 79), PathGuard.ToSafeFileName(new string('a', 79) + at80 + "resto"));
+
+    // The shortcut and Find rely on this: the safe name of a safe name is itself, at most 80 chars and never a device name.
+    [Theory]
+    [InlineData("CON.")]
+    [InlineData("con ")]
+    [InlineData("Lpt3.x")]
+    public void ToSafeFileNameIsStable(string start)
+    {
+        foreach (var name in new[] { start, start + new string('x', 90), start.TrimEnd('.', ' ') + new string(' ', 77) + "x" })
+        {
+            var safe = PathGuard.ToSafeFileName(name);
+            Assert.Equal(safe, PathGuard.ToSafeFileName(safe));
+            Assert.True(safe.Length <= 80, safe);
+            Assert.DoesNotMatch("^(?i)(CON|PRN|AUX|NUL|COM[0-9]|LPT[0-9])$", safe.Split('.')[0].TrimEnd(' '));
+        }
+    }
 }
 
 public class AtomicFileTests
