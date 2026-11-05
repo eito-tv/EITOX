@@ -20,8 +20,25 @@ public sealed class ProfileActivator(InstallEngine engine, AppDataPaths paths, I
 {
     private string StateFile => Path.Combine(paths.Config, "active-profile.json");
 
-    public string? ActiveProfileName =>
-        File.Exists(StateFile) ? JsonSerializer.Deserialize<string>(File.ReadAllText(StateFile)) : null;
+    /// <summary>
+    /// Only a hint (the real state is addonlist.txt and the package marker) that the next activation writes again, so a damaged
+    /// file means "none" plus a warning in the log (#26).
+    /// </summary>
+    public string? ActiveProfileName
+    {
+        get
+        {
+            try
+            {
+                return File.Exists(StateFile) ? JsonSerializer.Deserialize<string>(File.ReadAllText(StateFile)) : null;
+            }
+            catch (JsonException ex)
+            {
+                log.Warn("profile", $"active-profile.json ilegible: se toma como ningún paquete activo ({ex.Message}).");
+                return null;
+            }
+        }
+    }
 
     public static ActivationPlan Plan(Profile profile, IReadOnlyList<ModRecord> library)
     {

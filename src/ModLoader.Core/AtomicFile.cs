@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -61,6 +62,26 @@ public static class AtomicFile
                 File.Delete(temp);
             }
         }
+    }
+
+    /// <summary>
+    /// Keeps a damaged file aside as &lt;name&gt;.corrupt-&lt;date&gt; without touching it, once per content (a copy with the same
+    /// bytes is reused), and returns the copy's path.
+    /// </summary>
+    public static string KeepDamagedCopy(string path)
+    {
+        var full = Path.GetFullPath(path);
+        var bytes = File.ReadAllBytes(full);
+        var dir = Path.GetDirectoryName(full)!;
+        var name = Path.GetFileName(full);
+        if (Directory.EnumerateFiles(dir, name + ".corrupt-*").FirstOrDefault(f => File.ReadAllBytes(f).AsSpan().SequenceEqual(bytes)) is { } same)
+        {
+            return same;
+        }
+
+        var copy = Path.Combine(dir, $"{name}.corrupt-{DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture)}");
+        File.Copy(full, copy);
+        return copy;
     }
 
     public static void ClearReadOnly(string path)
