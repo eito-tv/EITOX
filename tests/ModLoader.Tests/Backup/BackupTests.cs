@@ -117,6 +117,21 @@ public class TrashBinTests
         Assert.Equal("new", File.ReadAllText(file));
     }
 
+    // H-6: one damaged trash/*/item.json must not take down the trash list; the rest is still listed and the file stays.
+    [Fact]
+    public void CorruptItemIsSkippedNotFatal()
+    {
+        using var f = new BackupFixture();
+        var good = f.Trash.Move(f.Dir.WriteFile("a.txt", "a"), "t");
+        var bad = f.Trash.Move(f.Dir.WriteFile("b.txt", "b"), "t");
+        var broken = Path.Combine(f.Paths.Trash, bad.Id, "item.json");
+        File.WriteAllText(broken, "{ \"Id\": ");
+
+        Assert.Equal([good.Id], f.Trash.List().Select(i => i.Id));
+        Assert.True(File.Exists(broken));
+        Assert.Contains(f.Log.Entries, e => e.Level == ModLoader.Logging.LogLevel.Error);
+    }
+
     [Fact]
     public void PurgeRemovesPermanently()
     {

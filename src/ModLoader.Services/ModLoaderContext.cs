@@ -88,7 +88,7 @@ public sealed class ModLoaderContext : IDisposable
         Ownership = new OwnershipRegistry(paths);
         LibraryStore = new LibraryStore(paths);
         Scanner = new LibraryScanner(paths, Log);
-        Profiles = new ProfileStore(paths);
+        Profiles = new ProfileStore(paths, Log);
         _ownsHttp = http is null;
         _http = http ?? CreateHttp();
         Workshop = new WorkshopClient(_http, paths, Log);
