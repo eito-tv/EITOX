@@ -23,7 +23,8 @@ public sealed record DiagnosticIssue(
     string Detail,
     string? RepairLabel = null,
     Action? Repair = null,
-    bool RequiresConfirmation = true);
+    bool RequiresConfirmation = true,
+    string? Confirmation = null);
 
 public sealed record DiagnosticReport(DateTimeOffset At, IReadOnlyList<DiagnosticIssue> Issues)
 {
@@ -99,7 +100,15 @@ public sealed partial class DiagnosticsService(
                 $"No se pudo leer {string.Join(", ", engine.DamagedRecords.Keys.Select(Path.GetFileName))} (copia en {string.Join(", ", engine.DamagedRecords.Values)}). " +
                 "Hasta resolverlo no se instala, desinstala, monta ni desmonta nada. «Reconstruir registro» empieza esos archivos de nuevo y vuelve a registrar la carpeta del paquete Versus si lleva la marca de EITOX; " +
                 "lo demás que instaló EITOX sigue en su sitio, pero deja de reconocerlo como suyo (una copia local ya no reactivará su versión del Workshop al quitarla).",
-                "Reconstruir registro", engine.RebuildOwnership));
+                "Reconstruir registro", engine.RebuildOwnership,
+                Confirmation:
+                    $"Se empezarán de nuevo, vacíos: {string.Join(", ", engine.DamagedRecords.Keys.Select(Path.GetFileName))}. " +
+                    "Solo se vuelve a registrar la carpeta del paquete Versus si lleva la marca de EITOX.\n\n" +
+                    "Los mods que EITOX copió como locales desde el Workshop pasarán a verse como ajenos (mods locales normales): " +
+                    "para quitarlos habrá que desinstalarlos como cualquier mod local o borrarlos a mano, y su versión del Workshop no se volverá a activar sola. " +
+                    "Los VPK instalados con EITOX se siguen pudiendo desinstalar.\n\n" +
+                    $"Las copias de los archivos dañados se conservan: {string.Join(", ", engine.DamagedRecords.Values)}.\n\n" +
+                    "Sin confirmar no se cambia nada. ¿Reconstruir el registro?"));
         }
 
         if (library?.DamagedCopy is { } copy)

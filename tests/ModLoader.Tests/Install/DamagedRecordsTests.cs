@@ -106,6 +106,27 @@ public class DamagedRecordsTests
         Assert.Contains(f.Log.Entries, e => e.Level == LogLevel.Warning && e.Operation == "profile");
     }
 
+    // Rebuilding is only done after the user confirms a dialog that says what is rebuilt, what is lost and that the copies stay.
+    [Fact]
+    public void RebuildAsksFirstAndDoesNothingWithoutConfirmation()
+    {
+        using var f = new EngineFixture();
+        var path = Corrupt(f, "ownership.json");
+        var ownership = new OwnershipRegistry(f.Paths, f.Log);
+        var svc = new DiagnosticsService(f.Game, EngineWith(f, ownership), f.Journal, f.Backups, new LibraryScanner(f.Paths, f.Log), f.Monitor, f.Log);
+        var issue = Assert.Single(svc.Run().Issues, i => i.Id == "records:damaged");
+
+        Assert.True(issue.RequiresConfirmation);
+        foreach (var said in new[] { "ownership.json", ".corrupt-", "ajenos", "Workshop", "Sin confirmar no se cambia nada" })
+        {
+            Assert.Contains(said, issue.Confirmation, StringComparison.Ordinal);
+        }
+
+        Assert.Equal(ErrorCode.Cancelled, Assert.Throws<ModLoaderException>(() => svc.Repair(issue, userConfirmed: false)).Code);
+        Assert.NotEmpty(ownership.Damaged);
+        AssertKeptAside(path);
+    }
+
     [Fact]
     public void DiagnosticsShowsTheDamagedRecordAndRebuildsIt()
     {

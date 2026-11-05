@@ -221,7 +221,8 @@ public sealed partial class DiagnosticsViewModel(AppState state) : PageViewModel
     private Task Repair(DiagnosticIssue issue) => RunAsync("Reparando", async () =>
     {
         ArgumentNullException.ThrowIfNull(issue);
-        if (issue.RequiresConfirmation && !Dialogs.Confirm(issue.RepairLabel ?? "Reparar", $"{issue.Title}\n\n{issue.Detail}\n\nSe hará una copia de seguridad antes. ¿Aplicar «{issue.RepairLabel}»?", danger: true))
+        if (issue.RequiresConfirmation && !Dialogs.Confirm(issue.RepairLabel ?? "Reparar",
+                issue.Confirmation ?? $"{issue.Title}\n\n{issue.Detail}\n\nSe hará una copia de seguridad antes. ¿Aplicar «{issue.RepairLabel}»?", danger: true))
         {
             return;
         }
