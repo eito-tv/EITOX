@@ -1,6 +1,6 @@
 # Auditoría integral — EITOX (ModLoader L4D2) — 2026-11-01
 
-Repo: `https://github.com/eito-tv/EITOX` · clonado en `C:\modloader-eitox\EITOX` · rama `main` @ `3bd4e51` (v0.5.0)
+Repo: `https://github.com/eito-tv/EITOX` · rama `main` @ `3bd4e51` (v0.5.0)
 
 ## Alcance y método
 - Lectura del código del núcleo: `Core`, `Backup` (diario, bloqueo, respaldos, papelera), `Install` (InstallEngine, descargas), `Vpk`, `Modpacks`, `Library` (escáner, Workshop), `Services`, arranque de la App y accesos directos.

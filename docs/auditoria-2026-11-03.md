@@ -26,7 +26,7 @@ Sigue sin compilarse en esta máquina (no hay SDK de .NET 10). Todo sale de leer
 | F-3 | **Sin `global.json`** | Las reglas exigen el SDK de .NET 10, pero ninguno queda fijado (aquí ni siquiera hay SDK) | `global.json` con `rollForward: latestFeature` |
 | F-4 | **Sin `.gitattributes`** | En el diff, `App.xaml.cs` perdió el BOM de la primera línea: es la deriva de codificación que se avisó en la primera auditoría | `* text=auto` + binarios marcados |
 | F-5 | **Demasiados documentos de contexto que se solapan** | `AGENTES.md`, `CLAUDE.md`, `AGENTS.md`, `CONTEXTO_PARA_CLAUDE.md` (248 líneas), `docs/EITOX_HANDOFF.md`, `docs/WORKFLOW.md`, `FLUJO_TRABAJO.md`, `EITOX_REPORT.md`… Ya se contradicen (ver F-6). Cada agente lee unos u otros | Una sola fuente (`AGENTES.md` + `FLUJO_TRABAJO.md`). Convertir `CONTEXTO_PARA_CLAUDE.md` y `EITOX_HANDOFF.md` en anexos o borrarlos. Que `WORKFLOW.md` remita a `FLUJO_TRABAJO.md` |
-| F-6 | **Ruta personal en git**, contra su propia regla 5 | `C:\REA-Projects\software\ModLoader` en `docs/WORKFLOW.md:6`, `CONTEXTO_PARA_CLAUDE.md:93` y `docs/EITOX_REPORT.md:6,42,52`. Además `WORKFLOW.md` dice que es «la única carpeta de trabajo», lo que no vale para Juan | Hablar de «la raíz del repo», sin ruta absoluta |
+| F-6 | **Ruta personal en git**, contra su propia regla 5 | Una ruta absoluta de la máquina de un desarrollador en `docs/WORKFLOW.md:6`, `CONTEXTO_PARA_CLAUDE.md:93` y `docs/EITOX_REPORT.md:6,42,52`. Además `WORKFLOW.md` dice que es «la única carpeta de trabajo», lo que no vale para Juan | Hablar de «la raíz del repo», sin ruta absoluta |
 | F-7 | **`ESTADO.md` desactualizado** | Fecha 2026-11-01 y sin los cambios del 11-03. Las ramas remotas viejas `feat/rediseno-eitox` y `fix/activar-mods-versus` siguen existiendo | Actualizarlo en cada cierre de sesión. Borrar las ramas |
 | F-8 | **Cambio de comportamiento sin cambio de versión** | `99feca5` quita «cada paquete creado en el ModLoader se guarda solo», que `CHANGELOG.md` anuncia como función de la v0.5.0. La versión sigue en 0.5.0 | Abrir `## Sin publicar` en el CHANGELOG y subir a 0.6.0 al publicar |
 | F-9 | DU1–DU3 abiertas | Sin lista de integrantes, sin canal y con la lista de «nunca» provisional; el flujo cita un canal que no existe | Cerrarlas (Juan) |
@@ -87,7 +87,7 @@ Ninguno de los dos borrados se deshace si la transacción se revierte.
 | H-9 | `.part` y caché de vistas previas | Abierto |
 | H-10 … H-15 | Menores (TOCTOU, `.vmt`, nombres reservados, User-Agent, marca mezclada, versión en 4 sitios) | Abiertos |
 
-Ojo: el informe de la primera auditoría no está en el repo (se dejó en `C:\modloader-eitox\`), así que Eito no lo conoce. Conviene subirlo como `docs/auditoria-2026-11-01-b.md` o pasar los H-* a `ESTADO.md`.
+Ojo: el informe de la primera auditoría no está en el repo (se dejó fuera del repo), así que Eito no lo conoce. Conviene subirlo como `docs/auditoria-2026-11-01-b.md` o pasar los H-* a `ESTADO.md`.
 
 ## 5. Prioridad sugerida
 1. **F-1 + F-3 + F-4** (CI, `global.json`, `.gitattributes`): media hora y protege todo lo demás.

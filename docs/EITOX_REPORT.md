@@ -3,7 +3,7 @@
 Uso interno. Para compartir con otro asistente, usar `EITOX_HANDOFF.md`.
 
 ## 1. Versión vigente y criterio
-**Vigente:** el repositorio git `C:\REA-Projects\software\ModLoader`, rama `main`, sincronizado con `github.com/eito-tv/EITOX`. Versión **0.5.0**.
+**Vigente:** el repositorio git (la raíz del repo), rama `main`, sincronizado con `github.com/eito-tv/EITOX`. Versión **0.5.0**.
 
 **Por qué:**
 - es la única copia con todo el código (15 proyectos) y con historial git;
@@ -39,7 +39,7 @@ Uso interno. Para compartir con otro asistente, usar `EITOX_HANDOFF.md`.
 ## 3. Árbol antes y después
 **Antes** (lo relevante):
 ```
-C:\REA-Projects\software\ModLoader\   1.566 MB (1.563 MB en build\)
+<raíz del repo>\   1.566 MB (1.563 MB en build\)
   build\anterior\ 0.1.0 0.2.0 0.3.0     812 MB
   build\installer\ Setup 0.2.0 0.3.0 0.4.0 0.5.0
   logs\screenshots\ (0.1)
@@ -49,7 +49,7 @@ Escritorio\EITOX\
 ```
 **Después:**
 ```
-C:\REA-Projects\software\ModLoader\
+<raíz del repo>\
   src\ tests\ docs\ docs-proyecto\ assets\ installer\ config\     (en git; sin cambios de código)
   build\  bin\ obj\ publish\ installer\ModLoader-Setup-0.5.0.exe   (vigente; anterior\ vacía)
   reference\  DCE\{analisis, instalador-original, ejemplos}\  pruebas-juego\      (fuera de git)

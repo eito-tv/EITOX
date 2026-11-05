@@ -90,7 +90,7 @@ Todo ese material está en `reference/DCE/`, **fuera de git**: contiene binarios
 
 ## 3. Arquitectura del proyecto
 
-Raíz: `C:\REA-Projects\software\ModLoader`. Solución `ModLoader.sln` con 15 proyectos .NET 10 (la app usa `net10.0-windows`).
+Raíz: la raíz del repo (donde está `ModLoader.sln`). Solución `ModLoader.sln` con 15 proyectos .NET 10 (la app usa `net10.0-windows`).
 
 ```
 src/ModLoader.App   (WPF)            src/ModLoader.Cli  (modloader-cli)
