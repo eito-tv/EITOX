@@ -327,7 +327,7 @@ public class ProfileActivatorTests
         activator.Activate(ProfileActivator.Plan(profile, lib));
 
         var pak = VpkArchive.Open(Path.Combine(f.Engine.MountDir, "pak01_dir.vpk"));
-        Assert.Equal("B", Encoding.UTF8.GetString(pak.ReadEntry(pak.Find("shared.txt")!)));
+        Assert.Equal("B", Encoding.UTF8.GetString(pak.ReadEntry(pak.Find("shared.txt")!, VpkArchive.MaxTextBytes)));
         activator.Deactivate(profile, lib);
         Assert.False(f.Engine.GetMountState().LinePresent);
     }

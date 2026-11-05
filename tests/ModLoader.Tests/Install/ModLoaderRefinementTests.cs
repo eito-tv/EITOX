@@ -3,6 +3,8 @@ using ModLoader.Core;
 using ModLoader.Install;
 using ModLoader.Library;
 using ModLoader.Services;
+using ModLoader.Tests.TestSupport;
+using ModLoader.Vpk;
 
 namespace ModLoader.Tests.Install;
 
@@ -148,10 +150,23 @@ public class ModLoaderRefinementTests
         Assert.Equal("local/coach.vpk", Assert.Single(first.Conflicts).Winner.Id);
         f.Engine.ApplyVersusPlan(first);
         var pak = ModLoader.Vpk.VpkArchive.Open(Path.Combine(f.Engine.MountDir, InstallEngine.PakName));
-        Assert.Equal("FULL", Encoding.UTF8.GetString(pak.ReadEntry(pak.Find("models/weapons/arms/v_arms_coach.mdl")!)));
+        Assert.Equal("FULL", Encoding.UTF8.GetString(pak.ReadEntry(pak.Find("models/weapons/arms/v_arms_coach.mdl")!, VpkArchive.MaxTextBytes)));
     }
 
     // ---------- local mods ----------
+
+    // H-7: an addon whose image declares ~4 GB is still listed; only its preview is left out, and the scan does not crash.
+    [Fact]
+    public void HugeDeclaredPreviewDoesNotCrashTheScan()
+    {
+        using var f = new EngineFixture();
+        new RawVpkBuilder().AddText("addonimage.jpg", "JPEG").AddText("addoninfo.txt", "\"AddonInfo\" { \"addontitle\" \"Enorme\" }")
+            .Build(Path.Combine(f.Game.AddonsDir, "enorme.vpk"), corruptTree: tree => RawVpkBuilder.DeclareLength(tree, "addonimage", uint.MaxValue));
+
+        var mod = Assert.Single(f.Scan());
+        Assert.Equal("Enorme", mod.DisplayTitle);
+        Assert.Null(mod.PreviewPath);
+    }
 
     [Fact]
     public void LocalModsAreFoundWithTheirImageAndWorkshopNumberAndRepeatsAreRecognised()

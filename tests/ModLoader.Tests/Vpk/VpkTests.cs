@@ -24,6 +24,20 @@ public class VpkArchiveTests
 {
     private static readonly byte[] Big = Enumerable.Range(0, 70_000).Select(i => (byte)(i * 31)).ToArray();
 
+    // H-7: the size comes from the VPK itself; over the cap ReadEntry refuses before reserving that memory.
+    [Fact]
+    public void ReadEntryRefusesADeclaredSizeOverTheCapWithoutAllocatingIt()
+    {
+        using var t = new TempDir();
+        var path = new RawVpkBuilder().AddText("addonimage.jpg", "JPEG")
+            .Build(t.Combine("x.vpk"), corruptTree: tree => RawVpkBuilder.DeclareLength(tree, "addonimage", 200_000_000));
+        var vpk = VpkArchive.Open(path);
+
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        Assert.Throws<ModLoaderException>(() => vpk.ReadEntry(vpk.Entries.Single(), VpkArchive.MaxImageBytes));
+        Assert.True(GC.GetAllocatedBytesForCurrentThread() - before < 1024 * 1024);
+    }
+
     [Theory]
     [InlineData(1)]
     [InlineData(2)]
@@ -38,7 +52,7 @@ public class VpkArchiveTests
         var vpk = VpkArchive.Open(path);
         Assert.Equal(version, vpk.Version);
         Assert.Equal(2, vpk.Entries.Count);
-        Assert.Equal(Big, vpk.ReadEntry(vpk.Find("MODELS\\Survivors\\survivor_coach.mdl")!));
+        Assert.Equal(Big, vpk.ReadEntry(vpk.Find("MODELS\\Survivors\\survivor_coach.mdl")!, VpkArchive.MaxTextBytes));
     }
 
     [Fact]
@@ -50,7 +64,7 @@ public class VpkArchiveTests
         var vpk = VpkArchive.Open(path);
         var e = vpk.Entries.Single();
         Assert.Equal(8, e.PreloadLength);
-        Assert.Equal(data, vpk.ReadEntry(e));
+        Assert.Equal(data, vpk.ReadEntry(e, VpkArchive.MaxTextBytes));
     }
 
     [Fact]
@@ -60,7 +74,7 @@ public class VpkArchiveTests
         var path = new RawVpkBuilder().Add("bin", "data", "big", Big, split: true).Build(t.Combine("pak01_dir.vpk"));
         var vpk = VpkArchive.Open(path);
         Assert.Equal(t.Combine("pak01_000.vpk"), vpk.GetArchivePath(0));
-        Assert.Equal(Big, vpk.ReadEntry(vpk.Entries.Single()));
+        Assert.Equal(Big, vpk.ReadEntry(vpk.Entries.Single(), VpkArchive.MaxTextBytes));
     }
 
     [Fact]
@@ -190,7 +204,7 @@ public class VpkWriterTests
         {
             var e = vpk.Find(name);
             Assert.NotNull(e);
-            Assert.Equal(data, vpk.ReadEntry(e!));
+            Assert.Equal(data, vpk.ReadEntry(e!, VpkArchive.MaxTextBytes));
         }
 
         Assert.True(VpkValidator.Validate(path, verifyCrc: true).IsValid);
@@ -235,7 +249,7 @@ public class VpkMergerTests
         Assert.Equal(["b.vpk"], collision.Overridden);
 
         var merged = VpkArchive.Open(output);
-        Assert.Equal("from-A", Encoding.UTF8.GetString(merged.ReadEntry(merged.Find("models/shared.mdl")!)));
+        Assert.Equal("from-A", Encoding.UTF8.GetString(merged.ReadEntry(merged.Find("models/shared.mdl")!, VpkArchive.MaxTextBytes)));
         Assert.Null(merged.Find("addoninfo.txt"));
         Assert.True(VpkValidator.Validate(output, verifyCrc: true).IsValid);
     }
@@ -259,8 +273,8 @@ public class VpkMergerTests
         var output = t.Combine("m.vpk");
         VpkMerger.Merge([a], output);
         var m = VpkArchive.Open(output);
-        Assert.Equal(data, m.ReadEntry(m.Find("d/pre.bin")!));
-        Assert.Equal(data, m.ReadEntry(m.Find("d/split.bin")!));
+        Assert.Equal(data, m.ReadEntry(m.Find("d/pre.bin")!, VpkArchive.MaxTextBytes));
+        Assert.Equal(data, m.ReadEntry(m.Find("d/split.bin")!, VpkArchive.MaxTextBytes));
     }
 }
 

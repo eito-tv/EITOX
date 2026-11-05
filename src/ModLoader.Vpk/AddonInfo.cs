@@ -21,9 +21,9 @@ public sealed partial record AddonInfo(
         string? title = null, version = null, author = null, description = null, url = null;
         var deps = new List<ulong>();
 
-        if (archive.Find("addoninfo.txt") is { } infoEntry && infoEntry.TotalLength < 1024 * 1024)
+        if (archive.Find("addoninfo.txt") is { } infoEntry && infoEntry.TotalLength < VpkArchive.MaxTextBytes)
         {
-            var text = Encoding.UTF8.GetString(archive.ReadEntry(infoEntry));
+            var text = Encoding.UTF8.GetString(archive.ReadEntry(infoEntry, VpkArchive.MaxTextBytes));
             var root = KeyValuesParser.Parse(text, KvParseOptions.GameFile);
             var node = root.Children.FirstOrDefault(c => c.IsBlock) ?? root;
             title = Clean(node.GetValue("addontitle"));
