@@ -28,7 +28,7 @@ public class SprayBuilderTests
     public void MaterialsFollowTheGamesOwnImportFormat()
     {
         var spray = SprayBuilder.Build("logo", [RgbaImage.Solid(256, 256, 1, 2, 3)]);
-        Assert.StartsWith("\"LightmappedGeneric\"", spray.Vmt, StringComparison.Ordinal);
+        Assert.StartsWith("\"UnlitGeneric\"", spray.Vmt, StringComparison.Ordinal); // «brillo neón» by default
         Assert.Contains("\"$basetexture\"\t\"vgui/logos/custom/logo\"", spray.Vmt, StringComparison.Ordinal);
         Assert.Contains("\"$decal\"\t\"1\"", spray.Vmt, StringComparison.Ordinal);
         Assert.Contains("\"$decalscale\"\t\"1.000\"", spray.Vmt, StringComparison.Ordinal);

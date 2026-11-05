@@ -18,6 +18,12 @@ public sealed record SprayOptions
     public long WarnAboveBytes { get; init; } = SprayBuilder.SafeLimitBytes;
 
     public int MaxFrames { get; init; } = 64;
+
+    /// <summary>
+    /// «Iluminación Realista»: the decal material reacts to the light of the map (<c>VertexLitGeneric</c>). Off by default: the
+    /// spray keeps its full brightness everywhere (<c>UnlitGeneric</c>, «brillo neón»).
+    /// </summary>
+    public bool RealisticLighting { get; init; }
 }
 
 /// <param name="Vmt">Material next to the texture (<c>materials/vgui/logos/custom/</c>).</param>
@@ -84,7 +90,7 @@ public static partial class SprayBuilder
     /// size <see cref="PlanForGame"/> picks. If not even <see cref="MinSize"/> fits, evenly spaced frames are kept and the
     /// frame rate drops in proportion so the animation lasts the same.
     /// </summary>
-    public static SprayResult BuildForGame(string name, IReadOnlyList<RgbaImage> canvasFrames, int framesPerSecond)
+    public static SprayResult BuildForGame(string name, IReadOnlyList<RgbaImage> canvasFrames, int framesPerSecond, bool realisticLighting = false)
     {
         ArgumentNullException.ThrowIfNull(canvasFrames);
         if (canvasFrames.Count == 0)
@@ -96,12 +102,12 @@ public static partial class SprayBuilder
         var plan = PlanForGame(canvasFrames.Count, format, canvasFrames[0].Width);
         if (plan.Frames == canvasFrames.Count)
         {
-            return Build(name, canvasFrames, new SprayOptions { Size = plan.Size, Mipmaps = plan.Mipmaps, FramesPerSecond = framesPerSecond, MaxFrames = canvasFrames.Count });
+            return Build(name, canvasFrames, new SprayOptions { Size = plan.Size, Mipmaps = plan.Mipmaps, FramesPerSecond = framesPerSecond, MaxFrames = canvasFrames.Count, RealisticLighting = realisticLighting });
         }
 
         var kept = Enumerable.Range(0, plan.Frames).Select(i => canvasFrames[(int)((long)i * canvasFrames.Count / plan.Frames)]).ToList();
         var fps = Math.Max(1, (int)Math.Round(framesPerSecond * (double)plan.Frames / canvasFrames.Count));
-        var result = Build(name, kept, new SprayOptions { Size = plan.Size, Mipmaps = false, FramesPerSecond = fps, MaxFrames = kept.Count });
+        var result = Build(name, kept, new SprayOptions { Size = plan.Size, Mipmaps = false, FramesPerSecond = fps, MaxFrames = kept.Count, RealisticLighting = realisticLighting });
         return result with { Warnings = [$"Se usaron {kept.Count} de {canvasFrames.Count} fotogramas para no pasar de 511 KB.", .. result.Warnings] };
     }
 
@@ -110,7 +116,7 @@ public static partial class SprayBuilder
     /// each half the size of the previous one (512, 256, 128). The game picks the mipmap by distance, so each image appears
     /// at its range. At 512 even DXT5 stays well under <see cref="SafeLimitBytes"/>.
     /// </summary>
-    public static SprayResult BuildLenticular(string name, IReadOnlyList<RgbaImage> levels)
+    public static SprayResult BuildLenticular(string name, IReadOnlyList<RgbaImage> levels, bool realisticLighting = false)
     {
         ArgumentNullException.ThrowIfNull(levels);
         var safeName = SanitizeName(name);
@@ -121,7 +127,7 @@ public static partial class SprayBuilder
             throw new ModLoaderException(ErrorCode.InvalidFormat, "El spray lenticular no cabe en 511 KB.");
         }
 
-        return new SprayResult(safeName, vtf, BuildVmt(safeName, levels[0].Width, null), BuildUiVmt(safeName, null), VtfFile.ReadInfo(vtf), []);
+        return new SprayResult(safeName, vtf, BuildVmt(safeName, levels[0].Width, null, realisticLighting), BuildUiVmt(safeName, null), VtfFile.ReadInfo(vtf), []);
     }
 
     /// <summary>Exact size of the VTF that <see cref="VtfFile.Write"/> produces.</summary>
@@ -167,7 +173,7 @@ public static partial class SprayBuilder
         }
 
         int? fps = frames.Count > 1 ? options.FramesPerSecond : null;
-        return new SprayResult(safeName, vtf, BuildVmt(safeName, options.Size, fps), BuildUiVmt(safeName, fps), VtfFile.ReadInfo(vtf), warnings);
+        return new SprayResult(safeName, vtf, BuildVmt(safeName, options.Size, fps, options.RealisticLighting), BuildUiVmt(safeName, fps), VtfFile.ReadInfo(vtf), warnings);
     }
 
     /// <summary>
@@ -217,11 +223,12 @@ public static partial class SprayBuilder
     }
 
     /// <summary>
-    /// Decal material next to the texture, as the game's own spray import writes it (<c>LightmappedGeneric</c>,
-    /// <c>$decalscale</c> = 256 / size so every spray covers the same area on the wall).
+    /// Decal material next to the texture (<c>$decalscale</c> = 256 / size so every spray covers the same area on the wall):
+    /// <c>UnlitGeneric</c>, always at full brightness, or with <paramref name="realisticLighting"/> <c>VertexLitGeneric</c>,
+    /// which takes the light of the place where it is sprayed.
     /// </summary>
-    public static string BuildVmt(string name, int size, int? framesPerSecond) =>
-        Material("LightmappedGeneric", name, framesPerSecond,
+    public static string BuildVmt(string name, int size, int? framesPerSecond, bool realisticLighting = false) =>
+        Material(realisticLighting ? "VertexLitGeneric" : "UnlitGeneric", name, framesPerSecond,
             "\t\"$translucent\"\t\"1\"",
             "\t\"$decal\"\t\"1\"",
             $"\t\"$decalscale\"\t\"{(256.0 / size).ToString("0.000", CultureInfo.InvariantCulture)}\"");

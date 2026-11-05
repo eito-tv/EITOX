@@ -83,3 +83,23 @@ public class SprayModesTests
         Assert.Empty(ImageOps.SampleAtRate([], 5, 20));
     }
 }
+
+public class SprayLightingTests
+{
+    [Fact]
+    public void NeonByDefaultAndLitWhenAsked()
+    {
+        var img = RgbaImage.Solid(256, 256, 1, 2, 3);
+        Assert.StartsWith("\"UnlitGeneric\"", SprayBuilder.BuildForGame("a", [img], 5).Vmt, StringComparison.Ordinal);
+        Assert.StartsWith("\"VertexLitGeneric\"", SprayBuilder.BuildForGame("a", [img], 5, realisticLighting: true).Vmt, StringComparison.Ordinal);
+        // The same shared material for the three kinds: only the shader line follows the switch.
+        var animated = SprayBuilder.BuildForGame("anim", [img, RgbaImage.Solid(256, 256, 4, 5, 6)], 5, realisticLighting: true);
+        Assert.StartsWith("\"VertexLitGeneric\"", animated.Vmt, StringComparison.Ordinal);
+        Assert.Contains("animatedtextureframerate", animated.Vmt, StringComparison.Ordinal);
+        Assert.StartsWith("\"UnlitGeneric\"", SprayBuilder.BuildForGame("anim", [img, img], 5).Vmt, StringComparison.Ordinal);
+        var lenti = SprayBuilder.BuildLenticular("l", [RgbaImage.Solid(256, 256, 9, 9, 9), RgbaImage.Solid(128, 128, 1, 1, 1)], realisticLighting: true);
+        Assert.StartsWith("\"VertexLitGeneric\"", lenti.Vmt, StringComparison.Ordinal);
+        // The menu preview material does not change.
+        Assert.StartsWith("\"UnlitGeneric\"", lenti.UiVmt, StringComparison.Ordinal);
+    }
+}

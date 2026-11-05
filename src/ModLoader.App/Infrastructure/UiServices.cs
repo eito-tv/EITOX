@@ -8,6 +8,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Microsoft.Win32;
 using ModLoader.App.Views;
+using ModLoader.Core;
 using ModLoader.Sprays;
 
 namespace ModLoader.App.Infrastructure;
@@ -247,6 +248,85 @@ public static class WicImageLoader
         }
 
         return [.. keep.Select(i => frames[i])];
+    }
+}
+
+/// <summary>
+/// Frames of a short video (.mp4, .webm) through Windows' own media player (no extra libraries): the first
+/// <c>maxSeconds</c> are sampled at <c>fps</c>. WebM needs the «Extensiones de multimedia web» of Windows.
+/// Runs on the UI thread (the player needs it) but awaits between frames, so the window keeps responding.
+/// </summary>
+public static class VideoFrameLoader
+{
+    public static readonly string[] Extensions = [".mp4", ".webm"];
+
+    public static bool IsVideo(string path) => Extensions.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase);
+
+    public static async Task<LoadedImage> LoadAsync(string path, double maxSeconds, int fps, int maxEdge)
+    {
+        var player = new MediaPlayer { ScrubbingEnabled = true, IsMuted = true, Volume = 0 };
+        var opened = new TaskCompletionSource();
+        player.MediaOpened += (_, _) => opened.TrySetResult();
+        player.MediaFailed += (_, e) => opened.TrySetException(e.ErrorException ?? new InvalidOperationException("formato no compatible"));
+        try
+        {
+            player.Open(new Uri(Path.GetFullPath(path)));
+            if (await Task.WhenAny(opened.Task, Task.Delay(TimeSpan.FromSeconds(20))) != opened.Task)
+            {
+                throw new ModLoaderException(ErrorCode.InvalidFormat, "El vídeo tarda demasiado en abrirse.");
+            }
+
+            try
+            {
+                await opened.Task;
+            }
+            catch (Exception ex) when (ex is not ModLoaderException)
+            {
+                throw new ModLoaderException(ErrorCode.Unsupported,
+                    $"Windows no puede abrir este vídeo ({ex.Message}). Para WebM instala las «Extensiones de multimedia web» de Microsoft Store.");
+            }
+
+            // Playing a moment makes the first picture available; then every frame is reached by seeking while paused.
+            player.Play();
+            for (var i = 0; i < 40 && player.NaturalVideoWidth == 0; i++)
+            {
+                await Task.Delay(50);
+            }
+
+            player.Pause();
+            if (player.NaturalVideoWidth == 0 || player.NaturalVideoHeight == 0)
+            {
+                throw new ModLoaderException(ErrorCode.InvalidFormat, "El vídeo no tiene imagen.");
+            }
+
+            var total = player.NaturalDuration.HasTimeSpan ? player.NaturalDuration.TimeSpan.TotalSeconds : maxSeconds;
+            var seconds = Math.Min(total, maxSeconds);
+            var count = Math.Max(1, (int)Math.Floor(seconds * fps));
+            var k = Math.Min(1.0, (double)maxEdge / Math.Max(player.NaturalVideoWidth, player.NaturalVideoHeight));
+            var w = Math.Max(1, (int)(player.NaturalVideoWidth * k));
+            var h = Math.Max(1, (int)(player.NaturalVideoHeight * k));
+            var frames = new List<RgbaImage>(count);
+            for (var i = 0; i < count; i++)
+            {
+                player.Position = TimeSpan.FromSeconds(i / (double)fps);
+                await Task.Delay(i == 0 ? 250 : 90);
+                var visual = new DrawingVisual();
+                using (var dc = visual.RenderOpen())
+                {
+                    dc.DrawVideo(player, new Rect(0, 0, w, h));
+                }
+
+                var target = new RenderTargetBitmap(w, h, 96, 96, PixelFormats.Pbgra32);
+                target.Render(visual);
+                frames.Add(WicImageLoader.ToRgba(target));
+            }
+
+            return new LoadedImage(frames, fps, seconds, (int)Math.Floor(total * fps));
+        }
+        finally
+        {
+            player.Close();
+        }
     }
 }
 

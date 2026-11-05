@@ -13,6 +13,17 @@ Agente · Rama · Commits
 
 ---
 
+## 2026-11-05 — Sprays: deshacer/rehacer, modo lectura, pegar, vídeo y Brillo Neón
+Claude Code para Eito · main · «Sprays: deshacer/rehacer, modo lectura, pegar, vídeo y Brillo Neón»
+- Deshacer / Rehacer (Ctrl+Z, Ctrl+Y o Ctrl+Shift+Z) en la barra: pila de estados (imagen y posición/tamaño de cada lienzo, lienzo elegido y, en un GIF, rango y limpiezas). Un arrastre o una ráfaga de rueda o de rango cuentan como un paso; Rehacer solo tras Deshacer. No hay rotación en el editor, así que no se guarda.
+- Lienzo: un clic fuera de la imagen oculta el contorno y las esquinas; un clic sobre ella los vuelve a mostrar. La imagen no puede salir del todo: siempre quedan 24 px dentro. Ctrl+V pega una imagen del portapapeles (con transparencia si viene en PNG) o un archivo copiado.
+- Flujo: el nombre es obligatorio para guardar; un spray de la lista se abre en modo lectura (botón «Habilitar Edición») y, si se cambia, el botón dice «Actualizar Spray» y guarda sin preguntar (si se renombra, el anterior va a la papelera; los sprays ajenos siguen pidiendo confirmación). «Crear nuevo» limpia sin preguntar; cambiar de spray tampoco pregunta. Sin destello: el spray se prepara en segundo plano y se muestra de una vez, con una capa de carga opaca.
+- «Brillo Neón (Luz Propia)» (activado por defecto, UnlitGeneric; desactivado, VertexLitGeneric) con ayuda (?) al pasar el ratón o al hacer clic. Una sola generación de VMT para estático, animado y lenticular; solo cambia la línea del shader. Antes el VMT usaba LightmappedGeneric. Al abrir un spray se lee su shader.
+- Vídeo .mp4 / .webm: el reproductor de Windows extrae los primeros 10 s a 5 FPS (50 fotogramas como mucho, 512 px) a la línea de tiempo. WebM necesita las «Extensiones de multimedia web».
+- Sin cambios en «Eliminar Fondo», ModLoader ni `InstallEngine`.
+- Validación: `dotnet build -c Release` sin avisos; `dotnet test` 357/357. UI Automation sobre la copia del juego (25 comprobaciones): Deshacer/Rehacer y sus estados, Ctrl+Z/Ctrl+Y, nombre obligatorio, guardar con UnlitGeneric, Crear nuevo, modo lectura y desbloqueo, «Actualizar Spray» con VertexLitGeneric, renombrar, Ctrl+V, vídeo de 12 s → 50 fotogramas.
+- Pendiente: el clic para deseleccionar y el límite de arrastre solo se revisaron en el código (necesitan el ratón); comprobar en partida la diferencia Unlit/VertexLit en un decal.
+
 ## 2026-11-05 — Sprays: GIF con todos sus fotogramas y calidad en vivo
 Claude Code para Eito · main · «Sprays: GIF con todos sus fotogramas y calidad en vivo»
 - GIF / Animado: se cargan todos los fotogramas del GIF (hasta 500) en la línea de tiempo, que se virtualiza (solo se dibujan las celdas visibles). Por defecto se eligen los 5 primeros; la barra de selección tiene dos tiradores y un clic en un fotograma mueve el extremo más cercano. Sin límite de 5: el número de fotogramas lo decide el usuario. Un spray animado reabierto desde la lista entra con todos sus fotogramas elegidos.
