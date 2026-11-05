@@ -13,87 +13,12 @@ Agente · Rama · Commits
 
 ---
 
-## 2026-11-05 — Sprays: corrección del shader, «Crear nuevo spray» y rediseño del editor
-Claude Code para Eito · main · «Sprays: shader del interruptor, Crear nuevo spray y editor rediseñado»
-- Bug del shader: al cargar otra imagen o cambiar de modo, `StartNewSpray` volvía a encender «Brillo Neón» sin avisar, y el spray se guardaba con `UnlitGeneric` aunque el usuario lo hubiera apagado. Ahora el interruptor conserva la elección (solo al abrir un spray de la lista se lee su shader). «Equipar» de un spray ajeno también escribe el shader del interruptor. El VMT del decal lleva solo `$translucent`, `$decal` y `$decalscale` (nada que fuerce la luz).
-- «Crear nuevo spray aquí» es ahora un único botón grande: limpia el lienzo y el nombre (mismo modo) y abre el selector de archivo; admite soltar archivos y tiene menú contextual (Pegar imagen, Elegir archivo…, Empezar de cero). El botón pequeño se quitó.
-- Una imagen nueva deja el nombre vacío (nada de nombres automáticos ni del archivo); guardar espera a que se escriba.
-- Rediseño responsivo: columnas proporcionales (izquierda `*` entre 320 y 400 px, derecha `2.6*`); arriba el tipo de spray y «Brillo Neón»; lienzo grande con una columna lateral (vista previa de 180 px «Así se verá», lienzos en dos columnas, «Imagen para este lienzo» y «Añadir lienzo»); debajo del lienzo el banner de calidad, la línea de tiempo, las herramientas y el botón de guardar. Margen alrededor del tablero de 64 a 40 px (lienzo más grande).
-- Validación: `dotnet build -c Release` sin avisos; `dotnet test` 357/357. UI Automation sobre la copia del juego: 29 comprobaciones, entre ellas apagar «Brillo Neón», cargar otra imagen y guardar → `VertexLitGeneric`; nombre vacío tras cargar, pegar o crear; «Crear nuevo spray» mantiene el modo; Lenticular con «Imagen para este lienzo».
-- Pendiente: comprobar en partida la diferencia Unlit / VertexLit.
-
-## 2026-11-05 — Sprays: deshacer/rehacer, modo lectura, pegar, vídeo y Brillo Neón
-Claude Code para Eito · main · «Sprays: deshacer/rehacer, modo lectura, pegar, vídeo y Brillo Neón»
-- Deshacer / Rehacer (Ctrl+Z, Ctrl+Y o Ctrl+Shift+Z) en la barra: pila de estados (imagen y posición/tamaño de cada lienzo, lienzo elegido y, en un GIF, rango y limpiezas). Un arrastre o una ráfaga de rueda o de rango cuentan como un paso; Rehacer solo tras Deshacer. No hay rotación en el editor, así que no se guarda.
-- Lienzo: un clic fuera de la imagen oculta el contorno y las esquinas; un clic sobre ella los vuelve a mostrar. La imagen no puede salir del todo: siempre quedan 24 px dentro. Ctrl+V pega una imagen del portapapeles (con transparencia si viene en PNG) o un archivo copiado.
-- Flujo: el nombre es obligatorio para guardar; un spray de la lista se abre en modo lectura (botón «Habilitar Edición») y, si se cambia, el botón dice «Actualizar Spray» y guarda sin preguntar (si se renombra, el anterior va a la papelera; los sprays ajenos siguen pidiendo confirmación). «Crear nuevo» limpia sin preguntar; cambiar de spray tampoco pregunta. Sin destello: el spray se prepara en segundo plano y se muestra de una vez, con una capa de carga opaca.
-- «Brillo Neón (Luz Propia)» (activado por defecto, UnlitGeneric; desactivado, VertexLitGeneric) con ayuda (?) al pasar el ratón o al hacer clic. Una sola generación de VMT para estático, animado y lenticular; solo cambia la línea del shader. Antes el VMT usaba LightmappedGeneric. Al abrir un spray se lee su shader.
-- Vídeo .mp4 / .webm: el reproductor de Windows extrae los primeros 10 s a 5 FPS (50 fotogramas como mucho, 512 px) a la línea de tiempo. WebM necesita las «Extensiones de multimedia web».
-- Sin cambios en «Eliminar Fondo», ModLoader ni `InstallEngine`.
-- Validación: `dotnet build -c Release` sin avisos; `dotnet test` 357/357. UI Automation sobre la copia del juego (25 comprobaciones): Deshacer/Rehacer y sus estados, Ctrl+Z/Ctrl+Y, nombre obligatorio, guardar con UnlitGeneric, Crear nuevo, modo lectura y desbloqueo, «Actualizar Spray» con VertexLitGeneric, renombrar, Ctrl+V, vídeo de 12 s → 50 fotogramas.
-- Pendiente: el clic para deseleccionar y el límite de arrastre solo se revisaron en el código (necesitan el ratón); comprobar en partida la diferencia Unlit/VertexLit en un decal.
-
-## 2026-11-05 — Sprays: GIF con todos sus fotogramas y calidad en vivo
-Claude Code para Eito · main · «Sprays: GIF con todos sus fotogramas y calidad en vivo»
-- GIF / Animado: se cargan todos los fotogramas del GIF (hasta 500) en la línea de tiempo, que se virtualiza (solo se dibujan las celdas visibles). Por defecto se eligen los 5 primeros; la barra de selección tiene dos tiradores y un clic en un fotograma mueve el extremo más cercano. Sin límite de 5: el número de fotogramas lo decide el usuario. Un spray animado reabierto desde la lista entra con todos sus fotogramas elegidos.
-- Calidad en vivo: «Así se verá en el juego (5 FPS) · N fotogramas · Calidad: 256x256 (Excelente)» (128 «Baja, se verá borroso», 64 «Muy baja…», en ámbar). El lienzo y la vista previa muestran al momento los fotogramas a la resolución final y luego el resultado exacto ya comprimido.
-- Motor: `SprayBuilder.PlanForGame` baja la resolución hasta 64 px (con mipmaps primero) antes de quitar fotogramas; DXT1 si es opaco y cubre el lienzo, DXT5 si hay transparencia; nunca más de 511 KB. Los fotogramas se dibujan directamente al tamaño final.
-- Memoria: el GIF se decodifica fotograma a fotograma, cada uno a lo sumo 1024×1024 y todos juntos dentro de ~190 MB; los búferes grandes se devuelven al sistema al terminar de cargar o al descartar un GIF.
-- Cambiar entre Estático, GIF y Lenticular empieza con lienzos vacíos. Lenticular: la vista previa alterna «cerca» y «lejos» con un fundido en bucle.
-- Corregido durante las pruebas: guardar justo después de mover la selección usaba aún el rango anterior (ahora el botón espera a «Preparando fotogramas…» y guardar prepara el rango si hace falta); una conversión antigua podía pisar el texto de calidad.
-- Validación: `dotnet build -c Release` sin avisos; `dotnet test` 356/356. Estrés con UI Automation sobre la copia del juego, con GIF de 39 MB (60 fotogramas de 720 px), 27 MB (240 fotogramas) y 98 MB (40 fotogramas de 1400 px): carga en 5,8 / 5,1 / 26,5 s, la interfaz siempre respondió en menos de 0,3 s, picos de 347 / 587 / 881 MB; guardados con todos los fotogramas a 128 / 64 / 128 px, 491 600 / 491 600 / 437 520 bytes, igual que lo anunciado. Tres recargas del GIF de 39 MB: 672 → 658 → 578 MB (sin fugas).
-- Pendiente: arrastrar los tiradores con el ratón solo se revisó a mano en el código (la prueba usó clics en la línea de tiempo); probar en partida un spray animado largo.
-
-## 2026-11-04 — v0.6.0: Spray Maker (estático, animado y lenticular)
-Claude Code para Eito · main · «v0.6.0: Spray Maker (estático, animado y lenticular)»
-- Versión 0.6.0 (`Directory.Build.props` e instalador).
-- Selector de tipo en el lienzo: «Estático» (1 lienzo), «GIF / Animado» (2 lienzos, «+» hasta 5; un GIF los rellena desde su línea de tiempo, remuestreado a 5 FPS con sus tiempos reales, con «Inicio» y clic en un fotograma; vista previa a 5 FPS) y «Lenticular» («Cerca» 512, «Lejos», «+» añade «Media distancia»; se escriben como mipmaps distintos). Los fotogramas de un mismo GIF se mueven, limpian y recortan juntos. Se puede soltar una imagen en cada lienzo pequeño.
-- Lo que muestra el lienzo es el archivo ya comprimido (decodificado del VTF de cada reconstrucción), y spinner mientras se carga.
-- Motor (`ModLoader.Sprays`): `SafeLimitBytes` = 511 KB (523 264 bytes) para todo lo que crea EITOX; tamaño desde 512 px hacia abajo (con mipmaps primero); `AnimationFps` = 5 en el VMT; `VtfFile.WriteMipLevels` y `ReadFrames(data, mip)`; `SprayBuilder.BuildLenticular` y `ReadLenticularLevels` (un lenticular de la lista se abre en su modo); `ImageOps.SampleAtRate`. El cargador de GIF lee los retardos y solo guarda los fotogramas usados.
-- Mis Sprays: etiqueta verde «Equipado» (último `cl_logofile` del bloque de autoexec o, si no hay, de `cfg/config.cfg`); «N archivos» abre `left4dead2\sprays` y el icono de carpeta abre el explorador con el .vtf del lienzo seleccionado. Detalle de cada spray en lenguaje llano («Animado · 10 fotogramas…»).
-- Bug de la lista (se seleccionaba el de abajo): la selección por arrastre del ListBox seguía al ratón mientras el panel cambiaba de alto; ahora se selecciona al pulsar y el panel izquierdo ya no cambia de alto (se quitó el deslizador de FPS).
-- «Previsualización» queda fuera del recuadro; el área de carga lleva el título «Crear nuevo spray aquí».
-- Sin cambios en ModLoader, `VersusPlanner`, `TransactionJournal` ni `InstallEngine`.
-- Validación: `dotnet build -c Release` sin avisos; `dotnet test` 350/350 (10 nuevas en `SprayModesTests`). UI Automation sobre la copia del juego: estático 512×512 de 349 632 bytes; GIF → 5 lienzos, 5 fotogramas a 256, 218 600 bytes, VMT a 5 FPS; lenticular 512 con 10 mipmaps; clics reales con el ratón en cuatro sprays de la lista (cada uno queda seleccionado y abierto, animado y lenticular en su modo); «Equipado» en un único spray. Instalación real no tocada.
-- Pendiente: probar en partida un spray animado y uno lenticular creados por EITOX (los 5 FPS del motor son un dato del dueño, sin verificar aquí).
-
-## 2026-11-04 — Sprays: pulido de UX (guías, edición desde la lista, equipar)
-Claude Code para Eito · main · «Sprays: guías con imán, edición desde la lista y equipar»
-- Menú: «Sprays» ahora va entre «Paquetes de mods» y «Herramientas».
-- Panel izquierdo sin textos técnicos («Se guardará como…», «Formato detectado»): «Mis Sprays» ocupa el resto del alto. Es una lista con selección; al hacer clic en un spray se abre en el lienzo tal cual (sin recorte; FPS leído de su VMT si es animado). Botón «Equipar en el juego» (`cl_logofile` en autoexec.cfg); si el spray solo está en `left4dead2\sprays`, pide confirmación, manda el original a la papelera y lo instala idéntico en el formato del juego.
-- Lienzo: guías tenues (tercios y centro) mientras se mueve o escala, e imán a bordes, tercios y centro (`ModLoader.Services/CanvasSnap`, umbral 6 px; Alt para mover libre). La guía usada se dibuja en cian.
-- «Eliminar Imagen» en la barra: vacía el lienzo y todo lo de la imagen en memoria y deshabilita el botón principal. «Auto-recorte» pasa a la cabecera del lienzo para que la barra quepa en una fila.
-- Abajo a la derecha, «Añadir a la carpeta de Sprays» (deshabilitado sin imagen o por encima de 512 KB) en lugar de la línea «256×256 · DXT5 · …» (ahora en su tooltip); el aviso rojo de 512 KB sigue a su izquierda. Ya no pregunta «¿Usarlo ahora?»: eso lo hace «Equipar». Al guardar, la lista selecciona el spray, lo desplaza a la vista y lo hace parpadear 1 s. Guardar un spray ajeno abierto desde la lista pide confirmación y manda el original a la papelera.
-- Sin cambios en la conversión VTF, `SprayInstaller` ni `InstallEngine` (solo se usan sus métodos públicos).
-- Validación: `dotnet build -c Release` sin avisos; `dotnet test` 340/340 (6 nuevas de `CanvasSnap`). UI Automation sobre la copia del juego: orden del menú, botón deshabilitado sin imagen y tras «Eliminar Imagen», arrastre real con guías e imán (capturas), guardar → seleccionado en la lista, abrir JunoRGB desde la lista, equiparlo (VTF idéntico + `cl_logofile`), editar y guardar bocchi (original en la papelera). Instalación real no tocada.
-- Entrega: `ModLoader.exe` autocontenido de un solo archivo en el Escritorio (y copia Release en `EITOX_Builds\EITOX-0.5.0`).
-- Pendiente: probar en partida un spray equipado así; revisar a mano el parpadeo (las capturas no lo pillan a mitad).
-
-## 2026-11-04 — Creador de Sprays (página propia)
-Claude Code para Eito · main · «Sprays: creador con lienzo, quitar fondo y formato del juego»
-- Nueva entrada «Sprays» en el menú (entre Herramientas y Juego); se retira la pestaña Sprays de Herramientas. La tarjeta «Sprites» de Inicio abre la página nueva.
-- `SprayCreatorPage` + `SprayCreatorViewModel`: zona de arrastrar y soltar, nombre, FPS solo para GIF (leído del archivo), lienzo de 256×256 con tablero de transparencia (arrastrar para mover, esquinas o rueda para escalar, lo que sobresale se ve atenuado y se corta), «Eliminar Fondo», «Restaurar», «Recortar», interruptor «Auto-recorte», línea de resultado (resolución, formato, KB; rojo por encima de 512 KB) y «Mis Sprays» con miniaturas y papelera.
-- Motor (`ModLoader.Sprays`; `InstallEngine`, `VersusPlanner` y ModLoader sin tocar): `ImageOps.Place/TrimTransparent/Crop`, `BackgroundRemover` (relleno desde el borde con el color dominante, borde suave, sin red), `SprayBuilder.BuildForGame` (tamaño automático ≤ 512 KB: 256 con mipmaps → 256 → 128 con mipmaps → 128 → menos fotogramas a ritmo proporcional), DXT5 si hay algún alfa < 255 y DXT1 si es opaco, VMT como la importación del juego, `VtfFile.ReadFrames` lee 7.3+ y la miniatura 0×0 de los 7.1.
-- `SprayInstaller` escribe el formato del menú del juego (`logos/custom/<n>.vtf/.vmt`, `logos/UI/<n>.vmt`) y una copia en `left4dead2/sprays`, en una transacción con archivos creados rastreados y registro SHA-256 de los cuatro. `ListLibrary` crea la carpeta si falta. `Remove` (antes `Uninstall`) mueve a la papelera el spray y su pareja del juego, también si es ajeno (decisión del dueño), siempre con confirmación. Registros antiguos (`logos/<n>`) siguen reconocidos.
-- Sin librerías nuevas: la decodificación sigue en WIC (PNG, JPG, GIF, BMP y WEBP con el códec de Windows) y el VTF es propio, así que no se añadió ImageSharp.
-- Validación: `dotnet build` sin avisos; `dotnet test` 334/334 (antes 314). Modo captura con `EITOX_SCREENSHOT_SPRAY` sobre una copia del juego con 6 sprays reales: miniaturas de VTF 7.1 y animados, PNG con fondo quitado, GIF de 12 fotogramas → 128×128 DXT5 256 KB. UI Automation sobre la copia: cargar, quitar fondo, instalar (4 archivos + `cl_logofile`), quitar un spray ajeno con su pareja y el propio (autoexec limpio). Instalación real solo leída.
-- Pendiente: probar en partida un spray creado por EITOX (estático y animado); arrastrar/escalar con el ratón solo revisado a mano en el código, no automatizado.
-
-## 2026-11-03 — Botón único, tarjetas con «Agregar al paquete» y cuadrícula adaptable
-Claude Code para Eito · main · «ModLoader: botón único, tarjetas y cuadrícula adaptable»
-- Un solo botón de paquete (`LibraryViewModel.Action`): «Crear paquete», «Actualizar paquete» o «Dejar Vanilla»; siempre instalación limpia.
-- `ModPresentation.CanPackage`: desde la biblioteca, los mods locales (VPK puestos a mano en addons) quedan bloqueados como los mapas. El planificador y «Paquetes de mods» no cambian.
-- «Seleccionar todos» sin ventanas: marca solo los compatibles sin advertencias; se retira `ModListWindow`. «Con advertencias» queda para Host-Only o choque con otro mod; silenciar sonidos ya no lo activa.
-- Tarjetas sin casilla: botón «Agregar al paquete» → «Añadido ✓» (verde suave, animado) o «Bloqueado» con candado; marcadas en cian. Cuadrícula adaptable (`CardWidthConverter`): columnas de ~230 px que llenan la fila. Filtros con casilla visual e iconos en Origen. Sin el texto «X de Y mods».
-- Motor: «Dejar Vanilla» conserva la carpeta `mods` (solo borra `pak01_dir.vpk` y sus dos notas, y la línea de `gameinfo.txt`). Pruebas de desmontaje actualizadas.
-- Validación: `dotnet test` 314/314. E2E con UI Automation sobre copia del juego: botón Crear → Actualizar → Dejar Vanilla, «Seleccionar todos» (73, sin ventanas), 2 añadidos a mano y paquete creado, vanilla con `mods` vacía conservada, cuadrícula a dos tamaños. Instalación real sin cambios.
-
-## 2026-11-03 — Hook pre-push: nada directo a main
-Claude Code (Opus 5.5) para Juan · chore/pre-push-main · «chore: hook pre-push que rechaza subir directo a main», «docs: flujo con hook pre-push y sin push directo a main»
-- `.githooks/pre-push` (sh, LF, 100755) rechaza cualquier push con destino `refs/heads/main`. Motivo: el repositorio es privado en el plan gratuito y GitHub no permite reglas ni protección de ramas (`protected: false`; la API de reglas responde 403).
-- `FLUJO_TRABAJO.md`: regla nueva en «Git» (hook, motivo y `--no-verify` prohibido salvo acuerdo de los dos) y el paso 3 de «Al cerrar» pasa a push de la rama propia + PR.
-- Validación con `git push --dry-run` (el hook se ejecuta igual): a `prueba-pre-push` pasa; a `HEAD:main`, `HEAD:refs/heads/main` y a la rama y `main` juntas, rechazado. Remoto sin cambios.
-- Pendiente: cada integrante necesita `git config core.hooksPath .githooks`; sin eso el hook no actúa.
+## 2026-11-03 — CleanOrphans ya no toca carpetas mods ajenas (N-2)
+Claude Code (Opus 5.5) para Juan · fix/clean-orphans-foreign · «test: CleanOrphans no debe tocar una carpeta mods ajena», «fix: CleanOrphans solo borra los temporales exactos de ModLoader», «test: temporal real con GUID de 32 hex y .bak ajeno intacto»
+- `CleanOrphans` solo borra `pak01_dir.vpk.modloader-building` y los `.{nombre}.{guid32}.tmp` de AtomicFile para los tres archivos que ModLoader escribe en `mods`. Se elimina la rama que mandaba cualquier `*.tmp`/`*.bak` a la papelera: la función que creaba esos `.bak` solo existió en local de Eito y nunca se publicó.
+- Alcance: Montar siempre; Desmontar solo con la línea marcada `Game mods // ModLoader` y una carpeta `mods` ajena (con línea sin marcar ya salía antes de `CleanOrphans`, queda una prueba de regresión).
+- Validación: `dotnet test -c Release -p:EitoxCopyBuild=false` 316/316 tras integrar `main` (313 + 3 nuevas). Sin el arreglo fallan Montar, Desmontar con línea marcada y `CleanPackageTests`; la de línea sin marcar pasa. «Apartar paquete ajeno» sin tocar.
+- Pendiente: revisión de Eito.
 
 ## 2026-11-03 — El mod que pierde un choque no deja piezas sueltas
 Claude Code para Eito · main · «Paquete: quitar del mod perdedor las piezas del ítem que pierde» (motor tocado con autorización del dueño)

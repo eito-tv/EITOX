@@ -14,7 +14,7 @@
 - Decisiones del equipo: [DUDAS.md](DUDAS.md).
 
 ## Hallazgos abiertos
-Registrados, sin corregir. Detalle en [docs/auditoria-2026-11-01-b.md](docs/auditoria-2026-11-01-b.md) (H-*) y [docs/auditoria-2026-11-03.md](docs/auditoria-2026-11-03.md) (N-*).
+Registrados, sin corregir salvo los marcados como «Corregido». Detalle en [docs/auditoria-2026-11-01-b.md](docs/auditoria-2026-11-01-b.md) (H-*) y [docs/auditoria-2026-11-03.md](docs/auditoria-2026-11-03.md) (N-*).
 
 | Id | Hallazgo | Archivo |
 |---|---|---|
@@ -34,7 +34,7 @@ Registrados, sin corregir. Detalle en [docs/auditoria-2026-11-01-b.md](docs/audi
 | H-14 | Marca mezclada EITOX / ModLoader | instalador, `AppId`, mutex, `Product`, README |
 | H-15 | Versión escrita a mano en 4 sitios | `Directory.Build.props`, `installer/ModLoader.iss`, `README.md`, User-Agent |
 | N-1 | Límite de 2,5 GB solo en la interfaz (acceso directo y CLI usan 4 GB) | `App.xaml.cs`, CLI, `InstallEngine.Mount` |
-| N-2 | `CleanOrphans` borra en una carpeta `mods` ajena | `src/ModLoader.Install/InstallEngine.cs` |
+| N-2 | **Corregido** (`fix/clean-orphans-foreign`): `CleanOrphans` borraba en una carpeta `mods` ajena | `src/ModLoader.Install/InstallEngine.cs` |
 | N-3 | Cada build Release toca el Escritorio | `src/ModLoader.App/ModLoader.App.csproj` |
 | N-4 | La vigilancia del juego puede morir sin avisar | `Shell.cs` |
 | N-5 | «Jugar» exige tener paquete | `CanLaunch` |
