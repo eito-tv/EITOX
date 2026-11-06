@@ -15,11 +15,8 @@ public sealed record HomeCard(string Title, string Description, string Glyph, st
     public Brush? Brush => Application.Current?.TryFindResource(ColorKey) as Brush;
 }
 
-public sealed record SocialLink(string Name, string? Url)
-{
-    public bool Available => Url is not null;
-    public string Hint => Available ? Url! : "Próximamente";
-}
+/// <summary>A public profile with its address; profiles without one are not listed (<see cref="Branding.UsableSocials"/>).</summary>
+public sealed record SocialLink(string Name, string Url);
 
 public sealed partial class HomeViewModel : PageViewModel
 {
@@ -57,7 +54,7 @@ public sealed partial class HomeViewModel : PageViewModel
             new("Limpiar caché", "Elimina datos temporales de EITOX.", "", "TextDim", null),
         ];
 
-        Socials = [.. Branding.Socials.Select(s => new SocialLink(s.Name, s.Url))];
+        Socials = [.. Branding.UsableSocials.Select(s => new SocialLink(s.Name, s.Url))];
         State.LibraryReloaded += RefreshStats;
     }
 
@@ -68,7 +65,7 @@ public sealed partial class HomeViewModel : PageViewModel
     public IReadOnlyList<HomeCard> Profiles { get; }
     public IReadOnlyList<HomeCard> QuickActions { get; }
     public IReadOnlyList<SocialLink> Socials { get; }
-    public bool CanDonate => Branding.DonationUrl is not null;
+    public bool CanDonate => Branding.CanDonate;
 
     [ObservableProperty]
     private string _modsText = "—";
@@ -132,8 +129,17 @@ public sealed partial class EitoViewModel(AppState state) : PageViewModel(state)
     public override string Title => "Eito";
     public override string Glyph => "";
 
-    public IReadOnlyList<SocialLink> Socials { get; } = [.. Branding.Socials.Select(s => new SocialLink(s.Name, s.Url))];
-    public bool CanDonate => Branding.DonationUrl is not null;
+    public IReadOnlyList<SocialLink> Socials { get; } = [.. Branding.UsableSocials.Select(s => new SocialLink(s.Name, s.Url))];
+    public bool CanDonate => Branding.CanDonate;
+
+    /// <summary>What is still missing under the buttons, or null (hidden) when every link is filled in.</summary>
+    public string? PendingText => (Socials.Count > 0, CanDonate) switch
+    {
+        (false, false) => "Las donaciones y los enlaces se activarán cuando estén disponibles.",
+        (true, false) => "Las donaciones se activarán cuando estén disponibles.",
+        (false, true) => "Los enlaces se activarán cuando estén disponibles.",
+        _ => null,
+    };
 
     [RelayCommand]
     private void OpenSocial(SocialLink link) => Branding.Open(link?.Url);
