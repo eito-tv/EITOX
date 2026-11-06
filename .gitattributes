@@ -9,6 +9,9 @@
 *.props   text eol=crlf
 *.sln     text eol=crlf
 
+# La bitácora se une sola: dos ramas que añaden entradas arriba no chocan (ver FLUJO_TRABAJO.md).
+docs/cambios.md merge=union
+
 *.png binary
 *.ico binary
 *.jpg binary
