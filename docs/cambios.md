@@ -19,6 +19,12 @@ Claude Code (Opus 5.5) para Juan · fix/ventana-vanilla · «fix: ventana propia
 - `--screenshots` captura también esta ventana (`package-vanilla.png`), con el paquete montado si lo hay o con una línea de ejemplo.
 - Validación: compila sin advertencias; 434/434 pruebas; captura revisada. Sin pruebas nuevas porque no cambia lógica fuera de la interfaz.
 - Pendiente: verlo con un paquete montado de verdad en las pruebas manuales de #35.
+## 2026-11-05 — Kit de pruebas: carpetas que faltaban y operación interrumpida simulada (#35)
+Claude Code (Opus 5.5) para Juan · fix/kit-pruebas · «fix: kit de pruebas con la carpeta mods de la raíz y danar -Que interrumpida (#35)»
+- `comun.ps1`: la foto miraba `left4dead2\mods`, pero EITOX monta el pak en `mods` de la **raíz** del juego (`InstallEngine.MountDir`); se cambia por esa. Se añaden las demás carpetas del juego donde escribe EITOX: `modloader_mount` (la antigua, que limpia), `left4dead2\materials\correction` (Diagnóstico repone la visión) y el primer nivel de `left4dead2\addons` y `addons\workshop` (instalar y desinstalar). Los addons van sin SHA-256, con tamaño y fecha, porque son VPK grandes.
+- `danar.ps1 -Que interrumpida`: deja como `Pending` la última operación del journal si está `Committed` y su respaldo existe (cambia solo la línea `State`, con copia previa del registro). Se niega si no hay operaciones, si la última no está terminada o si le falta el respaldo. Después, `-Que respaldo` aparta el respaldo de esa operación. `LEEME.md` explica que simula el corte y no lo reproduce.
+- Validación: 10 casos en Windows PowerShell 5.1 contra un juego falso. La foto incluye `mods`, `modloader_mount`, `correction`, `addons\local.vpk` y `addons\workshop\123.vpk`, y deja fuera `left4dead2\mods` y las subcarpetas de `addons`. `comparar` detecta un addon instalado, un VPK del workshop cambiado y el pak quitado (código 1). `interrumpida` se negó sin journal, con la última `RolledBack`, sin respaldo, con la última ya `Pending` y sin la marca. Con todo en orden, solo cambió `State` en el registro más reciente y el anterior siguió `Committed`. `respaldo` apartó solo ese respaldo. No probado contra EITOX real (que el diálogo salga y revierta), ni en PowerShell 7.
+- Pendiente: hacer las pruebas manuales de #35.
 
 ## 2026-11-05 — Kit de pruebas manuales (#35)
 Claude Code (Opus 5.5) para Juan · chore/kit-pruebas-manuales · «chore: kit de pruebas manuales (#35)»
