@@ -22,6 +22,14 @@ Claude Code (Opus 5.5) para Juan · fix/16-limpieza-interfaz · «fix: botones d
 - Validación: `dotnet build -c Release` sin avisos; `dotnet test -c Release` 432/432 (9 nuevas en `PublicLinkTests`). Capturas con `--screenshots` de Juego y Eito revisadas; el bloque de redes de Inicio queda fuera de la captura. La confirmación nueva vive en el ViewModel (WPF), sin prueba automática.
 - Pendiente: filas 3, 13, 15, 16 y N-5 de #16; textos con «ModLoader» en Diagnóstico y Paquetes; recargar la biblioteca tras «Desactivar el paquete Versus»; un aviso de Diagnóstico para el paquete montado sin mods en la biblioteca.
 
+## 2026-11-05 — La bitácora se une sola (merge=union)
+Claude Code (Opus 5.5) para Juan · chore/bitacora-merge-union · «chore: la bitácora se une sola (merge=union)», «docs: recupera en la bitácora N-2 y F-6; regla de unión en FLUJO_TRABAJO»
+- `.gitattributes`: `docs/cambios.md merge=union`. Dos ramas que añaden entradas arriba ya no chocan: git conserva las dos. Probado con dos ramas locales (sin la regla: conflicto con 3 marcadores; con ella: merge automático, 0 marcadores, las dos entradas). Solo se pierde la línea en blanco entre las dos entradas nuevas.
+- `ESTADO.md` se deja fuera: es una tabla y, si dos ramas cambian filas cercanas, `union` deja las dos versiones de cada fila (la vieja y la corregida) sin avisar. Comprobado con `git merge-file --union`.
+- `FLUJO_TRABAJO.md`: tras cada merge, revisar solo el orden y el espacio entre entradas.
+- Recuperadas: la entrada de N-2 (texto original del PR #4; se perdió al fusionar #20) y una de F-6 (el PR #33 no traía entrada; escrita a partir de su descripción).
+- Validación: solo configuración y documentación; `dotnet test` en `main` 423/423.
+
 ## 2026-11-05 — Versión 0.6.0 en un solo sitio y CHANGELOG
 Claude Code (Opus 5.5) para Juan · chore/version-0.6.0 · «chore: versión 0.6.0 en un solo sitio y CHANGELOG (#14)»
 - H-15: la versión solo se escribe en `<Version>` de `Directory.Build.props`. El User-Agent la lee del ensamblado; `build.ps1` la lee y la pasa al instalador con `/DAppVersion`; el README ya no la nombra. `installer/ModLoader.iss` conserva un valor de respaldo (Inno Setup no puede leer el `.props`) con un comentario que dice dónde cambiarla.
@@ -29,6 +37,13 @@ Claude Code (Opus 5.5) para Juan · chore/version-0.6.0 · «chore: versión 0.6
 - `CHANGELOG.md`: sección v0.6.0 «Sin publicar» en lenguaje para usuarios (sprays, botón único, paquete estricto y los arreglos H-1, H-2, H-3, H-6, H-7, N-2, #26 y nombres seguros).
 - README: sin la carpeta `config/` (no existe), instalador sin número fijo, copia de `build.ps1` en `Escritorio\EITOX_Builds` y `EitoxCopyBuild`, `-SkipTests` y los comandos `versus` de la CLI.
 - Validación: `dotnet test -c Release` 423/423; `build.ps1` sin errores de sintaxis y lee `0.6.0` del `.props`. No se ejecutó `build.ps1` completo: no hay Inno Setup en esta máquina, así que el paso `/DAppVersion` no está probado.
+
+## 2026-11-05 — Preparar el repo para hacerlo público (F-6)
+Claude Code (Opus 5.5) para Juan · chore/preparar-publico · «docs: sin rutas personales absolutas (F-6)» (entrada escrita después, a partir de la descripción del PR #33, que no traía entrada)
+- F-6: las rutas absolutas de las máquinas de los desarrolladores pasan a «la raíz del repo» en `CONTEXTO_PARA_CLAUDE.md`, `docs/EITOX_REPORT.md`, `docs/WORKFLOW.md`, `docs/auditoria-2026-11-01-b.md` y `docs/auditoria-2026-11-03.md`. Quedan solo ejemplos genéricos (`C:\Users\<nombre>`, `D:\SteamLibrary`, rutas falsas en pruebas).
+- Secretos en todo el historial: gitleaks y búsqueda manual (claves, tokens, Steam IDs, archivos `.env`/`.pfx`/`.pem`/`.key`…), sin hallazgos. Sin certificados, builds, binarios, logs ni datos personales en el historial.
+- Validación: solo documentación; no se tocó código.
+- Pendiente (decisión del equipo, #13): `docs/EITOX_REPORT.md:44-46` nombra carpetas de la máquina de Eito; `l4d2-banner.jpg` parece arte de Valve; los correos de autor de los commits quedan visibles al publicar.
 
 ## 2026-11-05 — H-1: un montaje que falla ya no deja el pak nuevo con el marcador antiguo
 Claude Code (Opus 5.5) para Juan · fix/h1-remontaje-coherente · «fix: el pak nuevo se pone al final del montaje (H-1)»
@@ -160,6 +175,13 @@ Claude Code para Eito · main · «ModLoader: botón único, tarjetas y cuadríc
 - Tarjetas sin casilla: botón «Agregar al paquete» → «Añadido ✓» (verde suave, animado) o «Bloqueado» con candado; marcadas en cian. Cuadrícula adaptable (`CardWidthConverter`): columnas de ~230 px que llenan la fila. Filtros con casilla visual e iconos en Origen. Sin el texto «X de Y mods».
 - Motor: «Dejar Vanilla» conserva la carpeta `mods` (solo borra `pak01_dir.vpk` y sus dos notas, y la línea de `gameinfo.txt`). Pruebas de desmontaje actualizadas.
 - Validación: `dotnet test` 314/314. E2E con UI Automation sobre copia del juego: botón Crear → Actualizar → Dejar Vanilla, «Seleccionar todos» (73, sin ventanas), 2 añadidos a mano y paquete creado, vanilla con `mods` vacía conservada, cuadrícula a dos tamaños. Instalación real sin cambios.
+
+## 2026-11-03 — CleanOrphans ya no toca carpetas mods ajenas (N-2)
+Claude Code (Opus 5.5) para Juan · fix/clean-orphans-foreign · «test: CleanOrphans no debe tocar una carpeta mods ajena», «fix: CleanOrphans solo borra los temporales exactos de ModLoader», «test: temporal real con GUID de 32 hex y .bak ajeno intacto»
+- `CleanOrphans` solo borra `pak01_dir.vpk.modloader-building` y los `.{nombre}.{guid32}.tmp` de AtomicFile para los tres archivos que ModLoader escribe en `mods`. Se elimina la rama que mandaba cualquier `*.tmp`/`*.bak` a la papelera: la función que creaba esos `.bak` solo existió en local de Eito y nunca se publicó.
+- Alcance: Montar siempre; Desmontar solo con la línea marcada `Game mods // ModLoader` y una carpeta `mods` ajena (con línea sin marcar ya salía antes de `CleanOrphans`, queda una prueba de regresión).
+- Validación: `dotnet test -c Release -p:EitoxCopyBuild=false` 316/316 tras integrar `main` (313 + 3 nuevas). Sin el arreglo fallan Montar, Desmontar con línea marcada y `CleanPackageTests`; la de línea sin marcar pasa. «Apartar paquete ajeno» sin tocar.
+- Pendiente: revisión de Eito.
 
 ## 2026-11-03 — El mod que pierde un choque no deja piezas sueltas
 Claude Code para Eito · main · «Paquete: quitar del mod perdedor las piezas del ítem que pierde» (motor tocado con autorización del dueño)
