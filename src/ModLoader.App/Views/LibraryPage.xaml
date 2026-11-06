@@ -419,11 +419,8 @@
                                             <MenuItem Header="Marcar todos los visibles" Command="{Binding SelectAllVisibleCommand}">
                                                 <MenuItem.Icon><TextBlock Text="&#xE762;" Style="{StaticResource Icon}" FontSize="14"/></MenuItem.Icon>
                                             </MenuItem>
-                                            <MenuItem Header="Desactivar del todo los marcados" Command="{Binding DisableCommand}">
+                                            <MenuItem Header="Quitar del juego los marcados" Command="{Binding DisableCommand}">
                                                 <MenuItem.Icon><TextBlock Text="&#xE738;" Style="{StaticResource Icon}" FontSize="14"/></MenuItem.Icon>
-                                            </MenuItem>
-                                            <MenuItem Header="Exportar el paquete (.mlpack)…" Command="{Binding ExportPackageCommand}">
-                                                <MenuItem.Icon><TextBlock Text="&#xE74E;" Style="{StaticResource Icon}" FontSize="14"/></MenuItem.Icon>
                                             </MenuItem>
                                         </ContextMenu>
                                     </Button.ContextMenu>

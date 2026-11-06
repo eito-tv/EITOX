@@ -743,7 +743,7 @@ public sealed partial class LibraryViewModel : PageViewModel
     private Task Disable() => RunAsync("Desactivando", async () =>
     {
         var mods = Chosen();
-        if (mods.Count == 0 || !Dialogs.Confirm("Desactivar del todo",
+        if (mods.Count == 0 || !Dialogs.Confirm("Quitar del juego",
                 $"Se quitarán del paquete y se desactivarán por completo {mods.Count} mod(s):{Environment.NewLine}{string.Join(Environment.NewLine, mods.Take(8).Select(m => "• " + m.DisplayTitle))}{Environment.NewLine}{Environment.NewLine}Los archivos no se borran. ¿Continuar?"))
         {
             return;
@@ -936,7 +936,6 @@ public sealed partial class LibraryViewModel : PageViewModel
         return DownloadWorkshop();
     }
 
-    [RelayCommand]
     private Task DownloadWorkshop() => RunAsync("Descargando del Workshop", async () =>
     {
         if (WorkshopClient.ParseId(WorkshopInput) is not { } id)
@@ -1157,35 +1156,4 @@ public sealed partial class LibraryViewModel : PageViewModel
         }
     }
 
-    /// <summary>Shares the current Versus package as a .mlpack (list of mods, optionally with their VPKs and hashes).</summary>
-    [RelayCommand]
-    private Task ExportPackage() => RunAsync("Exportando el paquete", async () =>
-    {
-        var packaged = State.Mods.Where(m => m.Mounted).ToList();
-        var state = Context.RequireGame().Engine.GetMountState();
-        var ordered = state.ModIds.Select(id => packaged.FirstOrDefault(m => m.Id == id)).OfType<ModRecord>().ToList();
-        if (ordered.Count == 0)
-        {
-            Status = "No hay paquete Versus que exportar: crea primero tu paquete.";
-            return;
-        }
-
-        var path = Dialogs.SaveFile($"Paquete de EITOX (*{PackArchive.Extension})|*{PackArchive.Extension}", $"Versus {DateTime.Now:yyyy-MM-dd}{PackArchive.Extension}");
-        if (path is null)
-        {
-            return;
-        }
-
-        var choice = Dialogs.Choose("Exportar paquete",
-            $"¿Qué quieres guardar en el archivo?{Environment.NewLine}{Environment.NewLine}Completo: incluye los {ordered.Count} VPK (para compartir sin Workshop).{Environment.NewLine}Solo la lista: nombres y orden.",
-            "Completo", "Solo la lista");
-        if (choice is not { } include)
-        {
-            return;
-        }
-
-        var profile = new Profile { Name = Path.GetFileNameWithoutExtension(path), Mode = LoadMode.SearchPath, Mods = [.. ordered.Select(m => ModRef.From(m, withHash: true))] };
-        await Task.Run(() => PackArchive.Export(profile, State.Mods, path, include));
-        Status = $"✓ Paquete exportado: {path}";
-    });
 }

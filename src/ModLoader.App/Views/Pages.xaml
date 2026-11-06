@@ -239,8 +239,6 @@
                         <TextBlock Text="Instalación de Left 4 Dead 2" Style="{StaticResource Subtitle}"/>
                         <TextBlock Text="{Binding GamePath}" Style="{StaticResource Dim}" Margin="0,6,0,12"/>
                         <WrapPanel>
-                            <Button Content="Jugar" Command="{Binding State.LaunchGameCommand}" Style="{StaticResource Primary}"
-                                    ToolTip="{Binding State.LaunchHint}" ToolTipService.ShowOnDisabled="True"/>
                             <Button Content="Abrir carpeta" Command="{Binding OpenFolderCommand}"/>
                             <Button Content="Elegir carpeta…" Command="{Binding ChangePathCommand}"/>
                             <Button Content="Detectar automáticamente" Command="{Binding AutoDetectCommand}"/>
@@ -252,7 +250,8 @@
                         <TextBlock Text="Rutas de carga" Style="{StaticResource Subtitle}"/>
                         <TextBlock Text="{Binding MountText}" Style="{StaticResource Dim}" Margin="0,6,0,12"/>
                         <WrapPanel>
-                            <Button Content="Quitar ruta de ModLoader" Command="{Binding UnmountCommand}"/>
+                            <Button Content="Desactivar el paquete Versus…" Command="{Binding UnmountCommand}"
+                                    ToolTip="Quita del juego el paquete Versus de EITOX. Tus mods no se borran."/>
                             <Button Content="Restaurar originales…" Command="{Binding RestoreOriginalsCommand}" Style="{StaticResource DangerButton}"/>
                         </WrapPanel>
                     </StackPanel>
@@ -279,7 +278,7 @@
                     </Border>
                     <Border Style="{StaticResource Card}" Margin="7,0,0,0">
                         <StackPanel>
-                            <TextBlock Text="Papelera de ModLoader" Style="{StaticResource Subtitle}"/>
+                            <TextBlock Text="Papelera de EITOX" Style="{StaticResource Subtitle}"/>
                             <TextBlock Text="Nada se borra definitivamente sin tu confirmación." Style="{StaticResource Dim}" Margin="0,4,0,8"/>
                             <ListBox ItemsSource="{Binding Trash}" SelectedItem="{Binding SelectedTrash}" Height="180">
                                 <ListBox.ItemTemplate>
