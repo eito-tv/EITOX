@@ -7,9 +7,9 @@ Scripts de PowerShell para las pruebas manuales antes del release. Funcionan en 
 | Script | Qué hace |
 |---|---|
 | `preparar.ps1 -Juego <copia>` | Crea la sesión, fija `MODLOADER_DATA`, `L4D2_DIR` y `EITOX_PRUEBAS_FOTOS` **en esa ventana**, toma la foto inicial y dice cómo lanzar EITOX (`-Lanzar` lo lanza). Se niega a seguir con una ruta dentro de `steamapps\common`, salvo con `-AceptoRiesgo`. |
-| `foto.ps1 [-Nombre tras-montar]` | Nueva foto: SHA-256 y tamaño de `gameinfo.txt`, `addonlist.txt`, `cfg\autoexec.cfg` y de todo `mods\`, `sprays\` y `materials\vgui\logos\`. Escribe la ruta de la foto. |
+| `foto.ps1 [-Nombre tras-montar]` | Nueva foto: SHA-256 y tamaño de `gameinfo.txt`, `addonlist.txt`, `cfg\autoexec.cfg` y de todo `mods\` (en la raíz del juego, junto a `left4dead2`: ahí monta EITOX el pak), `modloader_mount\` (la carpeta antigua que EITOX limpia), `sprays\`, `materials\vgui\logos\` y `materials\correction\`. De `addons\` y `addons\workshop\`, solo el primer nivel y sin SHA-256 (tamaño y fecha), porque son VPK grandes. Escribe la ruta de la foto. |
 | `comparar.ps1 -Antes <foto> -Despues <foto>` | Tabla de archivos creados, cambiados y desaparecidos. Sale con código 0 si no hay diferencias y 1 si las hay. |
-| `danar.ps1 -Que ownership\|library\|paquete\|respaldo` | Daña a propósito un archivo de la carpeta de datos **de prueba** y antes guarda una copia en `datos\_copias-pruebas\`. Solo funciona en una carpeta que haya marcado `preparar.ps1`, nunca en `%LOCALAPPDATA%\ModLoader`. |
+| `danar.ps1 -Que ownership\|library\|paquete\|interrumpida\|respaldo` | Daña a propósito un archivo de la carpeta de datos **de prueba** y antes guarda una copia en `datos\_copias-pruebas\`. Solo funciona en una carpeta que haya marcado `preparar.ps1`, nunca en `%LOCALAPPDATA%\ModLoader`. |
 
 ## Antes de empezar
 1. Cierra Steam y L4D2, y copia la carpeta `Left 4 Dead 2` entera (la que contiene `left4dead2`) a otro sitio, por ejemplo `D:\L4D2-copia`.
@@ -37,9 +37,9 @@ Para entrar en partida con la copia hay que lanzar el juego desde la copia (`lef
 - Primer arranque con la copia: `preparar.ps1 -Juego <copia> -Lanzar`. La barra lateral debe decir «Left 4 Dead 2 · L4D2_DIR».
 
 ### Paquete Versus
-- Montar, remontar y desmontar: `foto.ps1` antes y después de cada uno, y `comparar.ps1`. Al montar cambian `gameinfo.txt` y se crea `mods\pak01_dir.vpk` con sus notas. Al desmontar, compara con la foto inicial: cualquier diferencia que quede debe tener explicación. La carpeta `mods` se queda, pero la foto solo cuenta archivos.
+- Montar, remontar y desmontar: `foto.ps1` antes y después de cada uno, y `comparar.ps1`. Al montar cambian `gameinfo.txt` y se crea `mods\pak01_dir.vpk` (en la raíz del juego) con sus notas. Al desmontar, compara con la foto inicial: cualquier diferencia que quede debe tener explicación. La carpeta `mods` se queda, pero la foto solo cuenta archivos.
 - Juego abierto o pak bloqueado: tras el intento fallido, `comparar.ps1` contra la foto de antes debe dar **0** (sin diferencias).
-- Carpeta `mods` de otra herramienta (DCE): pon sus archivos en `mods` de la copia **antes** de `preparar.ps1`. Tras montar, `comparar` no debe mostrar ninguno como «Desaparecido».
+- Carpeta `mods` de otra herramienta (DCE): pon sus archivos en `mods` de la raíz de la copia **antes** de `preparar.ps1`. Tras montar, `comparar` no debe mostrar ninguno como «Desaparecido».
 
 ### Paquetes y accesos directos
 - Sin script. Los paquetes guardados quedan en `$env:MODLOADER_DATA\profiles\`. El acceso directo hay que abrirlo con las variables de la sesión, porque desde el Escritorio usaría los datos reales.
@@ -51,7 +51,8 @@ Cierra EITOX antes de usar `danar.ps1` y vuelve a abrirlo después (`& '<ModLoad
 - **library.json dañado:** `danar.ps1 -Que library`.
 - **CLI con ownership dañado:** desde la misma ventana, `build\bin\ModLoader.Cli\Release\net10.0\modloader-cli.exe versus --deactivate` (sale con código 2, `echo $LASTEXITCODE`) y `… detect`.
 - **Matar a mitad de un montaje:** con un paquete grande, pulsa montar y `Stop-Process -Name ModLoader -Force` antes de que termine. Al reabrir, «Operación interrumpida» debe revertir.
-- **Borrar el respaldo de una operación interrumpida:** mata el montaje como arriba **sin** reabrir, luego `danar.ps1 -Que respaldo` (aparta `datos\backups\<id>` de las operaciones `Pending`) y reabre. Diagnóstico debe mostrar «No se pudo revertir».
+- **Operación interrumpida sin matar el proceso:** monta el paquete, cierra EITOX y `danar.ps1 -Que interrumpida`. Deja la **última** operación terminada como `Pending` (guarda antes una copia del registro en `_copias-pruebas`). Al reabrir, «Operación interrumpida» debe ofrecer revertirla, y tras aceptar, `comparar.ps1` contra la foto de antes del montaje debe dar **0**. Esto **simula** el corte, no lo reproduce: la operación terminó entera y su respaldo está completo, así que prueba el diálogo y la reversión, no un archivo a medio escribir. Para eso sigue haciendo falta el caso de arriba.
+- **Borrar el respaldo de una operación interrumpida:** deja una operación `Pending` (matando el montaje o con `-Que interrumpida`) **sin** reabrir, luego `danar.ps1 -Que respaldo` (aparta `datos\backups\<id>` de las operaciones `Pending`) y reabre. Diagnóstico debe mostrar «No se pudo revertir».
 - Para deshacer un daño, copia el archivo de vuelta desde `datos\_copias-pruebas\`.
 
 ### Sprays
