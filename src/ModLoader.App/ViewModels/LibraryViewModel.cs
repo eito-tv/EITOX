@@ -871,7 +871,7 @@ public sealed partial class LibraryViewModel : PageViewModel
     private void ShowGuide() => Dialogs.Info("Cómo crear tu paquete Versus",
         "1. Marca los mods que quieres usar. «Seleccionar todos» marca solo los seguros para partidas públicas: deja fuera los «Solo si eres Host» y los locales, que puedes marcar a mano.\n\n" +
         "2. Si dos mods cambian lo mismo, pulsa «Ver conflictos de mods» y arrastra el que prefieras arriba.\n\n" +
-        "3. Pulsa «Crear paquete de mods». Los mods de tu paquete aparecen marcados: si marcas o desmarcas alguno, el botón pasa a «Actualizar paquete», y si lo desmarcas todo, a «Instalar Vanilla». Verás un resumen y nada cambia hasta que aceptes.\n\n" +
+        "3. Pulsa «Crear paquete». Los mods de tu paquete aparecen marcados: si marcas o desmarcas alguno, el botón pasa a «Actualizar paquete», y si lo desmarcas todo, a «Dejar Vanilla». Verás un resumen y nada cambia hasta que aceptes.\n\n" +
         "Los mods de pantallas de carga y del menú pueden instalarse como local, sin paquete.");
 
     [RelayCommand]
