@@ -334,6 +334,46 @@ public class SprayInstallerTests
     }
 
     [Fact]
+    public void NeonMaterialIsReadOnlyAndStillUpdatableAndRemovable()
+    {
+        using var t = new TempDir();
+        var (installer, trash, _) = NewInstaller(t);
+        var vmt = Path.Combine(installer.CustomDir, "neon.vmt");
+        var neon = SprayBuilder.BuildForGame("neon", [RgbaImage.Solid(64, 64, 9, 9, 9)], 5);
+
+        installer.Install(neon);
+        Assert.True(File.GetAttributes(vmt).HasFlag(FileAttributes.ReadOnly));
+        Assert.Throws<UnauthorizedAccessException>(() => File.WriteAllText(vmt, "LightmappedGeneric"));
+
+        // Updating writes over it and protects it again; switching to realistic light leaves it writable.
+        installer.Install(SprayBuilder.BuildForGame("neon", [RgbaImage.Solid(64, 64, 200, 9, 9)], 5), replaceOwn: true);
+        Assert.True(File.GetAttributes(vmt).HasFlag(FileAttributes.ReadOnly));
+        installer.Install(SprayBuilder.BuildForGame("neon", [RgbaImage.Solid(64, 64, 200, 9, 9)], 5, realisticLighting: true), replaceOwn: true);
+        Assert.False(File.GetAttributes(vmt).HasFlag(FileAttributes.ReadOnly));
+        Assert.StartsWith("\"VertexLitGeneric\"", File.ReadAllText(vmt), StringComparison.Ordinal);
+
+        installer.Install(SprayBuilder.BuildForGame("neon", [RgbaImage.Solid(64, 64, 9, 200, 9)], 5), replaceOwn: true);
+        installer.Remove("neon", userConfirmed: true);
+        Assert.False(File.Exists(vmt));
+        Assert.Contains(trash.List(), e => e.OriginalPath.EndsWith("neon.vmt", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public void AMaterialRewrittenByTheGameKeepsTheSprayOurs()
+    {
+        using var t = new TempDir();
+        var (installer, _, _) = NewInstaller(t);
+        installer.Install(Spray("logo"));
+        // A spray saved before the protection existed, rewritten by the game's own import when picked in its menu.
+        File.SetAttributes(Path.Combine(installer.CustomDir, "logo.vmt"), FileAttributes.Normal);
+        File.WriteAllText(Path.Combine(installer.CustomDir, "logo.vmt"), "LightmappedGeneric\r\n{\r\n\t\"$decal\" \"1\"\r\n}\r\n");
+
+        Assert.True(installer.IsOwned("logo"));
+        installer.Install(Spray("logo", 120), replaceOwn: true);
+        Assert.Equal(Spray("logo", 120).Vmt, File.ReadAllText(Path.Combine(installer.CustomDir, "logo.vmt")));
+    }
+
+    [Fact]
     public void RemoveMovesAForeignSprayAndItsGamePairToTheTrash()
     {
         using var t = new TempDir();

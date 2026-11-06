@@ -227,11 +227,24 @@ public static partial class SprayBuilder
     /// <c>UnlitGeneric</c>, always at full brightness, or with <paramref name="realisticLighting"/> <c>VertexLitGeneric</c>,
     /// which takes the light of the place where it is sprayed.
     /// </summary>
-    public static string BuildVmt(string name, int size, int? framesPerSecond, bool realisticLighting = false) =>
-        Material(realisticLighting ? "VertexLitGeneric" : "UnlitGeneric", name, framesPerSecond,
+    public static string BuildVmt(string name, int size, int? framesPerSecond, bool realisticLighting = false)
+    {
+        var decalScale = $"\t\"$decalscale\"\t\"{(256.0 / size).ToString("0.000", CultureInfo.InvariantCulture)}\"";
+        if (realisticLighting)
+        {
+            return Material("VertexLitGeneric", name, framesPerSecond,
+                "\t\"$translucent\"\t\"1\"",
+                "\t\"$decal\"\t\"1\"",
+                decalScale);
+        }
+
+        // «Brillo Neón»: UnlitGeneric on a decal also gets "$model" "1" (owner's test; not verified in game yet).
+        return Material("UnlitGeneric", name, framesPerSecond,
+            "\t\"$model\"\t\"1\"",
             "\t\"$translucent\"\t\"1\"",
             "\t\"$decal\"\t\"1\"",
-            $"\t\"$decalscale\"\t\"{(256.0 / size).ToString("0.000", CultureInfo.InvariantCulture)}\"");
+            decalScale);
+    }
 
     /// <summary>Material that the game's spray menu (Opciones → Multijugador) uses for the preview.</summary>
     public static string BuildUiVmt(string name, int? framesPerSecond) =>
