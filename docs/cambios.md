@@ -13,6 +13,13 @@ Agente · Rama · Commits
 
 ---
 
+## 2026-11-05 — Ventana propia para «Dejar Vanilla»
+Claude Code (Opus 5.5) para Juan · fix/ventana-vanilla · «fix: ventana propia para Dejar Vanilla»
+- Con todo desmarcado, el botón único de la biblioteca abría el resumen «Antes de crear el paquete» con «Crear e instalar». Ahora, cuando `Action == PackageAction.Vanilla`, `PackageSummaryWindow` tiene título «EITOX · Dejar Vanilla», cabecera «Dejar el juego vanilla» y botón «Dejar Vanilla». El texto dice qué se quita (`mods\pak01_dir.vpk` con sus notas y su línea en `gameinfo.txt`), que el juego vuelve a vanilla y que los mods siguen instalados y vuelven a cargarse como antes. La lista «Salen del paquete» se mantiene. Paquetes y los demás caminos siguen con la ventana de siempre.
+- `--screenshots` captura también esta ventana (`package-vanilla.png`), con el paquete montado si lo hay o con una línea de ejemplo.
+- Validación: compila sin advertencias; 434/434 pruebas; captura revisada. Sin pruebas nuevas porque no cambia lógica fuera de la interfaz.
+- Pendiente: verlo con un paquete montado de verdad en las pruebas manuales de #35.
+
 ## 2026-11-05 — Kit de pruebas manuales (#35)
 Claude Code (Opus 5.5) para Juan · chore/kit-pruebas-manuales · «chore: kit de pruebas manuales (#35)»
 - `scripts/pruebas/`: `preparar.ps1` (sesión con `MODLOADER_DATA`, `L4D2_DIR` y fotos; se niega con rutas dentro de `steamapps\common` salvo `-AceptoRiesgo`; `-Lanzar`), `foto.ps1` (SHA-256 y tamaño de gameinfo, addonlist, autoexec, `mods`, `sprays` y `materials\vgui\logos`), `comparar.ps1` (creados, cambiados y desaparecidos; código 0 si son iguales) y `danar.ps1` (ownership, library, paquete o respaldo, con copia previa; solo en una carpeta que haya marcado `preparar.ps1`). `comun.ps1` reúne lo compartido.

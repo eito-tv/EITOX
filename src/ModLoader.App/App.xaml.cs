@@ -275,6 +275,21 @@ public static class ScreenshotMode
             conflicts.Close();
         }
 
+        // «Dejar Vanilla» summary: the current package when there is one, otherwise sample lines (shown only; nothing is written).
+        var mountedIds = main.State.Mods.Where(m => m.Mounted).Select(m => m.Id).ToList();
+        var vanillaSummary = main.State.Context.GameServices is { } game && mountedIds.Count > 0
+            ? PackageGuide.Summarize(await Task.Run(() => game.Engine.PlanVersus([], [], main.State.Mods, cleanInstall: true)), mountedIds)
+            : new PackageSummary(0, 0, [], [new(Tone.Info, "Mod de ejemplo", "Sale del paquete y vuelve a cargarse por separado, como antes.")], [], [], [], [], null);
+        var vanilla = new Views.PackageSummaryWindow(vanillaSummary, vanilla: true)
+        {
+            WindowStartupLocation = WindowStartupLocation.Manual,
+            Left = -20000,
+            ShowActivated = false,
+        };
+        vanilla.Show();
+        await CaptureAsync(vanilla, Path.Combine(dir, "package-vanilla.png"));
+        vanilla.Close();
+
         // An EITOX notice and the package editor (shown only; nothing is saved).
         var notice = new Views.EitoxDialog(Views.DialogKind.Question, "Instalar como local",
             "«Scenic Loading Screens» solo contiene pantallas de carga.\n\nSe copiará a tu carpeta addons y el juego lo cargará desde ahí. Tu suscripción del Workshop no cambia.", "Instalar como local")

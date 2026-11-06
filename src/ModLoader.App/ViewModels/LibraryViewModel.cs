@@ -735,7 +735,7 @@ public sealed partial class LibraryViewModel : PageViewModel
             PackageAction.Update => "Actualizando el paquete",
             _ => "Dejando el juego vanilla",
         };
-        return BuildPackageAsync(enable, [], [], working, cleanInstall: true);
+        return BuildPackageAsync(enable, [], [], working, cleanInstall: true, vanilla: Action == PackageAction.Vanilla);
     });
 
     /// <summary>Old «Desactivar»: takes the ticked (or highlighted) mods out of the package and keeps them switched off.</summary>
@@ -769,7 +769,8 @@ public sealed partial class LibraryViewModel : PageViewModel
     /// previous package (the engine builds aside and swaps only after verifying).
     /// </summary>
     /// <param name="cleanInstall">The package is made of <paramref name="enable"/> only; whatever was packaged before leaves it.</param>
-    private async Task BuildPackageAsync(List<ModRecord> enable, List<ModRecord> disable, List<ModRecord> release, string working, bool cleanInstall = false)
+    /// <param name="vanilla">«Dejar Vanilla»: the summary window says the package is removed, not built.</param>
+    private async Task BuildPackageAsync(List<ModRecord> enable, List<ModRecord> disable, List<ModRecord> release, string working, bool cleanInstall = false, bool vanilla = false)
     {
         var engine = Context.RequireGame().Engine;
         var library = State.Mods;
@@ -788,7 +789,7 @@ public sealed partial class LibraryViewModel : PageViewModel
         }
 
         var summary = PackageGuide.Summarize(plan, mountedIds);
-        if (!Dialogs.ConfirmPackage(summary))
+        if (!Dialogs.ConfirmPackage(summary, vanilla))
         {
             Status = "Cancelado: no se ha cambiado nada.";
             return;
