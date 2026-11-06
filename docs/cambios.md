@@ -13,6 +13,15 @@ Agente · Rama · Commits
 
 ---
 
+## 2026-11-05 — #16: limpieza de botones de la interfaz
+Claude Code (Opus 5.5) para Juan · fix/16-limpieza-interfaz · «fix: botones de redes y donar solo con URL (#16)», «fix: limpieza de botones y textos de la interfaz (#16)»
+- Redes y «Apoyar proyecto» (Inicio y Eito): solo aparecen si su URL en `Branding` es https (`PublicLink.IsUsable`, en `ModLoader.Services`); al rellenar la URL aparecen solos. El aviso de abajo dice lo que falta y desaparece cuando está todo.
+- Fuera: los comandos sin uso `DownloadWorkshop` (sigue como método, lo llama «Descargar del Workshop…») y `FitToCanvas` (`Fit` se sigue usando); «Jugar» de la página Juego (queda el de la barra lateral, visible en todas las páginas); «Exportar el paquete (.mlpack)…» de Biblioteca (queda en Paquetes, tras «Guardar el paquete instalado»).
+- «Quitar ruta de ModLoader» → «Desactivar el paquete Versus…», con confirmación que explica qué borra y qué no. No se quita: es la única salida si el paquete está montado y la biblioteca ya no lista ninguno de sus mods (ni «Dejar Vanilla» ni Paquetes ni Diagnóstico lo cubren).
+- Textos: «Papelera de EITOX», título «EITOX» en los errores, «Crea primero tu paquete en EITOX.», textos de la página Juego y de Autoexec; «Desactivar del todo los marcados» → «Quitar del juego los marcados». Sin cambiar carpeta de datos, AppId, mutex ni marcadores.
+- Validación: `dotnet build -c Release` sin avisos; `dotnet test -c Release` 432/432 (9 nuevas en `PublicLinkTests`). Capturas con `--screenshots` de Juego y Eito revisadas; el bloque de redes de Inicio queda fuera de la captura. La confirmación nueva vive en el ViewModel (WPF), sin prueba automática.
+- Pendiente: filas 3, 13, 15, 16 y N-5 de #16; textos con «ModLoader» en Diagnóstico y Paquetes; recargar la biblioteca tras «Desactivar el paquete Versus»; un aviso de Diagnóstico para el paquete montado sin mods en la biblioteca.
+
 ## 2026-11-05 — Versión 0.6.0 en un solo sitio y CHANGELOG
 Claude Code (Opus 5.5) para Juan · chore/version-0.6.0 · «chore: versión 0.6.0 en un solo sitio y CHANGELOG (#14)»
 - H-15: la versión solo se escribe en `<Version>` de `Directory.Build.props`. El User-Agent la lee del ensamblado; `build.ps1` la lee y la pasa al instalador con `/DAppVersion`; el README ya no la nombra. `installer/ModLoader.iss` conserva un valor de respaldo (Inno Setup no puede leer el `.props`) con un comentario que dice dónde cambiarla.
