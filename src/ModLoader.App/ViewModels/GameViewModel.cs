@@ -135,7 +135,12 @@ public sealed partial class GameViewModel(AppState state) : PageViewModel(state)
         }
 
         await Task.Run(() => Context.RequireGame().Engine.Unmount());
+
+        // As «Dejar Vanilla»: no saved package stays marked active, and the library, its button and Paquetes catch up.
+        Context.RequireGame().Packages.ClearActive();
+        await State.ReloadLibraryAsync();
         Refresh();
+        Status = "✓ Paquete Versus quitado: el juego vuelve a como estaba.";
     });
 
     [RelayCommand]
