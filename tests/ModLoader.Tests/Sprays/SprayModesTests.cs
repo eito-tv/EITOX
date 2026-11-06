@@ -99,6 +99,13 @@ public class SprayLightingTests
         Assert.StartsWith("\"UnlitGeneric\"", SprayBuilder.BuildForGame("anim", [img, img], 5).Vmt, StringComparison.Ordinal);
         var lenti = SprayBuilder.BuildLenticular("l", [RgbaImage.Solid(256, 256, 9, 9, 9), RgbaImage.Solid(128, 128, 1, 1, 1)], realisticLighting: true);
         Assert.StartsWith("\"VertexLitGeneric\"", lenti.Vmt, StringComparison.Ordinal);
+        // Brillo Neón carries "$model" "1" with "$translucent" and "$decal"; the lit one does not.
+        var neon = SprayBuilder.BuildForGame("a", [img], 5).Vmt;
+        Assert.Contains("\t\"$model\"\t\"1\"", neon, StringComparison.Ordinal);
+        Assert.Contains("\t\"$translucent\"\t\"1\"", neon, StringComparison.Ordinal);
+        Assert.Contains("\t\"$decal\"\t\"1\"", neon, StringComparison.Ordinal);
+        Assert.DoesNotContain("$model", lenti.Vmt, StringComparison.Ordinal);
+        Assert.Contains("$model", SprayBuilder.BuildLenticular("n", [RgbaImage.Solid(256, 256, 9, 9, 9), RgbaImage.Solid(128, 128, 1, 1, 1)]).Vmt, StringComparison.Ordinal);
         // The menu preview material does not change.
         Assert.StartsWith("\"UnlitGeneric\"", lenti.UiVmt, StringComparison.Ordinal);
     }

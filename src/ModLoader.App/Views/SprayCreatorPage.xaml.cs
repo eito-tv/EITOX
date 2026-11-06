@@ -44,12 +44,14 @@ public partial class SprayCreatorPage : UserControl
         if (_watched is not null)
         {
             _watched.PropertyChanged -= OnViewModelChanged;
+            _watched.ScrollToEntry -= OnScrollToEntry;
         }
 
         _watched = Vm;
         if (_watched is not null)
         {
             _watched.PropertyChanged += OnViewModelChanged;
+            _watched.ScrollToEntry += OnScrollToEntry;
         }
 
         LayoutRange();
@@ -62,6 +64,9 @@ public partial class SprayCreatorPage : UserControl
             LayoutRange();
         }
     }
+
+    /// <summary>«Ver spray equipado»: brings that row of «Mis Sprays» into sight.</summary>
+    private void OnScrollToEntry(SprayEntry entry) => SprayList.ScrollIntoView(entry);
 
     private void OnRangeSizeChanged(object sender, SizeChangedEventArgs e) => LayoutRange();
 

@@ -73,10 +73,31 @@ public sealed class SprayInstaller(GameInstallation game, AppDataPaths paths, Tr
             .OrderBy(s => s.Name, StringComparer.OrdinalIgnoreCase)];
     }
 
-    /// <summary>True when every file EITOX wrote for this spray exists and is byte-identical to what it wrote.</summary>
+    /// <summary>
+    /// True when every file EITOX wrote for this spray exists and is byte-identical to what it wrote. The decal material
+    /// (<c>logos/custom/&lt;n&gt;.vmt</c>) only has to exist: the game's own spray import rewrites it, and the texture still proves the spray is ours.
+    /// </summary>
     public bool IsOwned(string name) =>
         LoadRegistry().TryGetValue(name, out var s)
-        && Owned(s).All(f => File.Exists(Full(f.Key)) && AtomicFile.Sha256(Full(f.Key)) == f.Value);
+        && Owned(s).All(f => File.Exists(Full(f.Key)) && (IsDecalMaterial(f.Key, name) || AtomicFile.Sha256(Full(f.Key)) == f.Value));
+
+    private static bool IsDecalMaterial(string relative, string name) =>
+        string.Equals(relative, Path.Combine("materials", "vgui", "logos", "custom", name + ".vmt"), StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// «Brillo Neón» (an <c>UnlitGeneric</c> decal material): the game's spray import rewrites <c>logos/custom/&lt;n&gt;.vmt</c> as
+    /// <c>LightmappedGeneric</c> when the spray is picked in its menu, so EITOX leaves that file read-only. It is unlocked
+    /// again before EITOX updates or removes the spray.
+    /// </summary>
+    public static bool ShouldProtect(string vmt) => vmt.TrimStart().StartsWith("\"UnlitGeneric\"", StringComparison.OrdinalIgnoreCase);
+
+    private static void Unlock(string path)
+    {
+        if (File.Exists(path) && File.GetAttributes(path).HasFlag(FileAttributes.ReadOnly))
+        {
+            File.SetAttributes(path, File.GetAttributes(path) & ~FileAttributes.ReadOnly);
+        }
+    }
 
     /// <summary>Any of the spray's files (in the game format) is already there.</summary>
     public bool Exists(string name) => GameFiles(name).Any(f => File.Exists(Full(f)));
@@ -100,6 +121,7 @@ public sealed class SprayInstaller(GameInstallation game, AppDataPaths paths, Tr
         var files = GameFiles(spray.Name);
         byte[][] contents = [spray.Vtf, Encoding.UTF8.GetBytes(spray.Vmt), Encoding.UTF8.GetBytes(spray.UiVmt), spray.Vtf];
         var targets = files.Select(Full).ToList();
+        targets.ForEach(Unlock); // a previous «Brillo Neón» material is read-only
         using var tx = journal.Begin($"Instalar spray {spray.Name}", targets);
         tx.Step("copiar VTF y VMT", () =>
         {
@@ -117,6 +139,12 @@ public sealed class SprayInstaller(GameInstallation game, AppDataPaths paths, Tr
             r[spray.Name] = new InstalledSpray(spray.Name, AtomicFile.Sha256(targets[0]), AtomicFile.Sha256(targets[1]), DateTimeOffset.Now,
                 files.Zip(targets).ToDictionary(p => p.First, p => AtomicFile.Sha256(p.Second), StringComparer.OrdinalIgnoreCase))));
         tx.Commit();
+        if (ShouldProtect(spray.Vmt))
+        {
+            // After the commit, so a rollback never has to restore over a read-only file.
+            File.SetAttributes(targets[1], File.GetAttributes(targets[1]) | FileAttributes.ReadOnly);
+        }
+
         log.Info("spray", $"Spray instalado: {spray.Name}");
         return [SelectionLine(spray.Name)];
     }
@@ -151,6 +179,7 @@ public sealed class SprayInstaller(GameInstallation game, AppDataPaths paths, Tr
         {
             foreach (var f in found)
             {
+                Unlock(f);
                 trash.Move(f, $"spray {name}");
             }
         });
