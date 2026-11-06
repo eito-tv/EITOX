@@ -17,7 +17,7 @@ Varias personas, cada una con su agente de IA, trabajan en EITOX a la vez. Estas
 
 ## Al cerrar cada sesión
 1. `dotnet test` en verde (o anotar por qué no).
-2. Entrada en [docs/cambios.md](../docs/cambios.md), arriba, con la línea `Agente · Rama · Commits`.
+2. Entrada en [docs/cambios.md](../docs/cambios.md), arriba, con la línea `Agente · Rama · Commits`. La bitácora se une sola (`merge=union` en `.gitattributes`): si dos ramas añaden entradas, git conserva las dos sin conflicto. Tras cada merge, revisar solo el orden de las entradas (y la línea en blanco entre ellas). `ESTADO.md` no se une así: es una tabla y `union` duplicaría filas.
 3. `git fetch`, `git push` de tu rama y PR a `main`; comprobar que `git status -sb` dice `## <tu rama>...origin/<tu rama>` sin `ahead`/`behind`.
 4. Informe final con 4 secciones:
    - **Trabajo realizado**
