@@ -1,0 +1,79 @@
+﻿<#
+.SYNOPSIS
+Daña a propósito un archivo de la carpeta de datos de PRUEBA, para las pruebas de robustez. Cierra EITOX antes.
+
+.DESCRIPTION
+Solo actúa dentro de MODLOADER_DATA, y solo si preparar.ps1 la marcó como carpeta de prueba. Antes de dañar,
+guarda una copia en <MODLOADER_DATA>\_copias-pruebas\.
+  ownership  config\ownership.json con JSON roto (#26)
+  library    library\library.json con JSON roto (#26)
+  paquete    profiles\<paquete>.json con JSON roto (H-6); -Paquete elige cuál, si no el primero
+  respaldo   aparta el respaldo de la operación interrumpida (journal Pending) para que no se pueda revertir (H-2)
+
+.EXAMPLE
+.\scripts\pruebas\danar.ps1 -Que ownership
+#>
+param(
+    [Parameter(Mandatory = $true)][ValidateSet('ownership', 'library', 'paquete', 'respaldo')][string]$Que,
+    # Nombre del archivo del paquete en profiles\ (sin .json), para -Que paquete.
+    [string]$Paquete
+)
+
+. (Join-Path $PSScriptRoot 'comun.ps1')
+
+$datos = $env:MODLOADER_DATA
+if (-not $datos) { throw 'MODLOADER_DATA no está fijada: ejecuta antes preparar.ps1 en esta ventana.' }
+$datos = [IO.Path]::GetFullPath($datos).TrimEnd('\')
+$real = Join-Path $env:LOCALAPPDATA 'ModLoader'
+if ($datos -ieq [IO.Path]::GetFullPath($real).TrimEnd('\')) { throw "MODLOADER_DATA apunta a los datos reales de EITOX ('$real'). No se toca." }
+if (-not (Test-Path -LiteralPath (Join-Path $datos $MarcaPruebas) -PathType Leaf)) {
+    throw "'$datos' no es una carpeta de datos de prueba (falta $MarcaPruebas, que crea preparar.ps1). No se toca."
+}
+
+$copias = Join-Path $datos '_copias-pruebas'
+$sello = (Get-Date).ToString('yyyyMMdd-HHmmss')
+
+function Assert-Dentro([string]$Ruta) {
+    if (-not (Test-Dentro $Ruta $datos)) { throw "'$Ruta' está fuera de MODLOADER_DATA. No se toca." }
+}
+
+function Set-JsonRoto([string]$Archivo) {
+    Assert-Dentro $Archivo
+    if (Test-Path -LiteralPath $Archivo -PathType Leaf) {
+        New-Item -ItemType Directory -Path $copias -Force | Out-Null
+        $copia = Join-Path $copias ("$sello-" + (Split-Path $Archivo -Leaf))
+        Copy-Item -LiteralPath $Archivo -Destination $copia
+        Write-Host "Copia guardada: $copia"
+    } else {
+        New-Item -ItemType Directory -Path (Split-Path $Archivo -Parent) -Force | Out-Null
+        Write-Host "No existía; se crea ya dañado: $Archivo"
+    }
+    [IO.File]::WriteAllText($Archivo, '{ "dañado a propósito por danar.ps1": ', (New-Object Text.UTF8Encoding $false))
+    Write-Host "Dañado: $Archivo"
+}
+
+switch ($Que) {
+    'ownership' { Set-JsonRoto (Join-Path $datos 'config\ownership.json') }
+    'library' { Set-JsonRoto (Join-Path $datos 'library\library.json') }
+    'paquete' {
+        $todos = @(Get-ChildItem -LiteralPath (Join-Path $datos 'profiles') -Filter '*.json' -File -ErrorAction SilentlyContinue | Sort-Object Name)
+        if ($todos.Count -eq 0) { throw 'No hay paquetes guardados en profiles\: crea uno en EITOX primero.' }
+        $elegido = if ($Paquete) { $todos | Where-Object { $_.BaseName -ieq $Paquete } | Select-Object -First 1 } else { $todos[0] }
+        if (-not $elegido) { throw "No existe profiles\$Paquete.json. Hay: $(($todos | ForEach-Object BaseName) -join ', ')" }
+        Set-JsonRoto $elegido.FullName
+    }
+    'respaldo' {
+        $pendientes = @(Get-ChildItem -LiteralPath (Join-Path $datos 'journal') -Filter '*.json' -File -ErrorAction SilentlyContinue |
+            ForEach-Object { [IO.File]::ReadAllText($_.FullName) | ConvertFrom-Json } | Where-Object { $_.State -eq 'Pending' })
+        if ($pendientes.Count -eq 0) { throw 'No hay ninguna operación interrumpida (Pending) en journal\: cierra EITOX a la fuerza a mitad de un montaje primero.' }
+        foreach ($p in $pendientes) {
+            $set = Join-Path $datos ('backups\' + $p.BackupSetId)
+            Assert-Dentro $set
+            if (-not (Test-Path -LiteralPath $set -PathType Container)) { Write-Host "«$($p.Name)»: su respaldo ya no está ($set)."; continue }
+            New-Item -ItemType Directory -Path $copias -Force | Out-Null
+            $destino = Join-Path $copias "$sello-respaldo-$($p.BackupSetId)"
+            Move-Item -LiteralPath $set -Destination $destino
+            Write-Host "«$($p.Name)»: respaldo apartado de backups\ a $destino"
+        }
+    }
+}
