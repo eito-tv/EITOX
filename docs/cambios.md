@@ -13,12 +13,15 @@ Agente · Rama · Commits
 
 ---
 
-## 2026-11-05 — Ventana propia para «Dejar Vanilla»
+## 2026-11-05 — Ventana propia para «Dejar Vanilla» y salida directa desde «Desmarcar todos»
 Claude Code (Opus 5.5) para Juan · fix/ventana-vanilla · «fix: ventana propia para Dejar Vanilla»
 - Con todo desmarcado, el botón único de la biblioteca abría el resumen «Antes de crear el paquete» con «Crear e instalar». Ahora, cuando `Action == PackageAction.Vanilla`, `PackageSummaryWindow` tiene título «EITOX · Dejar Vanilla», cabecera «Dejar el juego vanilla» y botón «Dejar Vanilla». El texto dice qué se quita (`mods\pak01_dir.vpk` con sus notas y su línea en `gameinfo.txt`), que el juego vuelve a vanilla y que los mods siguen instalados y vuelven a cargarse como antes. La lista «Salen del paquete» se mantiene. Paquetes y los demás caminos siguen con la ventana de siempre.
 - `--screenshots` captura también esta ventana (`package-vanilla.png`), con el paquete montado si lo hay o con una línea de ejemplo.
-- Validación: compila sin advertencias; 434/434 pruebas; captura revisada. Sin pruebas nuevas porque no cambia lógica fuera de la interfaz.
+- Validación: compila sin advertencias; 434/434 pruebas; capturas `package-vanilla.png` y `library-vanilla-offer.png` revisadas. Sin pruebas nuevas porque no cambia lógica fuera de la interfaz.
+- «Desmarcar todos» ya no deja al usuario desmarcando el paquete mod a mod: si solo quedan marcados los mods del paquete, ofrece «Dejar Vanilla» (aviso de confirmación y después el mismo resumen de Vanilla; si se cancela, no cambia ni una marca). Si además había mods nuevos marcados, los desmarca como antes y el estado dice que otra pulsación ofrece dejar el juego vanilla. Con el juego abierto solo avisa. Sigue sin desmarcar el paquete de un clic, para que no se deshaga sin querer. Pasa de N+2 clics (N casillas, el botón y el resumen) a 3. Captura nueva: `library-vanilla-offer.png`.
+- La guía de la biblioteca decía «Instalar Vanilla» y «Crear paquete de mods»; ahora dice «Dejar Vanilla» y «Crear paquete», como el botón.
 - Pendiente: verlo con un paquete montado de verdad en las pruebas manuales de #35.
+
 ## 2026-11-05 — Kit de pruebas: carpetas que faltaban y operación interrumpida simulada (#35)
 Claude Code (Opus 5.5) para Juan · fix/kit-pruebas · «fix: kit de pruebas con la carpeta mods de la raíz y danar -Que interrumpida (#35)»
 - `comun.ps1`: la foto miraba `left4dead2\mods`, pero EITOX monta el pak en `mods` de la **raíz** del juego (`InstallEngine.MountDir`); se cambia por esa. Se añaden las demás carpetas del juego donde escribe EITOX: `modloader_mount` (la antigua, que limpia), `left4dead2\materials\correction` (Diagnóstico repone la visión) y el primer nivel de `left4dead2\addons` y `addons\workshop` (instalar y desinstalar). Los addons van sin SHA-256, con tamaño y fecha, porque son VPK grandes.

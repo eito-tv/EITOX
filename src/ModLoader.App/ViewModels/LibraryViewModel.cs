@@ -837,9 +837,19 @@ public sealed partial class LibraryViewModel : PageViewModel
         Status = targets.Count == 0 ? "No hay mods nuevos que marcar." : $"✓ {targets.Count} mod(s) marcados.";
     }
 
-    /// <summary>«Desmarcar todos»: unticks everything except the mods already in the package (those are unticked one by one).</summary>
+    /// <summary>Title and text of the offer «Desmarcar todos» makes when only the package is left ticked (also used by --screenshots).</summary>
+    public const string VanillaOfferTitle = "Dejar Vanilla";
+
+    public static string VanillaOfferText(int packaged) =>
+        $"Solo quedan marcados los mods de tu paquete ({packaged}). «Desmarcar todos» no los desmarca, para que no deshagas el paquete sin querer.\n\n" +
+        "¿Quieres quitar el paquete y dejar el juego vanilla? Antes verás un resumen y nada cambia hasta que aceptes. Tus mods no se borran.";
+
+    /// <summary>
+    /// «Desmarcar todos»: unticks everything except the mods already in the package (one click must not undo the package). When
+    /// only those are left ticked, it offers «Dejar Vanilla» instead of making the user untick them one by one.
+    /// </summary>
     [RelayCommand]
-    private void ClearSelection()
+    private async Task ClearSelection()
     {
         var packaged = State.Mods.Where(m => m.Mounted).Select(m => m.Id).ToHashSet(StringComparer.Ordinal);
         var removed = _checked.RemoveWhere(id => !packaged.Contains(id));
@@ -860,9 +870,27 @@ public sealed partial class LibraryViewModel : PageViewModel
         }
 
         UpdateSelection();
-        if (packaged.Count > 0)
+        if (packaged.Count == 0)
         {
-            Status = "Los mods de tu paquete siguen marcados: para quitar uno, desmárcalo en su casilla.";
+            return;
+        }
+
+        if (removed > 0)
+        {
+            Status = "Los mods de tu paquete siguen marcados. Para quitarlos todos y dejar el juego vanilla, pulsa otra vez «Desmarcar todos»; para quitar uno, desmárcalo en su casilla.";
+            return;
+        }
+
+        if (State.GameRunning)
+        {
+            Status = "Cierra L4D2 para dejar el juego vanilla.";
+            return;
+        }
+
+        if (Dialogs.Confirm(VanillaOfferTitle, VanillaOfferText(packaged.Count), confirmText: "Dejar Vanilla"))
+        {
+            // Same as the main button with nothing ticked; the ticks only change if the user accepts the summary.
+            await RunAsync("Preparando el paquete Versus", () => BuildPackageAsync([], [], [], "Dejando el juego vanilla", cleanInstall: true, vanilla: true));
         }
     }
 
