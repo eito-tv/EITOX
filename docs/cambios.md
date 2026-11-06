@@ -13,6 +13,14 @@ Agente · Rama · Commits
 
 ---
 
+## 2026-11-05 — Kit de pruebas manuales (#35)
+Claude Code (Opus 5.5) para Juan · chore/kit-pruebas-manuales · «chore: kit de pruebas manuales (#35)»
+- `scripts/pruebas/`: `preparar.ps1` (sesión con `MODLOADER_DATA`, `L4D2_DIR` y fotos; se niega con rutas dentro de `steamapps\common` salvo `-AceptoRiesgo`; `-Lanzar`), `foto.ps1` (SHA-256 y tamaño de gameinfo, addonlist, autoexec, `mods`, `sprays` y `materials\vgui\logos`), `comparar.ps1` (creados, cambiados y desaparecidos; código 0 si son iguales) y `danar.ps1` (ownership, library, paquete o respaldo, con copia previa; solo en una carpeta que haya marcado `preparar.ps1`). `comun.ps1` reúne lo compartido.
+- `LEEME.md`: pasos por sección de #35 y lo que necesita `build.ps1` para el instalador (Inno Setup 6.3 o posterior por `x64compatible`, `ISCC.exe` en una de dos rutas fijas, .NET SDK 10.0.403).
+- Los scripts solo leen el juego; escriben en la carpeta de la sesión (`datos` y `fotos`). Guardados en UTF-8 con BOM para que Windows PowerShell 5.1 lea bien los acentos.
+- Validación: 13 casos en Windows PowerShell 5.1 contra un juego falso y una «instalación de Steam» falsa: rechazo de `steamapps\common` y aceptación con `-AceptoRiesgo`, carpeta que no es juego, sesión ya usada, foto sin cambios (código 0), cambios simulados (tabla, código 1), los cuatro daños con copia, rechazo con `MODLOADER_DATA` real, sin marca o sin fijar, y fotos dentro del juego. Al final, el juego solo tenía los cambios simulados y la «instalación de Steam» seguía intacta. No probado en PowerShell 7 (no está instalado), ni `-Lanzar`, ni contra el juego real.
+- Pendiente: hacer las pruebas manuales de #35.
+
 ## 2026-11-05 — #16: limpieza de botones de la interfaz
 Claude Code (Opus 5.5) para Juan · fix/16-limpieza-interfaz · «fix: botones de redes y donar solo con URL (#16)», «fix: limpieza de botones y textos de la interfaz (#16)»
 - Redes y «Apoyar proyecto» (Inicio y Eito): solo aparecen si su URL en `Branding` es https (`PublicLink.IsUsable`, en `ModLoader.Services`); al rellenar la URL aparecen solos. El aviso de abajo dice lo que falta y desaparece cuando está todo.
