@@ -8,13 +8,15 @@ guarda una copia en <MODLOADER_DATA>\_copias-pruebas\.
   ownership  config\ownership.json con JSON roto (#26)
   library    library\library.json con JSON roto (#26)
   paquete    profiles\<paquete>.json con JSON roto (H-6); -Paquete elige cuál, si no el primero
+  interrumpida  deja la última operación terminada (p. ej. un montaje) como Pending, para que EITOX la ofrezca revertir
+                al abrir. Simula el corte, no lo reproduce: la operación terminó entera y su respaldo está completo.
   respaldo   aparta el respaldo de la operación interrumpida (journal Pending) para que no se pueda revertir (H-2)
 
 .EXAMPLE
 .\scripts\pruebas\danar.ps1 -Que ownership
 #>
 param(
-    [Parameter(Mandatory = $true)][ValidateSet('ownership', 'library', 'paquete', 'respaldo')][string]$Que,
+    [Parameter(Mandatory = $true)][ValidateSet('ownership', 'library', 'paquete', 'interrumpida', 'respaldo')][string]$Que,
     # Nombre del archivo del paquete en profiles\ (sin .json), para -Que paquete.
     [string]$Paquete
 )
@@ -62,10 +64,44 @@ switch ($Que) {
         if (-not $elegido) { throw "No existe profiles\$Paquete.json. Hay: $(($todos | ForEach-Object BaseName) -join ', ')" }
         Set-JsonRoto $elegido.FullName
     }
+    'interrumpida' {
+        # Solo la última operación: revertir una anterior desharía encima de lo que vino después.
+        $registros = @(Get-ChildItem -LiteralPath (Join-Path $datos 'journal') -Filter '*.json' -File -ErrorAction SilentlyContinue | ForEach-Object {
+            $texto = [IO.File]::ReadAllText($_.FullName)
+            # La fecha se lee del texto: PowerShell 7 convierte las fechas al leer JSON y pierde la zona.
+            $inicio = [regex]::Match($texto, '"StartedAt"\s*:\s*"([^"]+)"').Groups[1].Value
+            New-Object PSObject -Property @{
+                Archivo  = $_.FullName
+                Texto    = $texto
+                Inicio   = [DateTimeOffset]::Parse($inicio, [Globalization.CultureInfo]::InvariantCulture)
+                Registro = ($texto | ConvertFrom-Json)
+            }
+        } | Sort-Object Inicio)
+        if ($registros.Count -eq 0) { throw 'No hay operaciones en journal\: monta el paquete en EITOX, ciérralo y repite.' }
+        $ultima = $registros[-1]
+        $r = $ultima.Registro
+        if ($r.State -ne 'Committed') {
+            throw "La última operación («$($r.Name)») está $($r.State); hace falta una terminada (Committed). Haz un montaje en EITOX, ciérralo y repite."
+        }
+        $set = Join-Path $datos ('backups\' + $r.BackupSetId)
+        Assert-Dentro $set
+        Assert-Dentro $ultima.Archivo
+        if (-not (Test-Path -LiteralPath (Join-Path $set 'manifest.json') -PathType Leaf)) {
+            throw "«$($r.Name)» ya no tiene su respaldo ($set): EITOX no podría revertirla."
+        }
+        New-Item -ItemType Directory -Path $copias -Force | Out-Null
+        $copia = Join-Path $copias ("$sello-" + (Split-Path $ultima.Archivo -Leaf))
+        Copy-Item -LiteralPath $ultima.Archivo -Destination $copia
+        Write-Host "Copia guardada: $copia"
+        # Se cambia solo el estado, en el texto, para no tocar el resto del registro.
+        $nuevo = [regex]::Replace($ultima.Texto, '("State"\s*:\s*)"Committed"', '$1"Pending"')
+        [IO.File]::WriteAllText($ultima.Archivo, $nuevo, (New-Object Text.UTF8Encoding $false))
+        Write-Host "«$($r.Name)» queda como interrumpida (Pending). Al abrir EITOX debe ofrecer revertirla."
+    }
     'respaldo' {
         $pendientes = @(Get-ChildItem -LiteralPath (Join-Path $datos 'journal') -Filter '*.json' -File -ErrorAction SilentlyContinue |
             ForEach-Object { [IO.File]::ReadAllText($_.FullName) | ConvertFrom-Json } | Where-Object { $_.State -eq 'Pending' })
-        if ($pendientes.Count -eq 0) { throw 'No hay ninguna operación interrumpida (Pending) en journal\: cierra EITOX a la fuerza a mitad de un montaje primero.' }
+        if ($pendientes.Count -eq 0) { throw 'No hay ninguna operación interrumpida (Pending) en journal\: cierra EITOX a la fuerza a mitad de un montaje o usa antes -Que interrumpida.' }
         foreach ($p in $pendientes) {
             $set = Join-Path $datos ('backups\' + $p.BackupSetId)
             Assert-Dentro $set

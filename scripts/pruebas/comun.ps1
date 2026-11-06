@@ -9,7 +9,11 @@ $MarcaPruebas = '.eitox-pruebas'
 
 # Lo que EITOX puede cambiar en el juego, relativo a la raíz (la carpeta que contiene left4dead2).
 $ArchivosFoto = @('left4dead2\gameinfo.txt', 'left4dead2\addonlist.txt', 'left4dead2\cfg\autoexec.cfg')
-$CarpetasFoto = @('left4dead2\mods', 'left4dead2\sprays', 'left4dead2\materials\vgui\logos')
+# mods (raíz) es donde EITOX monta el pak; modloader_mount, la carpeta antigua que limpia; correction, la visión que Diagnóstico repone.
+$CarpetasFoto = @('mods', 'modloader_mount', 'left4dead2\sprays', 'left4dead2\materials\vgui\logos', 'left4dead2\materials\correction')
+# Donde EITOX instala y quita addons: solo el primer nivel de cada una y sin SHA-256, porque son VPK grandes.
+# shortcut: un VPK reescrito con el mismo tamaño y la misma fecha no se ve; si hiciera falta, hashéalos como el resto.
+$CarpetasAddons = @('left4dead2\addons', 'left4dead2\addons\workshop')
 
 function Resolve-RaizJuego([string]$Ruta) {
     # Acepta la raíz del juego (contiene left4dead2\gameinfo.txt) o la propia carpeta left4dead2.
@@ -22,11 +26,12 @@ function Resolve-RaizJuego([string]$Ruta) {
     throw "No parece una copia de Left 4 Dead 2: falta left4dead2\gameinfo.txt en '$completa'."
 }
 
-function Get-Entrada([string]$Raiz, [IO.FileInfo]$Archivo) {
+function Get-Entrada([string]$Raiz, [IO.FileInfo]$Archivo, [switch]$SinHash) {
     New-Object PSObject -Property ([ordered]@{
         Ruta   = $Archivo.FullName.Substring($Raiz.Length + 1)
         Tamano = $Archivo.Length
-        Sha256 = (Get-FileHash -LiteralPath $Archivo.FullName -Algorithm SHA256).Hash
+        # Sin hash, la huella es tamaño y fecha de modificación; comparar.ps1 solo mira si cambia.
+        Sha256 = $(if ($SinHash) { "sin-hash:$($Archivo.Length):$($Archivo.LastWriteTimeUtc.Ticks)" } else { (Get-FileHash -LiteralPath $Archivo.FullName -Algorithm SHA256).Hash })
     })
 }
 
@@ -40,6 +45,12 @@ function New-Foto([string]$Raiz) {
         $ruta = Join-Path $Raiz $rel
         if (Test-Path -LiteralPath $ruta -PathType Container) {
             foreach ($a in Get-ChildItem -LiteralPath $ruta -Recurse -File -Force) { $entradas.Add((Get-Entrada $Raiz $a)) }
+        }
+    }
+    foreach ($rel in $CarpetasAddons) {
+        $ruta = Join-Path $Raiz $rel
+        if (Test-Path -LiteralPath $ruta -PathType Container) {
+            foreach ($a in Get-ChildItem -LiteralPath $ruta -File -Force) { $entradas.Add((Get-Entrada $Raiz $a -SinHash)) }
         }
     }
     New-Object PSObject -Property ([ordered]@{
