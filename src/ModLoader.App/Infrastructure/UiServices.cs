@@ -31,7 +31,8 @@ public interface IDialogService
     bool ResolveConflicts(ModLoader.App.ViewModels.ConflictResolutionViewModel resolution);
 
     /// <summary>Shows what the package will contain (warnings, conflicts, exclusions) before writing; true to go ahead.</summary>
-    bool ConfirmPackage(ModLoader.Services.PackageSummary summary);
+    /// <param name="vanilla">«Dejar Vanilla»: the window explains that the package is removed instead of built.</param>
+    bool ConfirmPackage(ModLoader.Services.PackageSummary summary, bool vanilla = false);
 
     /// <summary>Asks for one line of text; null when cancelled.</summary>
     string? Prompt(string title, string message, string placeholder);
@@ -71,8 +72,8 @@ public sealed class DialogService : IDialogService
     public bool ResolveConflicts(ModLoader.App.ViewModels.ConflictResolutionViewModel resolution) => OnUi(() =>
         new ModLoader.App.Views.ConflictsWindow(resolution) { Owner = Application.Current.MainWindow }.ShowDialog() == true);
 
-    public bool ConfirmPackage(ModLoader.Services.PackageSummary summary) => OnUi(() =>
-        new ModLoader.App.Views.PackageSummaryWindow(summary) { Owner = Application.Current.MainWindow }.ShowDialog() == true);
+    public bool ConfirmPackage(ModLoader.Services.PackageSummary summary, bool vanilla = false) => OnUi(() =>
+        new ModLoader.App.Views.PackageSummaryWindow(summary, vanilla) { Owner = Application.Current.MainWindow }.ShowDialog() == true);
 
     public string? Prompt(string title, string message, string placeholder) => OnUi(() =>
     {

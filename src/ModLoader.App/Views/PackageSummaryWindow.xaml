@@ -36,8 +36,8 @@
                 <TextBlock Text="&#xE7B8;" Style="{StaticResource Icon}" FontSize="22" Foreground="{StaticResource Accent}" HorizontalAlignment="Center"/>
             </Grid>
             <StackPanel Margin="14,0,0,0">
-                <TextBlock Text="Antes de crear el paquete" Style="{StaticResource Title}"/>
-                <TextBlock Style="{StaticResource Dim}" Margin="0,2,0,0">
+                <TextBlock x:Name="Heading" Text="Antes de crear el paquete" Style="{StaticResource Title}"/>
+                <TextBlock x:Name="Subtitle" Style="{StaticResource Dim}" Margin="0,2,0,0">
                     <Run Text="{Binding ModCount, Mode=OneWay}" FontWeight="SemiBold" Foreground="{StaticResource Text}"/><Run Text=" mod(s) en pak01_dir.vpk · tamaño estimado "/><Run x:Name="SizeRun" FontWeight="SemiBold" Foreground="{StaticResource Text}"/>
                 </TextBlock>
             </StackPanel>
@@ -78,7 +78,7 @@
                     <Border Background="{StaticResource Surface2}" CornerRadius="8" Padding="12,10">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="&#xE72E;" Style="{StaticResource Icon}" FontSize="13" Foreground="{StaticResource Ok}" VerticalAlignment="Top" Margin="0,2,10,0"/>
-                            <TextBlock Style="{StaticResource Dim}" FontSize="12" MaxWidth="620"
+                            <TextBlock x:Name="Note" Style="{StaticResource Dim}" FontSize="12" MaxWidth="620"
                                        Text="Antes de cambiar nada se guarda una copia de gameinfo.txt y addonlist.txt. El paquete nuevo se crea aparte y se comprueba; si algo falla, el paquete anterior se queda como estaba. Ningún archivo de tus mods se mueve ni se borra."/>
                         </StackPanel>
                     </Border>
@@ -92,7 +92,7 @@
                     IsEnabled="{Binding CanCreate}">
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Text="&#xE7B8;" Style="{StaticResource Icon}" FontSize="15" Margin="0,0,10,0"/>
-                    <TextBlock Text="Crear e instalar"/>
+                    <TextBlock x:Name="AcceptText" Text="Crear e instalar"/>
                 </StackPanel>
             </Button>
         </StackPanel>

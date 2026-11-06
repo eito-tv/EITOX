@@ -735,7 +735,7 @@ public sealed partial class LibraryViewModel : PageViewModel
             PackageAction.Update => "Actualizando el paquete",
             _ => "Dejando el juego vanilla",
         };
-        return BuildPackageAsync(enable, [], [], working, cleanInstall: true);
+        return BuildPackageAsync(enable, [], [], working, cleanInstall: true, vanilla: Action == PackageAction.Vanilla);
     });
 
     /// <summary>Old «Desactivar»: takes the ticked (or highlighted) mods out of the package and keeps them switched off.</summary>
@@ -769,7 +769,8 @@ public sealed partial class LibraryViewModel : PageViewModel
     /// previous package (the engine builds aside and swaps only after verifying).
     /// </summary>
     /// <param name="cleanInstall">The package is made of <paramref name="enable"/> only; whatever was packaged before leaves it.</param>
-    private async Task BuildPackageAsync(List<ModRecord> enable, List<ModRecord> disable, List<ModRecord> release, string working, bool cleanInstall = false)
+    /// <param name="vanilla">«Dejar Vanilla»: the summary window says the package is removed, not built.</param>
+    private async Task BuildPackageAsync(List<ModRecord> enable, List<ModRecord> disable, List<ModRecord> release, string working, bool cleanInstall = false, bool vanilla = false)
     {
         var engine = Context.RequireGame().Engine;
         var library = State.Mods;
@@ -788,7 +789,7 @@ public sealed partial class LibraryViewModel : PageViewModel
         }
 
         var summary = PackageGuide.Summarize(plan, mountedIds);
-        if (!Dialogs.ConfirmPackage(summary))
+        if (!Dialogs.ConfirmPackage(summary, vanilla))
         {
             Status = "Cancelado: no se ha cambiado nada.";
             return;
@@ -836,9 +837,19 @@ public sealed partial class LibraryViewModel : PageViewModel
         Status = targets.Count == 0 ? "No hay mods nuevos que marcar." : $"✓ {targets.Count} mod(s) marcados.";
     }
 
-    /// <summary>«Desmarcar todos»: unticks everything except the mods already in the package (those are unticked one by one).</summary>
+    /// <summary>Title and text of the offer «Desmarcar todos» makes when only the package is left ticked (also used by --screenshots).</summary>
+    public const string VanillaOfferTitle = "Dejar Vanilla";
+
+    public static string VanillaOfferText(int packaged) =>
+        $"Solo quedan marcados los mods de tu paquete ({packaged}). «Desmarcar todos» no los desmarca, para que no deshagas el paquete sin querer.\n\n" +
+        "¿Quieres quitar el paquete y dejar el juego vanilla? Antes verás un resumen y nada cambia hasta que aceptes. Tus mods no se borran.";
+
+    /// <summary>
+    /// «Desmarcar todos»: unticks everything except the mods already in the package (one click must not undo the package). When
+    /// only those are left ticked, it offers «Dejar Vanilla» instead of making the user untick them one by one.
+    /// </summary>
     [RelayCommand]
-    private void ClearSelection()
+    private async Task ClearSelection()
     {
         var packaged = State.Mods.Where(m => m.Mounted).Select(m => m.Id).ToHashSet(StringComparer.Ordinal);
         var removed = _checked.RemoveWhere(id => !packaged.Contains(id));
@@ -859,9 +870,27 @@ public sealed partial class LibraryViewModel : PageViewModel
         }
 
         UpdateSelection();
-        if (packaged.Count > 0)
+        if (packaged.Count == 0)
         {
-            Status = "Los mods de tu paquete siguen marcados: para quitar uno, desmárcalo en su casilla.";
+            return;
+        }
+
+        if (removed > 0)
+        {
+            Status = "Los mods de tu paquete siguen marcados. Para quitarlos todos y dejar el juego vanilla, pulsa otra vez «Desmarcar todos»; para quitar uno, desmárcalo en su casilla.";
+            return;
+        }
+
+        if (State.GameRunning)
+        {
+            Status = "Cierra L4D2 para dejar el juego vanilla.";
+            return;
+        }
+
+        if (Dialogs.Confirm(VanillaOfferTitle, VanillaOfferText(packaged.Count), confirmText: "Dejar Vanilla"))
+        {
+            // Same as the main button with nothing ticked; the ticks only change if the user accepts the summary.
+            await RunAsync("Preparando el paquete Versus", () => BuildPackageAsync([], [], [], "Dejando el juego vanilla", cleanInstall: true, vanilla: true));
         }
     }
 
@@ -870,7 +899,7 @@ public sealed partial class LibraryViewModel : PageViewModel
     private void ShowGuide() => Dialogs.Info("Cómo crear tu paquete Versus",
         "1. Marca los mods que quieres usar. «Seleccionar todos» marca solo los seguros para partidas públicas: deja fuera los «Solo si eres Host» y los locales, que puedes marcar a mano.\n\n" +
         "2. Si dos mods cambian lo mismo, pulsa «Ver conflictos de mods» y arrastra el que prefieras arriba.\n\n" +
-        "3. Pulsa «Crear paquete de mods». Los mods de tu paquete aparecen marcados: si marcas o desmarcas alguno, el botón pasa a «Actualizar paquete», y si lo desmarcas todo, a «Instalar Vanilla». Verás un resumen y nada cambia hasta que aceptes.\n\n" +
+        "3. Pulsa «Crear paquete». Los mods de tu paquete aparecen marcados: si marcas o desmarcas alguno, el botón pasa a «Actualizar paquete», y si lo desmarcas todo, a «Dejar Vanilla». Verás un resumen y nada cambia hasta que aceptes.\n\n" +
         "Los mods de pantallas de carga y del menú pueden instalarse como local, sin paquete.");
 
     [RelayCommand]

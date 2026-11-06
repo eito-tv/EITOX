@@ -866,7 +866,7 @@
                                 <TextBlock Text="Seleccionar todos"/>
                             </Button>
                             <Button Style="{StaticResource BarClearAll}" Command="{Binding ClearSelectionCommand}" AutomationProperties.Name="Desmarcar todos"
-                                    ToolTip="Desmarca todo menos los mods que ya están en tu paquete. Para quitar uno del paquete, desmárcalo en su casilla.">
+                                    ToolTip="Desmarca todo menos los mods que ya están en tu paquete. Si solo quedan esos, te ofrece dejar el juego vanilla. Para quitar uno del paquete, desmárcalo en su casilla.">
                                 <TextBlock Text="Desmarcar todos"/>
                             </Button>
                         </StackPanel>

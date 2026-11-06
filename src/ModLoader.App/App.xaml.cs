@@ -248,8 +248,9 @@ public static class ScreenshotMode
         main.Library.ShowCompatCommand.Execute(CompatFilter.All);
 
         // Ticked rows (violet) and a ticked row with a warning (amber); only the selection changes, nothing is written.
-        foreach (var item in main.Library.Items.Where(i => i.CanSelect && !i.NeedsAttention).Take(2)
-                     .Concat(main.Library.Items.Where(i => i.CanSelect && i.NeedsAttention).Take(1)))
+        var ticked = main.Library.Items.Where(i => i.CanSelect && !i.IsSelected && !i.NeedsAttention).Take(2)
+            .Concat(main.Library.Items.Where(i => i.CanSelect && !i.IsSelected && i.NeedsAttention).Take(1)).ToList();
+        foreach (var item in ticked)
         {
             item.IsSelected = true;
         }
@@ -258,7 +259,11 @@ public static class ScreenshotMode
         main.Library.IsGridView = true;
         await CaptureAsync(window, Path.Combine(dir, "library-grid.png"));
         main.Library.IsGridView = false;
-        main.Library.ClearSelectionCommand.Execute(null);
+        if (ticked.Count > 0)
+        {
+            // Only with something of ours to untick: with just the package ticked it would ask about «Dejar Vanilla».
+            await main.Library.ClearSelectionCommand.ExecuteAsync(null);
+        }
 
         // The conflicts window for the current package (planning only: nothing is written).
         if (main.State.Context.GameServices is { } gs && main.State.Mods.Any(m => m.Mounted))
@@ -274,6 +279,33 @@ public static class ScreenshotMode
             await CaptureAsync(conflicts, Path.Combine(dir, "conflicts-window.png"));
             conflicts.Close();
         }
+
+        // «Dejar Vanilla» summary: the current package when there is one, otherwise sample lines (shown only; nothing is written).
+        var mountedIds = main.State.Mods.Where(m => m.Mounted).Select(m => m.Id).ToList();
+        var vanillaSummary = main.State.Context.GameServices is { } game && mountedIds.Count > 0
+            ? PackageGuide.Summarize(await Task.Run(() => game.Engine.PlanVersus([], [], main.State.Mods, cleanInstall: true)), mountedIds)
+            : new PackageSummary(0, 0, [], [new(Tone.Info, "Mod de ejemplo", "Sale del paquete y vuelve a cargarse por separado, como antes.")], [], [], [], [], null);
+        var vanilla = new Views.PackageSummaryWindow(vanillaSummary, vanilla: true)
+        {
+            WindowStartupLocation = WindowStartupLocation.Manual,
+            Left = -20000,
+            ShowActivated = false,
+        };
+        vanilla.Show();
+        await CaptureAsync(vanilla, Path.Combine(dir, "package-vanilla.png"));
+        vanilla.Close();
+
+        // What «Desmarcar todos» offers when only the package is left ticked (shown only).
+        var offer = new Views.EitoxDialog(Views.DialogKind.Question, LibraryViewModel.VanillaOfferTitle,
+            LibraryViewModel.VanillaOfferText(Math.Max(1, mountedIds.Count)), "Dejar Vanilla")
+        {
+            WindowStartupLocation = WindowStartupLocation.Manual,
+            Left = -20000,
+            ShowActivated = false,
+        };
+        offer.Show();
+        await CaptureAsync(offer, Path.Combine(dir, "library-vanilla-offer.png"));
+        offer.Close();
 
         // An EITOX notice and the package editor (shown only; nothing is saved).
         var notice = new Views.EitoxDialog(Views.DialogKind.Question, "Instalar como local",
