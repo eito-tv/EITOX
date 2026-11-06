@@ -50,7 +50,7 @@ public sealed partial class AppState : ObservableObject
 
     public string LaunchHint => !GameFound ? "No se ha encontrado Left 4 Dead 2."
         : GameRunning ? "Left 4 Dead 2 ya está abierto."
-        : !HasPackage ? "Crea primero tu paquete en ModLoader."
+        : !HasPackage ? "Crea primero tu paquete en EITOX."
         : "Inicia Left 4 Dead 2 a través de Steam";
 
     [RelayCommand(CanExecute = nameof(CanLaunch))]
@@ -129,13 +129,13 @@ public abstract partial class PageViewModel(AppState state) : ObservableObject
         {
             Status = ex.Message;
             Context.Log.Error("ui", label, ex);
-            Dialogs.ShowError("ModLoader", ex.Message + RollbackNote(ex));
+            Dialogs.ShowError("EITOX", ex.Message + RollbackNote(ex));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or HttpRequestException)
         {
             Status = ex.Message;
             Context.Log.Error("ui", label, ex);
-            Dialogs.ShowError("ModLoader", $"{label}: {ex.Message}{RollbackNote(ex)}");
+            Dialogs.ShowError("EITOX", $"{label}: {ex.Message}{RollbackNote(ex)}");
         }
         finally
         {

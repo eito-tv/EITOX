@@ -4,12 +4,13 @@ using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using ModLoader.Services;
 
 namespace ModLoader.App.Infrastructure;
 
 /// <summary>
-/// Eito's public profiles and the donation page. Only real addresses go here: a null link shows «Próximamente»
-/// and its button stays disabled.
+/// Eito's public profiles and the donation page. Only real https addresses go here: a link left null has no button,
+/// and filling it in shows its button with no other change.
 /// </summary>
 public static class Branding
 {
@@ -27,12 +28,17 @@ public static class Branding
 
     public static string? DonationUrl => null;
 
+    /// <summary>The profiles that have an address, in the order above.</summary>
+    public static IReadOnlyList<(string Name, string Url)> UsableSocials => PublicLink.Usable(Socials);
+
+    public static bool CanDonate => PublicLink.IsUsable(DonationUrl);
+
     /// <summary>Opens a link from the list above in the default browser; anything that is not https is ignored.</summary>
     public static void Open(string? url)
     {
-        if (url is not null && Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps)
+        if (PublicLink.IsUsable(url))
         {
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true })?.Dispose();
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(new Uri(url!).AbsoluteUri) { UseShellExecute = true })?.Dispose();
         }
     }
 }

@@ -1346,16 +1346,6 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         return new Rect((CanvasSize - (image.Width * s)) / 2, (CanvasSize - (image.Height * s)) / 2, image.Width * s, image.Height * s);
     }
 
-    [RelayCommand]
-    private void FitToCanvas()
-    {
-        if (SelectedSlot.Working is { } image)
-        {
-            var r = Fit(image);
-            SetRect(r.X, r.Y, r.Width, r.Height);
-        }
-    }
-
     // ---------- Canvas gestures (called by the view; coordinates in canvas pixels) ----------
 
     public void BeginGesture()

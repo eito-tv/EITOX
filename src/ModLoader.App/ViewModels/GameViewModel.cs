@@ -47,11 +47,11 @@ public sealed partial class GameViewModel(AppState state) : PageViewModel(state)
                 : "Sin mods en Versus (solo addons oficiales, que Versus no carga).";
             if (m.MarksLost)
             {
-                MountText += "\n⚠ Algo ajeno a ModLoader quitó sus marcas; se restauran al volver a activar (o en Diagnóstico).";
+                MountText += "\n⚠ Algo ajeno a EITOX quitó sus marcas; se restauran al volver a activar (o en Diagnóstico).";
             }
 
             var audit = gs.Engine.AuditGameInfo();
-            MountText += $"\ngameinfo.txt: {audit.Valve.Count} rutas de Valve · {(audit.Current is null ? "sin" : "1")} línea de ModLoader";
+            MountText += $"\ngameinfo.txt: {audit.Valve.Count} rutas de Valve · {(audit.Current is null ? "sin" : "1")} línea de EITOX";
             if (audit.Foreign.Count > 0)
             {
                 MountText += $" · tuyas o de otros programas (no se tocan): {string.Join(", ", audit.Foreign.Select(f => f.Line.Value + (f.FolderExists ? string.Empty : " ✖ no existe")))}";
@@ -119,18 +119,35 @@ public sealed partial class GameViewModel(AppState state) : PageViewModel(state)
         }
     }
 
+    /// <summary>
+    /// Takes the Versus package out of the game. Kept besides «Dejar Vanilla» and Paquetes › «Desactivar» because it is the
+    /// only way out when the package is mounted but the library no longer lists any of its mods (#16).
+    /// </summary>
     [RelayCommand]
-    private Task Unmount() => RunAsync("Desmontando ruta de carga", async () =>
+    private Task Unmount() => RunAsync("Desactivando el paquete Versus", async () =>
     {
+        if (!Dialogs.Confirm("Desactivar el paquete Versus",
+                "Se quitará del juego el paquete Versus de EITOX: se borra el archivo generado mods\\pak01_dir.vpk (con sus dos notas) y su línea en gameinfo.txt, " +
+                "y los mods que el paquete había desactivado en addonlist.txt vuelven a activarse.\n\n" +
+                "Tus mods no se borran y la carpeta mods se queda. Si algo falla, todo vuelve a como estaba. ¿Continuar?", confirmText: "Desactivar"))
+        {
+            return;
+        }
+
         await Task.Run(() => Context.RequireGame().Engine.Unmount());
+
+        // As «Dejar Vanilla»: no saved package stays marked active, and the library, its button and Paquetes catch up.
+        Context.RequireGame().Packages.ClearActive();
+        await State.ReloadLibraryAsync();
         Refresh();
+        Status = "✓ Paquete Versus quitado: el juego vuelve a como estaba.";
     });
 
     [RelayCommand]
     private Task RestoreOriginals() => RunAsync("Restaurando originales", async () =>
     {
         if (!Dialogs.Confirm("Restaurar originales",
-                "gameinfo.txt y addonlist.txt volverán exactamente al estado en que ModLoader los encontró la primera vez, y se quitará su ruta de carga.\n\n¿Continuar?", danger: true))
+                "gameinfo.txt y addonlist.txt volverán exactamente al estado en que EITOX los encontró la primera vez, y se quitará su ruta de carga.\n\n¿Continuar?", danger: true))
         {
             return;
         }

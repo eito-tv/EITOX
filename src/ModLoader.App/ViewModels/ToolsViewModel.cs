@@ -118,7 +118,7 @@ public sealed partial class ToolsViewModel : PageViewModel
     private void DescribeBlocks()
     {
         var sections = Context.RequireGame().Config.LoadAutoexec().Sections;
-        ManagedBlocks = sections.Count == 0 ? "autoexec.cfg no tiene bloques de ModLoader." : "Bloques de ModLoader en autoexec.cfg: " + string.Join(", ", sections);
+        ManagedBlocks = sections.Count == 0 ? "autoexec.cfg no tiene bloques de EITOX." : "Bloques de EITOX en autoexec.cfg: " + string.Join(", ", sections);
     }
 
     private static Dictionary<string, double> Values(IEnumerable<CvarItem> items) => items.ToDictionary(i => i.Name, i => i.Value);

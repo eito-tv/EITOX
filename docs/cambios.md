@@ -13,6 +13,15 @@ Agente · Rama · Commits
 
 ---
 
+## 2026-11-05 — #16: limpieza de botones de la interfaz
+Claude Code (Opus 5.5) para Juan · fix/16-limpieza-interfaz · «fix: botones de redes y donar solo con URL (#16)», «fix: limpieza de botones y textos de la interfaz (#16)»
+- Redes y «Apoyar proyecto» (Inicio y Eito): solo aparecen si su URL en `Branding` es https (`PublicLink.IsUsable`, en `ModLoader.Services`); al rellenar la URL aparecen solos. El aviso de abajo dice lo que falta y desaparece cuando está todo.
+- Fuera: los comandos sin uso `DownloadWorkshop` (sigue como método, lo llama «Descargar del Workshop…») y `FitToCanvas` (`Fit` se sigue usando); «Jugar» de la página Juego (queda el de la barra lateral, visible en todas las páginas); «Exportar el paquete (.mlpack)…» de Biblioteca (queda en Paquetes, tras «Guardar el paquete instalado»).
+- «Quitar ruta de ModLoader» → «Desactivar el paquete Versus…», con confirmación que explica qué borra y qué no; después, como «Dejar Vanilla», limpia el paquete activo de Paquetes y recarga la biblioteca (y con ella el botón único). No se quita: es la única salida si el paquete está montado y la biblioteca ya no lista ninguno de sus mods (ni «Dejar Vanilla» ni Paquetes ni Diagnóstico lo cubren).
+- Textos: «Papelera de EITOX», título «EITOX» en los errores, «Crea primero tu paquete en EITOX.», textos de la página Juego y de Autoexec; «Desactivar del todo los marcados» → «Quitar del juego los marcados». Sin cambiar carpeta de datos, AppId, mutex ni marcadores.
+- Validación: `dotnet build -c Release` sin avisos; `dotnet test -c Release` 432/432 (9 nuevas en `PublicLinkTests`). Capturas con `--screenshots` de Juego y Eito revisadas; el bloque de redes de Inicio queda fuera de la captura. La confirmación nueva vive en el ViewModel (WPF), sin prueba automática.
+- Pendiente: filas 3, 13, 15, 16 y N-5 de #16; textos con «ModLoader» en Diagnóstico y Paquetes; un aviso de Diagnóstico para el paquete montado sin mods en la biblioteca.
+
 ## 2026-11-05 — La bitácora se une sola (merge=union)
 Claude Code (Opus 5.5) para Juan · chore/bitacora-merge-union · «chore: la bitácora se une sola (merge=union)», «docs: recupera en la bitácora N-2 y F-6; regla de unión en FLUJO_TRABAJO»
 - `.gitattributes`: `docs/cambios.md merge=union`. Dos ramas que añaden entradas arriba ya no chocan: git conserva las dos. Probado con dos ramas locales (sin la regla: conflicto con 3 marcadores; con ella: merge automático, 0 marcadores, las dos entradas). Solo se pierde la línea en blanco entre las dos entradas nuevas.
