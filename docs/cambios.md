@@ -13,6 +13,19 @@ Agente · Rama · Commits
 
 ---
 
+## 2026-11-08 — Sprays: eliminación de fondo con IA local (segmentación de personajes)
+Claude Code (Opus 5.5) · feat/sprays-capas-marcos · sin commit todavía
+- Antes: ninguna librería ni modelo, solo colores (los del borde, crecimiento hacia dentro y borde refinado). No sabe qué es un personaje: pelo del color del fondo (negro sobre negro, mechones finos, castaño oscuro sobre fondo oscuro) se iba con el fondo, y los fondos recargados no se podían quitar.
+- Ahora, «anime-segmentation» de SkyTNT (ISNet, Apache-2.0, entrenado para personajes anime) con ONNX Runtime 1.31.1 (MIT) en la app (`SubjectSegmenter`). La CLI y la biblioteca de sprays no ganan dependencias. Entrada RGB 0–1 en 1024×1024 con relleno negro, salida 0–1 escalada al tamaño de la imagen.
+- Distribución: el modelo (176 MB) se descarga la primera vez que se pulsa «Eliminar fondo», con permiso del usuario, desde una revisión fija de Hugging Face, y se comprueban tamaño y SHA-256 antes de instalarlo en `storage/models`. Las imágenes nunca salen del PC. Sin permiso o sin internet se usa el método por colores, como antes.
+- Combinación conservadora (`BackgroundRemover.Remove(frames, subject)`):
+  - Fondo plano: un píxel se queda si cualquiera de los dos métodos lo conserva. Los colores dan el borde limpio y la IA rescata el pelo.
+  - Fondo recargado: decide la máscara, con una lectura generosa (desde 0,05 cuenta y desde 0,55 es sujeto) para que las puntas del pelo queden suaves y no cortadas.
+  - Una máscara que no encuentra sujeto, lo abarca todo o se queda muy por debajo de lo que el método por colores ve como figura (un animal, un objeto, un meme) se descarta y se usa solo el resultado por colores.
+  - Sin erosión ni umbral duro. Un PNG ya transparente no se toca.
+- Validación: 470/470 pruebas. Las nuevas usan máscaras simuladas: pelo negro sobre negro rescatado y con punta suave, fondo de ruido resuelto por la máscara, máscara que no ve el sujeto ignorada, PNG transparente intacto. Comparativa con imágenes reales (personajes sobre blanco, negro, verde y claro; pelo largo y oscuro; fondo con explosión; meme con animal; tipografía; PNG transparente): la IA conserva todo el pelo donde los colores cortaban mechones y quita fondos complejos. Interfaz fuera de pantalla: rechazar la descarga, con el modelo instalado (unos 3,5 s), «Restaurar» exacto, spray guardado a 720×720 en 518 480 B con transparencia, GIF y PNG transparente. Descarga real de 176 MB con huella comprobada y carga del modelo desde un `.exe` de archivo único.
+- Pendiente: probar a mano. En un GIF, la IA tarda unos 2 s por fotograma. Personajes pequeños sobre fondos muy recargados pueden caer en el resultado por colores (queda fondo, el personaje no se toca).
+
 ## 2026-11-08 — Sprays: marco pegado al borde, texto con color y tamaño, capas con orden y visibilidad, fondo más conservador
 Claude Code (Opus 5.5) · feat/sprays-capas-marcos · sin commit todavía
 - Marco: el dibujo tenía el margen blanco de las imágenes de referencia (4,7 %) y quedaba un hueco hasta el borde. Ahora la banda (4 % del lado) empieza en el borde: en el lienzo y en el VTF exportado el píxel 0 es del marco. Sigue siendo capa propia y se puede mover o escalar un poco.

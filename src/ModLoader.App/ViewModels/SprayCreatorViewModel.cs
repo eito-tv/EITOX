@@ -1563,7 +1563,8 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
             }
         }
 
-        var cleaned = BackgroundRemover.Remove([gif[index]])[0];
+        var segmenter = _segmenter;
+        var cleaned = BackgroundRemover.Remove([gif[index]], segmenter is null ? null : segmenter.Mask)[0];
         lock (_cleaned)
         {
             if (ReferenceEquals(gif, _gif))
@@ -1595,18 +1596,26 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
             return;
         }
 
+        _segmenter = await EnsureSegmenterAsync();
+        Status = "Quitando el fondo…";
         Remember();
 
         if (IsGifSlot(targets[0]))
         {
             _gifBackgroundRemoved = true;
+            lock (_cleaned)
+            {
+                _cleaned.Clear(); // frames cleaned before the network was available are done again
+            }
+
             await ApplyRangeAsync(fit: true);
             Status = "Fondo eliminado en los fotogramas elegidos. «Restaurar» lo devuelve.";
             return;
         }
 
         var source = targets.Select(s => s.Base!).ToList();
-        var result = await Task.Run(() => BackgroundRemover.Remove(source));
+        var segmenter = _segmenter;
+        var result = await Task.Run(() => BackgroundRemover.Remove(source, segmenter is null ? null : segmenter.Mask));
         if (result[0].Pixels.AsSpan().SequenceEqual(source[0].Pixels))
         {
             // The remover keeps the character first: when it cannot tell the backdrop apart without cutting into it, it
@@ -1620,6 +1629,75 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         ApplyWorking(targets, result, fit: true);
         Status = "Fondo eliminado. «Restaurar» lo devuelve.";
     });
+
+    // ---------- Subject segmentation (local neural network) ----------
+
+    /// <summary>One network for the whole app, loaded the first time «Eliminar fondo» needs it.</summary>
+    private static SubjectSegmenter? s_segmenter;
+
+    /// <summary>The network used by the current clean-up (null: colours only).</summary>
+    private SubjectSegmenter? _segmenter;
+
+    /// <summary>The user said no to the download (or it failed) this session: do not ask again until EITOX restarts.</summary>
+    private static bool s_modelDeclined;
+
+    /// <summary>
+    /// The segmentation network, ready to use: loaded from disk, or downloaded once with the user's permission (only the
+    /// model travels; pictures never leave the PC). Null when it is not available: the colour method is used then.
+    /// </summary>
+    private async Task<SubjectSegmenter?> EnsureSegmenterAsync()
+    {
+        if (s_segmenter is not null)
+        {
+            return s_segmenter;
+        }
+
+        var paths = Context.Paths;
+        if (!SubjectSegmenter.IsInstalled(paths))
+        {
+            if (s_modelDeclined)
+            {
+                return null;
+            }
+
+            if (!Dialogs.Confirm("Eliminar fondo con IA",
+                "Para separar bien al personaje (pelo, mechones y bordes incluidos), EITOX usa un modelo de IA que funciona en tu PC. " +
+                "Se descarga una sola vez (176 MB) desde Hugging Face y queda guardado.\n\nTus imágenes nunca se envían a ningún sitio. " +
+                "Si prefieres no descargarlo, se usará el método actual por colores.",
+                confirmText: "Descargar (176 MB)"))
+            {
+                s_modelDeclined = true;
+                return null;
+            }
+
+            try
+            {
+                Status = "Descargando el modelo de IA… 0 %";
+                var progress = new Progress<double>(p => Status = $"Descargando el modelo de IA… {p * 100:0} %");
+                await SubjectSegmenter.DownloadAsync(paths, progress);
+            }
+            catch (Exception ex) when (ex is System.Net.Http.HttpRequestException or IOException or UnauthorizedAccessException or TaskCanceledException or ModLoaderException)
+            {
+                s_modelDeclined = true;
+                Dialogs.Info("Eliminar fondo", $"No se pudo descargar el modelo de IA ({ex.Message}). Por ahora se usa el método por colores; puedes volver a intentarlo al reiniciar EITOX.");
+                return null;
+            }
+        }
+
+        try
+        {
+            Status = "Cargando el modelo de IA…";
+            s_segmenter = await Task.Run(() => SubjectSegmenter.Open(SubjectSegmenter.ModelPath(paths)));
+        }
+        catch (Exception ex) when (ex is Microsoft.ML.OnnxRuntime.OnnxRuntimeException or IOException or DllNotFoundException)
+        {
+            s_modelDeclined = true;
+            Status = $"No se pudo cargar el modelo de IA ({ex.Message}); se usa el método por colores.";
+            return null;
+        }
+
+        return s_segmenter;
+    }
 
     [RelayCommand]
     private Task Restore()

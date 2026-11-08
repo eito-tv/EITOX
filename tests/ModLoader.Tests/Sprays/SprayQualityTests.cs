@@ -420,5 +420,105 @@ public class SprayQualityTests
         Assert.Equal(255, result.Get(50, 50).A);
     }
 
+    /// <summary>A black backdrop and a character whose hair is black too (a disc of skin with a black fringe around it).</summary>
+    private static (RgbaImage Image, float[] Mask) BlackHairOnBlack()
+    {
+        var img = RgbaImage.Solid(100, 100, 6, 6, 8);
+        var mask = new float[100 * 100];
+        for (var y = 0; y < 100; y++)
+        {
+            for (var x = 0; x < 100; x++)
+            {
+                var d = Math.Sqrt(((x - 50) * (x - 50)) + ((y - 50) * (y - 50)));
+                if (d < 20)
+                {
+                    img.Set(x, y, 245, 210, 190, 255); // face
+                }
+                else if (d < 34)
+                {
+                    img.Set(x, y, 14, 12, 16, 255); // hair, almost the backdrop's black
+                }
+
+                // What a segmentation network says: the face and hair are the character, soft on the hair tips.
+                mask[(y * 100) + x] = d < 32 ? 1f : d < 35 ? 0.2f : 0f;
+            }
+        }
+
+        return (img, mask);
+    }
+
+    [Fact]
+    public void TheSubjectMaskRescuesHairOfTheBackdropsColour()
+    {
+        var (img, mask) = BlackHairOnBlack();
+        var byColour = Assert.Single(BackgroundRemover.Remove([img]));
+        Assert.Equal(0, byColour.Get(50, 20).A); // colours alone take the black hair for backdrop
+
+        var result = Assert.Single(BackgroundRemover.Remove([img], _ => mask));
+        Assert.Equal(255, result.Get(50, 20).A);  // hair kept
+        Assert.Equal(255, result.Get(50, 50).A);  // face kept
+        Assert.Equal(0, result.Get(3, 3).A);      // backdrop gone
+        Assert.InRange(result.Get(50, 16).A, 60, 254); // hair tip: soft, not cut
+        Assert.Equal((14, 12, 16), (result.Get(50, 20).R, result.Get(50, 20).G, result.Get(50, 20).B)); // its own colour
+    }
+
+    [Fact]
+    public void OnABusyBackdropTheMaskDecides()
+    {
+        // A noisy, multicolour backdrop the colour method cannot read; the mask marks the centre square.
+        var rng = new Random(3);
+        var img = new RgbaImage(80, 80);
+        var mask = new float[80 * 80];
+        for (var y = 0; y < 80; y++)
+        {
+            for (var x = 0; x < 80; x++)
+            {
+                img.Set(x, y, (byte)rng.Next(256), (byte)rng.Next(256), (byte)rng.Next(256), 255);
+                var inside = x is >= 15 and < 65 && y is >= 15 and < 65; // a character filling ~40 % of the spray
+                mask[(y * 80) + x] = inside ? 1f : 0f;
+            }
+        }
+
+        var result = Assert.Single(BackgroundRemover.Remove([img], _ => mask));
+        Assert.Equal(0, result.Get(5, 5).A);
+        Assert.Equal(255, result.Get(40, 40).A);
+        Assert.Equal(img.Get(40, 40), result.Get(40, 40)); // the subject's pixels are untouched
+    }
+
+    [Fact]
+    public void AMaskThatMissesTheSubjectIsNotTrusted()
+    {
+        // White backdrop and a big red figure the network does not recognise (it marks almost nothing): the colour cut is used.
+        var img = RgbaImage.Solid(60, 60, 255, 255, 255);
+        for (var y = 10; y < 50; y++)
+        {
+            for (var x = 10; x < 50; x++)
+            {
+                img.Set(x, y, 200, 30, 30, 255);
+            }
+        }
+
+        var almostNothing = new float[60 * 60];
+        almostNothing[(30 * 60) + 30] = 1f;
+        almostNothing[(31 * 60) + 30] = 1f;
+        var byColour = Assert.Single(BackgroundRemover.Remove([img]));
+        var result = Assert.Single(BackgroundRemover.Remove([img], _ => almostNothing));
+        Assert.Equal(byColour.Pixels, result.Pixels);
+        Assert.Equal(255, result.Get(15, 15).A);
+
+        var everything = Enumerable.Repeat(1f, 60 * 60).ToArray();
+        Assert.Equal(byColour.Pixels, Assert.Single(BackgroundRemover.Remove([img], _ => everything)).Pixels);
+    }
+
+    [Fact]
+    public void APictureThatIsAlreadyTransparentIsLeftAlone()
+    {
+        var png = Disc(64, 20);
+        var called = false;
+        var result = Assert.Single(BackgroundRemover.Remove([png], _ => { called = true; return new float[64 * 64]; }));
+        Assert.False(called);
+        Assert.Equal(png.Pixels, result.Pixels);
+    }
+
     private static (byte, byte, byte, byte) ToTuple((byte R, byte G, byte B, byte A) p) => (p.R, p.G, p.B, p.A);
 }

@@ -11,8 +11,8 @@ namespace ModLoader.Sprays;
 /// <item>Along the cut, pixels mixed with the backdrop (hair tips, anti-aliased lines) get partial transparency and the
 /// backdrop's colour is taken out of them, so no white or coloured fringe is left.</item>
 /// </list>
-/// It is not a neural network: very busy photographic backgrounds, or a backdrop of the same colour as the character's
-/// edge, may need «Deshacer» or a manual crop.
+/// On its own it reads colours, not shapes: with a <c>subject</c> mask (a segmentation network that knows what a
+/// character is) both are combined, see <see cref="Remove(IReadOnlyList{RgbaImage}, Func{RgbaImage, float[]}?, int)"/>.
 /// </summary>
 public static class BackgroundRemover
 {
@@ -23,7 +23,24 @@ public static class BackgroundRemover
     public const int MaxColours = 6;
 
     /// <summary>Removes the background of every frame, using the backdrop learnt from the first one. The inputs are not changed.</summary>
-    public static IReadOnlyList<RgbaImage> Remove(IReadOnlyList<RgbaImage> frames, int tolerance = DefaultTolerance)
+    public static IReadOnlyList<RgbaImage> Remove(IReadOnlyList<RgbaImage> frames, int tolerance = DefaultTolerance) =>
+        Remove(frames, subject: null, tolerance);
+
+    /// <summary>
+    /// Removes the background keeping the subject first. <paramref name="subject"/> gives, per pixel, how much it belongs
+    /// to the character (0–1, soft on hair); combined with the colour method:
+    /// <list type="bullet">
+    /// <item>Plain backdrop: a pixel stays if <em>either</em> method keeps it. The colour cut gives exact, clean edges on
+    /// the backdrop; the mask rescues what has the backdrop's colour but is the character (black hair on black, a white
+    /// sleeve on white).</item>
+    /// <item>Busy backdrop: the mask decides (colours cannot), read generously: faint values on hair tips are raised, so
+    /// fine strands keep their soft edge instead of being cut.</item>
+    /// <item>A mask that finds no subject, or takes the whole picture (an object the network does not know), is not trusted:
+    /// the colour method alone is used.</item>
+    /// </list>
+    /// A picture whose border is already transparent is left as it is.
+    /// </summary>
+    public static IReadOnlyList<RgbaImage> Remove(IReadOnlyList<RgbaImage> frames, Func<RgbaImage, float[]>? subject, int tolerance = DefaultTolerance)
     {
         ArgumentNullException.ThrowIfNull(frames);
         if (frames.Count == 0 || EstimateBackdrop(frames[0]) is not { Count: > 0 } backdrop)
@@ -31,7 +48,67 @@ public static class BackgroundRemover
             return [.. frames.Select(Copy)];
         }
 
-        return [.. frames.Select(f => Remove(f, backdrop, tolerance))];
+        return [.. frames.Select(f =>
+        {
+            var byColour = Remove(f, backdrop, tolerance);
+            return subject is null ? byColour : WithSubject(f, byColour, subject(f), IsFlat(f, backdrop[0], tolerance));
+        })];
+    }
+
+    /// <summary>Share of the picture the mask must hold (1 %–97 %) to be trusted.</summary>
+    private const double MinSubject = 0.01;
+    private const double MaxSubject = 0.97;
+
+    /// <summary>The mask must hold at least this share of what the colour cut keeps, or it missed the subject.</summary>
+    private const double MinOfColour = 0.2;
+
+    /// <summary>See <see cref="Remove(IReadOnlyList{RgbaImage}, Func{RgbaImage, float[]}?, int)"/>.</summary>
+    public static RgbaImage WithSubject(RgbaImage src, RgbaImage byColour, float[] mask, bool plainBackdrop)
+    {
+        ArgumentNullException.ThrowIfNull(src);
+        ArgumentNullException.ThrowIfNull(byColour);
+        ArgumentNullException.ThrowIfNull(mask);
+        if (mask.Length != src.Width * src.Height)
+        {
+            throw new ArgumentException("La máscara no coincide con la imagen.", nameof(mask));
+        }
+
+        // The network only knows what it was trained on (characters): when it sees almost nothing, the whole picture, or far
+        // less than the colour cut found standing out from the backdrop (an animal, an object, a meme), it is not trusted.
+        var share = mask.Average(m => (double)m);
+        var byColourShare = byColour.Pixels.Where((_, i) => i % 4 == 3).Average(a => a / 255.0);
+        if (share < MinSubject || share > MaxSubject || share < byColourShare * MinOfColour)
+        {
+            return byColour;
+        }
+
+        var dst = new RgbaImage(src.Width, src.Height, (byte[])src.Pixels.Clone());
+        var s = src.Pixels;
+        var c = byColour.Pixels;
+        var d = dst.Pixels;
+        for (var i = 0; i < mask.Length; i++)
+        {
+            var p = i * 4;
+
+            // Generous reading of the mask: from 0.05 it starts to count, from 0.55 it is fully subject. Hair tips and
+            // anti-aliased lines, which the network marks with low values, keep a soft but visible edge.
+            var subjectAlpha = Math.Clamp((mask[i] - 0.05) / 0.5, 0, 1);
+            var colourAlpha = c[p + 3] / 255.0;
+            var keep = plainBackdrop ? Math.Max(subjectAlpha, colourAlpha) : subjectAlpha;
+
+            // Where the colour method kept the pixel, its colour already has the backdrop taken out of the edge; elsewhere
+            // (rescued hair, a busy backdrop) the original colour is kept.
+            if (plainBackdrop && c[p + 3] > 0)
+            {
+                d[p] = c[p];
+                d[p + 1] = c[p + 1];
+                d[p + 2] = c[p + 2];
+            }
+
+            d[p + 3] = ImageOps.ClampByte(s[p + 3] * keep);
+        }
+
+        return dst;
     }
 
     /// <summary>Most frequent opaque colour along the border; null when the border is already transparent.</summary>
