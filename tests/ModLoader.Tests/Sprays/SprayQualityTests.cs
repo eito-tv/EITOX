@@ -171,16 +171,129 @@ public class SprayQualityTests
     }
 
     [Fact]
-    public void TextIsDrawnOverTheVisiblePart()
+    public void FramesAreABandWithTheReferenceProportionsAndTheHueGoesAround()
     {
-        var picture = Disc(200, 60);
-        var text = RgbaImage.Solid(100, 20, 255, 255, 255);
-        var stamped = new ImageEdits().WithText(text, "hola").Apply(picture);
-        Assert.Equal((200, 200), (stamped.Width, stamped.Height));
-        // The text sits inside the disc's area (40…160), in its lower part, and is white there.
-        Assert.Equal((255, 255, 255, 255), ToTuple(stamped.Get(100, 140)));
-        Assert.Equal(0, stamped.Get(5, 5).A); // the transparent corner stays transparent
-        Assert.Null(new ImageEdits().WithText(null, "x").Text);
+        var size = 1000;
+        var frame = SprayFrames.Render(SprayFrames.Find("rgb-verde")!, size);
+        // Transparent outside and inside the band; the band runs from 4.7 % to 8.1 % of the side.
+        Assert.Equal(0, frame.Get(20, 500).A);
+        Assert.Equal(0, frame.Get(500, 500).A);
+        Assert.Equal(0, frame.Get(100, 500).A);
+        Assert.Equal(255, frame.Get(60, 500).A);
+        // Top centre green, right centre blue-ish, bottom centre magenta, left centre orange (hue grows clockwise).
+        var top = frame.Get(500, 60);
+        Assert.True(top.G > 200 && top.R < 60 && top.B < 60);
+        var bottom = frame.Get(500, 940);
+        Assert.True(bottom.R > 200 && bottom.B > 200 && bottom.G < 60);
+        var right = frame.Get(940, 500);
+        Assert.True(right.B > 200 && right.R < 60);
+        var left = frame.Get(60, 500);
+        Assert.True(left.R > 200 && left.G > 100 && left.B < 60); // orange, as in the reference
+
+        // The other starts of the reference: magenta, yellow and cyan at the top.
+        Assert.True(SprayFrames.Render(SprayFrames.Find("rgb-magenta")!, 200).Get(100, 12).B > 200);
+        Assert.True(SprayFrames.Render(SprayFrames.Find("rgb-amarillo")!, 200).Get(100, 12).G > 200);
+        Assert.True(SprayFrames.Render(SprayFrames.Find("rgb-cian")!, 200).Get(100, 12) is { G: > 200, B: > 200, R: < 60 });
+
+        // Solid colours are one colour all round.
+        var red = SprayFrames.Render(SprayFrames.Find("rojo")!, 200);
+        Assert.Equal(red.Get(12, 100), red.Get(100, 188));
+        Assert.Equal(9, SprayFrames.Solids.Count);
+    }
+
+    [Fact]
+    public void ALayerIsBlendedOverThePictureWithoutChangingIt()
+    {
+        var picture = Disc(64, 20);
+        var copy = (byte[])picture.Pixels.Clone();
+        var frame = SprayFrames.Render(SprayFrames.Find("blanco")!, 64);
+        var composed = ImageOps.Over(picture, frame);
+        Assert.Equal(copy, picture.Pixels); // the picture layer is untouched
+        Assert.Equal((250, 250, 250, 255), ToTuple(composed.Get(4, 32))); // the frame band over transparency
+        Assert.Equal((220, 30, 30, 255), ToTuple(composed.Get(32, 32))); // the picture inside the frame
+        Assert.Equal(0, composed.Get(1, 1).A); // outside the band stays transparent
+    }
+
+    [Fact]
+    public void BackgroundRemovalFollowsAGradientBackdropAndStopsAtTheOutline()
+    {
+        // A vertical gradient backdrop (light blue to pink) with a character: black outline around a skin-coloured face
+        // that has a white eye highlight (same white as nothing in the backdrop) — the backdrop goes, the face stays.
+        var img = new RgbaImage(120, 120);
+        for (var y = 0; y < 120; y++)
+        {
+            for (var x = 0; x < 120; x++)
+            {
+                var t = y / 119.0;
+                img.Set(x, y, (byte)(160 + (90 * t)), (byte)(200 - (40 * t)), (byte)(250 - (40 * t)), 255);
+                var d = Math.Sqrt(((x - 60) * (x - 60)) + ((y - 60) * (y - 60)));
+                if (d < 34)
+                {
+                    img.Set(x, y, 20, 15, 25, 255); // outline
+                }
+
+                if (d < 30)
+                {
+                    img.Set(x, y, 250, 215, 190, 255); // face
+                }
+            }
+        }
+
+        img.Set(55, 55, 255, 255, 255, 255); // eye highlight
+        var result = Assert.Single(BackgroundRemover.Remove([img]));
+        Assert.Equal(0, result.Get(2, 2).A);       // top of the gradient
+        Assert.Equal(0, result.Get(117, 117).A);   // bottom of the gradient (far from the border colour of the top)
+        Assert.Equal(0, result.Get(60, 10).A);     // between the border and the character
+        Assert.Equal(255, result.Get(60, 60).A);   // face
+        Assert.Equal(255, result.Get(55, 55).A);   // eye highlight kept
+        Assert.Equal(255, result.Get(60, 28).A);   // outline kept
+    }
+
+    [Fact]
+    public void ATwoToneBackdropIsRecognised()
+    {
+        // Left half dark blue, right half yellow, a green figure in the middle.
+        var img = new RgbaImage(80, 80);
+        for (var y = 0; y < 80; y++)
+        {
+            for (var x = 0; x < 80; x++)
+            {
+                img.Set(x, y, x < 40 ? (byte)20 : (byte)240, x < 40 ? (byte)30 : (byte)220, x < 40 ? (byte)120 : (byte)30, 255);
+                if (x is > 25 and < 55 && y is > 25 and < 55)
+                {
+                    img.Set(x, y, 30, 200, 60, 255);
+                }
+            }
+        }
+
+        Assert.True(BackgroundRemover.EstimateBackdrop(img).Count >= 2);
+        var result = Assert.Single(BackgroundRemover.Remove([img]));
+        Assert.Equal(0, result.Get(5, 40).A);
+        Assert.Equal(0, result.Get(75, 40).A);
+        Assert.Equal(255, result.Get(40, 40).A);
+    }
+
+    [Fact]
+    public void TheCutEdgeLosesTheBackdropColour()
+    {
+        // A red figure on white with a soft, half-white edge: after removal the edge pixel is red, half transparent.
+        var img = RgbaImage.Solid(40, 40, 255, 255, 255);
+        for (var y = 10; y < 30; y++)
+        {
+            for (var x = 10; x < 30; x++)
+            {
+                img.Set(x, y, 220, 20, 20, 255);
+            }
+
+            img.Set(9, y, 238, 138, 138, 255); // mixed red and white
+        }
+
+        var result = Assert.Single(BackgroundRemover.Remove([img]));
+        var edge = result.Get(9, 20);
+        Assert.InRange(edge.A, 60, 220);
+        Assert.InRange(edge.R, 200, 240);
+        Assert.InRange(edge.G, 0, 60); // no white fringe left in it
+        Assert.Equal((220, 20, 20, 255), ToTuple(result.Get(20, 20)));
     }
 
     [Fact]
@@ -217,6 +330,48 @@ public class SprayQualityTests
         var (_, _, fw, fh) = ImageOps.FitContent(w, h, null, 256);
         Assert.Equal(w / (double)h, fw / fh, 6);
         Assert.Equal(256, Math.Max(fw, fh), 6);
+    }
+
+    [Fact]
+    public void AFramedPictureLosesItsMarginAndTheBackdropInside()
+    {
+        // A meme-like picture: black margin, white backdrop inside it, a character with an outline and a white highlight.
+        var img = RgbaImage.Solid(100, 100, 10, 10, 10);
+        for (var y = 6; y < 94; y++)
+        {
+            for (var x = 6; x < 94; x++)
+            {
+                img.Set(x, y, 252, 252, 252, 255);
+                var d = Math.Sqrt(((x - 50) * (x - 50)) + ((y - 50) * (y - 50)));
+                if (d < 25)
+                {
+                    img.Set(x, y, 30, 25, 40, 255);
+                }
+
+                if (d < 22)
+                {
+                    img.Set(x, y, 120, 210, 200, 255);
+                }
+            }
+        }
+
+        img.Set(50, 45, 252, 252, 252, 255); // highlight inside the character: same white as the backdrop
+        var result = Assert.Single(BackgroundRemover.Remove([img]));
+        Assert.Equal(0, result.Get(2, 2).A);    // margin
+        Assert.Equal(0, result.Get(12, 12).A);  // white backdrop inside the margin
+        Assert.Equal(255, result.Get(50, 60).A); // character
+        Assert.Equal(255, result.Get(50, 45).A); // highlight kept
+    }
+
+    [Fact]
+    public void ATransparentStillSprayIsNotTakenForALenticularOne()
+    {
+        // The colour under the transparency differs per mipmap (it is filled in before compressing): only what shows counts.
+        var spray = SprayBuilder.BuildForGame("estatico", [Disc(256, 70)], SprayBuilder.AnimationFps);
+        Assert.True(spray.Info.MipCount > 1);
+        Assert.Null(SprayBuilder.ReadLenticularLevels(spray.Vtf));
+        var lenti = SprayBuilder.BuildLenticular("lenti", [Disc(256, 70), Disc(128, 20, 20, 30, 220)]);
+        Assert.Equal(2, SprayBuilder.ReadLenticularLevels(lenti.Vtf)!.Count);
     }
 
     private static (byte, byte, byte, byte) ToTuple((byte R, byte G, byte B, byte A) p) => (p.R, p.G, p.B, p.A);

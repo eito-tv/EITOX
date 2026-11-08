@@ -13,6 +13,17 @@ Agente · Rama · Commits
 
 ---
 
+## 2026-11-07 — Sprays: capas (Imagen, Marco, Texto), marcos RGB, «Deshacer todos los cambios» y fondo para personajes
+Claude Code (Opus 5.5) · feat/sprays-capas-marcos (sobre feat/sprays-motor-calidad) · sin commit todavía
+- Capas: el marco y el texto son capas propias (`SprayOverlay`) sobre la imagen. Se seleccionan desde «Capas» o pulsando encima (texto, banda del marco, imagen); se mueven y escalan con los mismos tiradores; Supr o ✕ quita solo esa capa; ✎ cambia el texto. Van en el deshacer y en los borradores, y se dibujan en todos los fotogramas y distancias al exportar (`Compose`). El texto ya no va pegado a la imagen (se quitó de `ImageEdits`).
+- Marcos (`SprayFrames`): seis RGB como la referencia (cuadrados, esquinas rectas, banda del 3,4 % a un 4,7 % del borde, el tono da la vuelta en sentido horario empezando en verde, magenta, amarillo, cian, rojo o azul) y nueve colores sólidos. Otro marco sustituye al actual conservando su sitio. El marco se puede mover y escalar un poco (80–125 % del lienzo, centro a 32 px como mucho).
+- «Nuevo spray» empieza siempre en Estático. «Deshacer todos los cambios» (rojo, con confirmación) deja solo la imagen original ajustada; se puede deshacer con Ctrl+Z. «Guardar en carpeta de Sprays» pasa abajo a la derecha (mismo comando).
+- Eliminación de fondo: hasta 6 colores de fondo aprendidos del borde, avance por degradados que se detiene en el contorno, transparencia del borde según el color del personaje de al lado y quitando el color del fondo (sin halo), y segunda pasada para fondos dentro de un margen rectangular. Sigue sin red neuronal: fotos con fondo oscuro o recargado y composiciones tipo meme no se recortan bien.
+- Corregido (venía del #43): un spray transparente guardado por EITOX aparecía como «Lenticular» al abrirlo, porque se comparaba el color bajo la transparencia, distinto en cada mipmap. Ahora solo cuenta lo que se ve.
+- Lenticular, auditoría: la Imagen 1 es el mip 0 (512) y la Imagen 2 el mip 1 (256), con la cadena completa sin NoMip/NoLod; DXT5 349 632 B o DXT1 174 856 B. No hay manera de dar más calidad a las dos: el mip 0 a 1024 pesa 699 KB (DXT1) o 1,4 MB (DXT5), y el mip 1 siempre mide la mitad del 0. Motor sin cambios; la vista previa enseña además «De cerca» y «De lejos».
+- Validación: 464/464 pruebas (marcos, capas sobre la imagen, fondo en degradado, dos tonos, borde sin halo, fondo enmarcado, estático no lenticular). Arnés de interfaz fuera de pantalla: texto, marco, mover y escalar cada capa, sustituir marco, quitar y deshacer, ajustes y fondo, guardar con texto y marco en un juego de prueba (512×512, 349 632 B), deshacer todo, «Nuevo» tras GIF y tras Lenticular (Estático), Lenticular con marco, y eliminación de fondo con cuatro imágenes reales.
+- Pendiente: probar en el juego; probar a mano con el ratón; un recorte de calidad para fotos necesitaría un modelo de segmentación local (decisión del equipo: tamaño y licencia).
+
 ## 2026-11-07 — Sprays: motor de calidad (510 KB reales, sin Neon, sin halos) y editor sencillo
 Claude Code (Opus 5.5) · feat/sprays-motor-calidad · sin commit todavía
 - Neon eliminado: sin interruptor, sin `$model`, sin `UnlitGeneric` en el material del decal y sin dejar el `.vmt` de solo lectura. El material es el que escribe el propio «Importar spray» del juego (`LightmappedGeneric`, `$translucent`, `$decal`, `$decalscale` 0.250). Solo queda quitar el atributo de solo lectura que dejó la 0.6.0, para poder actualizar o borrar esos sprays.

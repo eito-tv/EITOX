@@ -232,16 +232,27 @@ public static partial class SprayBuilder
         return levels.Count > 1 ? levels : null;
     }
 
-    /// <summary>Mean absolute difference per channel (0–255) between two images of the same size.</summary>
+    /// <summary>
+    /// Mean absolute difference per channel (0–255) between two images of the same size, as they show: colours weighted by
+    /// their alpha, so the colour under fully transparent pixels (filled in before compressing, and different per mipmap)
+    /// does not count.
+    /// </summary>
     private static double Difference(RgbaImage a, RgbaImage b)
     {
         long sum = 0;
-        for (var i = 0; i < a.Pixels.Length; i++)
+        var pa = a.Pixels;
+        var pb = b.Pixels;
+        for (var i = 0; i < pa.Length; i += 4)
         {
-            sum += Math.Abs(a.Pixels[i] - b.Pixels[i]);
+            for (var c = 0; c < 3; c++)
+            {
+                sum += Math.Abs((pa[i + c] * pa[i + 3] / 255) - (pb[i + c] * pb[i + 3] / 255));
+            }
+
+            sum += Math.Abs(pa[i + 3] - pb[i + 3]);
         }
 
-        return (double)sum / a.Pixels.Length;
+        return (double)sum / pa.Length;
     }
 
     /// <summary>DXT1 for fully opaque images; any pixel with alpha below 255 needs DXT5.</summary>

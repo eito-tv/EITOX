@@ -148,6 +148,40 @@ public sealed partial class TimelineFrame(int index, BitmapSource thumb) : Obser
     }
 }
 
+/// <summary>The layers of a spray, from the bottom up: the picture, then the frame, then the text.</summary>
+public enum LayerKind
+{
+    Image,
+    Frame,
+    Text,
+}
+
+/// <summary>
+/// A frame or a text over the picture: its own picture laid out on the canvas (256 px units), moved and scaled on its own.
+/// The picture underneath never changes because of it.
+/// </summary>
+public sealed record SprayOverlay(LayerKind Kind, RgbaImage Image, Rect Placement, string Text = "", string FrameId = "");
+
+/// <summary>A row of the «Capas» panel.</summary>
+public sealed partial class LayerItem(LayerKind kind, string name, string glyph) : ObservableObject
+{
+    public LayerKind Kind { get; } = kind;
+    public string Name { get; } = name;
+    public string Glyph { get; } = glyph;
+
+    /// <summary>The frame and the text can be removed; the picture stays.</summary>
+    public bool CanDelete => Kind != LayerKind.Image;
+
+    /// <summary>The text can be rewritten.</summary>
+    public bool CanEditText => Kind == LayerKind.Text;
+
+    [ObservableProperty]
+    private bool _isSelected;
+}
+
+/// <summary>A frame of the «Agregar marco» panel, with its small preview.</summary>
+public sealed record FrameChoice(FrameStyle Style, BitmapSource Thumb);
+
 /// <summary>
 /// Unsaved work set aside when the user opens another spray: everything needed to bring it back exactly as it was.
 /// Kept in memory only (gone when EITOX closes).
@@ -471,7 +505,8 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
     private sealed record SlotState(RgbaImage? Original, RgbaImage? Base, ImageEdits Edits, RgbaImage? Working, Rect Placement, int Group);
 
     /// <summary>Everything an edit can change: each canvas (image, edits and position/size), the selected one and, for a GIF, its frames, clean-ups and edits.</summary>
-    private sealed record EditorState(IReadOnlyList<SlotState> Slots, int Selected, IReadOnlyList<int> Checked, bool GifClean, bool GifTrim, ImageEdits GifEdits);
+    private sealed record EditorState(IReadOnlyList<SlotState> Slots, int Selected, IReadOnlyList<int> Checked, bool GifClean, bool GifTrim, ImageEdits GifEdits,
+        SprayOverlay? Frame = null, SprayOverlay? Text = null);
 
     private readonly Stack<EditorState> _undo = new();
     private readonly Stack<EditorState> _redo = new();
@@ -536,11 +571,11 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
 
     public bool CanEdit => HasImage && !IsReadOnly;
 
-    public string SaveButtonText => EditingName is not null && IsDirty ? "Actualizar Spray" : "Añadir a la carpeta de Sprays";
+    public string SaveButtonText => EditingName is not null && IsDirty ? "Actualizar Spray" : "Guardar en carpeta de Sprays";
 
     private EditorState SaveState() => new(
         [.. Slots.Select(s => new SlotState(s.Original, s.Base, s.Edits, s.Working, s.Placement, s.Group))],
-        Math.Max(0, Slots.IndexOf(SelectedSlot)), [.. _checked], _gifBackgroundRemoved, _gifTrimmed, _gifEdits);
+        Math.Max(0, Slots.IndexOf(SelectedSlot)), [.. _checked], _gifBackgroundRemoved, _gifTrimmed, _gifEdits, _frameLayer, _textLayer);
 
     /// <summary>
     /// Saves the state before an edit so «Deshacer» can return to it. Repeats of the same kind within a moment (wheel zoom,
@@ -621,6 +656,14 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         }
 
         SelectedSlot = Slots[Math.Min(state.Selected, Slots.Count - 1)];
+        _frameLayer = state.Frame;
+        _textLayer = state.Text;
+        if (ActiveLayer != LayerKind.Image && Overlay(ActiveLayer) is null)
+        {
+            ActiveLayer = LayerKind.Image;
+        }
+
+        OverlaysChanged(rebuild: false);
         IsDirty = true;
         if (HasTimeline)
         {
@@ -637,8 +680,45 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         }
     }
 
-    /// <summary>Is <paramref name="point"/> (canvas pixels) on the image? A click there selects it, elsewhere deselects it.</summary>
-    public bool HitImage(Point point) => HasImage && new Rect(ImageLeft, ImageTop, ImageWidth, ImageHeight).Contains(point);
+    /// <summary>
+    /// A press on the canvas at <paramref name="point"/> (canvas pixels) selects the layer under it, the top one first: the
+    /// text, then the band of the frame (its empty middle belongs to the picture), then the picture. False when it hit nothing.
+    /// </summary>
+    public bool SelectAt(Point point)
+    {
+        if (!HasImage)
+        {
+            return false;
+        }
+
+        LayerKind? hit = null;
+        if (_textLayer is { } text && text.Placement.Contains(point))
+        {
+            hit = LayerKind.Text;
+        }
+        else if (_frameLayer is { } frame && frame.Placement.Contains(point) && !InnerOfFrame(frame.Placement).Contains(point))
+        {
+            hit = LayerKind.Frame;
+        }
+        else if (new Rect(ImageLeft, ImageTop, ImageWidth, ImageHeight).Contains(point))
+        {
+            hit = LayerKind.Image;
+        }
+
+        if (hit is { } kind)
+        {
+            ActiveLayer = kind;
+        }
+
+        return hit is not null;
+    }
+
+    /// <summary>The empty middle of a frame (a few pixels of margin inside its band, so the band is easy to grab).</summary>
+    private static Rect InnerOfFrame(Rect r)
+    {
+        var band = r.Width * (SprayFrames.Inset + SprayFrames.Thickness) + 6;
+        return r.Width > band * 2 && r.Height > band * 2 ? new Rect(r.X + band, r.Y + band, r.Width - (band * 2), r.Height - (band * 2)) : Rect.Empty;
+    }
 
     [RelayCommand]
     private void EnableEditing()
@@ -648,11 +728,11 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         Status = "Edición habilitada: mueve, escala o limpia la imagen y pulsa «Actualizar Spray».";
     }
 
-    /// <summary>«Crear nuevo»: clean canvases of the same kind and no name, straight away.</summary>
+    /// <summary>«Nuevo spray»: a clean «Estático» canvas with no name, whatever kind was being made before.</summary>
     [RelayCommand]
     private void NewSpray()
     {
-        StartNewSpray(string.Empty, Mode);
+        StartNewSpray(string.Empty, SprayMode.Static);
         IsOverLimit = false;
         ResultHint = string.Empty;
         ResultText = "Sin imagen";
@@ -1148,6 +1228,10 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         }
 
         SelectedSlot = Slots[0];
+        _frameLayer = null;
+        _textLayer = null;
+        ActiveLayer = LayerKind.Image;
+        OverlaysChanged(rebuild: false);
         SprayName = name;
         IsReadOnly = false;
         IsImageSelected = true;
@@ -1405,6 +1489,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         var clean = _gifBackgroundRemoved;
         var trim = _gifTrimmed;
         var edits = _gifEdits;
+        var overlays = Overlays;
         var gif = _gif;
         var slot = Slots[0];
         var previous = slot.Working;
@@ -1429,7 +1514,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
             var covers = rect.Left <= 0 && rect.Top <= 0 && rect.Right >= CanvasSize && rect.Bottom >= CanvasSize;
             var plan = SprayBuilder.PlanForGame(ready.Count, covers && !hasAlpha ? VtfFormat.Dxt1 : VtfFormat.Dxt5, DetailSize(ready[0], rect));
             // Quick look at the final resolution (without the DXT compression, which the exact build adds a moment later).
-            var quick = ready.Select(f => WicImageLoader.ToBitmap(Render(f, rect, plan.Size))).ToList();
+            var quick = ready.Select(f => WicImageLoader.ToBitmap(Compose(f, rect, plan.Size, overlays))).ToList();
             return (Ready: ready, Rect: rect, HasAlpha: hasAlpha, Quick: quick, Plan: plan);
         });
 
@@ -1617,6 +1702,10 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
             ResultHint = string.Empty;
             SprayName = string.Empty;
             SelectWithoutLoading(null);
+            _frameLayer = null;
+            _textLayer = null;
+            ActiveLayer = LayerKind.Image;
+            OverlaysChanged(rebuild: false);
             Status = "Lienzo vacío.";
         }
 
@@ -1671,30 +1760,351 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
     [RelayCommand]
     private Task ResetAdjustments() => ChangeEditsAsync(e => e.WithoutColor(), refit: false, "Ajustes restablecidos.");
 
-    /// <summary>«Texto»: asks for a short text and draws it across the lower part of the picture (empty removes it).</summary>
+    /// <summary>
+    /// «Texto»: adds a text layer (white letters with a dark outline) across the lower part of the canvas, or rewrites the
+    /// one there is, keeping its place and height. It is moved, scaled and removed on its own.
+    /// </summary>
     [RelayCommand]
-    private Task AddText()
+    private void AddText()
     {
         if (!CanEdit)
         {
-            return Task.CompletedTask;
+            return;
         }
 
-        var current = CurrentEdits.TextContent;
-        var text = Dialogs.Prompt("Texto del spray", "Escribe el texto (déjalo vacío para quitarlo). Se dibuja en blanco con borde oscuro en la parte de abajo de la imagen.", current.Length > 0 ? current : "Tu texto");
-        if (text is null)
+        var current = _textLayer;
+        var text = Dialogs.Prompt(current is null ? "Añadir texto" : "Editar texto",
+            current is null ? "Escribe el texto del spray. Luego puedes moverlo y cambiar su tamaño en el lienzo." : $"Texto actual: «{current.Text}». Escribe el nuevo.",
+            current?.Text ?? "Tu texto");
+        text = text?.Trim();
+        if (string.IsNullOrEmpty(text))
         {
-            return Task.CompletedTask;
+            return;
         }
 
-        text = text.Trim();
         if (text.Length > 40)
         {
             text = text[..40];
         }
 
-        var stamp = text.Length == 0 ? null : TextStamp.Render(text);
-        return ChangeEditsAsync(e => e.WithText(stamp, text), refit: false, text.Length == 0 ? "Texto quitado." : "Texto añadido.");
+        var stamp = TextStamp.Render(text);
+        Rect placement;
+        if (current is not null)
+        {
+            // Same height and centre as before; the width follows the new words.
+            var h = current.Placement.Height;
+            var w = h * stamp.Width / stamp.Height;
+            placement = new Rect(current.Placement.X + ((current.Placement.Width - w) / 2), current.Placement.Y, w, h);
+        }
+        else
+        {
+            var w = CanvasSize * 0.8;
+            var h = w * stamp.Height / stamp.Width;
+            if (h > CanvasSize * 0.22)
+            {
+                h = CanvasSize * 0.22;
+                w = h * stamp.Width / stamp.Height;
+            }
+
+            placement = new Rect((CanvasSize - w) / 2, CanvasSize - h - 14, w, h);
+        }
+
+        Remember();
+        _textLayer = new SprayOverlay(LayerKind.Text, stamp, placement, text);
+        ActiveLayer = LayerKind.Text;
+        IsImageSelected = true;
+        OverlaysChanged();
+        Status = current is null ? "Texto añadido: arrástralo o usa las esquinas para cambiar su tamaño." : "Texto cambiado.";
+    }
+
+    // ---------- Frame ----------
+
+    private readonly Dictionary<string, RgbaImage> _frameCache = [];
+
+    /// <summary>Side the frames are drawn at (sharp up to the largest spray).</summary>
+    private const int FrameSide = 1024;
+
+    /// <summary>«Agregar marco»: the RGB frames.</summary>
+    public IReadOnlyList<FrameChoice> RgbFrames => _rgbFrames ??= [.. SprayFrames.Rgb.Select(MakeChoice)];
+
+    /// <summary>«Agregar marco»: the solid colours.</summary>
+    public IReadOnlyList<FrameChoice> SolidFrames => _solidFrames ??= [.. SprayFrames.Solids.Select(MakeChoice)];
+
+    private IReadOnlyList<FrameChoice>? _rgbFrames;
+    private IReadOnlyList<FrameChoice>? _solidFrames;
+
+    private static FrameChoice MakeChoice(FrameStyle style) => new(style, WicImageLoader.ToBitmap(SprayFrames.Render(style, 56)));
+
+    /// <summary>Puts the chosen frame over the picture as its own layer; another frame replaces it, keeping its place and size.</summary>
+    [RelayCommand]
+    private async Task SetFrame(FrameChoice? choice)
+    {
+        if (choice is null || !CanEdit)
+        {
+            return;
+        }
+
+        if (!_frameCache.TryGetValue(choice.Style.Id, out var image))
+        {
+            image = await Task.Run(() => SprayFrames.Render(choice.Style, FrameSide));
+            _frameCache[choice.Style.Id] = image;
+        }
+
+        Remember();
+        var placement = _frameLayer?.Placement ?? new Rect(0, 0, CanvasSize, CanvasSize);
+        _frameLayer = new SprayOverlay(LayerKind.Frame, image, placement, FrameId: choice.Style.Id);
+        ActiveLayer = LayerKind.Frame;
+        IsImageSelected = true;
+        OverlaysChanged();
+        Status = $"Marco «{choice.Style.Name}» puesto. Arrástralo o usa las esquinas para ajustarlo un poco.";
+    }
+
+    // ---------- Layers ----------
+
+    private SprayOverlay? _frameLayer;
+    private SprayOverlay? _textLayer;
+
+    /// <summary>The layer that is moved and scaled on the canvas.</summary>
+    [ObservableProperty]
+    private LayerKind _activeLayer = LayerKind.Image;
+
+    partial void OnActiveLayerChanged(LayerKind value)
+    {
+        RefreshLayers();
+        NotifySelection();
+    }
+
+    /// <summary>«Capas», top first: Texto, Marco, Imagen (only those there are).</summary>
+    public ObservableCollection<LayerItem> Layers { get; } = [];
+
+    /// <summary>Frame and text drawn over the canvas while editing (the compressed result already includes them).</summary>
+    [ObservableProperty]
+    private BitmapSource? _frameBitmap;
+
+    [ObservableProperty]
+    private Rect _frameRect;
+
+    [ObservableProperty]
+    private BitmapSource? _textBitmap;
+
+    [ObservableProperty]
+    private Rect _textRect;
+
+    private SprayOverlay? Overlay(LayerKind kind) => kind switch { LayerKind.Frame => _frameLayer, LayerKind.Text => _textLayer, _ => null };
+
+    /// <summary>Frame then text, in drawing order.</summary>
+    private IReadOnlyList<SprayOverlay> Overlays => [.. new[] { _frameLayer, _textLayer }.OfType<SprayOverlay>()];
+
+    /// <summary>The frame or the text changed: refresh their pictures on the canvas, the «Capas» panel and the spray.</summary>
+    private void OverlaysChanged(bool rebuild = true)
+    {
+        if (_frameLayer?.Image is { } fi && !ReferenceEquals(_shownFrame, fi))
+        {
+            _shownFrame = fi;
+            FrameBitmap = WicImageLoader.ToBitmap(ImageOps.Fit(fi, 512, 512, FitMode.Stretch));
+        }
+        else if (_frameLayer is null)
+        {
+            _shownFrame = null;
+            FrameBitmap = null;
+        }
+
+        if (_textLayer?.Image is { } ti && !ReferenceEquals(_shownText, ti))
+        {
+            _shownText = ti;
+            TextBitmap = WicImageLoader.ToBitmap(ti);
+        }
+        else if (_textLayer is null)
+        {
+            _shownText = null;
+            TextBitmap = null;
+        }
+
+        FrameRect = _frameLayer?.Placement ?? Rect.Empty;
+        TextRect = _textLayer?.Placement ?? Rect.Empty;
+        RefreshLayers();
+        NotifySelection();
+        if (rebuild)
+        {
+            IsDirty = true;
+            ScheduleBuild();
+        }
+    }
+
+    private RgbaImage? _shownFrame;
+    private RgbaImage? _shownText;
+
+    private void RefreshLayers()
+    {
+        var rows = new List<LayerItem>();
+        if (_textLayer is { } text)
+        {
+            rows.Add(new LayerItem(LayerKind.Text, $"Texto «{text.Text}»", "\uE8D2"));
+        }
+
+        if (_frameLayer is { } frame)
+        {
+            rows.Add(new LayerItem(LayerKind.Frame, $"Marco · {SprayFrames.Find(frame.FrameId)?.Name ?? "marco"}", "\uE7FB"));
+        }
+
+        rows.Add(new LayerItem(LayerKind.Image, HasTimeline ? "Imagen (GIF)" : "Imagen", "\uEB9F"));
+        Layers.Clear();
+        foreach (var row in rows)
+        {
+            row.IsSelected = row.Kind == ActiveLayer;
+            Layers.Add(row);
+        }
+
+        OnPropertyChanged(nameof(HasOverlays));
+    }
+
+    /// <summary>The «Capas» panel shows once there is more than the picture.</summary>
+    public bool HasOverlays => _frameLayer is not null || _textLayer is not null;
+
+    /// <summary>A row of «Capas» was clicked: that layer is the one moved and scaled.</summary>
+    [RelayCommand]
+    private void SelectLayer(LayerItem? item)
+    {
+        if (item is null)
+        {
+            return;
+        }
+
+        ActiveLayer = item.Kind;
+        IsImageSelected = true;
+    }
+
+    /// <summary>✕ of a row of «Capas» (or the Supr key): removes only the frame or the text.</summary>
+    [RelayCommand]
+    private void DeleteLayer(LayerItem? item)
+    {
+        var kind = item?.Kind ?? ActiveLayer;
+        if (IsReadOnly || Overlay(kind) is null)
+        {
+            return;
+        }
+
+        Remember();
+        if (kind == LayerKind.Frame)
+        {
+            _frameLayer = null;
+        }
+        else
+        {
+            _textLayer = null;
+        }
+
+        ActiveLayer = LayerKind.Image;
+        OverlaysChanged();
+        Status = kind == LayerKind.Frame ? "Marco quitado." : "Texto quitado.";
+    }
+
+    /// <summary>✎ of the text row: rewrites the text.</summary>
+    [RelayCommand]
+    private void EditText() => AddText();
+
+    /// <summary>
+    /// «Deshacer todos los cambios»: back to the original picture alone, fitted to the canvas: no background removal, trimming,
+    /// adjustments, turns, text or frame. It asks first, and «Deshacer» brings everything back.
+    /// </summary>
+    [RelayCommand]
+    private async Task ResetAll()
+    {
+        if (!CanEdit)
+        {
+            return;
+        }
+
+        if (!Dialogs.Confirm("Deshacer todos los cambios",
+            "Se quitan el fondo eliminado, los recortes, los ajustes, los giros, el texto y el marco: queda solo la imagen original, ajustada al lienzo.\n\nSi te arrepientes, «Deshacer» (Ctrl+Z) lo devuelve.",
+            danger: true, confirmText: "Deshacer todo"))
+        {
+            return;
+        }
+
+        Remember();
+        _frameLayer = null;
+        _textLayer = null;
+        ActiveLayer = LayerKind.Image;
+        OverlaysChanged(rebuild: false);
+        if (HasTimeline)
+        {
+            _gifBackgroundRemoved = false;
+            _gifTrimmed = false;
+            _gifEdits = ImageEdits.None;
+            SyncSliders();
+            await ApplyRangeAsync(fit: true);
+        }
+        else
+        {
+            foreach (var slot in Slots.Where(s => s.HasImage))
+            {
+                slot.SetBase(slot.Original ?? slot.Base, ImageEdits.None);
+                slot.Placement = Fit(slot.Working!);
+            }
+
+            SyncSliders();
+            SlotsChanged();
+        }
+
+        Status = "Todos los cambios deshechos: queda la imagen original.";
+    }
+
+    // ---------- Selection rectangle (the active layer) ----------
+
+    /// <summary>Rectangle of the active layer on the canvas: what the outline and the corner handles show.</summary>
+    private Rect SelectedRect => Overlay(ActiveLayer)?.Placement ?? new Rect(ImageLeft, ImageTop, ImageWidth, ImageHeight);
+
+    public double SelLeft => SelectedRect.X;
+    public double SelTop => SelectedRect.Y;
+    public double SelWidth => SelectedRect.Width;
+    public double SelHeight => SelectedRect.Height;
+    public double SelRight => SelectedRect.Right;
+    public double SelBottom => SelectedRect.Bottom;
+
+    private void NotifySelection()
+    {
+        OnPropertyChanged(nameof(SelLeft));
+        OnPropertyChanged(nameof(SelTop));
+        OnPropertyChanged(nameof(SelWidth));
+        OnPropertyChanged(nameof(SelHeight));
+        OnPropertyChanged(nameof(SelRight));
+        OnPropertyChanged(nameof(SelBottom));
+    }
+
+    partial void OnImageLeftChanged(double value) => NotifySelection();
+    partial void OnImageTopChanged(double value) => NotifySelection();
+    partial void OnImageWidthChanged(double value) => NotifySelection();
+    partial void OnImageHeightChanged(double value) => NotifySelection();
+
+    /// <summary>
+    /// Moves or scales the active layer. The picture keeps its rules (always reachable on the canvas); the frame may stick
+    /// out or come in a little (80–125 % of the canvas, its centre at most 32 px off); the text stays reachable.
+    /// </summary>
+    private void SetSelectedRect(double left, double top, double width, double height)
+    {
+        switch (ActiveLayer)
+        {
+            case LayerKind.Frame when _frameLayer is { } frame:
+                var side = Math.Clamp(width, CanvasSize * 0.8, CanvasSize * 1.25);
+                var scale = side / width;
+                var cx = Math.Clamp(left + (width / 2), (CanvasSize / 2) - 32, (CanvasSize / 2) + 32);
+                var cy = Math.Clamp(top + (height / 2), (CanvasSize / 2) - 32, (CanvasSize / 2) + 32);
+                _frameLayer = frame with { Placement = new Rect(cx - (side / 2), cy - (height * scale / 2), side, height * scale) };
+                OverlaysChanged();
+                break;
+            case LayerKind.Text when _textLayer is { } text:
+                width = Math.Clamp(width, 16, CanvasSize * 2);
+                height = width * text.Placement.Height / text.Placement.Width;
+                left = Math.Clamp(left, KeepOnCanvas - width, CanvasSize - KeepOnCanvas);
+                top = Math.Clamp(top, KeepOnCanvas - height, CanvasSize - KeepOnCanvas);
+                _textLayer = text with { Placement = new Rect(left, top, width, height) };
+                OverlaysChanged();
+                break;
+            default:
+                SetRect(left, top, width, height);
+                break;
+        }
     }
 
     /// <summary>The edits of the selected canvas (of the whole GIF when it is one).</summary>
@@ -1821,7 +2231,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
 
     public void BeginGesture()
     {
-        _gestureStart = new Rect(ImageLeft, ImageTop, ImageWidth, ImageHeight);
+        _gestureStart = SelectedRect;
         IsGesturing = HasImage && !IsReadOnly;
         _gestureState = IsGesturing ? SaveState() : null;
     }
@@ -1830,7 +2240,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
     {
         IsGesturing = false;
         ShowSnap(null, null);
-        if (_gestureState is { } before && new Rect(ImageLeft, ImageTop, ImageWidth, ImageHeight) != _gestureStart)
+        if (_gestureState is { } before && SelectedRect != _gestureStart)
         {
             _undo.Push(before);
             _redo.Clear();
@@ -1871,7 +2281,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         }
 
         ShowSnap(gx, gy);
-        SetRect(x, y, _gestureStart.Width, _gestureStart.Height);
+        SetSelectedRect(x, y, _gestureStart.Width, _gestureStart.Height);
     }
 
     /// <summary>Scales from a corner (0 top-left, 1 top-right, 2 bottom-right, 3 bottom-left) keeping the aspect ratio; the opposite corner stays put.</summary>
@@ -1910,7 +2320,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         ShowSnap(gx, gy);
         var w = s.Width * f;
         var h = s.Height * f;
-        SetRect(left ? anchorX - w : anchorX, top ? anchorY - h : anchorY, w, h);
+        SetSelectedRect(left ? anchorX - w : anchorX, top ? anchorY - h : anchorY, w, h);
     }
 
     /// <summary>Mouse wheel: scales around the pointer.</summary>
@@ -1922,8 +2332,9 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         }
 
         Remember("zoom");
-        var f = ClampScale(ImageWidth, factor);
-        SetRect(at.X - ((at.X - ImageLeft) * f), at.Y - ((at.Y - ImageTop) * f), ImageWidth * f, ImageHeight * f);
+        var r = SelectedRect;
+        var f = ClampScale(r.Width, factor);
+        SetSelectedRect(at.X - ((at.X - r.X) * f), at.Y - ((at.Y - r.Y) * f), r.Width * f, r.Height * f);
     }
 
     /// <summary>Keeps the image between 8 px and 8 canvases wide (or as wide as «Ajustar» left it, for a small figure in a large transparent picture).</summary>
@@ -1954,7 +2365,8 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
     private sealed record SlotInput(RgbaImage? Image, Rect Placement);
 
     /// <param name="GifFrames">«GIF / Animado» from a GIF: the chosen frames, all laid out with the first canvas's placement.</param>
-    private sealed record BuildInput(SprayMode Mode, IReadOnlyList<SlotInput> Slots, IReadOnlyList<RgbaImage>? GifFrames, bool Opaque, string Name);
+    /// <param name="Overlays">Frame and text, drawn over every canvas (every frame, every distance).</param>
+    private sealed record BuildInput(SprayMode Mode, IReadOnlyList<SlotInput> Slots, IReadOnlyList<RgbaImage>? GifFrames, bool Opaque, string Name, IReadOnlyList<SprayOverlay> Overlays);
 
     /// <param name="Results">Per canvas, what the game will show (null for empty canvases) and its resolution.</param>
     /// <param name="Frames">Animations: every frame as the game will show it, for the 5 FPS preview.</param>
@@ -1967,7 +2379,20 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         [.. Slots.Select(s => new SlotInput(s.Working, s.Placement))],
         Mode == SprayMode.Animated && HasTimeline && _rangeFrames.Count > 0 ? _rangeFrames : null,
         IsOpaque(),
-        SprayName);
+        SprayName,
+        Overlays);
+
+    /// <summary>The picture laid out at <paramref name="size"/> px with the frame and the text over it.</summary>
+    private static RgbaImage Compose(RgbaImage image, Rect placement, int size, IReadOnlyList<SprayOverlay> overlays)
+    {
+        var canvas = Render(image, placement, size);
+        foreach (var overlay in overlays)
+        {
+            canvas = ImageOps.Over(canvas, Render(overlay.Image, overlay.Placement, size));
+        }
+
+        return canvas;
+    }
 
     /// <summary>Lays an image out at <paramref name="size"/> px, any multiple of 4 (placements are in 256 px canvas units).</summary>
     private static RgbaImage Render(RgbaImage image, Rect placement, int size)
@@ -1992,7 +2417,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
             : filled.Select(x => (Image: x.Slot.Image!, x.Slot.Placement)).ToList();
         var detail = sources.Max(s => DetailSize(s.Image, s.Placement));
         var plan = SprayBuilder.PlanForGame(sources.Count, input.Opaque ? VtfFormat.Dxt1 : VtfFormat.Dxt5, detail);
-        var frames = sources.Select(s => Render(s.Image, s.Placement, plan.Size)).ToList();
+        var frames = sources.Select(s => Compose(s.Image, s.Placement, plan.Size, input.Overlays)).ToList();
         var empty = frames.All(f => ImageOps.VisibleBounds(f) is null);
         var spray = SprayBuilder.BuildForGame(input.Name, frames, SprayBuilder.AnimationFps);
         var decoded = VtfFile.ReadFrames(spray.Vtf).Select(WicImageLoader.ToBitmap).ToList();
@@ -2027,7 +2452,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
             if (input.Slots[i].Image is { } image)
             {
                 levelOf[i] = levels.Count;
-                levels.Add(Render(image, input.Slots[i].Placement, SprayBuilder.LenticularSize >> levels.Count));
+                levels.Add(Compose(image, input.Slots[i].Placement, SprayBuilder.LenticularSize >> levels.Count, input.Overlays));
             }
         }
 
@@ -2155,7 +2580,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
 
     // ---------- Installing ----------
 
-    /// <summary>«Añadir a la carpeta de Sprays»: saves the spray in the game format; a spray opened from the list is replaced.</summary>
+    /// <summary>«Guardar en carpeta de Sprays»: saves the spray in the game format; a spray opened from the list is replaced.</summary>
     [RelayCommand(CanExecute = nameof(CanInstall))]
     private Task Install() => RunAsync("Guardando spray", async () =>
     {

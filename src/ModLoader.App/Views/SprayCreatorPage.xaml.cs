@@ -119,10 +119,10 @@ public partial class SprayCreatorPage : UserControl
     {
         Focus();
         _dragStart = Mouse.GetPosition(Board);
-        _deselectOnly = Vm is { } vm && !vm.HitImage(_dragStart);
+        // The press selects the layer under it (text, frame band, picture); on empty canvas it only hides the handles.
+        _deselectOnly = Vm is { } vm && !vm.SelectAt(_dragStart);
         if (Vm is { } model)
         {
-            // Like photo editors: a click outside the image hides its handles, a click on it shows them again.
             model.IsImageSelected = !_deselectOnly;
         }
 
@@ -156,10 +156,22 @@ public partial class SprayCreatorPage : UserControl
 
     private void OnGestureCompleted(object sender, DragCompletedEventArgs e) => Vm?.EndGesture();
 
-    /// <summary>Ctrl+Z / Ctrl+Y (or Ctrl+Shift+Z) / Ctrl+V on the page; inside a text box they keep their usual meaning.</summary>
+    /// <summary>Ctrl+Z / Ctrl+Y (or Ctrl+Shift+Z) / Ctrl+V and Supr (removes the selected frame or text) on the page; inside a text box they keep their usual meaning.</summary>
     private void OnPageKeyDown(object sender, KeyEventArgs e)
     {
-        if (Vm is not { } vm || (Keyboard.Modifiers & ModifierKeys.Control) == 0 || Keyboard.FocusedElement is TextBox)
+        if (Vm is not { } vm || Keyboard.FocusedElement is TextBox)
+        {
+            return;
+        }
+
+        if (e.Key == Key.Delete && Keyboard.Modifiers == ModifierKeys.None && vm.ActiveLayer != LayerKind.Image)
+        {
+            vm.DeleteLayerCommand.Execute(null);
+            e.Handled = true;
+            return;
+        }
+
+        if ((Keyboard.Modifiers & ModifierKeys.Control) == 0)
         {
             return;
         }
@@ -216,6 +228,12 @@ public partial class SprayCreatorPage : UserControl
 
     /// <summary>«Ajustes» opens its sliders above the button; a click outside closes them.</summary>
     private void OnAdjustClick(object sender, RoutedEventArgs e) => AdjustPopup.IsOpen = !AdjustPopup.IsOpen;
+
+    /// <summary>«Agregar marco» opens the frame panel above the button.</summary>
+    private void OnFrameClick(object sender, RoutedEventArgs e) => FramePopup.IsOpen = !FramePopup.IsOpen;
+
+    /// <summary>A frame was chosen: the panel closes (the command puts the frame).</summary>
+    private void OnFrameChosen(object sender, RoutedEventArgs e) => FramePopup.IsOpen = false;
 
     // A spray just saved or equipped is selected by the view model; bring it into view so its blink is seen.
     private void OnSpraySelected(object sender, SelectionChangedEventArgs e)
