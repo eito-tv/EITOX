@@ -13,6 +13,17 @@ Agente · Rama · Commits
 
 ---
 
+## 2026-11-08 — Sprays: marco pegado al borde, texto con color y tamaño, capas con orden y visibilidad, fondo más conservador
+Claude Code (Opus 5.5) · feat/sprays-capas-marcos · sin commit todavía
+- Marco: el dibujo tenía el margen blanco de las imágenes de referencia (4,7 %) y quedaba un hueco hasta el borde. Ahora la banda (4 % del lado) empieza en el borde: en el lienzo y en el VTF exportado el píxel 0 es del marco. Sigue siendo capa propia y se puede mover o escalar un poco.
+- Texto: panel «Texto» al seleccionarlo (contenido con Enter, tamaño −/+, diez colores y «Otro» con #RRGGBB). El contorno contrasta solo (oscuro en colores claros, claro en oscuros). El botón «Texto» con un texto ya puesto lo selecciona en vez de crear otro.
+- Capas: ojo para ocultar o mostrar marco y texto (oculto no se guarda en el spray), ↑/↓ para poner el texto encima o debajo del marco, fila seleccionada resaltada; la pulsación en el lienzo respeta ese orden y no coge capas ocultas.
+- Eliminación de fondo, más conservadora: fondo plano (85 % del borde de un color) con tolerancia completa y degradados; fondo recargado con tolerancia más estricta y sin degradados. El fondo solo avanza por zonas de al menos 5 px de ancho y luego recoge la franja junto a las líneas (no se cuela por huecos de 1–4 px del contorno hacia ropa o pelo del mismo color). Si el resultado se comería al personaje, se intenta en estricto y, si no, no se quita nada y se avisa.
+- Lenticular revisado de nuevo: sin cambios (el mip 1 mide por fuerza la mitad del 0 y el mip 0 a 1024 no cabe en 510 KB).
+- Sin cambios: optimización, límite de 510 KB, VTF/VMT, GIF, línea de tiempo, instalación y Mis Sprays.
+- Validación: 466/466 pruebas (nuevas: hueco en el contorno con chaqueta blanca, seguro que no se come al personaje; marcos actualizados). Arnés de interfaz: texto (contenido, tamaño, color de la lista, color propio, color inválido), orden y visibilidad, marco pegado al borde en pantalla y en el VTF exportado, foto + marco + texto a 720×720 en 518 480 B, Lenticular con marco, «Nuevo» tras GIF/Lenticular, y fondo con anime sobre verde, anime sobre blanco, logotipo y foto real.
+- Pendiente: probar a mano y en partida. En fotos con fondo oscuro el recorte ahora deja parte del fondo (prioridad: no dañar al personaje).
+
 ## 2026-11-07 — Sprays: capas (Imagen, Marco, Texto), marcos RGB, «Deshacer todos los cambios» y fondo para personajes
 Claude Code (Opus 5.5) · feat/sprays-capas-marcos (sobre feat/sprays-motor-calidad) · sin commit todavía
 - Capas: el marco y el texto son capas propias (`SprayOverlay`) sobre la imagen. Se seleccionan desde «Capas» o pulsando encima (texto, banda del marco, imagen); se mueven y escalan con los mismos tiradores; Supr o ✕ quita solo esa capa; ✎ cambia el texto. Van en el deshacer y en los borradores, y se dibujan en todos los fotogramas y distancias al exportar (`Compose`). El texto ya no va pegado a la imagen (se quitó de `ImageEdits`).

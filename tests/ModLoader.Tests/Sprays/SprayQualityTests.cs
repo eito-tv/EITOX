@@ -175,29 +175,32 @@ public class SprayQualityTests
     {
         var size = 1000;
         var frame = SprayFrames.Render(SprayFrames.Find("rgb-verde")!, size);
-        // Transparent outside and inside the band; the band runs from 4.7 % to 8.1 % of the side.
-        Assert.Equal(0, frame.Get(20, 500).A);
+        // Flush with the border: the band runs from the very edge to 4 % of the side; transparent inside.
+        Assert.Equal(255, frame.Get(0, 500).A);
+        Assert.Equal(255, frame.Get(999, 500).A);
+        Assert.Equal(255, frame.Get(500, 0).A);
+        Assert.Equal(255, frame.Get(0, 0).A);
+        Assert.Equal(255, frame.Get(20, 500).A);
+        Assert.Equal(0, frame.Get(60, 500).A);
         Assert.Equal(0, frame.Get(500, 500).A);
-        Assert.Equal(0, frame.Get(100, 500).A);
-        Assert.Equal(255, frame.Get(60, 500).A);
         // Top centre green, right centre blue-ish, bottom centre magenta, left centre orange (hue grows clockwise).
-        var top = frame.Get(500, 60);
+        var top = frame.Get(500, 20);
         Assert.True(top.G > 200 && top.R < 60 && top.B < 60);
-        var bottom = frame.Get(500, 940);
+        var bottom = frame.Get(500, 980);
         Assert.True(bottom.R > 200 && bottom.B > 200 && bottom.G < 60);
-        var right = frame.Get(940, 500);
+        var right = frame.Get(980, 500);
         Assert.True(right.B > 200 && right.R < 60);
-        var left = frame.Get(60, 500);
+        var left = frame.Get(20, 500);
         Assert.True(left.R > 200 && left.G > 100 && left.B < 60); // orange, as in the reference
 
         // The other starts of the reference: magenta, yellow and cyan at the top.
-        Assert.True(SprayFrames.Render(SprayFrames.Find("rgb-magenta")!, 200).Get(100, 12).B > 200);
-        Assert.True(SprayFrames.Render(SprayFrames.Find("rgb-amarillo")!, 200).Get(100, 12).G > 200);
-        Assert.True(SprayFrames.Render(SprayFrames.Find("rgb-cian")!, 200).Get(100, 12) is { G: > 200, B: > 200, R: < 60 });
+        Assert.True(SprayFrames.Render(SprayFrames.Find("rgb-magenta")!, 200).Get(100, 4).B > 200);
+        Assert.True(SprayFrames.Render(SprayFrames.Find("rgb-amarillo")!, 200).Get(100, 4).G > 200);
+        Assert.True(SprayFrames.Render(SprayFrames.Find("rgb-cian")!, 200).Get(100, 4) is { G: > 200, B: > 200, R: < 60 });
 
         // Solid colours are one colour all round.
         var red = SprayFrames.Render(SprayFrames.Find("rojo")!, 200);
-        Assert.Equal(red.Get(12, 100), red.Get(100, 188));
+        Assert.Equal(red.Get(4, 100), red.Get(100, 196));
         Assert.Equal(9, SprayFrames.Solids.Count);
     }
 
@@ -209,9 +212,9 @@ public class SprayQualityTests
         var frame = SprayFrames.Render(SprayFrames.Find("blanco")!, 64);
         var composed = ImageOps.Over(picture, frame);
         Assert.Equal(copy, picture.Pixels); // the picture layer is untouched
-        Assert.Equal((250, 250, 250, 255), ToTuple(composed.Get(4, 32))); // the frame band over transparency
+        Assert.Equal((250, 250, 250, 255), ToTuple(composed.Get(1, 32))); // the frame band, right on the edge
         Assert.Equal((220, 30, 30, 255), ToTuple(composed.Get(32, 32))); // the picture inside the frame
-        Assert.Equal(0, composed.Get(1, 1).A); // outside the band stays transparent
+        Assert.Equal(0, composed.Get(8, 8).A); // between the band and the picture stays transparent
     }
 
     [Fact]
@@ -372,6 +375,49 @@ public class SprayQualityTests
         Assert.Null(SprayBuilder.ReadLenticularLevels(spray.Vtf));
         var lenti = SprayBuilder.BuildLenticular("lenti", [Disc(256, 70), Disc(128, 20, 20, 30, 220)]);
         Assert.Equal(2, SprayBuilder.ReadLenticularLevels(lenti.Vtf)!.Count);
+    }
+
+    [Fact]
+    public void AGapInTheOutlineDoesNotLetTheBackdropIntoAWhiteJacket()
+    {
+        // White backdrop; a character outlined in black whose jacket is the same white; the outline has a 3 px gap.
+        var img = RgbaImage.Solid(120, 120, 255, 255, 255);
+        for (var y = 0; y < 120; y++)
+        {
+            for (var x = 0; x < 120; x++)
+            {
+                var d = Math.Sqrt(((x - 60) * (x - 60)) + ((y - 60) * (y - 60)));
+                if (d is >= 36 and < 40 && !(y < 60 && Math.Abs(x - 60) <= 1))
+                {
+                    img.Set(x, y, 15, 15, 20, 255); // outline with a gap at the top
+                }
+            }
+        }
+
+        var result = Assert.Single(BackgroundRemover.Remove([img]));
+        Assert.Equal(0, result.Get(5, 5).A);      // the backdrop goes
+        Assert.Equal(255, result.Get(60, 70).A);  // the white jacket inside the outline stays
+        Assert.Equal(255, result.Get(45, 60).A);
+        Assert.Equal(255, result.Get(60, 98).A);  // the outline stays
+    }
+
+    [Fact]
+    public void WhenTheCutWouldTakeTheCharacterNothingIsRemoved()
+    {
+        // The backdrop's gradient runs straight into the character (no outline at all): rather than eat it, keep it.
+        var img = new RgbaImage(100, 100);
+        for (var y = 0; y < 100; y++)
+        {
+            for (var x = 0; x < 100; x++)
+            {
+                var d = Math.Sqrt(((x - 50) * (x - 50)) + ((y - 50) * (y - 50)));
+                var v = (byte)Math.Clamp(255 - (d < 45 ? (45 - d) * 3.5 : 0), 0, 255);
+                img.Set(x, y, v, v, (byte)Math.Max(0, v - 40), 255);
+            }
+        }
+
+        var result = Assert.Single(BackgroundRemover.Remove([img]));
+        Assert.Equal(255, result.Get(50, 50).A);
     }
 
     private static (byte, byte, byte, byte) ToTuple((byte R, byte G, byte B, byte A) p) => (p.R, p.G, p.B, p.A);

@@ -91,19 +91,21 @@ public static class BackgroundRemover
         var h = src.Height;
         var px = src.Pixels;
         var dst = Copy(src);
-        var removed = new bool[w * h];
-        var colours = backdrop.ToList();
-        var (toBackdrop, nearest) = Distances(px, colours);
-        Grow(px, w, h, removed, toBackdrop, tolerance, [.. Border(w, h).Select(p => (p.Y * w) + p.X)]);
 
-        // A picture inside a frame (a black border around a white backdrop, a screenshot with margins): once the outer
-        // border is gone, what is left may be framed by a second, uniform backdrop. Only then (the cut runs along the edges
-        // of a rectangle, never along the outline of a character) that second backdrop goes too.
-        if (FramedBackdrop(px, w, h, removed) is { } inner)
+        // The method depends on the backdrop: a plain one (most of the border is one colour: white, black, a green or blue
+        // screen…) is removed with the full tolerance, following its gradients; a busy one only where it clearly is the
+        // backdrop. Keeping the character comes first: if what is left is almost nothing, a stricter pass is tried, and if
+        // that also eats the character, nothing is removed at all.
+        var flat = IsFlat(src, backdrop[0], tolerance);
+        var mode = flat ? new Mode(tolerance, Gradient: true, Gap: 2) : new Mode((int)(tolerance * 0.75), Gradient: false, Gap: 2);
+        var (removed, colours, toBackdrop, nearest) = Mask(px, w, h, backdrop, mode);
+        if (AteTheCharacter(removed, toBackdrop, tolerance))
         {
-            colours.AddRange(inner.Colours);
-            (toBackdrop, nearest) = Distances(px, colours);
-            Grow(px, w, h, removed, toBackdrop, tolerance, inner.Seeds);
+            (removed, colours, toBackdrop, nearest) = Mask(px, w, h, backdrop, new Mode(tolerance / 2, Gradient: false, Gap: 2));
+            if (AteTheCharacter(removed, toBackdrop, tolerance))
+            {
+                return dst;
+            }
         }
 
         for (var i = 0; i < removed.Length; i++)
@@ -148,6 +150,80 @@ public static class BackgroundRemover
         return dst;
     }
 
+    /// <summary>Least share of the picture that must stay: below it the cut took the character too.</summary>
+    private const double MinKept = 0.04;
+
+    /// <param name="Tolerance">Colour distance still taken as backdrop.</param>
+    /// <param name="Gradient">Follow smooth gradients of the backdrop (only for plain backdrops).</param>
+    /// <param name="Gap">The backdrop only advances where it is at least 2·Gap+1 px wide, so it never slips through a small
+    /// gap in the character's outline into a jacket or hair of the same colour; the strip it leaves along the lines is taken
+    /// afterwards.</param>
+    private readonly record struct Mode(int Tolerance, bool Gradient, int Gap);
+
+    /// <summary>Plain backdrop: at least 85 % of the opaque border is close to its main colour.</summary>
+    private static bool IsFlat(RgbaImage img, (byte R, byte G, byte B) main, int tolerance)
+    {
+        int total = 0, close = 0;
+        foreach (var (x, y) in Border(img.Width, img.Height))
+        {
+            var p = ((y * img.Width) + x) * 4;
+            if (img.Pixels[p + 3] <= 8)
+            {
+                continue;
+            }
+
+            total++;
+            close += Distance(img.Pixels, p, main) <= tolerance ? 1 : 0;
+        }
+
+        return total > 0 && close >= total * 0.85;
+    }
+
+    /// <summary>
+    /// Almost nothing is left (under <see cref="MinKept"/>) although part of what went was not the backdrop's colour: the
+    /// cut took the character. A picture that is only backdrop (an empty GIF frame) may go entirely.
+    /// </summary>
+    private static bool AteTheCharacter(bool[] removed, float[] toBackdrop, int tolerance)
+    {
+        var kept = 0;
+        var notBackdrop = 0;
+        for (var i = 0; i < removed.Length; i++)
+        {
+            if (!removed[i])
+            {
+                kept++;
+            }
+            else if (toBackdrop[i] > tolerance * 0.5)
+            {
+                notBackdrop++;
+            }
+        }
+
+        return kept < removed.Length * MinKept && notBackdrop > removed.Length * 0.02;
+    }
+
+    /// <summary>What is backdrop, grown from the border (and from inside a rectangular margin, see <see cref="FramedBackdrop"/>).</summary>
+    private static (bool[] Removed, List<(byte R, byte G, byte B)> Colours, float[] ToBackdrop, byte[] Nearest) Mask(
+        byte[] px, int w, int h, IReadOnlyList<(byte R, byte G, byte B)> backdrop, Mode mode)
+    {
+        var removed = new bool[w * h];
+        var colours = backdrop.ToList();
+        var (toBackdrop, nearest) = Distances(px, colours);
+        Grow(px, w, h, removed, toBackdrop, mode, [.. Border(w, h).Select(p => (p.Y * w) + p.X)]);
+
+        // A picture inside a frame (a black border around a white backdrop, a screenshot with margins): once the outer
+        // border is gone, what is left may be framed by a second, uniform backdrop. Only then (the cut runs along the edges
+        // of a rectangle, never along the outline of a character) that second backdrop goes too.
+        if (FramedBackdrop(px, w, h, removed) is { } inner)
+        {
+            colours.AddRange(inner.Colours);
+            (toBackdrop, nearest) = Distances(px, colours);
+            Grow(px, w, h, removed, toBackdrop, mode, inner.Seeds);
+        }
+
+        return (removed, colours, toBackdrop, nearest);
+    }
+
     /// <summary>Distance of each pixel to the closest of <paramref name="colours"/>, and which one it is.</summary>
     private static (float[] Distance, byte[] Nearest) Distances(byte[] px, List<(byte R, byte G, byte B)> colours)
     {
@@ -175,11 +251,41 @@ public static class BackgroundRemover
 
     /// <summary>
     /// Marks as removed everything reachable from <paramref name="seeds"/> through background: pixels close to the backdrop,
-    /// or continuing a smooth gradient of it (close to the background pixel they are reached from and not too far from the
-    /// backdrop either; an outline is never that).
+    /// or (for plain backdrops) continuing a smooth gradient of it: close to the background pixel they are reached from and
+    /// not too far from the backdrop either; an outline is never that. The growth only goes through pixels whose
+    /// surroundings (<see cref="Mode.Gap"/> px around) all look like backdrop, so a gap of a few pixels in the outline does
+    /// not let it into the character; then it takes the backdrop strip left along the outline, one pixel at a time.
     /// </summary>
-    private static void Grow(byte[] px, int w, int h, bool[] removed, float[] toBackdrop, int tolerance, IReadOnlyList<int> seeds)
+    private static void Grow(byte[] px, int w, int h, bool[] removed, float[] toBackdrop, Mode mode, IReadOnlyList<int> seeds)
     {
+        var tolerance = mode.Tolerance;
+        var loose = tolerance * (mode.Gradient ? 2.5 : 1.5);
+
+        bool Wide(int i)
+        {
+            var x = i % w;
+            var y = i / w;
+            for (var dy = -mode.Gap; dy <= mode.Gap; dy++)
+            {
+                var yy = y + dy;
+                if (yy < 0 || yy >= h)
+                {
+                    continue;
+                }
+
+                for (var dx = -mode.Gap; dx <= mode.Gap; dx++)
+                {
+                    var xx = x + dx;
+                    if (xx >= 0 && xx < w && px[(((yy * w) + xx) * 4) + 3] > 8 && toBackdrop[(yy * w) + xx] > loose)
+                    {
+                        return false;
+                    }
+                }
+            }
+
+            return true;
+        }
+
         bool IsBackground(int i, int from)
         {
             var p = i * 4;
@@ -188,33 +294,68 @@ public static class BackgroundRemover
                 return true;
             }
 
-            return from >= 0 && toBackdrop[i] <= tolerance * 2.5 && Distance(px, p, px, from * 4) <= tolerance * 0.35;
+            return mode.Gradient && from >= 0 && toBackdrop[i] <= tolerance * 2.5 && Distance(px, p, px, from * 4) <= tolerance * 0.35;
         }
 
         var queue = new Queue<int>();
         foreach (var i in seeds)
         {
-            if (!removed[i] && IsBackground(i, -1))
+            if (!removed[i] && IsBackground(i, -1) && Wide(i))
             {
                 removed[i] = true;
                 queue.Enqueue(i);
             }
         }
 
+        var grown = new List<int>();
         while (queue.Count > 0)
         {
             var i = queue.Dequeue();
+            grown.Add(i);
             var x = i % w;
             var y = i / w;
             Span<int> next = [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, y > 0 ? i - w : -1, y < h - 1 ? i + w : -1];
             foreach (var n in next)
             {
-                if (n >= 0 && !removed[n] && IsBackground(n, i))
+                if (n >= 0 && !removed[n] && IsBackground(n, i) && Wide(n))
                 {
                     removed[n] = true;
                     queue.Enqueue(n);
                 }
             }
+        }
+
+        // The strip along the outline that the width rule left: clearly backdrop pixels next to what was removed.
+        var front = grown;
+        for (var step = 0; step < mode.Gap && front.Count > 0; step++)
+        {
+            var added = new List<int>();
+            foreach (var i in front)
+            {
+                var x = i % w;
+                var y = i / w;
+                for (var dy = -1; dy <= 1; dy++)
+                {
+                    for (var dx = -1; dx <= 1; dx++)
+                    {
+                        var xx = x + dx;
+                        var yy = y + dy;
+                        if (xx < 0 || yy < 0 || xx >= w || yy >= h)
+                        {
+                            continue;
+                        }
+
+                        var n = (yy * w) + xx;
+                        if (!removed[n] && (px[(n * 4) + 3] <= 8 || toBackdrop[n] <= tolerance))
+                        {
+                            removed[n] = true;
+                            added.Add(n);
+                        }
+                    }
+                }
+            }
+
+            front = added;
         }
     }
 

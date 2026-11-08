@@ -5,16 +5,17 @@ namespace ModLoader.Sprays;
 public sealed record FrameStyle(string Id, string Name, bool Solid, double StartHue = 0, byte R = 0, byte G = 0, byte B = 0);
 
 /// <summary>
-/// The frames offered by «Agregar marco»: square, straight corners, a band about 3.4 % of the side wide set 4.7 % inside
-/// the edge, transparent everywhere else, so it goes over the picture as its own layer.
+/// The frames offered by «Agregar marco»: square, straight corners, a band 4 % of the side wide running right along the
+/// edge (placed over the canvas it sits flush with the spray's border), transparent everywhere else, so it goes over the
+/// picture as its own layer.
 /// </summary>
 public static class SprayFrames
 {
-    /// <summary>Margin between the edge of the frame picture and the band, as a share of the side.</summary>
-    public const double Inset = 0.047;
+    /// <summary>Margin between the edge of the frame picture and the band: none, the frame is flush with the border.</summary>
+    public const double Inset = 0;
 
-    /// <summary>Width of the band, as a share of the side.</summary>
-    public const double Thickness = 0.034;
+    /// <summary>Width of the band, as a share of the side (the proportion of the reference frames).</summary>
+    public const double Thickness = 0.04;
 
     public static readonly IReadOnlyList<FrameStyle> Rgb =
     [

@@ -232,6 +232,9 @@ public partial class SprayCreatorPage : UserControl
     /// <summary>«Agregar marco» opens the frame panel above the button.</summary>
     private void OnFrameClick(object sender, RoutedEventArgs e) => FramePopup.IsOpen = !FramePopup.IsOpen;
 
+    /// <summary>Leaving the text box applies its words (as Enter does).</summary>
+    private void OnTextContentLostFocus(object sender, KeyboardFocusChangedEventArgs e) => Vm?.ApplyTextContentCommand.Execute(null);
+
     /// <summary>A frame was chosen: the panel closes (the command puts the frame).</summary>
     private void OnFrameChosen(object sender, RoutedEventArgs e) => FramePopup.IsOpen = false;
 

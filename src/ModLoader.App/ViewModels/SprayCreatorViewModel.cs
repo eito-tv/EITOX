@@ -160,7 +160,12 @@ public enum LayerKind
 /// A frame or a text over the picture: its own picture laid out on the canvas (256 px units), moved and scaled on its own.
 /// The picture underneath never changes because of it.
 /// </summary>
-public sealed record SprayOverlay(LayerKind Kind, RgbaImage Image, Rect Placement, string Text = "", string FrameId = "");
+/// <param name="Color">Text: colour of the letters (#RRGGBB).</param>
+/// <param name="Visible">Hidden layers stay in the list but are neither shown nor saved.</param>
+public sealed record SprayOverlay(LayerKind Kind, RgbaImage Image, Rect Placement, string Text = "", string FrameId = "", string Color = "#FFFFFF", bool Visible = true);
+
+/// <summary>A colour of the text panel.</summary>
+public sealed record TextColorChoice(string Name, string Hex);
 
 /// <summary>A row of the «Capas» panel.</summary>
 public sealed partial class LayerItem(LayerKind kind, string name, string glyph) : ObservableObject
@@ -177,6 +182,14 @@ public sealed partial class LayerItem(LayerKind kind, string name, string glyph)
 
     [ObservableProperty]
     private bool _isSelected;
+
+    /// <summary>Shown on the canvas and in the spray (the picture always is).</summary>
+    public bool IsVisible { get; init; } = true;
+
+    /// <summary>The text and the frame can swap places (the picture is always at the bottom).</summary>
+    public bool CanMoveUp { get; init; }
+
+    public bool CanMoveDown { get; init; }
 }
 
 /// <summary>A frame of the «Agregar marco» panel, with its small preview.</summary>
@@ -506,7 +519,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
 
     /// <summary>Everything an edit can change: each canvas (image, edits and position/size), the selected one and, for a GIF, its frames, clean-ups and edits.</summary>
     private sealed record EditorState(IReadOnlyList<SlotState> Slots, int Selected, IReadOnlyList<int> Checked, bool GifClean, bool GifTrim, ImageEdits GifEdits,
-        SprayOverlay? Frame = null, SprayOverlay? Text = null);
+        SprayOverlay? Frame = null, SprayOverlay? Text = null, bool TextOnTop = true);
 
     private readonly Stack<EditorState> _undo = new();
     private readonly Stack<EditorState> _redo = new();
@@ -575,7 +588,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
 
     private EditorState SaveState() => new(
         [.. Slots.Select(s => new SlotState(s.Original, s.Base, s.Edits, s.Working, s.Placement, s.Group))],
-        Math.Max(0, Slots.IndexOf(SelectedSlot)), [.. _checked], _gifBackgroundRemoved, _gifTrimmed, _gifEdits, _frameLayer, _textLayer);
+        Math.Max(0, Slots.IndexOf(SelectedSlot)), [.. _checked], _gifBackgroundRemoved, _gifTrimmed, _gifEdits, _frameLayer, _textLayer, _textOnTop);
 
     /// <summary>
     /// Saves the state before an edit so «Deshacer» can return to it. Repeats of the same kind within a moment (wheel zoom,
@@ -658,6 +671,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         SelectedSlot = Slots[Math.Min(state.Selected, Slots.Count - 1)];
         _frameLayer = state.Frame;
         _textLayer = state.Text;
+        _textOnTop = state.TextOnTop;
         if (ActiveLayer != LayerKind.Image && Overlay(ActiveLayer) is null)
         {
             ActiveLayer = LayerKind.Image;
@@ -692,15 +706,17 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         }
 
         LayerKind? hit = null;
-        if (_textLayer is { } text && text.Placement.Contains(point))
+        foreach (var overlay in Overlays.Reverse())
         {
-            hit = LayerKind.Text;
+            if (overlay.Kind == LayerKind.Text ? overlay.Placement.Contains(point)
+                : overlay.Placement.Contains(point) && !InnerOfFrame(overlay.Placement).Contains(point))
+            {
+                hit = overlay.Kind;
+                break;
+            }
         }
-        else if (_frameLayer is { } frame && frame.Placement.Contains(point) && !InnerOfFrame(frame.Placement).Contains(point))
-        {
-            hit = LayerKind.Frame;
-        }
-        else if (new Rect(ImageLeft, ImageTop, ImageWidth, ImageHeight).Contains(point))
+
+        if (hit is null && new Rect(ImageLeft, ImageTop, ImageWidth, ImageHeight).Contains(point))
         {
             hit = LayerKind.Image;
         }
@@ -1230,6 +1246,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         SelectedSlot = Slots[0];
         _frameLayer = null;
         _textLayer = null;
+        _textOnTop = true;
         ActiveLayer = LayerKind.Image;
         OverlaysChanged(rebuild: false);
         SprayName = name;
@@ -1590,6 +1607,16 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
 
         var source = targets.Select(s => s.Base!).ToList();
         var result = await Task.Run(() => BackgroundRemover.Remove(source));
+        if (result[0].Pixels.AsSpan().SequenceEqual(source[0].Pixels))
+        {
+            // The remover keeps the character first: when it cannot tell the backdrop apart without cutting into it, it
+            // leaves the picture as it was.
+            _undo.Pop();
+            UpdateHistory();
+            Status = "No se encontró un fondo que se pueda quitar sin dañar el personaje. Prueba con una imagen de fondo liso.";
+            return;
+        }
+
         ApplyWorking(targets, result, fit: true);
         Status = "Fondo eliminado. «Restaurar» lo devuelve.";
     });
@@ -1761,8 +1788,8 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
     private Task ResetAdjustments() => ChangeEditsAsync(e => e.WithoutColor(), refit: false, "Ajustes restablecidos.");
 
     /// <summary>
-    /// «Texto»: adds a text layer (white letters with a dark outline) across the lower part of the canvas, or rewrites the
-    /// one there is, keeping its place and height. It is moved, scaled and removed on its own.
+    /// «Texto»: adds a text layer (white letters with a dark outline) across the lower part of the canvas. With a text
+    /// already there it selects it, and the «Texto» panel edits its words, size and colour.
     /// </summary>
     [RelayCommand]
     private void AddText()
@@ -1772,49 +1799,153 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
             return;
         }
 
-        var current = _textLayer;
-        var text = Dialogs.Prompt(current is null ? "Añadir texto" : "Editar texto",
-            current is null ? "Escribe el texto del spray. Luego puedes moverlo y cambiar su tamaño en el lienzo." : $"Texto actual: «{current.Text}». Escribe el nuevo.",
-            current?.Text ?? "Tu texto");
-        text = text?.Trim();
-        if (string.IsNullOrEmpty(text))
+        if (_textLayer is not null)
+        {
+            ActiveLayer = LayerKind.Text;
+            IsImageSelected = true;
+            Status = "Texto seleccionado: cámbialo en el panel «Texto».";
+            return;
+        }
+
+        var text = CleanText(Dialogs.Prompt("Añadir texto", "Escribe el texto del spray. Luego puedes moverlo, cambiar su tamaño y su color.", "Tu texto"));
+        if (text.Length == 0)
         {
             return;
         }
 
-        if (text.Length > 40)
+        var stamp = TextStamp.Render(text, DefaultTextColor);
+        var w = CanvasSize * 0.8;
+        var h = w * stamp.Height / stamp.Width;
+        if (h > CanvasSize * 0.22)
         {
-            text = text[..40];
-        }
-
-        var stamp = TextStamp.Render(text);
-        Rect placement;
-        if (current is not null)
-        {
-            // Same height and centre as before; the width follows the new words.
-            var h = current.Placement.Height;
-            var w = h * stamp.Width / stamp.Height;
-            placement = new Rect(current.Placement.X + ((current.Placement.Width - w) / 2), current.Placement.Y, w, h);
-        }
-        else
-        {
-            var w = CanvasSize * 0.8;
-            var h = w * stamp.Height / stamp.Width;
-            if (h > CanvasSize * 0.22)
-            {
-                h = CanvasSize * 0.22;
-                w = h * stamp.Width / stamp.Height;
-            }
-
-            placement = new Rect((CanvasSize - w) / 2, CanvasSize - h - 14, w, h);
+            h = CanvasSize * 0.22;
+            w = h * stamp.Width / stamp.Height;
         }
 
         Remember();
-        _textLayer = new SprayOverlay(LayerKind.Text, stamp, placement, text);
+        _textLayer = new SprayOverlay(LayerKind.Text, stamp, new Rect((CanvasSize - w) / 2, CanvasSize - h - 14, w, h), text, Color: DefaultTextColor);
         ActiveLayer = LayerKind.Text;
         IsImageSelected = true;
         OverlaysChanged();
-        Status = current is null ? "Texto añadido: arrástralo o usa las esquinas para cambiar su tamaño." : "Texto cambiado.";
+        Status = "Texto añadido: arrástralo, usa las esquinas o el panel «Texto» para cambiarlo.";
+    }
+
+    private const string DefaultTextColor = "#FFFFFF";
+
+    private static string CleanText(string? text)
+    {
+        text = (text ?? string.Empty).Trim();
+        return text.Length > 40 ? text[..40] : text;
+    }
+
+    /// <summary>Colours offered for the text; «Otro» takes any #RRGGBB.</summary>
+    public IReadOnlyList<TextColorChoice> TextColors { get; } =
+    [
+        new("Blanco", "#FFFFFF"), new("Negro", "#141418"), new("Rojo", "#EB1E28"), new("Amarillo", "#FADC14"),
+        new("Rosa", "#F53CA0"), new("Azul", "#1E50F0"), new("Verde", "#28D246"), new("Cian", "#14DCEB"),
+        new("Morado", "#8C32E6"), new("Naranja", "#FF8C14"),
+    ];
+
+    /// <summary>The «Texto» panel shows while the text layer is selected.</summary>
+    public bool IsTextSelected => ActiveLayer == LayerKind.Text && _textLayer is not null && !IsReadOnly;
+
+    /// <summary>Words of the text being edited in the panel (applied with Enter or when the box loses focus).</summary>
+    [ObservableProperty]
+    private string _textContent = string.Empty;
+
+    /// <summary>Height of the text on the 256 px canvas, e.g. «48 px».</summary>
+    public string TextSizeLabel => _textLayer is { } t ? $"{Math.Round(t.Placement.Height)} px" : string.Empty;
+
+    /// <summary>Colour of the text, for the panel's swatch.</summary>
+    public string TextColorHex => _textLayer?.Color ?? DefaultTextColor;
+
+    /// <summary>«Otro» colour typed by the user (#RRGGBB).</summary>
+    [ObservableProperty]
+    private string _customTextColor = string.Empty;
+
+    /// <summary>Rewrites the text with <paramref name="text"/> and <paramref name="color"/>, keeping its height and centre.</summary>
+    private void RedrawText(string text, string color, string done)
+    {
+        if (_textLayer is not { } current || IsReadOnly)
+        {
+            return;
+        }
+
+        if (text == current.Text && string.Equals(color, current.Color, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        var stamp = TextStamp.Render(text, color);
+        var h = current.Placement.Height;
+        var w = h * stamp.Width / stamp.Height;
+        var cx = current.Placement.X + (current.Placement.Width / 2);
+        Remember();
+        _textLayer = current with { Image = stamp, Placement = new Rect(cx - (w / 2), current.Placement.Y, w, h), Text = text, Color = color };
+        OverlaysChanged();
+        Status = done;
+    }
+
+    /// <summary>Enter (or leaving the box) in the panel: the new words.</summary>
+    [RelayCommand]
+    private void ApplyTextContent()
+    {
+        var text = CleanText(TextContent);
+        if (text.Length == 0 || _textLayer is null)
+        {
+            TextContent = _textLayer?.Text ?? string.Empty; // an empty text is removed with ✕, not by emptying the box
+            return;
+        }
+
+        RedrawText(text, _textLayer.Color, "Texto cambiado.");
+    }
+
+    [RelayCommand]
+    private void SetTextColor(TextColorChoice? choice)
+    {
+        if (choice is not null && _textLayer is not null)
+        {
+            RedrawText(_textLayer.Text, choice.Hex, $"Texto en {choice.Name.ToLowerInvariant()}.");
+        }
+    }
+
+    /// <summary>«Otro»: any colour as #RRGGBB.</summary>
+    [RelayCommand]
+    private void ApplyCustomTextColor()
+    {
+        var hex = CustomTextColor.Trim();
+        if (!hex.StartsWith('#'))
+        {
+            hex = "#" + hex;
+        }
+
+        if (_textLayer is null || !TextStamp.TryParseColor(hex, out _))
+        {
+            Status = "Escribe el color como #RRGGBB, por ejemplo #FF8800.";
+            return;
+        }
+
+        RedrawText(_textLayer.Text, hex.ToUpperInvariant(), "Color del texto cambiado.");
+    }
+
+    /// <summary>− / + of the panel: the text 10 % smaller or larger, around its centre.</summary>
+    [RelayCommand]
+    private void TextSmaller() => ResizeText(1 / 1.1);
+
+    [RelayCommand]
+    private void TextBigger() => ResizeText(1.1);
+
+    private void ResizeText(double factor)
+    {
+        if (_textLayer is not { } text || IsReadOnly)
+        {
+            return;
+        }
+
+        Remember("text-size");
+        var r = text.Placement;
+        ActiveLayer = LayerKind.Text;
+        SetSelectedRect(r.X + (r.Width * (1 - factor) / 2), r.Y + (r.Height * (1 - factor) / 2), r.Width * factor, r.Height * factor);
     }
 
     // ---------- Frame ----------
@@ -1872,6 +2003,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
     {
         RefreshLayers();
         NotifySelection();
+        SyncTextPanel();
     }
 
     /// <summary>«Capas», top first: Texto, Marco, Imagen (only those there are).</summary>
@@ -1892,8 +2024,15 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
 
     private SprayOverlay? Overlay(LayerKind kind) => kind switch { LayerKind.Frame => _frameLayer, LayerKind.Text => _textLayer, _ => null };
 
-    /// <summary>Frame then text, in drawing order.</summary>
-    private IReadOnlyList<SprayOverlay> Overlays => [.. new[] { _frameLayer, _textLayer }.OfType<SprayOverlay>()];
+    /// <summary>The text is drawn over the frame (the usual order); «Bajar» puts it under the frame.</summary>
+    private bool _textOnTop = true;
+
+    /// <summary>Visible frame and text, in drawing order (bottom first): what the canvas shows and the spray gets.</summary>
+    private IReadOnlyList<SprayOverlay> Overlays =>
+        [.. (_textOnTop ? new[] { _frameLayer, _textLayer } : [_textLayer, _frameLayer]).OfType<SprayOverlay>().Where(o => o.Visible)];
+
+    /// <summary>Canvas order of the text picture: over or under the frame.</summary>
+    public int TextZIndex => _textOnTop ? 2 : 0;
 
     /// <summary>The frame or the text changed: refresh their pictures on the canvas, the «Capas» panel and the spray.</summary>
     private void OverlaysChanged(bool rebuild = true)
@@ -1920,10 +2059,24 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
             TextBitmap = null;
         }
 
+        if (_frameLayer is { Visible: false })
+        {
+            FrameBitmap = null;
+            _shownFrame = null;
+        }
+
+        if (_textLayer is { Visible: false })
+        {
+            TextBitmap = null;
+            _shownText = null;
+        }
+
         FrameRect = _frameLayer?.Placement ?? Rect.Empty;
         TextRect = _textLayer?.Placement ?? Rect.Empty;
+        OnPropertyChanged(nameof(TextZIndex));
         RefreshLayers();
         NotifySelection();
+        SyncTextPanel();
         if (rebuild)
         {
             IsDirty = true;
@@ -1936,17 +2089,34 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
 
     private void RefreshLayers()
     {
-        var rows = new List<LayerItem>();
+        // Top first, as they are stacked; the text and the frame can swap places when both exist.
+        var both = _textLayer is not null && _frameLayer is not null;
+        var overlays = new List<LayerItem>();
         if (_textLayer is { } text)
         {
-            rows.Add(new LayerItem(LayerKind.Text, $"Texto «{text.Text}»", "\uE8D2"));
+            overlays.Add(new LayerItem(LayerKind.Text, $"Texto «{text.Text}»", "\uE8D2")
+            {
+                IsVisible = text.Visible, CanMoveUp = both && !_textOnTop, CanMoveDown = both && _textOnTop,
+            });
         }
 
         if (_frameLayer is { } frame)
         {
-            rows.Add(new LayerItem(LayerKind.Frame, $"Marco · {SprayFrames.Find(frame.FrameId)?.Name ?? "marco"}", "\uE7FB"));
+            var row = new LayerItem(LayerKind.Frame, $"Marco · {SprayFrames.Find(frame.FrameId)?.Name ?? "marco"}", "\uE7FB")
+            {
+                IsVisible = frame.Visible, CanMoveUp = both && _textOnTop, CanMoveDown = both && !_textOnTop,
+            };
+            if (_textOnTop)
+            {
+                overlays.Add(row);
+            }
+            else
+            {
+                overlays.Insert(0, row);
+            }
         }
 
+        var rows = overlays;
         rows.Add(new LayerItem(LayerKind.Image, HasTimeline ? "Imagen (GIF)" : "Imagen", "\uEB9F"));
         Layers.Clear();
         foreach (var row in rows)
@@ -1999,9 +2169,73 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         Status = kind == LayerKind.Frame ? "Marco quitado." : "Texto quitado.";
     }
 
-    /// <summary>✎ of the text row: rewrites the text.</summary>
+    /// <summary>✎ of the text row: selects the text, whose panel edits it.</summary>
     [RelayCommand]
     private void EditText() => AddText();
+
+    /// <summary>The eye of a frame or text row: hides it (it stays in the list, the spray is saved without it) or shows it.</summary>
+    [RelayCommand]
+    private void ToggleLayerVisibility(LayerItem? item)
+    {
+        if (item is null || IsReadOnly || Overlay(item.Kind) is not { } overlay)
+        {
+            return;
+        }
+
+        Remember();
+        var changed = overlay with { Visible = !overlay.Visible };
+        if (item.Kind == LayerKind.Frame)
+        {
+            _frameLayer = changed;
+        }
+        else
+        {
+            _textLayer = changed;
+        }
+
+        if (!changed.Visible && ActiveLayer == item.Kind)
+        {
+            ActiveLayer = LayerKind.Image;
+        }
+
+        OverlaysChanged();
+        Status = changed.Visible ? $"{item.Name} visible." : $"{item.Name} oculto: no se guardará en el spray mientras esté oculto.";
+    }
+
+    /// <summary>↑ / ↓ of a row: the text over or under the frame.</summary>
+    [RelayCommand]
+    private void MoveLayerUp(LayerItem? item) => SwapTextAndFrame(item, up: true);
+
+    [RelayCommand]
+    private void MoveLayerDown(LayerItem? item) => SwapTextAndFrame(item, up: false);
+
+    private void SwapTextAndFrame(LayerItem? item, bool up)
+    {
+        if (item is null || IsReadOnly || _textLayer is null || _frameLayer is null)
+        {
+            return;
+        }
+
+        var textOnTop = (item.Kind == LayerKind.Text) == up;
+        if (textOnTop == _textOnTop)
+        {
+            return;
+        }
+
+        Remember();
+        _textOnTop = textOnTop;
+        OverlaysChanged();
+        Status = _textOnTop ? "El texto va encima del marco." : "El texto va debajo del marco.";
+    }
+
+    /// <summary>The «Texto» panel follows the text layer (and the selection).</summary>
+    private void SyncTextPanel()
+    {
+        TextContent = _textLayer?.Text ?? string.Empty;
+        OnPropertyChanged(nameof(IsTextSelected));
+        OnPropertyChanged(nameof(TextSizeLabel));
+        OnPropertyChanged(nameof(TextColorHex));
+    }
 
     /// <summary>
     /// «Deshacer todos los cambios»: back to the original picture alone, fitted to the canvas: no background removal, trimming,
@@ -2025,6 +2259,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         Remember();
         _frameLayer = null;
         _textLayer = null;
+        _textOnTop = true;
         ActiveLayer = LayerKind.Image;
         OverlaysChanged(rebuild: false);
         if (HasTimeline)
@@ -2053,7 +2288,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
     // ---------- Selection rectangle (the active layer) ----------
 
     /// <summary>Rectangle of the active layer on the canvas: what the outline and the corner handles show.</summary>
-    private Rect SelectedRect => Overlay(ActiveLayer)?.Placement ?? new Rect(ImageLeft, ImageTop, ImageWidth, ImageHeight);
+    private Rect SelectedRect => Overlay(ActiveLayer) is { Visible: true } o ? o.Placement : new Rect(ImageLeft, ImageTop, ImageWidth, ImageHeight);
 
     public double SelLeft => SelectedRect.X;
     public double SelTop => SelectedRect.Y;
