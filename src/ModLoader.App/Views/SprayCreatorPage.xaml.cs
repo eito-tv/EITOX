@@ -229,6 +229,40 @@ public partial class SprayCreatorPage : UserControl
     /// <summary>«Ajustes» opens its sliders above the button; a click outside closes them.</summary>
     private void OnAdjustClick(object sender, RoutedEventArgs e) => AdjustPopup.IsOpen = !AdjustPopup.IsOpen;
 
+    /// <summary>«Elegir color» puts the last custom colour behind the picture at once and opens the colour panel to change it.</summary>
+    private void OnBackgroundColorClick(object sender, RoutedEventArgs e)
+    {
+        if (Vm is { } vm && !BackgroundColorPopup.IsOpen)
+        {
+            vm.SetBackgroundCommand.Execute(vm.LastCustomBackground);
+        }
+
+        BackgroundColorPopup.IsOpen = !BackgroundColorPopup.IsOpen;
+    }
+
+    // The colour strip: hue across, light (top) to dark (bottom); dragging updates the background live.
+    private void OnSpectrumDown(object sender, MouseButtonEventArgs e)
+    {
+        BackgroundSpectrum.CaptureMouse();
+        PickSpectrum(e);
+    }
+
+    private void OnSpectrumMove(object sender, MouseEventArgs e)
+    {
+        if (BackgroundSpectrum.IsMouseCaptured)
+        {
+            PickSpectrum(e);
+        }
+    }
+
+    private void OnSpectrumUp(object sender, MouseButtonEventArgs e) => BackgroundSpectrum.ReleaseMouseCapture();
+
+    private void PickSpectrum(MouseEventArgs e)
+    {
+        var p = e.GetPosition(BackgroundSpectrum);
+        Vm?.PickBackgroundFromSpectrum(p.X / Math.Max(1, BackgroundSpectrum.ActualWidth), p.Y / Math.Max(1, BackgroundSpectrum.ActualHeight));
+    }
+
     /// <summary>«Agregar marco» opens the frame panel above the button.</summary>
     private void OnFrameClick(object sender, RoutedEventArgs e) => FramePopup.IsOpen = !FramePopup.IsOpen;
 

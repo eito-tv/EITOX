@@ -248,6 +248,19 @@ public static class ScreenshotMode
             await Task.Delay(2500);
             await CaptureAsync(window, Path.Combine(dir, "sprays-no-background.png"));
 
+            // «Fondo»: pink, black, then transparent again (only composed: the cut-out stays as it was).
+            foreach (var (bg, name) in new[] { ("#F53CA0", "pink"), ("#000000", "black"), ("", "transparent") })
+            {
+                main.Sprays.SetBackgroundCommand.Execute(bg);
+                await Task.Delay(2500);
+                await CaptureAsync(window, Path.Combine(dir, $"sprays-background-{name}.png"));
+            }
+
+            if (Environment.GetEnvironmentVariable("EITOX_SCREENSHOT_SPRAY_ONLY") == "1")
+            {
+                window.Close();
+                return;
+            }
         }
 
         // The library under each compatibility filter, so every status and its explanation can be reviewed.

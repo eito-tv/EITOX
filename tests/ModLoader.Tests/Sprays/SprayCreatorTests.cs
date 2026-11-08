@@ -139,6 +139,34 @@ public class SprayBuilderTests
 public class SprayEditingTests
 {
     [Fact]
+    public void FlatBackgroundFillsTransparencyWithoutTouchingTheCutOut()
+    {
+        // A cut-out character: opaque red pixel, a soft (half transparent) edge pixel and empty pixels.
+        var cut = new RgbaImage(4, 1);
+        cut.Pixels[0] = 255;
+        cut.Pixels[3] = 255;
+        cut.Pixels[4] = 255;
+        cut.Pixels[7] = 128;
+        var before = (byte[])cut.Pixels.Clone();
+
+        var pink = ImageOps.OnBackground(cut, 255, 105, 180);
+        Assert.Equal((255, 0, 0, 255), (pink.Get(0, 0).R, pink.Get(0, 0).G, pink.Get(0, 0).B, pink.Get(0, 0).A));
+        Assert.Equal((255, 105, 180, 255), (pink.Get(3, 0).R, pink.Get(3, 0).G, pink.Get(3, 0).B, pink.Get(3, 0).A));
+        Assert.Equal(255, pink.Get(1, 0).A);
+        Assert.InRange(pink.Get(1, 0).G, 50, 55); // the hair edge blends half way into the colour
+        Assert.False(pink.HasTransparency());
+        Assert.Equal(before, cut.Pixels); // the cut-out (and its transparency) is untouched
+
+        // Changing the colour again and again always starts from the same cut-out: nothing degrades.
+        foreach (var (r, g, b) in new[] { ((byte)0, (byte)0, (byte)0), ((byte)255, (byte)255, (byte)255), ((byte)30, (byte)200, (byte)90) })
+        {
+            _ = ImageOps.OnBackground(cut, r, g, b);
+        }
+
+        Assert.Equal(pink.Pixels, ImageOps.OnBackground(cut, 255, 105, 180).Pixels);
+    }
+
+    [Fact]
     public void PlaceMovesAndScalesOnTheCanvas()
     {
         var img = ImageOps.Place(RgbaImage.Solid(10, 10, 0, 255, 0), 64, 64, 2, 2, 30, 30);

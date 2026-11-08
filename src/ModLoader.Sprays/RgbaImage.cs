@@ -372,6 +372,16 @@ public static class ImageOps
         return (x, y, width * s, height * s);
     }
 
+    /// <summary>
+    /// <paramref name="image"/> over a flat, fully opaque colour (no gradient, no effect). The result is opaque; soft edges
+    /// (hair, antialiasing) blend into the colour. The source is not changed, so switching colours never degrades it.
+    /// </summary>
+    public static RgbaImage OnBackground(RgbaImage image, byte r, byte g, byte b)
+    {
+        ArgumentNullException.ThrowIfNull(image);
+        return Over(RgbaImage.Solid(image.Width, image.Height, r, g, b), image);
+    }
+
     /// <summary><paramref name="top"/> blended over <paramref name="bottom"/> (same size, straight alpha).</summary>
     public static RgbaImage Over(RgbaImage bottom, RgbaImage top)
     {

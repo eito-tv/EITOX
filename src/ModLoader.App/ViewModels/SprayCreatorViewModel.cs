@@ -519,7 +519,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
 
     /// <summary>Everything an edit can change: each canvas (image, edits and position/size), the selected one and, for a GIF, its frames, clean-ups and edits.</summary>
     private sealed record EditorState(IReadOnlyList<SlotState> Slots, int Selected, IReadOnlyList<int> Checked, bool GifClean, bool GifTrim, ImageEdits GifEdits,
-        SprayOverlay? Frame = null, SprayOverlay? Text = null, bool TextOnTop = true);
+        SprayOverlay? Frame = null, SprayOverlay? Text = null, bool TextOnTop = true, string? Background = null);
 
     private readonly Stack<EditorState> _undo = new();
     private readonly Stack<EditorState> _redo = new();
@@ -542,7 +542,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
 
     /// <summary>A spray opened from the list is locked until «Habilitar Edición».</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowHandles), nameof(CanEdit), nameof(ShowAddPrompt))]
+    [NotifyPropertyChangedFor(nameof(ShowHandles), nameof(CanEdit), nameof(ShowAddPrompt), nameof(CanChooseBackground))]
     [NotifyCanExecuteChangedFor(nameof(InstallCommand), nameof(AddSlotCommand), nameof(PickForSlotCommand))]
     private bool _isReadOnly;
 
@@ -588,7 +588,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
 
     private EditorState SaveState() => new(
         [.. Slots.Select(s => new SlotState(s.Original, s.Base, s.Edits, s.Working, s.Placement, s.Group))],
-        Math.Max(0, Slots.IndexOf(SelectedSlot)), [.. _checked], _gifBackgroundRemoved, _gifTrimmed, _gifEdits, _frameLayer, _textLayer, _textOnTop);
+        Math.Max(0, Slots.IndexOf(SelectedSlot)), [.. _checked], _gifBackgroundRemoved, _gifTrimmed, _gifEdits, _frameLayer, _textLayer, _textOnTop, _background);
 
     /// <summary>
     /// Saves the state before an edit so «Deshacer» can return to it. Repeats of the same kind within a moment (wheel zoom,
@@ -672,6 +672,8 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         _frameLayer = state.Frame;
         _textLayer = state.Text;
         _textOnTop = state.TextOnTop;
+        _background = state.Background;
+        BackgroundChanged(rebuild: false);
         if (ActiveLayer != LayerKind.Image && Overlay(ActiveLayer) is null)
         {
             ActiveLayer = LayerKind.Image;
@@ -851,6 +853,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         }
 
         AnyImage = Slots.Any(s => s.HasImage);
+        OnPropertyChanged(nameof(CanChooseBackground));
         MissingText = Mode == SprayMode.Lenticular && AnyImage
             ? !Slots[0].HasImage ? $"Falta «{Slots[0].Label}». Añádela para poder guardar el spray lenticular."
             : !Slots[^1].HasImage ? $"Falta «{Slots[^1].Label}». Añádela para poder guardar el spray lenticular."
@@ -915,8 +918,14 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
     /// <summary>Frames the animation will have: the chosen range of a GIF, or the canvases with a picture.</summary>
     private int AnimationFrames => HasTimeline ? _checked.Count : Slots.Count(s => s.HasImage);
 
-    /// <summary>The image covers the whole canvas and has no transparency: DXT1 then (half the size of DXT5).</summary>
-    private bool IsOpaque()
+    /// <summary>
+    /// Nothing in the spray is transparent: DXT1 then (half the size of DXT5, so a larger, sharper spray). A flat background
+    /// colour makes it opaque whatever the picture is.
+    /// </summary>
+    private bool IsOpaque() => _background is not null || PictureIsOpaque();
+
+    /// <summary>The picture alone covers the whole canvas and has no transparency (nothing for a background to show through).</summary>
+    private bool PictureIsOpaque()
     {
         var covers = Slots.Where(s => s.HasImage).All(s => s.Placement.Left <= 0 && s.Placement.Top <= 0 && s.Placement.Right >= CanvasSize && s.Placement.Bottom >= CanvasSize);
         var solid = HasTimeline ? !_rangeHasAlpha : Slots.Where(s => s.HasImage).All(s => !s.Working!.HasTransparency());
@@ -1247,6 +1256,8 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         _frameLayer = null;
         _textLayer = null;
         _textOnTop = true;
+        _background = null;
+        BackgroundChanged(rebuild: false);
         ActiveLayer = LayerKind.Image;
         OverlaysChanged(rebuild: false);
         SprayName = name;
@@ -1507,6 +1518,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         var trim = _gifTrimmed;
         var edits = _gifEdits;
         var overlays = Overlays;
+        var background = _background;
         var gif = _gif;
         var slot = Slots[0];
         var previous = slot.Working;
@@ -1529,9 +1541,9 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
             var rect = keep ? placement : Fit(ready[0], ImageOps.VisibleBounds(ready));
             var hasAlpha = ready.Any(f => f.HasTransparency());
             var covers = rect.Left <= 0 && rect.Top <= 0 && rect.Right >= CanvasSize && rect.Bottom >= CanvasSize;
-            var plan = SprayBuilder.PlanForGame(ready.Count, covers && !hasAlpha ? VtfFormat.Dxt1 : VtfFormat.Dxt5, DetailSize(ready[0], rect));
+            var plan = SprayBuilder.PlanForGame(ready.Count, (background is not null || (covers && !hasAlpha)) ? VtfFormat.Dxt1 : VtfFormat.Dxt5, DetailSize(ready[0], rect));
             // Quick look at the final resolution (without the DXT compression, which the exact build adds a moment later).
-            var quick = ready.Select(f => WicImageLoader.ToBitmap(Compose(f, rect, plan.Size, overlays))).ToList();
+            var quick = ready.Select(f => WicImageLoader.ToBitmap(Compose(f, rect, plan.Size, overlays, background))).ToList();
             return (Ready: ready, Rect: rect, HasAlpha: hasAlpha, Quick: quick, Plan: plan);
         });
 
@@ -1709,6 +1721,9 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         }
 
         Remember();
+        // The flat background only makes sense behind a cut-out: going back to the original picture removes it too.
+        _background = null;
+        BackgroundChanged(rebuild: false);
         if (IsGifSlot(targets[0]))
         {
             _gifBackgroundRemoved = false;
@@ -1809,6 +1824,8 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
             SelectWithoutLoading(null);
             _frameLayer = null;
             _textLayer = null;
+            _background = null;
+            BackgroundChanged(rebuild: false);
             ActiveLayer = LayerKind.Image;
             OverlaysChanged(rebuild: false);
             Status = "Lienzo vacío.";
@@ -2328,7 +2345,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         }
 
         if (!Dialogs.Confirm("Deshacer todos los cambios",
-            "Se quitan el fondo eliminado, los recortes, los ajustes, los giros, el texto y el marco: queda solo la imagen original, ajustada al lienzo.\n\nSi te arrepientes, «Deshacer» (Ctrl+Z) lo devuelve.",
+            "Se quitan el fondo eliminado y el color de fondo, los recortes, los ajustes, los giros, el texto y el marco: queda solo la imagen original, ajustada al lienzo.\n\nSi te arrepientes, «Deshacer» (Ctrl+Z) lo devuelve.",
             danger: true, confirmText: "Deshacer todo"))
         {
             return;
@@ -2338,6 +2355,8 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         _frameLayer = null;
         _textLayer = null;
         _textOnTop = true;
+        _background = null;
+        BackgroundChanged(rebuild: false);
         ActiveLayer = LayerKind.Image;
         OverlaysChanged(rebuild: false);
         if (HasTimeline)
@@ -2679,7 +2698,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
 
     /// <param name="GifFrames">«GIF / Animado» from a GIF: the chosen frames, all laid out with the first canvas's placement.</param>
     /// <param name="Overlays">Frame and text, drawn over every canvas (every frame, every distance).</param>
-    private sealed record BuildInput(SprayMode Mode, IReadOnlyList<SlotInput> Slots, IReadOnlyList<RgbaImage>? GifFrames, bool Opaque, string Name, IReadOnlyList<SprayOverlay> Overlays);
+    private sealed record BuildInput(SprayMode Mode, IReadOnlyList<SlotInput> Slots, IReadOnlyList<RgbaImage>? GifFrames, bool Opaque, string Name, IReadOnlyList<SprayOverlay> Overlays, string? Background);
 
     /// <param name="Results">Per canvas, what the game will show (null for empty canvases) and its resolution.</param>
     /// <param name="Frames">Animations: every frame as the game will show it, for the 5 FPS preview.</param>
@@ -2687,18 +2706,184 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
     /// <param name="Detail">Side at which the pictures keep all their detail: the quality is the size reached against it.</param>
     private sealed record BuildOutput(SprayResult Spray, bool Empty, IReadOnlyList<(BitmapSource Image, int Size)?> Results, IReadOnlyList<BitmapSource> Frames, string? Missing, int SourceFrames, int Detail);
 
+    // ---------- «Fondo»: a flat colour behind the picture ----------
+
+    /// <summary>
+    /// Flat colour composed behind the picture (#RRGGBB), or null for transparent. It is a layer of the composition only:
+    /// the cut-out picture and its transparency stay as they are, so changing or removing the colour never re-processes
+    /// or degrades anything. It applies to every canvas and frame of the spray.
+    /// </summary>
+    private string? _background;
+
+    public const string WhiteBackground = "#FFFFFF";
+    public const string BlackBackground = "#000000";
+
+    /// <summary>Colours of «Elegir color» (any other one via the colour strip or #RRGGBB).</summary>
+    public IReadOnlyList<TextColorChoice> BackgroundColors { get; } =
+    [
+        new("Rosa", "#F53CA0"), new("Rosa pastel", "#FFB6D9"), new("Rojo", "#E01E2B"), new("Naranja", "#FF8C14"),
+        new("Amarillo", "#FADC14"), new("Verde", "#28C850"), new("Menta", "#8FF0C8"), new("Cian", "#14D2EB"),
+        new("Azul", "#1E50F0"), new("Azul cielo", "#9CCBFF"), new("Morado", "#8C32E6"), new("Lila", "#C9A8FF"),
+        new("Gris", "#808080"), new("Marrón", "#7A4A28"),
+    ];
+
+    /// <summary>
+    /// «Fondo» is offered once the picture has something transparent to fill (after «Eliminar fondo», a transparent PNG
+    /// or a picture that does not cover the canvas). It stays available while a colour is set, so it can be changed back.
+    /// </summary>
+    public bool CanChooseBackground => CanEdit && (_background is not null || !PictureIsOpaque());
+
+    public bool IsBackgroundTransparent => _background is null;
+    public bool IsBackgroundWhite => _background == WhiteBackground;
+    public bool IsBackgroundBlack => _background == BlackBackground;
+    public bool IsBackgroundCustom => _background is not null && !IsBackgroundWhite && !IsBackgroundBlack;
+
+    /// <summary>The colour drawn behind the picture on the canvas (null: the transparency checkerboard shows).</summary>
+    public System.Windows.Media.Brush? BackgroundBrush => ParseHex(_background) is { } c ? Frozen(new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(c.R, c.G, c.B))) : null;
+
+    /// <summary>Last custom colour (shown on the «Elegir color» chip so it can be picked again with one click).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CustomBackgroundBrush))]
+    private string _lastCustomBackground = "#F53CA0";
+
+    public System.Windows.Media.Brush CustomBackgroundBrush => ParseHex(LastCustomBackground) is { } c ? Frozen(new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(c.R, c.G, c.B))) : System.Windows.Media.Brushes.HotPink;
+
+    /// <summary>#RRGGBB typed in the colour panel.</summary>
+    [ObservableProperty]
+    private string _customBackgroundText = string.Empty;
+
+    /// <summary>The quick choices and the colour panel: "" is transparent, otherwise #RRGGBB.</summary>
+    [RelayCommand]
+    private void SetBackground(string? hex)
+    {
+        var wanted = string.IsNullOrEmpty(hex) ? null : NormalizeHex(hex);
+        if (!CanChooseBackground || (hex is { Length: > 0 } && wanted is null) || wanted == _background)
+        {
+            return;
+        }
+
+        Remember("background"); // quick successive picks (dragging over the colour strip) are one undo step
+        _background = wanted;
+        if (IsBackgroundCustom)
+        {
+            LastCustomBackground = wanted!;
+        }
+
+        BackgroundChanged();
+        Status = wanted is null ? "Fondo transparente." : $"Fondo {(IsBackgroundWhite ? "blanco" : IsBackgroundBlack ? "negro" : "de color " + wanted)}. Se guardará así en el spray.";
+    }
+
+    [RelayCommand]
+    private void PickBackgroundColor(TextColorChoice? choice)
+    {
+        if (choice is not null)
+        {
+            SetBackground(choice.Hex);
+        }
+    }
+
+    [RelayCommand]
+    private void ApplyCustomBackground()
+    {
+        if (NormalizeHex(CustomBackgroundText) is not { } hex)
+        {
+            Status = "Escribe el color como #RRGGBB, por ejemplo #FF66AA.";
+            return;
+        }
+
+        SetBackground(hex);
+    }
+
+    /// <summary>A point of the colour strip: hue across (0–1) and shade down (0 = light, 0.5 = pure, 1 = dark).</summary>
+    public void PickBackgroundFromSpectrum(double hue, double shade)
+    {
+        var (r, g, b) = FromHsl(Math.Clamp(hue, 0, 1) * 359.9, 1, 1 - Math.Clamp(shade, 0, 1));
+        SetBackground($"#{r:X2}{g:X2}{b:X2}");
+    }
+
+    private void BackgroundChanged(bool rebuild = true)
+    {
+        OnPropertyChanged(nameof(IsBackgroundTransparent));
+        OnPropertyChanged(nameof(IsBackgroundWhite));
+        OnPropertyChanged(nameof(IsBackgroundBlack));
+        OnPropertyChanged(nameof(IsBackgroundCustom));
+        OnPropertyChanged(nameof(BackgroundBrush));
+        OnPropertyChanged(nameof(CanChooseBackground));
+        CustomBackgroundText = IsBackgroundCustom ? _background! : string.Empty;
+        if (rebuild)
+        {
+            IsDirty = true;
+            UpdateQuality();
+            ScheduleBuild();
+        }
+    }
+
+    private static string? NormalizeHex(string? text)
+    {
+        var t = (text ?? string.Empty).Trim();
+        if (!t.StartsWith('#'))
+        {
+            t = "#" + t;
+        }
+
+        return ParseHex(t) is { } c ? $"#{c.R:X2}{c.G:X2}{c.B:X2}" : null;
+    }
+
+    private static (byte R, byte G, byte B)? ParseHex(string? hex)
+    {
+        if (hex is not { Length: 7 } || hex[0] != '#'
+            || !int.TryParse(hex.AsSpan(1), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var v))
+        {
+            return null;
+        }
+
+        return ((byte)(v >> 16), (byte)(v >> 8), (byte)v);
+    }
+
+    private static (byte R, byte G, byte B) FromHsl(double h, double s, double l)
+    {
+        var c = (1 - Math.Abs((2 * l) - 1)) * s;
+        var x = c * (1 - Math.Abs((h / 60 % 2) - 1));
+        var m = l - (c / 2);
+        var (r, g, b) = h switch
+        {
+            < 60 => (c, x, 0d),
+            < 120 => (x, c, 0d),
+            < 180 => (0d, c, x),
+            < 240 => (0d, x, c),
+            < 300 => (x, 0d, c),
+            _ => (c, 0d, x),
+        };
+        return ((byte)Math.Round((r + m) * 255), (byte)Math.Round((g + m) * 255), (byte)Math.Round((b + m) * 255));
+    }
+
+    private static System.Windows.Media.SolidColorBrush Frozen(System.Windows.Media.SolidColorBrush brush)
+    {
+        brush.Freeze();
+        return brush;
+    }
+
     private BuildInput Capture() => new(
         Mode,
         [.. Slots.Select(s => new SlotInput(s.Working, s.Placement))],
         Mode == SprayMode.Animated && HasTimeline && _rangeFrames.Count > 0 ? _rangeFrames : null,
         IsOpaque(),
         SprayName,
-        Overlays);
+        Overlays,
+        _background);
 
-    /// <summary>The picture laid out at <paramref name="size"/> px with the frame and the text over it.</summary>
-    private static RgbaImage Compose(RgbaImage image, Rect placement, int size, IReadOnlyList<SprayOverlay> overlays)
+    /// <summary>
+    /// The picture laid out at <paramref name="size"/> px, on the flat <paramref name="background"/> colour when there is one
+    /// (#RRGGBB), with the frame and the text over it. The picture itself is never changed: the colour is only composed here.
+    /// </summary>
+    private static RgbaImage Compose(RgbaImage image, Rect placement, int size, IReadOnlyList<SprayOverlay> overlays, string? background)
     {
         var canvas = Render(image, placement, size);
+        if (ParseHex(background) is { } bg)
+        {
+            canvas = ImageOps.OnBackground(canvas, bg.R, bg.G, bg.B);
+        }
+
         foreach (var overlay in overlays)
         {
             canvas = ImageOps.Over(canvas, Render(overlay.Image, overlay.Placement, size));
@@ -2730,7 +2915,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
             : filled.Select(x => (Image: x.Slot.Image!, x.Slot.Placement)).ToList();
         var detail = sources.Max(s => DetailSize(s.Image, s.Placement));
         var plan = SprayBuilder.PlanForGame(sources.Count, input.Opaque ? VtfFormat.Dxt1 : VtfFormat.Dxt5, detail);
-        var frames = sources.Select(s => Compose(s.Image, s.Placement, plan.Size, input.Overlays)).ToList();
+        var frames = sources.Select(s => Compose(s.Image, s.Placement, plan.Size, input.Overlays, input.Background)).ToList();
         var empty = frames.All(f => ImageOps.VisibleBounds(f) is null);
         var spray = SprayBuilder.BuildForGame(input.Name, frames, SprayBuilder.AnimationFps);
         var decoded = VtfFile.ReadFrames(spray.Vtf).Select(WicImageLoader.ToBitmap).ToList();
@@ -2765,7 +2950,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
             if (input.Slots[i].Image is { } image)
             {
                 levelOf[i] = levels.Count;
-                levels.Add(Compose(image, input.Slots[i].Placement, SprayBuilder.LenticularSize >> levels.Count, input.Overlays));
+                levels.Add(Compose(image, input.Slots[i].Placement, SprayBuilder.LenticularSize >> levels.Count, input.Overlays, input.Background));
             }
         }
 

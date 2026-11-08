@@ -13,6 +13,15 @@ Agente · Rama · Commits
 
 ---
 
+## 2026-11-08 — Sprays: «Fondo» plano detrás de la imagen
+Claude Code (Opus 5.5) · feat/herramientas-autoexec (mismo árbol que Herramientas) · sin commit todavía
+- Barra de herramientas: grupo «Fondo» con Transparente · Blanco · Negro · Elegir color (14 colores, franja para tocar cualquier color y #RRGGBB). «Elegir color» aplica al momento el último color propio. Solo se habilita cuando la imagen tiene partes transparentes (tras «Eliminar fondo», un PNG transparente o una imagen que no cubre el lienzo) y sigue disponible mientras haya un color puesto.
+- Es una capa de composición, no una edición: `Compose` dibuja la imagen sobre `ImageOps.OnBackground` (color sólido, sin degradados ni efectos) y después marco y texto. La imagen recortada y su transparencia no cambian, así que cambiar de color o volver a transparente no reprocesa ni degrada nada. Vale para Estático, GIF/Animado (todos los fotogramas) y Lenticular (todas las distancias).
+- Con fondo el spray es opaco y usa DXT1: mitad de peso que DXT5, así cabe más resolución dentro de los 510 KB (ejemplo de prueba: 171 KB frente a 341 KB). Límite, optimización y VTF/VMT sin cambios.
+- Va en el deshacer y en los borradores; «Restaurar», «Deshacer todos los cambios» y un spray nuevo lo quitan.
+- Validación: 510/510 pruebas (nueva: el fondo rellena lo transparente, mezcla el borde suave, no toca la imagen y no se degrada al cambiarlo varias veces). Capturas (`EITOX_SCREENSHOT_SPRAY` + `EITOX_SCREENSHOT_SPRAY_ONLY=1`): deshabilitado antes de quitar el fondo, rosa, negro y vuelta a transparente.
+- Pendiente: probar a mano la franja de color y guardar un spray con fondo en el juego.
+
 ## 2026-11-08 — Herramientas: constructor visual del autoexec
 Claude Code (Opus 5.5) · feat/herramientas-autoexec · sin commit todavía
 - Herramientas pasa a ser una sola pantalla: módulos a la izquierda (interruptor, estado, expandir), tarjetas con vista previa en el centro y el `autoexec.cfg` real a la derecha con las líneas del módulo seleccionado resaltadas. Fuera las pestañas Autoexec/Mira/Cámara/Visual (la cámara en tercera persona es ahora una acción de Binds).
