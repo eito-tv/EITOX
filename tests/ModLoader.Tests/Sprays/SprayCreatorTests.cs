@@ -28,13 +28,16 @@ public class SprayBuilderTests
     public void MaterialsFollowTheGamesOwnImportFormat()
     {
         var spray = SprayBuilder.Build("logo", [RgbaImage.Solid(256, 256, 1, 2, 3)]);
-        Assert.StartsWith("\"UnlitGeneric\"", spray.Vmt, StringComparison.Ordinal); // «brillo neón» by default
+        // The decal material is the one the game's own import writes: LightmappedGeneric, translucent decal, scale 0.25.
+        Assert.StartsWith("\"LightmappedGeneric\"", spray.Vmt, StringComparison.Ordinal);
         Assert.Contains("\"$basetexture\"\t\"vgui/logos/custom/logo\"", spray.Vmt, StringComparison.Ordinal);
+        Assert.Contains("\"$translucent\"\t\"1\"", spray.Vmt, StringComparison.Ordinal);
         Assert.Contains("\"$decal\"\t\"1\"", spray.Vmt, StringComparison.Ordinal);
-        Assert.Contains("\"$decalscale\"\t\"1.000\"", spray.Vmt, StringComparison.Ordinal);
+        Assert.Contains("\"$decalscale\"\t\"0.250\"", spray.Vmt, StringComparison.Ordinal);
+        Assert.DoesNotContain("$model", spray.Vmt, StringComparison.Ordinal);
         Assert.StartsWith("\"UnlitGeneric\"", spray.UiVmt, StringComparison.Ordinal);
         Assert.Contains("\"$basetexture\"\t\"vgui/logos/custom/logo\"", spray.UiVmt, StringComparison.Ordinal);
-        Assert.Contains("\"$decalscale\"\t\"2.000\"", SprayBuilder.BuildVmt("x", 128, null), StringComparison.Ordinal);
+        Assert.Contains("\"$decalscale\"\t\"0.250\"", SprayBuilder.BuildVmt("x", null), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -79,9 +82,9 @@ public class SprayBuilderTests
 
     [Theory]
     [InlineData(7, 256, 1)] // 7 × 64 KB fits without mipmaps
-    [InlineData(20, 128, 8)] // 20 frames only fit at 128 (with mipmaps)
+    [InlineData(20, 160, 1)] // 20 frames fit at 160 (not a power of two, so without mipmaps): more than the 128 of before
     [InlineData(30, 128, 1)] // 30 frames fit at 128 without mipmaps
-    public void AnimationPicksTheLargestSizeUnder512Kb(int frames, int expectedSize, int expectedMips)
+    public void AnimationPicksTheLargestSizeUnder510Kb(int frames, int expectedSize, int expectedMips)
     {
         var imgs = Enumerable.Range(0, frames).Select(i => RgbaImage.Solid(256, 256, (byte)i, 0, 0, 128)).ToList();
         var spray = SprayBuilder.BuildForGame("gif", imgs, 15);
@@ -95,8 +98,8 @@ public class SprayBuilderTests
     {
         var imgs = Enumerable.Range(0, 64).Select(i => RgbaImage.Solid(256, 256, (byte)i, 0, 0, 128)).ToList();
         var spray = SprayBuilder.BuildForGame("largo", imgs, 20);
-        // 64 DXT5 frames do not fit at 128 (1 MB) but do at 64 with mipmaps (≈ 343 KB): smoothness wins over resolution.
-        Assert.Equal((64, 64), (spray.Info.Width, spray.Info.Frames));
+        // 64 DXT5 frames do not fit at 128 (1 MB) but do at 88 (≈ 484 KB): every frame is kept, at the largest side that fits.
+        Assert.Equal((88, 64), (spray.Info.Width, spray.Info.Frames));
         Assert.True(spray.Vtf.Length <= SprayBuilder.SafeLimitBytes);
         Assert.Empty(spray.Warnings);
     }
@@ -106,7 +109,7 @@ public class SprayBuilderTests
     {
         var imgs = Enumerable.Range(0, 200).Select(i => RgbaImage.Solid(64, 64, (byte)i, 0, 0, 128)).ToList();
         var spray = SprayBuilder.BuildForGame("larguisimo", imgs, 20);
-        // 127 frames of 4 KB (+ header) is the most that fits in 511 KB at 64×64; 20 fps × 127/200 ≈ 13 fps keeps the duration.
+        // 127 frames of 4 KB (+ header) is the most that fits in 510 KB at 64×64; 20 fps × 127/200 ≈ 13 fps keeps the duration.
         Assert.Equal((64, 127), (spray.Info.Width, spray.Info.Frames));
         Assert.Contains("\"animatedtextureframerate\"\t\"13\"", spray.Vmt, StringComparison.Ordinal);
         Assert.True(spray.Vtf.Length <= SprayBuilder.SafeLimitBytes);
@@ -114,11 +117,11 @@ public class SprayBuilderTests
     }
 
     [Theory]
-    [InlineData(5, false, 256)]   // DXT1, 5 frames: 512 does not fit (≈ 853 KB), 256 with mipmaps does
-    [InlineData(8, true, 128)]    // DXT5, 8 frames at 256 without mipmaps = 512 KB + header: over 511, so 128
-    [InlineData(24, true, 128)]   // DXT5, 24 frames at 128 with mipmaps ≈ 512 KB > 511, without = 384 KB
-    [InlineData(30, false, 128)]  // DXT1, 30 frames at 128 with mipmaps ≈ 320 KB
-    [InlineData(100, true, 64)]   // DXT5, 100 frames only fit at 64
+    [InlineData(5, false, 456)]   // DXT1, 5 frames: 512 does not fit (≈ 640 KB), 456 does (before: 256)
+    [InlineData(8, true, 252)]    // DXT5, 8 frames at 256 = 512 KB + header: over 510, 252 fits (before: 128)
+    [InlineData(24, true, 144)]   // DXT5, 24 frames: 144 (before: 128)
+    [InlineData(30, false, 184)]  // DXT1, 30 frames: 184 (before: 128)
+    [InlineData(100, true, 72)]   // DXT5, 100 frames: 72 (before: 64)
     public void PlanPrefersAllFramesAtLowerResolution(int frames, bool alpha, int expectedSize)
     {
         var plan = SprayBuilder.PlanForGame(frames, alpha ? VtfFormat.Dxt5 : VtfFormat.Dxt1);
@@ -334,28 +337,24 @@ public class SprayInstallerTests
     }
 
     [Fact]
-    public void NeonMaterialIsReadOnlyAndStillUpdatableAndRemovable()
+    public void MaterialsAreNeverLeftReadOnlyAndOldReadOnlyOnesStillUpdateAndRemove()
     {
         using var t = new TempDir();
         var (installer, trash, _) = NewInstaller(t);
-        var vmt = Path.Combine(installer.CustomDir, "neon.vmt");
-        var neon = SprayBuilder.BuildForGame("neon", [RgbaImage.Solid(64, 64, 9, 9, 9)], 5);
-
-        installer.Install(neon);
-        Assert.True(File.GetAttributes(vmt).HasFlag(FileAttributes.ReadOnly));
-        Assert.Throws<UnauthorizedAccessException>(() => File.WriteAllText(vmt, "LightmappedGeneric"));
-
-        // Updating writes over it and protects it again; switching to realistic light leaves it writable.
-        installer.Install(SprayBuilder.BuildForGame("neon", [RgbaImage.Solid(64, 64, 200, 9, 9)], 5), replaceOwn: true);
-        Assert.True(File.GetAttributes(vmt).HasFlag(FileAttributes.ReadOnly));
-        installer.Install(SprayBuilder.BuildForGame("neon", [RgbaImage.Solid(64, 64, 200, 9, 9)], 5, realisticLighting: true), replaceOwn: true);
+        var vmt = Path.Combine(installer.CustomDir, "logo.vmt");
+        installer.Install(SprayBuilder.BuildForGame("logo", [RgbaImage.Solid(64, 64, 9, 9, 9)], 5));
         Assert.False(File.GetAttributes(vmt).HasFlag(FileAttributes.ReadOnly));
-        Assert.StartsWith("\"VertexLitGeneric\"", File.ReadAllText(vmt), StringComparison.Ordinal);
 
-        installer.Install(SprayBuilder.BuildForGame("neon", [RgbaImage.Solid(64, 64, 9, 200, 9)], 5), replaceOwn: true);
-        installer.Remove("neon", userConfirmed: true);
+        // EITOX 0.6.0 left some decal materials read-only: updating and removing such a spray still works.
+        File.SetAttributes(vmt, File.GetAttributes(vmt) | FileAttributes.ReadOnly);
+        installer.Install(SprayBuilder.BuildForGame("logo", [RgbaImage.Solid(64, 64, 200, 9, 9)], 5), replaceOwn: true);
+        Assert.False(File.GetAttributes(vmt).HasFlag(FileAttributes.ReadOnly));
+        Assert.StartsWith("\"LightmappedGeneric\"", File.ReadAllText(vmt), StringComparison.Ordinal);
+
+        File.SetAttributes(vmt, File.GetAttributes(vmt) | FileAttributes.ReadOnly);
+        installer.Remove("logo", userConfirmed: true);
         Assert.False(File.Exists(vmt));
-        Assert.Contains(trash.List(), e => e.OriginalPath.EndsWith("neon.vmt", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(trash.List(), e => e.OriginalPath.EndsWith("logo.vmt", StringComparison.OrdinalIgnoreCase));
     }
 
     [Fact]
@@ -364,8 +363,7 @@ public class SprayInstallerTests
         using var t = new TempDir();
         var (installer, _, _) = NewInstaller(t);
         installer.Install(Spray("logo"));
-        // A spray saved before the protection existed, rewritten by the game's own import when picked in its menu.
-        File.SetAttributes(Path.Combine(installer.CustomDir, "logo.vmt"), FileAttributes.Normal);
+        // The game's own import rewrites the decal material when the spray is picked in its menu.
         File.WriteAllText(Path.Combine(installer.CustomDir, "logo.vmt"), "LightmappedGeneric\r\n{\r\n\t\"$decal\" \"1\"\r\n}\r\n");
 
         Assert.True(installer.IsOwned("logo"));

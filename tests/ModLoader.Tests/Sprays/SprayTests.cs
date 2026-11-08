@@ -134,9 +134,13 @@ public class VtfTests
     }
 
     [Fact]
-    public void RejectsNonPowerOfTwoAndMixedSizes()
+    public void RejectsMipmapsOnOtherSidesAndMixedSizes()
     {
-        Assert.Throws<ModLoaderException>(() => VtfFile.Write([RgbaImage.Solid(30, 32, 0, 0, 0)], VtfFormat.Dxt1, false));
+        // Without mipmaps any side is fine (the game shows sprays of 1020 × 1024); a mip chain needs powers of two.
+        var plain = VtfFile.Write([RgbaImage.Solid(300, 296, 255, 255, 255)], VtfFormat.Dxt1, false);
+        Assert.Equal((300, 296, 1), (VtfFile.ReadInfo(plain).Width, VtfFile.ReadInfo(plain).Height, VtfFile.ReadInfo(plain).MipCount));
+        Assert.Equal(255, VtfFile.ReadFrames(plain)[0].Get(299, 295).R);
+        Assert.Throws<ModLoaderException>(() => VtfFile.Write([RgbaImage.Solid(300, 300, 0, 0, 0)], VtfFormat.Dxt1, true));
         Assert.Throws<ModLoaderException>(() => VtfFile.Write([RgbaImage.Solid(32, 32, 0, 0, 0), RgbaImage.Solid(16, 16, 0, 0, 0)], VtfFormat.Dxt1, false));
     }
 

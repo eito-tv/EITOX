@@ -83,25 +83,44 @@ public sealed partial class CanvasSlot : ObservableObject
 
     public BitmapSource? Thumbnail => Result ?? Source;
 
+    /// <summary>The picture as it was loaded («Restaurar» goes back to it).</summary>
     public RgbaImage? Original { get; set; }
+
+    /// <summary>The picture before <see cref="Edits"/>: the original, or the original without its background or margins.</summary>
+    public RgbaImage? Base { get; private set; }
+
+    /// <summary>Turns, mirror, colour and text, applied to <see cref="Base"/>.</summary>
+    public ImageEdits Edits { get; private set; } = ImageEdits.None;
+
+    /// <summary>What goes on the canvas: <see cref="Base"/> with its <see cref="Edits"/>.</summary>
     public RgbaImage? Working { get; private set; }
+
     public Rect Placement { get; set; }
     public int Group { get; set; }
     public bool HasImage => Working is not null;
 
-    public void SetWorking(RgbaImage? image)
+    /// <summary>
+    /// A new base picture with the given edits; <paramref name="working"/> is the result when it was already worked out
+    /// (in the background), otherwise the edits are applied here.
+    /// </summary>
+    public void SetBase(RgbaImage? image, ImageEdits edits, RgbaImage? working = null)
     {
-        Working = image;
-        Source = image is null ? null : WicImageLoader.ToBitmap(image);
+        Base = image;
+        Edits = edits;
+        Working = image is null ? null : working ?? edits.Apply(image);
+        Source = Working is null ? null : WicImageLoader.ToBitmap(Working);
         Result = null;
         SizeLabel = string.Empty;
     }
+
+    /// <summary>A new base picture keeping the current edits.</summary>
+    public void SetBase(RgbaImage? image) => SetBase(image, Edits);
 
     public void Clear()
     {
         Original = null;
         Group = 0;
-        SetWorking(null);
+        SetBase(null, ImageEdits.None);
     }
 }
 
@@ -134,15 +153,16 @@ public sealed partial class TimelineFrame(int index, BitmapSource thumb) : Obser
 /// Kept in memory only (gone when EITOX closes).
 /// </summary>
 public sealed record SprayDraft(
-    string Key, string Name, string? EditingName, SprayMode Mode, bool NeonGlow, object State,
+    string Key, string Name, string? EditingName, SprayMode Mode, object State,
     IReadOnlyList<RgbaImage> Gif, IReadOnlyList<BitmapSource> GifThumbs, int GifFramesInFile, BitmapSource? Thumbnail);
 
 /// <summary>
-/// «Creador de Sprays». Three kinds: «Estático» (one canvas), «GIF / Animado» (2–5 canvases played at the game's 5 FPS;
-/// a GIF fills them from a range of its timeline) and «Lenticular» (close / medium / far, written as the file's mipmaps).
-/// Every canvas is laid out on a 256×256 board (drag to move with guides and snapping, corners or wheel to scale) and
-/// rendered at up to 512 px; the file always stays within 511 KB with the largest size that fits. After each change the
-/// spray is rebuilt in the background and each canvas shows the compressed result, exactly what the game will show.
+/// «Creador de Sprays». Three kinds: «Estático» (one canvas), «GIF / Animado» (up to 10 canvases played at the game's
+/// 5 FPS; a GIF fills them from its timeline) and «Lenticular» (close / medium / far, written as the file's mipmaps).
+/// Every canvas is laid out on a 256×256 board (drag to move with guides and snapping, corners or wheel to scale; «Ajustar»
+/// fits what the picture shows) and drawn at the largest size whose file fits in 510 KB, up to 1024 px and never above
+/// the detail its source has. After each change the spray is rebuilt in the background and each canvas shows the
+/// compressed result, exactly what the game will show.
 /// Installing and removing go through <see cref="SprayInstaller"/>.
 /// </summary>
 public sealed partial class SprayCreatorViewModel : PageViewModel
@@ -153,13 +173,13 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
     /// <summary>Videos are cut to their first 10 seconds (50 frames at the game's 5 FPS).</summary>
     public const double MaxVideoSeconds = 10;
     /// <summary>Canvases of a hand-made animation (one picture each). A GIF has no such limit: its timeline picks the frames.</summary>
-    public const int MaxFrames = 5;
+    public const int MaxFrames = 10;
 
-    /// <summary>Frames of a GIF selected when it is loaded.</summary>
-    public const int DefaultGifFrames = 5;
+    /// <summary>Larger pictures are scaled down on load: the 1024 px output never needs more (even zoomed 2×) and editing stays fast.</summary>
+    private const int MaxSourceEdge = 2048;
 
-    /// <summary>Larger sources are scaled down on load: the 512 px output never needs more (even zoomed 2×) and editing stays fast.</summary>
-    private const int MaxSourceEdge = 1024;
+    /// <summary>Side of the frames taken from a video (they become an animation, which never needs more).</summary>
+    private const int VideoFrameEdge = 512;
 
     /// <summary>Most GIF frames loaded (a 10-second GIF at 50 FPS); a longer one is cut there and the user is told.</summary>
     private const int MaxGifFrames = 500;
@@ -179,12 +199,13 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
     private int _previewFrame;
     private bool _changingMode;
 
-    // GIF: every frame of the file, the background-free copies made so far, the clean-ups to apply to the chosen range,
-    // and that range ready to convert (cleaned and trimmed), with whether it has transparency.
+    // GIF: every frame of the file, the background-free copies made so far, the clean-ups and edits to apply to the chosen
+    // frames, and those frames ready to convert (cleaned, trimmed and edited), with whether they have transparency.
     private IReadOnlyList<RgbaImage> _gif = [];
     private readonly Dictionary<int, RgbaImage> _cleaned = [];
     private bool _gifBackgroundRemoved;
     private bool _gifTrimmed;
+    private ImageEdits _gifEdits = ImageEdits.None;
     private IReadOnlyList<RgbaImage> _rangeFrames = [];
     private bool _rangeHasAlpha;
     private int _rangeVersion;
@@ -270,7 +291,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(InstallCommand))]
-    [NotifyPropertyChangedFor(nameof(ShowHandles), nameof(CanEdit))]
+    [NotifyPropertyChangedFor(nameof(ShowHandles), nameof(CanEdit), nameof(ShowAddPrompt))]
     private bool _hasImage;
 
     /// <summary>Any canvas has an image: the spray can be saved.</summary>
@@ -308,13 +329,25 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
     public double ImageRight => ImageLeft + ImageWidth;
     public double ImageBottom => ImageTop + ImageHeight;
 
-    [ObservableProperty]
-    private bool _autoTrim = true;
-
     /// <summary>Reading an image or spray: a spinner covers the canvas.</summary>
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(InstallCommand))]
+    [NotifyPropertyChangedFor(nameof(ShowAddPrompt))]
     private bool _isLoading;
+
+    /// <summary>
+    /// The canvas being edited has no picture: the big «add» card covers it (click, drop or paste). In «Lenticular» and in a
+    /// hand-made animation it fills the selected canvas, keeping the others.
+    /// </summary>
+    public bool ShowAddPrompt => !HasImage && !IsLoading && !IsReadOnly && !HasTimeline;
+
+    /// <summary>Title of the «add» card: which picture is missing on this canvas.</summary>
+    public string AddPromptTitle => Mode switch
+    {
+        SprayMode.Lenticular => $"{SelectedSlot.Label}: añadir imagen",
+        SprayMode.Animated => $"{SelectedSlot.Label}: añadir imagen",
+        _ => "Añade tu imagen",
+    };
 
     [ObservableProperty]
     private bool _isBuilding;
@@ -327,15 +360,22 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
     /// <summary>The canvases changed since the last build: the compressed result is not shown until the next one.</summary>
     private bool _isStale;
 
+    /// <summary>The technical details of the last build (resolution, compression, size), for «Detalles técnicos».</summary>
     [ObservableProperty]
     private string _resultText = "Sin imagen";
 
     [ObservableProperty]
-    private string _resolutionText = "512 × 512";
-
-    [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(InstallCommand))]
     private bool _isOverLimit;
+
+    /// <summary>«Optimizado · Listo para Left 4 Dead 2» once the spray is built and nothing is missing.</summary>
+    [ObservableProperty]
+    private string _readyText = string.Empty;
+
+    /// <summary>What is missing to save the spray (a lenticular one needs both pictures); saving waits for it.</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(InstallCommand))]
+    private string _missingText = string.Empty;
 
     [ObservableProperty]
     private string _resultHint = string.Empty;
@@ -344,11 +384,15 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
     [ObservableProperty]
     private BitmapSource? _previewImage;
 
-    /// <summary>«GIF / Animado»: frames and the resolution they will get, e.g. «… · 8 fotogramas · Calidad: 256x256 (Excelente)».</summary>
+    /// <summary>Quality of the spray in words, e.g. «Calidad alta (85 %)»: the resolution it gets against the detail its pictures have.</summary>
     [ObservableProperty]
     private string _qualityText = string.Empty;
 
-    /// <summary>The resolution makes the spray look blurry (128 px or less): the quality line turns amber.</summary>
+    /// <summary>Quality from 0 to 1, for the bar.</summary>
+    [ObservableProperty]
+    private double _qualityRatio;
+
+    /// <summary>The spray will look blurry: the quality line turns amber.</summary>
     [ObservableProperty]
     private bool _isLowQuality;
 
@@ -362,7 +406,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
     // ---------- GIF timeline ----------
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowSlots), nameof(CanAddSlot))]
+    [NotifyPropertyChangedFor(nameof(ShowSlots), nameof(CanAddSlot), nameof(ShowAddPrompt))]
     private bool _hasTimeline;
 
     /// <summary>First frame of the GIF used (index in <see cref="Timeline"/>).</summary>
@@ -409,12 +453,14 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
     [ObservableProperty]
     private bool _showSnapY;
 
-    /// <summary>Saving needs an image, a name and an unlocked canvas.</summary>
-    private bool CanInstall => AnyImage && !IsLoading && !IsPreparing && !IsReadOnly && !string.IsNullOrWhiteSpace(SprayName);
+    /// <summary>Saving needs an image, a name, an unlocked canvas and nothing missing (both pictures of a lenticular spray).</summary>
+    private bool CanInstall => AnyImage && !IsLoading && !IsPreparing && !IsReadOnly && MissingText.Length == 0 && !string.IsNullOrWhiteSpace(SprayName);
 
-    /// <summary>Weight of the file against the 511 KB limit, e.g. «250 KB / 511 KB».</summary>
+    /// <summary>Weight of the file against the 510 KB limit, e.g. «250 KB / 510 KB».</summary>
     [ObservableProperty]
-    private string _weightText = "— / 511 KB";
+    private string _weightText = EmptyWeight;
+
+    private const string EmptyWeight = "— / 510 KB";
 
     /// <summary>Fill of the weight bar (0–1; above 1 it is over the limit).</summary>
     [ObservableProperty]
@@ -422,10 +468,10 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
 
     // ---------- Undo / redo, selection, read-only, light ----------
 
-    private sealed record SlotState(RgbaImage? Original, RgbaImage? Working, Rect Placement, int Group);
+    private sealed record SlotState(RgbaImage? Original, RgbaImage? Base, ImageEdits Edits, RgbaImage? Working, Rect Placement, int Group);
 
-    /// <summary>Everything an edit can change: each canvas (image and position/size), the selected one and, for a GIF, its range and clean-ups.</summary>
-    private sealed record EditorState(IReadOnlyList<SlotState> Slots, int Selected, IReadOnlyList<int> Checked, bool GifClean, bool GifTrim);
+    /// <summary>Everything an edit can change: each canvas (image, edits and position/size), the selected one and, for a GIF, its frames, clean-ups and edits.</summary>
+    private sealed record EditorState(IReadOnlyList<SlotState> Slots, int Selected, IReadOnlyList<int> Checked, bool GifClean, bool GifTrim, ImageEdits GifEdits);
 
     private readonly Stack<EditorState> _undo = new();
     private readonly Stack<EditorState> _redo = new();
@@ -448,7 +494,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
 
     /// <summary>A spray opened from the list is locked until «Habilitar Edición».</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowHandles), nameof(CanEdit))]
+    [NotifyPropertyChangedFor(nameof(ShowHandles), nameof(CanEdit), nameof(ShowAddPrompt))]
     [NotifyCanExecuteChangedFor(nameof(InstallCommand), nameof(AddSlotCommand), nameof(PickForSlotCommand))]
     private bool _isReadOnly;
 
@@ -459,10 +505,32 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
     [NotifyPropertyChangedFor(nameof(SaveButtonText))]
     private bool _isDirty;
 
-    /// <summary>«Brillo Neón (Luz Propia)», on by default: the spray ignores the light of the map (UnlitGeneric); off, it is lit by it.</summary>
+    // ---------- Simple edits of the selected canvas (the whole GIF when it is one) ----------
+
+    /// <summary>Set while the sliders are filled from the canvas, so that is not taken as a change.</summary>
+    private bool _syncingEdits;
+    private int _editsVersion;
+
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(LightingHelp))]
-    private bool _neonGlow = true;
+    private int _brightness;
+
+    [ObservableProperty]
+    private int _contrast;
+
+    [ObservableProperty]
+    private int _saturation;
+
+    [ObservableProperty]
+    private int _exposure;
+
+    [ObservableProperty]
+    private int _sharpness;
+
+    partial void OnBrightnessChanged(int value) => SliderChanged();
+    partial void OnContrastChanged(int value) => SliderChanged();
+    partial void OnSaturationChanged(int value) => SliderChanged();
+    partial void OnExposureChanged(int value) => SliderChanged();
+    partial void OnSharpnessChanged(int value) => SliderChanged();
 
     public bool ShowHandles => HasImage && IsImageSelected && !IsReadOnly;
 
@@ -470,19 +538,9 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
 
     public string SaveButtonText => EditingName is not null && IsDirty ? "Actualizar Spray" : "Añadir a la carpeta de Sprays";
 
-    public string LightingHelp => NeonGlow
-        ? "💡 Brillo Neón: Hace que tu spray brille con luz propia en las zonas oscuras del mapa, sin importar la iluminación. No afecta a la calidad ni al peso del archivo."
-        : "Iluminación Realista: Tu spray reaccionará a las luces y sombras del mapa.";
-
-    partial void OnNeonGlowChanged(bool value)
-    {
-        IsDirty = true;
-        ScheduleBuild();
-    }
-
     private EditorState SaveState() => new(
-        [.. Slots.Select(s => new SlotState(s.Original, s.Working, s.Placement, s.Group))],
-        Math.Max(0, Slots.IndexOf(SelectedSlot)), [.. _checked], _gifBackgroundRemoved, _gifTrimmed);
+        [.. Slots.Select(s => new SlotState(s.Original, s.Base, s.Edits, s.Working, s.Placement, s.Group))],
+        Math.Max(0, Slots.IndexOf(SelectedSlot)), [.. _checked], _gifBackgroundRemoved, _gifTrimmed, _gifEdits);
 
     /// <summary>
     /// Saves the state before an edit so «Deshacer» can return to it. Repeats of the same kind within a moment (wheel zoom,
@@ -557,7 +615,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         foreach (var saved in state.Slots)
         {
             var slot = new CanvasSlot(string.Empty) { Original = saved.Original, Group = saved.Group };
-            slot.SetWorking(saved.Working);
+            slot.SetBase(saved.Base, saved.Edits, saved.Working);
             slot.Placement = saved.Placement;
             Slots.Add(slot);
         }
@@ -568,6 +626,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         {
             _gifBackgroundRemoved = state.GifClean;
             _gifTrimmed = state.GifTrim;
+            _gifEdits = state.GifEdits;
             SetChecked(state.Checked);
             UpdateQuality();
             await ApplyRangeAsync(fit: false);
@@ -662,14 +721,6 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
 
     partial void OnIsGesturingChanged(bool value) => UpdateResultVisibility();
 
-    partial void OnAutoTrimChanged(bool value)
-    {
-        if (value && HasImage)
-        {
-            _ = Trim();
-        }
-    }
-
     /// <summary>Loads the selected canvas on the board.</summary>
     private void ShowSlot()
     {
@@ -682,6 +733,8 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         ImageTop = r.IsEmpty ? 0 : r.Y;
         ImageWidth = r.IsEmpty ? 0 : r.Width;
         ImageHeight = r.IsEmpty ? 0 : r.Height;
+        OnPropertyChanged(nameof(AddPromptTitle));
+        SyncSliders();
         UpdateResultVisibility();
     }
 
@@ -702,6 +755,11 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         }
 
         AnyImage = Slots.Any(s => s.HasImage);
+        MissingText = Mode == SprayMode.Lenticular && AnyImage
+            ? !Slots[0].HasImage ? $"Falta «{Slots[0].Label}». Añádela para poder guardar el spray lenticular."
+            : !Slots[^1].HasImage ? $"Falta «{Slots[^1].Label}». Añádela para poder guardar el spray lenticular."
+            : string.Empty
+            : string.Empty;
         OnPropertyChanged(nameof(CanAddSlot));
         AddSlotCommand.NotifyCanExecuteChanged();
         ShowSlot();
@@ -719,7 +777,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
     {
         SprayMode.Animated when HasTimeline => "GIF",
         SprayMode.Animated => $"Fotograma {index + 1}",
-        SprayMode.Lenticular => index == 0 ? "Cerca (máxima calidad)" : index == Slots.Count - 1 ? "Lejos (calidad reducida)" : "Media distancia",
+        SprayMode.Lenticular => index == 0 ? "Imagen 1 · de cerca" : index == Slots.Count - 1 ? $"Imagen {Slots.Count} · de lejos" : "Imagen 2 · media distancia",
         _ => "Lienzo",
     };
 
@@ -769,33 +827,45 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         return covers && solid;
     }
 
-    private static string QualityLabel(int size) => size switch
+    /// <summary>Quality in words from the resolution the spray gets against the detail its pictures have (0–1).</summary>
+    public static string QualityLabel(double ratio) => ratio switch
     {
-        >= 512 => "Máxima",
-        >= 256 => "Excelente",
-        >= 128 => "Baja, se verá borroso",
-        _ => "Muy baja, se verá muy borroso",
+        >= 0.95 => "Máxima",
+        >= 0.7 => "Alta",
+        >= 0.45 => "Buena",
+        >= 0.25 => "Baja, se verá algo borroso",
+        _ => "Muy baja, se verá borroso",
     };
 
-    /// <summary>The quality line of «GIF / Animado», worked out from the frame count before (and without) converting.</summary>
-    private void UpdateQuality(int? builtSize = null, int? builtFrames = null)
+    /// <summary>Side at which every pixel of <paramref name="image"/> placed at <paramref name="placement"/> keeps its detail
+    /// (a multiple of 4, between <see cref="SprayBuilder.MinDetailSize"/> and <see cref="SprayBuilder.MaxSize"/>).</summary>
+    private static int DetailSize(RgbaImage image, Rect placement)
+    {
+        var needed = placement.Width > 0 ? CanvasSize * image.Width / placement.Width : SprayBuilder.MaxSize;
+        return Math.Clamp((int)Math.Ceiling(needed / 4) * 4, SprayBuilder.MinDetailSize, SprayBuilder.MaxSize);
+    }
+
+    /// <summary>The quality line, worked out before (and without) converting, or from the size a build got.</summary>
+    private void UpdateQuality(int? builtSize = null, int? builtFrames = null, int? detail = null)
     {
         var frames = AnimationFrames;
-        if (Mode != SprayMode.Animated || frames == 0)
+        if (!AnyImage || frames == 0)
         {
-            // Estático / Lenticular: the resolution of the converted file, once there is one.
-            var known = AnyImage && builtSize is not null;
-            QualityText = known ? string.Format(CultureInfo.CurrentCulture, "Calidad: {0}x{0} ({1})", builtSize, QualityLabel(builtSize!.Value)) : string.Empty;
-            IsLowQuality = known && builtSize <= 128;
+            QualityText = string.Empty;
+            QualityRatio = 0;
+            IsLowQuality = false;
             return;
         }
 
-        var plan = SprayBuilder.PlanForGame(frames, IsOpaque() ? VtfFormat.Dxt1 : VtfFormat.Dxt5);
-        var size = builtSize ?? plan.Size;
-        var kept = builtFrames ?? plan.Frames;
-        IsLowQuality = size <= 128;
-        QualityText = string.Format(CultureInfo.CurrentCulture, "Así se verá en el juego (5 FPS) · {0} fotogramas · Calidad: {1}x{1} ({2}){3}",
-            frames, size, QualityLabel(size), kept < frames ? $" · solo caben {kept}" : string.Empty);
+        var wanted = detail ?? Slots.Where(s => s.HasImage).Select(s => DetailSize(s.Working!, s.Placement)).DefaultIfEmpty(SprayBuilder.MinDetailSize).Max();
+        var size = builtSize ?? (Mode == SprayMode.Lenticular ? SprayBuilder.LenticularSize
+            : SprayBuilder.PlanForGame(frames, IsOpaque() ? VtfFormat.Dxt1 : VtfFormat.Dxt5, wanted).Size);
+        var ratio = Math.Min(1, size / (double)Math.Min(wanted, Mode == SprayMode.Lenticular ? SprayBuilder.LenticularSize : wanted));
+        var kept = builtFrames ?? frames;
+        QualityRatio = ratio;
+        IsLowQuality = ratio < 0.45;
+        QualityText = string.Format(CultureInfo.CurrentCulture, "Calidad: {0} ({1:0} %){2}", QualityLabel(ratio), ratio * 100,
+            Mode == SprayMode.Animated ? $" · {kept} fotogramas a 5 FPS" + (kept < frames ? $" (solo caben {kept} de {frames})" : string.Empty) : string.Empty);
     }
 
     /// <summary>Changing the kind of spray starts from clean canvases, so pictures of different kinds never mix.</summary>
@@ -813,7 +883,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         Status = newValue switch
         {
             SprayMode.Animated => "Modo animado: suelta un GIF o pon una imagen en cada lienzo. El juego lo reproduce a 5 FPS.",
-            SprayMode.Lenticular => "Modo lenticular: una imagen se ve de cerca y otra de lejos.",
+            SprayMode.Lenticular => "Modo lenticular: añade la Imagen 1 (se ve de cerca) y la Imagen 2 (se ve de lejos).",
             _ => "Modo estático: una sola imagen.",
         };
     }
@@ -877,6 +947,19 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         return file is null ? Task.CompletedTask : LoadIntoAsync(file, SelectedSlot);
     }
 
+    /// <summary>The «+ Añadir imagen» of an empty small canvas: selects it and asks for its picture.</summary>
+    [RelayCommand]
+    private Task AddImageTo(CanvasSlot? slot)
+    {
+        if (slot is null || IsReadOnly || !Slots.Contains(slot))
+        {
+            return Task.CompletedTask;
+        }
+
+        SelectedSlot = slot;
+        return PickForSlot();
+    }
+
     /// <summary>A file dropped on one of the small canvases.</summary>
     public Task LoadIntoSlot(string path, CanvasSlot slot) => LoadIntoAsync(path, slot);
 
@@ -888,7 +971,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         }
 
         var loaded = VideoFrameLoader.IsVideo(path)
-            ? await VideoFrameLoader.LoadAsync(path, MaxVideoSeconds, SprayBuilder.AnimationFps, SprayBuilder.MaxSize)
+            ? await VideoFrameLoader.LoadAsync(path, MaxVideoSeconds, SprayBuilder.AnimationFps, VideoFrameEdge)
             : await Task.Run(() => Decode(path));
         await ApplyLoadedAsync(loaded, target);
     });
@@ -901,14 +984,15 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
     {
         if (loaded.Frames.Count > 1)
         {
-            var thumbs = await Task.Run(() => MakeThumbs(loaded.Frames));
+            var (thumbs, picked) = await Task.Run(() => (MakeThumbs(loaded.Frames), FrameSelector.Representative(loaded.Frames)));
             StartNewSpray(string.Empty, SprayMode.Animated);
             _gifFramesInFile = loaded.TotalFrames;
-            await SetTimelineAsync(loaded.Frames, thumbs, selectAll: false);
+            await SetTimelineAsync(loaded.Frames, thumbs, picked);
             ReleaseMemory();
-            Status = loaded.TotalFrames > loaded.Frames.Count
-                ? $"El GIF tiene {loaded.TotalFrames} fotogramas; se cargaron los primeros {loaded.Frames.Count}. Elige en la línea de tiempo cuáles usar."
-                : $"GIF cargado: {loaded.Frames.Count} fotogramas. Elige en la línea de tiempo cuáles usar.";
+            var cut = loaded.TotalFrames > loaded.Frames.Count ? $" (el archivo tiene {loaded.TotalFrames}; se cargaron {loaded.Frames.Count})" : string.Empty;
+            Status = picked.Count < loaded.Frames.Count
+                ? $"Animación cargada: {loaded.Frames.Count} fotogramas{cut}. Se eligieron {picked.Count} representativos; marca más en la línea de tiempo si quieres."
+                : $"Animación cargada: {loaded.Frames.Count} fotogramas{cut}, todos en uso.";
             return;
         }
 
@@ -926,10 +1010,13 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         var image = loaded.Frames[0];
         slot.Group = 0;
         slot.Original = image;
-        slot.SetWorking(AutoTrim ? ImageOps.TrimTransparent([image])[0] : image);
-        slot.Placement = Fit(slot.Working!);
+        slot.SetBase(image, ImageEdits.None);
+        slot.Placement = Fit(image);
         SelectedSlot = slot;
         SlotsChanged();
+        Status = image.HasTransparency()
+            ? "Imagen ajustada al lienzo por lo que se ve (la transparencia se conserva). Muévela o escálala si quieres."
+            : "Imagen ajustada al lienzo sin deformarla. Muévela o escálala si quieres.";
     }
 
     /// <summary>Clears every canvas (and any GIF) for a new spray of <paramref name="mode"/>.</summary>
@@ -947,7 +1034,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
 
         var key = EditingName ?? _draftKey;
         var thumb = Slots.FirstOrDefault(s => s.HasImage)?.Thumbnail;
-        _drafts[key] = new SprayDraft(key, SprayName, EditingName, Mode, NeonGlow, SaveState(),
+        _drafts[key] = new SprayDraft(key, SprayName, EditingName, Mode, SaveState(),
             _gif, [.. Timeline.Select(t => t.Thumb)], _gifFramesInFile, thumb);
         UpdateDraftEntries();
         Status = "Tu trabajo sin guardar queda como «borrador» en Mis Sprays.";
@@ -984,7 +1071,6 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         {
             _drafts.Remove(draft.Key);
             _draftKey = draft.EditingName is null ? draft.Key : Guid.NewGuid().ToString("N");
-            NeonGlow = draft.NeonGlow;
             EditingName = draft.EditingName;
             var state = (EditorState)draft.State;
             if (draft.Gif.Count > 0)
@@ -1066,9 +1152,12 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         IsReadOnly = false;
         IsImageSelected = true;
         ClearHistory();
-        WeightText = "— / 511 KB";
+        WeightText = EmptyWeight;
         WeightRatio = 0;
         QualityText = string.Empty;
+        QualityRatio = 0;
+        ReadyText = string.Empty;
+        ResultText = "Sin imagen";
         SlotsChanged();
         IsDirty = false;
     }
@@ -1119,27 +1208,28 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
     // ---------- GIF timeline ----------
 
     /// <summary>
-    /// Shows every frame of the GIF on the timeline and selects the first <see cref="DefaultGifFrames"/>
-    /// (all of them with <paramref name="selectAll"/>, for a spray reopened from the list).
+    /// Shows every frame of the animation on the timeline and ticks <paramref name="selected"/> (see
+    /// <see cref="FrameSelector.Representative"/>; all of them for a spray reopened from the list).
     /// </summary>
-    private async Task SetTimelineAsync(IReadOnlyList<RgbaImage> frames, List<BitmapSource> thumbs, bool selectAll)
+    private async Task SetTimelineAsync(IReadOnlyList<RgbaImage> frames, List<BitmapSource> thumbs, IReadOnlyList<int> selected)
     {
         _gif = frames;
         _cleaned.Clear();
         _gifBackgroundRemoved = false;
         _gifTrimmed = false;
+        _gifEdits = ImageEdits.None;
         FillTimeline(thumbs);
 
         // The first frame shows at once, so the canvas is never empty while the chosen frames are prepared.
         var gifSlot = new CanvasSlot("GIF") { Group = GifGroup, Original = frames[0] };
-        gifSlot.SetWorking(frames[0]);
+        gifSlot.SetBase(frames[0], ImageEdits.None);
         gifSlot.Placement = Fit(frames[0]);
         Slots.Clear();
         Slots.Add(gifSlot);
         SelectedSlot = gifSlot;
         HasTimeline = true;
         TimelineCount = frames.Count;
-        SetChecked(Enumerable.Range(0, selectAll ? frames.Count : Math.Min(DefaultGifFrames, frames.Count)));
+        SetChecked(selected);
         await ApplyRangeAsync(fit: true);
     }
 
@@ -1313,7 +1403,8 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
     {
         var indices = _checked.ToList();
         var clean = _gifBackgroundRemoved;
-        var trim = _gifTrimmed || AutoTrim;
+        var trim = _gifTrimmed;
+        var edits = _gifEdits;
         var gif = _gif;
         var slot = Slots[0];
         var previous = slot.Working;
@@ -1327,11 +1418,16 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
             }
 
             IReadOnlyList<RgbaImage> ready = trim ? ImageOps.TrimTransparent(frames) : frames;
+            if (!edits.IsNone)
+            {
+                ready = [.. ready.Select(edits.Apply)];
+            }
+
             var keep = !fit && previous is not null && previous.Width == ready[0].Width && previous.Height == ready[0].Height;
-            var rect = keep ? placement : Fit(ready[0]);
+            var rect = keep ? placement : Fit(ready[0], ImageOps.VisibleBounds(ready));
             var hasAlpha = ready.Any(f => f.HasTransparency());
             var covers = rect.Left <= 0 && rect.Top <= 0 && rect.Right >= CanvasSize && rect.Bottom >= CanvasSize;
-            var plan = SprayBuilder.PlanForGame(ready.Count, covers && !hasAlpha ? VtfFormat.Dxt1 : VtfFormat.Dxt5);
+            var plan = SprayBuilder.PlanForGame(ready.Count, covers && !hasAlpha ? VtfFormat.Dxt1 : VtfFormat.Dxt5, DetailSize(ready[0], rect));
             // Quick look at the final resolution (without the DXT compression, which the exact build adds a moment later).
             var quick = ready.Select(f => WicImageLoader.ToBitmap(Render(f, rect, plan.Size))).ToList();
             return (Ready: ready, Rect: rect, HasAlpha: hasAlpha, Quick: quick, Plan: plan);
@@ -1345,7 +1441,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         _rangeFrames = prepared.Ready;
         _rangeHasAlpha = prepared.HasAlpha;
         slot.Original = gif[indices[0]];
-        slot.SetWorking(prepared.Ready[0]);
+        slot.SetBase(prepared.Ready[0], ImageEdits.None);
         slot.Placement = prepared.Rect;
         slot.Result = prepared.Quick[0];
         slot.SizeLabel = string.Format(CultureInfo.CurrentCulture, "{0} × {0}", prepared.Plan.Size);
@@ -1391,7 +1487,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
             return;
         }
 
-        if (BackgroundRemover.EstimateBackground(targets[0].Working!) is null)
+        if (BackgroundRemover.EstimateBackground(targets[0].Base!) is null)
         {
             Status = "El borde ya es transparente: no hay fondo que quitar.";
             return;
@@ -1402,19 +1498,14 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         if (IsGifSlot(targets[0]))
         {
             _gifBackgroundRemoved = true;
-            await ApplyRangeAsync(fit: AutoTrim);
+            await ApplyRangeAsync(fit: true);
             Status = "Fondo eliminado en los fotogramas elegidos. «Restaurar» lo devuelve.";
             return;
         }
 
-        var source = targets.Select(s => s.Working!).ToList();
-        var autoTrim = AutoTrim;
-        var result = await Task.Run(() =>
-        {
-            var cleared = BackgroundRemover.Remove(source);
-            return autoTrim ? ImageOps.TrimTransparent(cleared) : cleared;
-        });
-        ApplyWorking(targets, result, fit: autoTrim);
+        var source = targets.Select(s => s.Base!).ToList();
+        var result = await Task.Run(() => BackgroundRemover.Remove(source));
+        ApplyWorking(targets, result, fit: true);
         Status = "Fondo eliminado. «Restaurar» lo devuelve.";
     });
 
@@ -1432,10 +1523,18 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         {
             _gifBackgroundRemoved = false;
             _gifTrimmed = false;
+            _gifEdits = ImageEdits.None;
+            SyncSliders();
             return ApplyRangeAsync(fit: true);
         }
 
-        ApplyWorking(targets, [.. targets.Select(s => s.Original ?? s.Working!)], fit: true);
+        foreach (var s in targets)
+        {
+            s.SetBase(s.Original ?? s.Base, ImageEdits.None);
+        }
+
+        ApplyWorking(targets, [.. targets.Select(s => s.Base!)], fit: true);
+        SyncSliders();
         return Task.CompletedTask;
     }
 
@@ -1455,7 +1554,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
             return ApplyRangeAsync(fit: true);
         }
 
-        var source = targets.Select(s => s.Working!).ToList();
+        var source = targets.Select(s => s.Base!).ToList();
         var trimmed = ImageOps.TrimTransparent(source);
         if (trimmed[0].Width == source[0].Width && trimmed[0].Height == source[0].Height)
         {
@@ -1469,14 +1568,21 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         return Task.CompletedTask;
     }
 
+    /// <summary>New base pictures for <paramref name="targets"/> (their edits stay); with <paramref name="fit"/> they are fitted again.</summary>
     private void ApplyWorking(List<CanvasSlot> targets, IReadOnlyList<RgbaImage> images, bool fit)
     {
-        var sameSize = targets[0].Working!.Width == images[0].Width && targets[0].Working!.Height == images[0].Height;
-        var placement = fit || !sameSize ? Fit(images[0]) : targets[0].Placement;
+        var before = targets[0].Working!;
         for (var i = 0; i < targets.Count; i++)
         {
-            targets[i].SetWorking(images[i]);
-            targets[i].Placement = placement;
+            targets[i].SetBase(images[i]);
+        }
+
+        var after = targets[0].Working!;
+        var sameSize = before.Width == after.Width && before.Height == after.Height;
+        var placement = fit || !sameSize ? Fit(after) : targets[0].Placement;
+        foreach (var target in targets)
+        {
+            target.Placement = placement;
         }
 
         SlotsChanged();
@@ -1517,11 +1623,198 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         SlotsChanged();
     }
 
-    /// <summary>The whole image centred on the canvas at the largest size that fits.</summary>
-    private static Rect Fit(RgbaImage image)
+    /// <summary>«Ajustar» for one picture: see <see cref="Fit(RgbaImage, ValueTuple{int, int, int, int}?)"/>.</summary>
+    private static Rect Fit(RgbaImage image) => Fit(image, ImageOps.VisibleBounds(image));
+
+    /// <summary>
+    /// «Ajustar»: what the picture shows (<paramref name="content"/>, its visible area) centred on the canvas at the largest
+    /// size that fits without cutting or stretching it (see <see cref="ImageOps.FitContent"/>).
+    /// </summary>
+    private static Rect Fit(RgbaImage image, (int X, int Y, int Width, int Height)? content)
     {
-        var s = Math.Min(CanvasSize / image.Width, CanvasSize / image.Height);
-        return new Rect((CanvasSize - (image.Width * s)) / 2, (CanvasSize - (image.Height * s)) / 2, image.Width * s, image.Height * s);
+        var (x, y, w, h) = ImageOps.FitContent(image.Width, image.Height, content, CanvasSize);
+        return new Rect(x, y, w, h);
+    }
+
+    /// <summary>«Ajustar»: fits again what the picture shows (all the chosen frames of a GIF together).</summary>
+    [RelayCommand]
+    private void FitImage()
+    {
+        if (!CanEdit)
+        {
+            return;
+        }
+
+        var r = IsGifSlot(SelectedSlot) && _rangeFrames.Count > 0
+            ? Fit(_rangeFrames[0], ImageOps.VisibleBounds(_rangeFrames))
+            : Fit(SelectedSlot.Working!);
+        if (r == SelectedSlot.Placement)
+        {
+            Status = "La imagen ya está ajustada al lienzo.";
+            return;
+        }
+
+        Remember();
+        PlaceImage(r);
+        Status = "Imagen ajustada al lienzo.";
+    }
+
+    /// <summary>«Rotar»: a quarter turn to the right; the picture is fitted again (its proportions change).</summary>
+    [RelayCommand]
+    private Task Rotate() => ChangeEditsAsync(e => e.RotatedRight(), refit: true, "Imagen girada.");
+
+    /// <summary>«Voltear»: mirror image, left to right.</summary>
+    [RelayCommand]
+    private Task Mirror() => ChangeEditsAsync(e => e.Mirrored(), refit: false, "Imagen volteada.");
+
+    /// <summary>«Restablecer ajustes»: light, colour and sharpness back to neutral (turns, mirror and text stay).</summary>
+    [RelayCommand]
+    private Task ResetAdjustments() => ChangeEditsAsync(e => e.WithoutColor(), refit: false, "Ajustes restablecidos.");
+
+    /// <summary>«Texto»: asks for a short text and draws it across the lower part of the picture (empty removes it).</summary>
+    [RelayCommand]
+    private Task AddText()
+    {
+        if (!CanEdit)
+        {
+            return Task.CompletedTask;
+        }
+
+        var current = CurrentEdits.TextContent;
+        var text = Dialogs.Prompt("Texto del spray", "Escribe el texto (déjalo vacío para quitarlo). Se dibuja en blanco con borde oscuro en la parte de abajo de la imagen.", current.Length > 0 ? current : "Tu texto");
+        if (text is null)
+        {
+            return Task.CompletedTask;
+        }
+
+        text = text.Trim();
+        if (text.Length > 40)
+        {
+            text = text[..40];
+        }
+
+        var stamp = text.Length == 0 ? null : TextStamp.Render(text);
+        return ChangeEditsAsync(e => e.WithText(stamp, text), refit: false, text.Length == 0 ? "Texto quitado." : "Texto añadido.");
+    }
+
+    /// <summary>The edits of the selected canvas (of the whole GIF when it is one).</summary>
+    private ImageEdits CurrentEdits => IsGifSlot(SelectedSlot) ? _gifEdits : SelectedSlot.Edits;
+
+    /// <summary>The sliders show the edits of the canvas being edited.</summary>
+    private void SyncSliders()
+    {
+        var e = SelectedSlot is null ? ImageEdits.None : CurrentEdits;
+        _syncingEdits = true;
+        try
+        {
+            Brightness = e.Brightness;
+            Contrast = e.Contrast;
+            Saturation = e.Saturation;
+            Exposure = e.Exposure;
+            Sharpness = e.Sharpness;
+        }
+        finally
+        {
+            _syncingEdits = false;
+        }
+    }
+
+    /// <summary>A slider moved: one undo step per drag, applied a moment after it stops.</summary>
+    private void SliderChanged()
+    {
+        if (_syncingEdits || !CanEdit)
+        {
+            return;
+        }
+
+        Remember("adjust");
+        _ = ApplySlidersLaterAsync(++_editsVersion);
+    }
+
+    private async Task ApplySlidersLaterAsync(int version)
+    {
+        await Task.Delay(120);
+        if (version == _editsVersion)
+        {
+            await ApplyEditsAsync(CurrentEdits with { Brightness = Brightness, Contrast = Contrast, Saturation = Saturation, Exposure = Exposure, Sharpness = Sharpness }, refit: false);
+        }
+    }
+
+    private async Task ChangeEditsAsync(Func<ImageEdits, ImageEdits> change, bool refit, string done)
+    {
+        if (!CanEdit)
+        {
+            return;
+        }
+
+        Remember();
+        await ApplyEditsAsync(change(CurrentEdits), refit);
+        SyncSliders();
+        Status = done;
+    }
+
+    /// <summary>Applies <paramref name="edits"/> to the selected canvas (to every chosen frame of a GIF) in the background.</summary>
+    private async Task ApplyEditsAsync(ImageEdits edits, bool refit)
+    {
+        var version = ++_editsVersion;
+        if (IsGifSlot(SelectedSlot))
+        {
+            _gifEdits = edits;
+            await ApplyRangeAsync(fit: refit);
+            return;
+        }
+
+        var slot = SelectedSlot;
+        if (slot.Base is not { } source)
+        {
+            return;
+        }
+
+        var working = await Task.Run(() => edits.Apply(source));
+        if (version != _editsVersion || !ReferenceEquals(slot.Base, source))
+        {
+            return; // a newer change or another picture meanwhile
+        }
+
+        var before = slot.Placement;
+        var previous = slot.Working;
+        slot.SetBase(source, edits, working);
+        slot.Placement = refit || previous is null ? Fit(working) : KeepInPlace(before, previous, working);
+        SlotsChanged();
+    }
+
+    /// <summary>
+    /// Where to put <paramref name="after"/> so what it shows stays where <paramref name="before"/>'s content was on the canvas
+    /// (mirroring a figure that is off-centre in its picture would otherwise move it). A different size is fitted again.
+    /// </summary>
+    private static Rect KeepInPlace(Rect placement, RgbaImage before, RgbaImage after)
+    {
+        if (before.Width != after.Width || before.Height != after.Height)
+        {
+            return Fit(after);
+        }
+
+        var b = ImageOps.VisibleBounds(before) ?? (0, 0, before.Width, before.Height);
+        var a = ImageOps.VisibleBounds(after) ?? (0, 0, after.Width, after.Height);
+        var scale = placement.Width / before.Width;
+        var dx = ((b.X + (b.Width / 2.0)) - (a.X + (a.Width / 2.0))) * scale;
+        var dy = ((b.Y + (b.Height / 2.0)) - (a.Y + (a.Height / 2.0))) * scale;
+        return new Rect(placement.X + dx, placement.Y + dy, placement.Width, placement.Height);
+    }
+
+    /// <summary>Puts the image (and the other frames of its GIF) at <paramref name="r"/>, as it is (no clamping).</summary>
+    private void PlaceImage(Rect r)
+    {
+        ImageLeft = r.X;
+        ImageTop = r.Y;
+        ImageWidth = r.Width;
+        ImageHeight = r.Height;
+        foreach (var slot in SelectedSlot.Group != 0 ? Slots.Where(s => s.Group == SelectedSlot.Group) : [SelectedSlot])
+        {
+            slot.Placement = r;
+        }
+
+        ScheduleBuild();
     }
 
     // ---------- Canvas gestures (called by the view; coordinates in canvas pixels) ----------
@@ -1633,10 +1926,9 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         SetRect(at.X - ((at.X - ImageLeft) * f), at.Y - ((at.Y - ImageTop) * f), ImageWidth * f, ImageHeight * f);
     }
 
-    /// <summary>Keeps the image between 8 px and 8 canvases wide.</summary>
-    private static double ClampScale(double width, double factor) => Math.Clamp(width * factor, 8, CanvasSize * 8) / width;
+    /// <summary>Keeps the image between 8 px and 8 canvases wide (or as wide as «Ajustar» left it, for a small figure in a large transparent picture).</summary>
+    private static double ClampScale(double width, double factor) => Math.Clamp(width * factor, 8, Math.Max(CanvasSize * 8, width)) / width;
 
-    /// <summary>Moves the selected canvas's image (and the other frames of its GIF, which stay aligned).</summary>
     /// <summary>Pixels of the image that always stay on the canvas, so it can never be dragged out of reach.</summary>
     private const double KeepOnCanvas = 24;
 
@@ -1662,25 +1954,25 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
     private sealed record SlotInput(RgbaImage? Image, Rect Placement);
 
     /// <param name="GifFrames">«GIF / Animado» from a GIF: the chosen frames, all laid out with the first canvas's placement.</param>
-    private sealed record BuildInput(SprayMode Mode, IReadOnlyList<SlotInput> Slots, IReadOnlyList<RgbaImage>? GifFrames, bool Opaque, string Name, bool Lit = false);
+    private sealed record BuildInput(SprayMode Mode, IReadOnlyList<SlotInput> Slots, IReadOnlyList<RgbaImage>? GifFrames, bool Opaque, string Name);
 
     /// <param name="Results">Per canvas, what the game will show (null for empty canvases) and its resolution.</param>
     /// <param name="Frames">Animations: every frame as the game will show it, for the 5 FPS preview.</param>
     /// <param name="SourceFrames">Frames the build was asked for (the file may hold fewer if they did not fit).</param>
-    private sealed record BuildOutput(SprayResult Spray, bool Empty, IReadOnlyList<(BitmapSource Image, int Size)?> Results, IReadOnlyList<BitmapSource> Frames, string? Missing, int SourceFrames = 1);
+    /// <param name="Detail">Side at which the pictures keep all their detail: the quality is the size reached against it.</param>
+    private sealed record BuildOutput(SprayResult Spray, bool Empty, IReadOnlyList<(BitmapSource Image, int Size)?> Results, IReadOnlyList<BitmapSource> Frames, string? Missing, int SourceFrames, int Detail);
 
     private BuildInput Capture() => new(
         Mode,
         [.. Slots.Select(s => new SlotInput(s.Working, s.Placement))],
         Mode == SprayMode.Animated && HasTimeline && _rangeFrames.Count > 0 ? _rangeFrames : null,
         IsOpaque(),
-        SprayName,
-        !NeonGlow);
+        SprayName);
 
-    /// <summary>Lays an image out at <paramref name="size"/> px (placements are in 256 px canvas units).</summary>
+    /// <summary>Lays an image out at <paramref name="size"/> px, any multiple of 4 (placements are in 256 px canvas units).</summary>
     private static RgbaImage Render(RgbaImage image, Rect placement, int size)
     {
-        var k = size / CanvasSize;
+        var k = size / CanvasSize; // CanvasSize is a double: no rounding for sides like 724
         return ImageOps.Place(image, size, size, placement.Width * k / image.Width, placement.Height * k / image.Height, placement.X * k, placement.Y * k);
     }
 
@@ -1692,15 +1984,17 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
             return BuildLenticular(input, results);
         }
 
-        // Frames are rendered straight at the size they will get (a long animation at 128 or 64), never larger than needed.
+        // Frames are drawn straight at the size they will get: the largest that fits in 510 KB, never above the detail of
+        // the pictures (a small picture is not blown up for nothing), and measured again once written.
         var filled = input.Slots.Select((s, i) => (Slot: s, Index: i)).Where(x => x.Slot.Image is not null).ToList();
         var sources = input.GifFrames is { } gif
             ? gif.Select(f => (Image: f, input.Slots[0].Placement)).ToList()
             : filled.Select(x => (Image: x.Slot.Image!, x.Slot.Placement)).ToList();
-        var plan = SprayBuilder.PlanForGame(sources.Count, input.Opaque ? VtfFormat.Dxt1 : VtfFormat.Dxt5);
+        var detail = sources.Max(s => DetailSize(s.Image, s.Placement));
+        var plan = SprayBuilder.PlanForGame(sources.Count, input.Opaque ? VtfFormat.Dxt1 : VtfFormat.Dxt5, detail);
         var frames = sources.Select(s => Render(s.Image, s.Placement, plan.Size)).ToList();
         var empty = frames.All(f => ImageOps.VisibleBounds(f) is null);
-        var spray = SprayBuilder.BuildForGame(input.Name, frames, SprayBuilder.AnimationFps, input.Lit);
+        var spray = SprayBuilder.BuildForGame(input.Name, frames, SprayBuilder.AnimationFps);
         var decoded = VtfFile.ReadFrames(spray.Vtf).Select(WicImageLoader.ToBitmap).ToList();
         var size = spray.Info.Width;
         if (input.GifFrames is not null)
@@ -1716,10 +2010,13 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         }
 
         var missing = input.Mode == SprayMode.Animated && sources.Count < 2 ? "Añade al menos dos fotogramas para que se mueva." : null;
-        return new BuildOutput(spray, empty, results, input.Mode == SprayMode.Animated ? decoded : [], missing, sources.Count);
+        return new BuildOutput(spray, empty, results, input.Mode == SprayMode.Animated ? decoded : [], missing, sources.Count, detail);
     }
 
-    /// <summary>Close at 512, then each next distance at half: 512 / 256 / 128 (or 512 / 256 without a medium canvas).</summary>
+    /// <summary>
+    /// Close at 512, then each next distance at half: 512 / 256 / 128 (or 512 / 256 without a medium canvas). An empty canvas
+    /// gives no level; saving waits for both pictures (<see cref="MissingText"/>), the preview shows what there is.
+    /// </summary>
     private static BuildOutput BuildLenticular(BuildInput input, (BitmapSource Image, int Size)?[] results)
     {
         var levels = new List<RgbaImage>();
@@ -1730,22 +2027,12 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
             if (input.Slots[i].Image is { } image)
             {
                 levelOf[i] = levels.Count;
-                levels.Add(Render(image, input.Slots[i].Placement, SprayBuilder.MaxSize >> levels.Count));
+                levels.Add(Render(image, input.Slots[i].Placement, SprayBuilder.LenticularSize >> levels.Count));
             }
         }
 
-        string? missing = null;
-        if (input.Slots[0].Image is null)
-        {
-            missing = "Falta la imagen de «Cerca».";
-        }
-        else if (input.Slots[^1].Image is null)
-        {
-            missing = "Falta la imagen de «Lejos»: de momento se verá la misma de cerca y de lejos.";
-        }
-
         var empty = levels.All(l => ImageOps.VisibleBounds(l) is null);
-        var spray = SprayBuilder.BuildLenticular(input.Name, levels, input.Lit);
+        var spray = SprayBuilder.BuildLenticular(input.Name, levels);
         for (var i = 0; i < input.Slots.Count; i++)
         {
             if (levelOf[i] >= 0)
@@ -1755,7 +2042,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
             }
         }
 
-        return new BuildOutput(spray, empty, results, [], missing);
+        return new BuildOutput(spray, empty, results, [], null, levels.Count, SprayBuilder.LenticularSize);
     }
 
     /// <summary>
@@ -1770,12 +2057,14 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         }
 
         UpdateResultVisibility();
+        // Always a new version: a build scheduled a moment ago (with the canvases about to be emptied) gives way too.
+        var version = ++_buildVersion;
         if (!AnyImage)
         {
             return;
         }
 
-        _ = BuildPreviewAsync(++_buildVersion);
+        _ = BuildPreviewAsync(version);
     }
 
     /// <summary>Any change made meanwhile bumps <see cref="_buildVersion"/>, and this build then gives way to the newer one.</summary>
@@ -1797,7 +2086,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
                 ShowResult(output);
             }
         }
-        catch (ModLoaderException ex)
+        catch (ModLoaderException ex) when (version == _buildVersion)
         {
             ResultHint = ex.Message;
         }
@@ -1814,15 +2103,16 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
     {
         var spray = output.Spray;
         var info = spray.Info;
-        ResultText = string.Format(CultureInfo.CurrentCulture, "{0}×{1} · {2} · {3:0.0} KB{4}",
-            info.Width, info.Height, FormatName(info.Format), spray.Vtf.Length / 1024d, info.Frames > 1 ? $" · {info.Frames} fotogramas" : string.Empty);
-        ResolutionText = string.Format(CultureInfo.CurrentCulture, "{0} × {0}", info.Width);
+        ResultText = string.Format(CultureInfo.CurrentCulture, "Resolución {0} × {1} · {2} · {3} · {4:N0} bytes{5}",
+            info.Width, info.Height, FormatName(info.Format), info.MipCount > 1 ? $"{info.MipCount} mipmaps" : "sin mipmaps",
+            spray.Vtf.Length, info.Frames > 1 ? $" · {info.Frames} fotogramas" : string.Empty);
         WeightText = string.Format(CultureInfo.CurrentCulture, "{0:0} KB / {1:0} KB", spray.Vtf.Length / 1024d, SprayBuilder.SafeLimitBytes / 1024d);
         WeightRatio = (double)spray.Vtf.Length / SprayBuilder.SafeLimitBytes;
         IsOverLimit = spray.Vtf.Length > SprayBuilder.SafeLimitBytes;
         ResultHint = output.Empty ? "El lienzo está vacío: mueve la imagen dentro del cuadro."
-            : IsOverLimit ? "Supera 511 KB: el juego podría no mostrarlo."
+            : IsOverLimit ? "Supera 510 KB: el juego podría no mostrarlo."
             : output.Missing ?? string.Join(" ", spray.Warnings);
+        ReadyText = output.Empty || IsOverLimit || MissingText.Length > 0 ? string.Empty : "Optimizado · Listo para Left 4 Dead 2";
         for (var i = 0; i < Slots.Count && i < output.Results.Count; i++)
         {
             Slots[i].Result = output.Results[i]?.Image;
@@ -1839,7 +2129,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         UpdateResultVisibility();
         if (output.SourceFrames == AnimationFrames)
         {
-            UpdateQuality(info.Width, info.Frames);
+            UpdateQuality(info.Width, info.Frames, output.Detail);
         }
         else
         {
@@ -1874,6 +2164,12 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
             return;
         }
 
+        if (MissingText.Length > 0)
+        {
+            Dialogs.Info("Sprays", MissingText);
+            return;
+        }
+
         if (State.GameRunning)
         {
             Dialogs.Info("Sprays", "Cierra Left 4 Dead 2 para guardar sprays: el juego tiene abiertos sus archivos.");
@@ -1898,7 +2194,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         }
 
         if (spray.Vtf.Length > SprayBuilder.SafeLimitBytes
-            && !Dialogs.Confirm("Spray muy pesado", $"El spray pesa {spray.Vtf.Length / 1024} KB, más de 511 KB: puede que el juego no lo muestre. ¿Guardarlo igualmente?", confirmText: "Guardar igualmente"))
+            && !Dialogs.Confirm("Spray muy pesado", $"El spray pesa {spray.Vtf.Length / 1024} KB, más de 510 KB: puede que el juego no lo muestre. ¿Guardarlo igualmente?", confirmText: "Guardar igualmente"))
         {
             return;
         }
@@ -2011,7 +2307,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
                 var data = System.IO.File.ReadAllBytes(path);
                 var info = VtfFile.ReadInfo(data);
                 int? rate = info.Frames > 1 ? SprayBuilder.AnimationFps : null;
-                var spray = new SprayResult(name, data, SprayBuilder.BuildVmt(name, info.Width, rate, realisticLighting: !NeonGlow), SprayBuilder.BuildUiVmt(name, rate), info, []);
+                var spray = new SprayResult(name, data, SprayBuilder.BuildVmt(name, rate), SprayBuilder.BuildUiVmt(name, rate), info, []);
                 var owned = gs.Sprays.IsOwned(name);
                 if (!owned)
                 {
@@ -2095,23 +2391,20 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
     private Task LoadEntryAsync(SprayEntry entry) => LoadingAsync("Abriendo spray", async () =>
     {
         var path = entry.File.Path;
-        var vmt = Context.GameServices is { } services ? Path.Combine(services.Sprays.CustomDir, entry.File.Name + ".vmt") : null;
-        var (frames, levels, thumbs, lit) = await Task.Run(() =>
+        var (frames, levels, thumbs) = await Task.Run(() =>
         {
             var data = System.IO.File.ReadAllBytes(path);
             var lenticular = SprayBuilder.ReadLenticularLevels(data);
             var all = LimitSize(VtfFile.ReadFrames(data));
             IReadOnlyList<RgbaImage> used = [.. all.Take(MaxGifFrames)];
-            var shader = vmt is not null && System.IO.File.Exists(vmt) ? System.IO.File.ReadAllText(vmt) : string.Empty;
-            var isLit = shader.Contains("VertexLitGeneric", StringComparison.OrdinalIgnoreCase) || shader.Contains("LightmappedGeneric", StringComparison.OrdinalIgnoreCase);
-            return (used, lenticular, used.Count > 1 ? MakeThumbs(used) : [], isLit);
+            return (used, lenticular, used.Count > 1 ? MakeThumbs(used) : []);
         });
 
         if (frames.Count > 1)
         {
             StartNewSpray(entry.File.Name, SprayMode.Animated);
             _gifFramesInFile = frames.Count;
-            await SetTimelineAsync(frames, thumbs, selectAll: true);
+            await SetTimelineAsync(frames, thumbs, [.. Enumerable.Range(0, frames.Count)]);
         }
         else if (levels is not null)
         {
@@ -2120,7 +2413,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
             foreach (var level in levels)
             {
                 var slot = new CanvasSlot(string.Empty) { Original = level };
-                slot.SetWorking(level);
+                slot.SetBase(level, ImageEdits.None);
                 slot.Placement = Fit(level);
                 Slots.Add(slot);
             }
@@ -2133,12 +2426,11 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
             StartNewSpray(entry.File.Name, SprayMode.Static);
             var slot = Slots[0];
             slot.Original = frames[0];
-            slot.SetWorking(frames[0]);
+            slot.SetBase(frames[0], ImageEdits.None);
             slot.Placement = Fit(frames[0]);
             SlotsChanged();
         }
 
-        NeonGlow = !lit;
         EditingName = entry.File.Name;
         SelectWithoutLoading(entry);
         IsReadOnly = true;

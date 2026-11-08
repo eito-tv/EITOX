@@ -5,10 +5,10 @@ namespace ModLoader.Tests.Sprays;
 public class SprayModesTests
 {
     [Fact]
-    public void SafeLimitIsOneKilobyteUnderTheGameLimit()
+    public void SafeLimitIs510KibibytesTwoUnderTheGameLimit()
     {
-        Assert.Equal(523_264, SprayBuilder.SafeLimitBytes);
-        Assert.Equal(SprayBuilder.GameLimitBytes - 1024, SprayBuilder.SafeLimitBytes);
+        Assert.Equal(522_240, SprayBuilder.SafeLimitBytes);
+        Assert.Equal(SprayBuilder.GameLimitBytes - 2048, SprayBuilder.SafeLimitBytes);
     }
 
     [Fact]
@@ -21,15 +21,74 @@ public class SprayModesTests
 
     [Theory]
     [InlineData(2, false, 512)] // 2 opaque frames fit at 512 with mipmaps (≈ 341 KB)
-    [InlineData(3, false, 512)] // 3 at 512 with mipmaps ≈ 512 KB is over 511, without them 384 KB fits
-    [InlineData(5, true, 256)]  // 5 transparent frames at 256 with mipmaps ≈ 427 KB
-    public void AnimationNeverPassesTheSafeLimit(int frames, bool transparent, int expectedSize)
+    [InlineData(3, false, 512)] // 3 at 512 with mipmaps is over 510 KB, without them 384 KB fits
+    [InlineData(4, false, 508)] // 4 opaque frames: 508 without mipmaps (4 × 512 would need 512 KB)
+    [InlineData(5, true, 320)]  // 5 transparent frames: 320 (not 256): any multiple of 4 is allowed
+    [InlineData(10, true, 228)] // a GIF of 10 transparent frames still gets 228 px (it used to drop to 128)
+    public void AnimationTakesTheLargestSideThatFits(int frames, bool transparent, int expectedSize)
     {
-        var imgs = Enumerable.Range(0, frames).Select(i => RgbaImage.Solid(512, 512, (byte)(i * 40), 0, 0, transparent ? (byte)128 : (byte)255)).ToList();
+        var imgs = Enumerable.Range(0, frames).Select(i => RgbaImage.Solid(512, 512, (byte)(i * 20), 0, 0, transparent ? (byte)128 : (byte)255)).ToList();
         var spray = SprayBuilder.BuildForGame("anim", imgs, SprayBuilder.AnimationFps);
         Assert.Equal((expectedSize, frames), (spray.Info.Width, spray.Info.Frames));
         Assert.True(spray.Vtf.Length <= SprayBuilder.SafeLimitBytes);
         Assert.Contains("\"animatedtextureframerate\"\t\"5\"", spray.Vmt, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(1, VtfFormat.Dxt1)]
+    [InlineData(1, VtfFormat.Dxt5)]
+    [InlineData(3, VtfFormat.Dxt5)]
+    [InlineData(7, VtfFormat.Dxt1)]
+    [InlineData(10, VtfFormat.Dxt5)]
+    [InlineData(25, VtfFormat.Dxt1)]
+    public void ThePlanIsTheLargestSideThatFitsAndTheRealFileMatchesIt(int frames, VtfFormat format)
+    {
+        var plan = SprayBuilder.PlanForGame(frames, format);
+        Assert.True(plan.Bytes <= SprayBuilder.SafeLimitBytes);
+        Assert.Equal(0, plan.Size % 4);
+        Assert.True(!plan.Mipmaps || ImageOps.IsPowerOfTwo(plan.Size));
+        if (plan.Size < SprayBuilder.MaxSize)
+        {
+            // Never smaller than needed: 4 px more no longer fits.
+            Assert.True(SprayBuilder.EstimateBytes(plan.Size + 4, false, frames, format) > SprayBuilder.SafeLimitBytes);
+        }
+
+        // The size is measured on the file actually written, not only estimated.
+        var alpha = format == VtfFormat.Dxt5 ? (byte)200 : (byte)255;
+        var imgs = Enumerable.Range(0, frames).Select(i => RgbaImage.Solid(plan.Size, plan.Size, (byte)(i * 9), 40, 90, alpha)).ToList();
+        var spray = SprayBuilder.BuildForGame("plan", imgs, SprayBuilder.AnimationFps);
+        Assert.Equal(plan.Bytes, spray.Vtf.Length);
+        Assert.Equal((plan.Size, plan.Size, format), (spray.Info.Width, spray.Info.Height, spray.Info.Format));
+    }
+
+    [Fact]
+    public void AStillImageGetsUpToTheFullSideOfTheGame()
+    {
+        // 1020 × 1020 DXT1 without mipmaps, like the 1020 × 1024 sprays that work in the game.
+        var opaque = SprayBuilder.BuildForGame("grande", [RgbaImage.Solid(1024, 1024, 10, 200, 10)], SprayBuilder.AnimationFps);
+        Assert.Equal((1020, 1, VtfFormat.Dxt1), (opaque.Info.Width, opaque.Info.MipCount, opaque.Info.Format));
+        Assert.True(opaque.Vtf.Length <= SprayBuilder.SafeLimitBytes);
+
+        var transparent = SprayBuilder.BuildForGame("grande", [RgbaImage.Solid(1024, 1024, 10, 200, 10, 100)], SprayBuilder.AnimationFps);
+        Assert.Equal((720, VtfFormat.Dxt5), (transparent.Info.Width, transparent.Info.Format));
+        Assert.True(transparent.Vtf.Length <= SprayBuilder.SafeLimitBytes);
+    }
+
+    [Fact]
+    public void ASmallSprayIsNotEnlargedPastItsOwnSize()
+    {
+        // Frames drawn at 256 (their source had no more detail) stay 256 with mipmaps: nothing is lost, nothing is wasted.
+        var spray = SprayBuilder.BuildForGame("chico", [RgbaImage.Solid(256, 256, 1, 2, 3)], SprayBuilder.AnimationFps);
+        Assert.Equal((256, 9), (spray.Info.Width, spray.Info.MipCount));
+    }
+
+    [Fact]
+    public void MipmapsNeedAPowerOfTwoSide()
+    {
+        Assert.Throws<ModLoader.Core.ModLoaderException>(() => SprayBuilder.Build("x", [RgbaImage.Solid(300, 300, 1, 1, 1)], new SprayOptions { Size = 300, Mipmaps = true }));
+        var plain = SprayBuilder.Build("x", [RgbaImage.Solid(300, 300, 1, 1, 1)], new SprayOptions { Size = 300, Mipmaps = false });
+        Assert.Equal((300, 1), (plain.Info.Width, plain.Info.MipCount));
+        Assert.Throws<ModLoader.Core.ModLoaderException>(() => SprayBuilder.Build("x", [RgbaImage.Solid(30, 30, 1, 1, 1)], new SprayOptions { Size = 30, Mipmaps = false }));
     }
 
     [Fact]
@@ -87,26 +146,25 @@ public class SprayModesTests
 public class SprayLightingTests
 {
     [Fact]
-    public void NeonByDefaultAndLitWhenAsked()
+    public void EveryKindUsesTheGamesStandardMaterial()
     {
         var img = RgbaImage.Solid(256, 256, 1, 2, 3);
-        Assert.StartsWith("\"UnlitGeneric\"", SprayBuilder.BuildForGame("a", [img], 5).Vmt, StringComparison.Ordinal);
-        Assert.StartsWith("\"VertexLitGeneric\"", SprayBuilder.BuildForGame("a", [img], 5, realisticLighting: true).Vmt, StringComparison.Ordinal);
-        // The same shared material for the three kinds: only the shader line follows the switch.
-        var animated = SprayBuilder.BuildForGame("anim", [img, RgbaImage.Solid(256, 256, 4, 5, 6)], 5, realisticLighting: true);
-        Assert.StartsWith("\"VertexLitGeneric\"", animated.Vmt, StringComparison.Ordinal);
+        var still = SprayBuilder.BuildForGame("a", [img], 5);
+        var animated = SprayBuilder.BuildForGame("anim", [img, RgbaImage.Solid(256, 256, 4, 5, 6)], 5);
+        var lenti = SprayBuilder.BuildLenticular("l", [RgbaImage.Solid(256, 256, 9, 9, 9), RgbaImage.Solid(128, 128, 1, 1, 1)]);
+        foreach (var vmt in new[] { still.Vmt, animated.Vmt, lenti.Vmt })
+        {
+            Assert.StartsWith("\"LightmappedGeneric\"", vmt, StringComparison.Ordinal);
+            Assert.Contains("\t\"$translucent\"\t\"1\"", vmt, StringComparison.Ordinal);
+            Assert.Contains("\t\"$decal\"\t\"1\"", vmt, StringComparison.Ordinal);
+            Assert.DoesNotContain("$model", vmt, StringComparison.Ordinal);
+            Assert.DoesNotContain("UnlitGeneric", vmt, StringComparison.Ordinal);
+            Assert.DoesNotContain("VertexLitGeneric", vmt, StringComparison.Ordinal);
+        }
+
         Assert.Contains("animatedtextureframerate", animated.Vmt, StringComparison.Ordinal);
-        Assert.StartsWith("\"UnlitGeneric\"", SprayBuilder.BuildForGame("anim", [img, img], 5).Vmt, StringComparison.Ordinal);
-        var lenti = SprayBuilder.BuildLenticular("l", [RgbaImage.Solid(256, 256, 9, 9, 9), RgbaImage.Solid(128, 128, 1, 1, 1)], realisticLighting: true);
-        Assert.StartsWith("\"VertexLitGeneric\"", lenti.Vmt, StringComparison.Ordinal);
-        // Brillo Neón carries "$model" "1" with "$translucent" and "$decal"; the lit one does not.
-        var neon = SprayBuilder.BuildForGame("a", [img], 5).Vmt;
-        Assert.Contains("\t\"$model\"\t\"1\"", neon, StringComparison.Ordinal);
-        Assert.Contains("\t\"$translucent\"\t\"1\"", neon, StringComparison.Ordinal);
-        Assert.Contains("\t\"$decal\"\t\"1\"", neon, StringComparison.Ordinal);
-        Assert.DoesNotContain("$model", lenti.Vmt, StringComparison.Ordinal);
-        Assert.Contains("$model", SprayBuilder.BuildLenticular("n", [RgbaImage.Solid(256, 256, 9, 9, 9), RgbaImage.Solid(128, 128, 1, 1, 1)]).Vmt, StringComparison.Ordinal);
-        // The menu preview material does not change.
+        Assert.DoesNotContain("animatedtextureframerate", still.Vmt, StringComparison.Ordinal);
+        // The material of the game's spray menu (Opciones → Multijugador) stays as the game writes it.
         Assert.StartsWith("\"UnlitGeneric\"", lenti.UiVmt, StringComparison.Ordinal);
     }
 }

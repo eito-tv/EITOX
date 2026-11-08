@@ -6,7 +6,7 @@ namespace ModLoader.Sprays;
 
 public sealed record SprayOptions
 {
-    /// <summary>Square canvas edge (power of two). 256 is the common spray size.</summary>
+    /// <summary>Square canvas edge: a multiple of 4 up to 1024 (mipmaps only on powers of two).</summary>
     public int Size { get; init; } = 256;
     public FitMode Fit { get; init; } = FitMode.Contain;
     public bool Mipmaps { get; init; } = true;
@@ -18,12 +18,6 @@ public sealed record SprayOptions
     public long WarnAboveBytes { get; init; } = SprayBuilder.SafeLimitBytes;
 
     public int MaxFrames { get; init; } = 64;
-
-    /// <summary>
-    /// «Iluminación Realista»: the decal material reacts to the light of the map (<c>VertexLitGeneric</c>). Off by default: the
-    /// spray keeps its full brightness everywhere (<c>UnlitGeneric</c>, «brillo neón»).
-    /// </summary>
-    public bool RealisticLighting { get; init; }
 }
 
 /// <param name="Vmt">Material next to the texture (<c>materials/vgui/logos/custom/</c>).</param>
@@ -43,16 +37,25 @@ public static partial class SprayBuilder
     public const long GameLimitBytes = 512 * 1024;
 
     /// <summary>
-    /// Ceiling for sprays made by EITOX: 511 KB (523 264 bytes), one kilobyte under <see cref="GameLimitBytes"/>, so a file
-    /// is never rejected for being a few bytes over.
+    /// Ceiling for sprays made by EITOX: 510 KiB (522 240 bytes), two kibibytes under <see cref="GameLimitBytes"/>, so a file
+    /// is never rejected for being a few bytes over. Every file is measured after it is written, not only estimated.
     /// </summary>
-    public const long SafeLimitBytes = 511 * 1024;
+    public const long SafeLimitBytes = 510 * 1024;
 
     /// <summary>Edge of the editing canvas in the UI; placements are given in these units.</summary>
     public const int CanvasSize = 256;
 
-    /// <summary>Largest spray EITOX writes; frames are rendered at this size and reduced only when the file would not fit.</summary>
-    public const int MaxSize = 512;
+    /// <summary>
+    /// Largest spray side EITOX writes. Sprays that work in the game go up to 1020 × 1024 (no mipmaps): the side is not
+    /// limited to powers of two, only to multiples of 4 (the 4×4 blocks of DXT).
+    /// </summary>
+    public const int MaxSize = 1024;
+
+    /// <summary>Lenticular sprays keep the game's mipmap chain, so their close image is a power of two: 512.</summary>
+    public const int LenticularSize = 512;
+
+    /// <summary>Smallest side a spray is drawn at before the file size decides, even when its source has fewer pixels.</summary>
+    public const int MinDetailSize = 512;
 
     /// <summary>Animated sprays play at 5 frames per second in the game, whatever the file says.</summary>
     public const int AnimationFps = 5;
@@ -61,23 +64,31 @@ public static partial class SprayBuilder
     public const int MinSize = 64;
 
     /// <summary>
-    /// Size of the spray for <paramref name="frames"/> frames: the largest side from <paramref name="maxSize"/> down to
-    /// <see cref="MinSize"/> (each with mipmaps first, then without) that keeps the file within <see cref="SafeLimitBytes"/>.
-    /// A long animation keeps all its frames at a lower resolution rather than losing frames; only when not even
-    /// <see cref="MinSize"/> fits, <see cref="SprayPlan.Frames"/> is less than <paramref name="frames"/>.
+    /// Best size for <paramref name="frames"/> frames: the largest side (a multiple of 4, from <paramref name="maxSize"/>
+    /// down to <see cref="MinSize"/>) whose file stays within <see cref="SafeLimitBytes"/>. A side that is a power of two keeps
+    /// its mipmaps when they still fit (smoother from far away); any other side goes without them, as the sprays of other
+    /// tools do. Resolution comes first: a smaller side is never picked to make room for mipmaps. A long animation keeps all
+    /// its frames at a lower resolution; only when not even <see cref="MinSize"/> fits, <see cref="SprayPlan.Frames"/> is less
+    /// than <paramref name="frames"/>. The size is exact: DXT stores a fixed number of bytes per 4×4 block.
     /// </summary>
     public static SprayPlan PlanForGame(int frames, VtfFormat format, int maxSize = MaxSize)
     {
         frames = Math.Max(1, frames);
-        for (var size = Math.Min(MaxSize, maxSize); size >= MinSize; size /= 2)
+        for (var size = Math.Clamp(maxSize, MinSize, MaxSize) / 4 * 4; size >= MinSize; size -= 4)
         {
-            foreach (var mips in new[] { true, false })
+            if (ImageOps.IsPowerOfTwo(size))
             {
-                var bytes = EstimateBytes(size, mips, frames, format);
-                if (bytes <= SafeLimitBytes)
+                var withMips = EstimateBytes(size, true, frames, format);
+                if (withMips <= SafeLimitBytes)
                 {
-                    return new SprayPlan(size, mips, frames, bytes);
+                    return new SprayPlan(size, true, frames, withMips);
                 }
+            }
+
+            var bytes = EstimateBytes(size, false, frames, format);
+            if (bytes <= SafeLimitBytes)
+            {
+                return new SprayPlan(size, false, frames, bytes);
             }
         }
 
@@ -86,11 +97,12 @@ public static partial class SprayBuilder
     }
 
     /// <summary>
-    /// Builds a spray from square frames laid out on the canvas (any power-of-two size up to <see cref="MaxSize"/>) at the
-    /// size <see cref="PlanForGame"/> picks. If not even <see cref="MinSize"/> fits, evenly spaced frames are kept and the
-    /// frame rate drops in proportion so the animation lasts the same.
+    /// Builds a spray from square frames laid out on the canvas (any side up to <see cref="MaxSize"/>) at the size
+    /// <see cref="PlanForGame"/> picks for them, then measures the file actually written: should it ever be over
+    /// <see cref="SafeLimitBytes"/>, it is built again 4 px smaller. If not even <see cref="MinSize"/> fits, evenly spaced
+    /// frames are kept and the frame rate drops in proportion so the animation lasts the same.
     /// </summary>
-    public static SprayResult BuildForGame(string name, IReadOnlyList<RgbaImage> canvasFrames, int framesPerSecond, bool realisticLighting = false)
+    public static SprayResult BuildForGame(string name, IReadOnlyList<RgbaImage> canvasFrames, int framesPerSecond)
     {
         ArgumentNullException.ThrowIfNull(canvasFrames);
         if (canvasFrames.Count == 0)
@@ -99,16 +111,28 @@ public static partial class SprayBuilder
         }
 
         var format = ChooseFormat(canvasFrames);
-        var plan = PlanForGame(canvasFrames.Count, format, canvasFrames[0].Width);
-        if (plan.Frames == canvasFrames.Count)
+        var maxSize = canvasFrames[0].Width;
+        while (true)
         {
-            return Build(name, canvasFrames, new SprayOptions { Size = plan.Size, Mipmaps = plan.Mipmaps, FramesPerSecond = framesPerSecond, MaxFrames = canvasFrames.Count, RealisticLighting = realisticLighting });
-        }
+            var plan = PlanForGame(canvasFrames.Count, format, maxSize);
+            IReadOnlyList<RgbaImage> frames = canvasFrames;
+            var fps = framesPerSecond;
+            var warnings = new List<string>();
+            if (plan.Frames < canvasFrames.Count)
+            {
+                frames = [.. Enumerable.Range(0, plan.Frames).Select(i => canvasFrames[(int)((long)i * canvasFrames.Count / plan.Frames)])];
+                fps = Math.Max(1, (int)Math.Round(framesPerSecond * (double)plan.Frames / canvasFrames.Count));
+                warnings.Add($"Se usaron {frames.Count} de {canvasFrames.Count} fotogramas para no pasar de 510 KB.");
+            }
 
-        var kept = Enumerable.Range(0, plan.Frames).Select(i => canvasFrames[(int)((long)i * canvasFrames.Count / plan.Frames)]).ToList();
-        var fps = Math.Max(1, (int)Math.Round(framesPerSecond * (double)plan.Frames / canvasFrames.Count));
-        var result = Build(name, kept, new SprayOptions { Size = plan.Size, Mipmaps = false, FramesPerSecond = fps, MaxFrames = kept.Count, RealisticLighting = realisticLighting });
-        return result with { Warnings = [$"Se usaron {kept.Count} de {canvasFrames.Count} fotogramas para no pasar de 511 KB.", .. result.Warnings] };
+            var result = Build(name, frames, new SprayOptions { Size = plan.Size, Mipmaps = plan.Mipmaps, FramesPerSecond = fps, MaxFrames = frames.Count });
+            if (result.Vtf.Length <= SafeLimitBytes || plan.Size <= MinSize)
+            {
+                return result with { Warnings = [.. warnings, .. result.Warnings] };
+            }
+
+            maxSize = plan.Size - 4;
+        }
     }
 
     /// <summary>
@@ -116,7 +140,7 @@ public static partial class SprayBuilder
     /// each half the size of the previous one (512, 256, 128). The game picks the mipmap by distance, so each image appears
     /// at its range. At 512 even DXT5 stays well under <see cref="SafeLimitBytes"/>.
     /// </summary>
-    public static SprayResult BuildLenticular(string name, IReadOnlyList<RgbaImage> levels, bool realisticLighting = false)
+    public static SprayResult BuildLenticular(string name, IReadOnlyList<RgbaImage> levels)
     {
         ArgumentNullException.ThrowIfNull(levels);
         var safeName = SanitizeName(name);
@@ -124,10 +148,10 @@ public static partial class SprayBuilder
         var vtf = VtfFile.WriteMipLevels(levels, format);
         if (vtf.Length > SafeLimitBytes)
         {
-            throw new ModLoaderException(ErrorCode.InvalidFormat, "El spray lenticular no cabe en 511 KB.");
+            throw new ModLoaderException(ErrorCode.InvalidFormat, "El spray lenticular no cabe en 510 KB.");
         }
 
-        return new SprayResult(safeName, vtf, BuildVmt(safeName, levels[0].Width, null, realisticLighting), BuildUiVmt(safeName, null), VtfFile.ReadInfo(vtf), []);
+        return new SprayResult(safeName, vtf, BuildVmt(safeName, null), BuildUiVmt(safeName, null), VtfFile.ReadInfo(vtf), []);
     }
 
     /// <summary>Exact size of the VTF that <see cref="VtfFile.Write"/> produces.</summary>
@@ -148,9 +172,14 @@ public static partial class SprayBuilder
         ArgumentNullException.ThrowIfNull(sourceFrames);
         options ??= new SprayOptions();
         var safeName = SanitizeName(name);
-        if (!ImageOps.IsPowerOfTwo(options.Size) || options.Size is < 16 or > 1024)
+        if (options.Size % 4 != 0 || options.Size is < 16 or > MaxSize)
         {
-            throw new ModLoaderException(ErrorCode.InvalidFormat, "El tamaño del spray debe ser una potencia de dos entre 16 y 1024.");
+            throw new ModLoaderException(ErrorCode.InvalidFormat, "El tamaño del spray debe ser un múltiplo de 4 entre 16 y 1024.");
+        }
+
+        if (options.Mipmaps && !ImageOps.IsPowerOfTwo(options.Size))
+        {
+            throw new ModLoaderException(ErrorCode.InvalidFormat, "Solo un spray de lado potencia de dos puede llevar mipmaps.");
         }
 
         if (sourceFrames.Count == 0)
@@ -173,7 +202,7 @@ public static partial class SprayBuilder
         }
 
         int? fps = frames.Count > 1 ? options.FramesPerSecond : null;
-        return new SprayResult(safeName, vtf, BuildVmt(safeName, options.Size, fps, options.RealisticLighting), BuildUiVmt(safeName, fps), VtfFile.ReadInfo(vtf), warnings);
+        return new SprayResult(safeName, vtf, BuildVmt(safeName, fps), BuildUiVmt(safeName, fps), VtfFile.ReadInfo(vtf), warnings);
     }
 
     /// <summary>
@@ -223,28 +252,15 @@ public static partial class SprayBuilder
     }
 
     /// <summary>
-    /// Decal material next to the texture (<c>$decalscale</c> = 256 / size so every spray covers the same area on the wall):
-    /// <c>UnlitGeneric</c>, always at full brightness, or with <paramref name="realisticLighting"/> <c>VertexLitGeneric</c>,
-    /// which takes the light of the place where it is sprayed.
+    /// Decal material next to the texture, as the game's own «Importar spray» writes it (and writes it again when the spray
+    /// is picked in its menu): <c>LightmappedGeneric</c>, translucent decal, <c>$decalscale</c> 0.25. Animated sprays add the
+    /// <c>AnimatedTexture</c> proxy.
     /// </summary>
-    public static string BuildVmt(string name, int size, int? framesPerSecond, bool realisticLighting = false)
-    {
-        var decalScale = $"\t\"$decalscale\"\t\"{(256.0 / size).ToString("0.000", CultureInfo.InvariantCulture)}\"";
-        if (realisticLighting)
-        {
-            return Material("VertexLitGeneric", name, framesPerSecond,
-                "\t\"$translucent\"\t\"1\"",
-                "\t\"$decal\"\t\"1\"",
-                decalScale);
-        }
-
-        // «Brillo Neón»: UnlitGeneric on a decal also gets "$model" "1" (owner's test; not verified in game yet).
-        return Material("UnlitGeneric", name, framesPerSecond,
-            "\t\"$model\"\t\"1\"",
+    public static string BuildVmt(string name, int? framesPerSecond) =>
+        Material("LightmappedGeneric", name, framesPerSecond,
             "\t\"$translucent\"\t\"1\"",
             "\t\"$decal\"\t\"1\"",
-            decalScale);
-    }
+            "\t\"$decalscale\"\t\"0.250\"");
 
     /// <summary>Material that the game's spray menu (Opciones → Multijugador) uses for the preview.</summary>
     public static string BuildUiVmt(string name, int? framesPerSecond) =>
