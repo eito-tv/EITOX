@@ -49,6 +49,8 @@ public sealed class GameServices
         Activator = new ProfileActivator(Engine, ctx.Paths, ctx.Log);
         Packages = new ModPackageService(ctx.Profiles, Engine, ctx.Paths, ctx.Log);
         Config = new ConfigManager(game, ctx.Paths, ctx.Journal, ctx.Log);
+        Autoexec = new ModLoader.Config.Autoexec.AutoexecService(game, ctx.Paths, ctx.Journal, ctx.Backups, ctx.Log);
+        InfectedVision = new InfectedVisionManager(game, ctx.Journal, ctx.Log);
         Sprays = new SprayInstaller(game, ctx.Paths, ctx.Journal, ctx.Trash, ctx.Log);
         Diagnostics = new DiagnosticsService(game, Engine, ctx.Journal, ctx.Backups, ctx.Scanner, ctx.Monitor, ctx.Log, ctx.LibraryStore);
     }
@@ -61,6 +63,12 @@ public sealed class GameServices
     public ModPackageService Packages { get; }
 
     public ConfigManager Config { get; }
+
+    /// <summary>Herramientas: the autoexec managed module by module.</summary>
+    public ModLoader.Config.Autoexec.AutoexecService Autoexec { get; }
+
+    /// <summary>Herramientas → «Visión de infectado» (game files, not the autoexec).</summary>
+    public InfectedVisionManager InfectedVision { get; }
     public SprayInstaller Sprays { get; }
     public DiagnosticsService Diagnostics { get; }
 }

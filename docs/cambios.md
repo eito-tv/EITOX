@@ -13,6 +13,16 @@ Agente · Rama · Commits
 
 ---
 
+## 2026-11-08 — Herramientas: constructor visual del autoexec
+Claude Code (Opus 5.5) · feat/herramientas-autoexec · sin commit todavía
+- Herramientas pasa a ser una sola pantalla: módulos a la izquierda (interruptor, estado, expandir), tarjetas con vista previa en el centro y el `autoexec.cfg` real a la derecha con las líneas del módulo seleccionado resaltadas. Fuera las pestañas Autoexec/Mira/Cámara/Visual (la cámara en tercera persona es ahora una acción de Binds).
+- Módulos: Glows, Crosshair, LERP/Red, Binds, FPS, Controles (null movement + ratón), Imagen, Audio y Visión de infectado (archivos del juego, no autoexec). Borrador con vista previa inmediata; nada se escribe hasta «Aplicar <módulo>»; «Cancelar cambios» y «Valores del juego».
+- Motor nuevo en `ModLoader.Config/Autoexec`: lee el autoexec existente, reconoce sus comandos y los asocia a módulos; cambia valores en su sitio, añade lo que falta en un bloque `EITOX:<módulo>`, conserva comandos desconocidos, comentarios, codificación y saltos de línea; desactivar comenta (`//EITOX-OFF`) y activar devuelve el texto idéntico. Copia verificada antes de cada escritura (journal), lista de copias y «volver al último autoexec de EITOX». Edición a mano con aviso, importación con análisis previo (reconocido, conflictos, comandos desconocidos) y elegir combinar o reemplazar.
+- Comandos verificados en client.dll/engine.dll (H22, `docs/herramientas-autoexec.md`): la mira de L4D2 no tiene tamaño, separación ni estilo; `cl_glow_brightness`/`cl_glow_blur_scale` son CHEAT (no hay «intensidad» de glow); el autoexec real del dueño tiene 8 líneas que el juego no reconoce (`cl_glow_survivor_colorblind_*`, `joystick_force_disabled`, `r_particle_per_second`, `cl_autowepswitch`, `cl_disablefreezecam`, `mat_autoexposure_speed`): EITOX las marca y no las toca.
+- Diagnóstico: la visión de infectado renombrada pasa a ser información (ya no «ventaja injusta») y remite a Herramientas.
+- Validación: 509/509 pruebas (62 de Config, nuevas: sintaxis, documento, módulos, servicio, importación, visión de infectado; autoexec de muestra real recortado). Lectura del autoexec real en solo lectura: idéntico byte a byte al volver a serializar. Juego sandbox con copia del autoexec real: aplicar Crosshair/Glows/Binds cambia solo esas líneas, desactivar/activar Crosshair vuelve al texto exacto; capturas `EITOX_SCREENSHOT_TOOLS=apply`.
+- Pendiente: probar a mano con el ratón (selector de color, captura de teclas) y en partida (D5). Las ventanas emergentes (Restaurar, colores) no salen en las capturas automáticas.
+
 ## 2026-11-08 — Sprays: eliminación de fondo con IA local (segmentación de personajes)
 Claude Code (Opus 5.5) · feat/sprays-capas-marcos · sin commit todavía
 - Antes: ninguna librería ni modelo, solo colores (los del borde, crecimiento hacia dentro y borde refinado). No sabe qué es un personaje: pelo del color del fondo (negro sobre negro, mechones finos, castaño oscuro sobre fondo oscuro) se iba con el fondo, y los fondos recargados no se podían quitar.

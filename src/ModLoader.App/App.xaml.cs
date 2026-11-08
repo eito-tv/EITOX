@@ -219,6 +219,18 @@ public static class ScreenshotMode
         window.ShowActivated = false;
         window.Show();
         await main.InitializeAsync();
+
+        // Herramientas, module by module (EITOX_SCREENSHOT_TOOLS = «1», «only» or «apply»). «apply» writes the autoexec: sandbox games only.
+        if (Environment.GetEnvironmentVariable("EITOX_SCREENSHOT_TOOLS") is { Length: > 0 } toolsMode)
+        {
+            await ToolsScreenshotsAsync(window, main, dir, toolsMode == "apply");
+            if (toolsMode is "only" or "apply")
+            {
+                window.Close();
+                return;
+            }
+        }
+
         foreach (var page in main.Pages)
         {
             main.Current = page; // OnCurrentChanged already calls OnShownAsync
@@ -235,6 +247,7 @@ public static class ScreenshotMode
             await main.Sprays.RemoveBackgroundCommand.ExecuteAsync(null);
             await Task.Delay(2500);
             await CaptureAsync(window, Path.Combine(dir, "sprays-no-background.png"));
+
         }
 
         // The library under each compatibility filter, so every status and its explanation can be reviewed.
@@ -335,6 +348,108 @@ public static class ScreenshotMode
 
         main.State.Context.Log.Info("screenshots", $"Capturas guardadas en {dir}");
         window.Close();
+    }
+
+    private static async Task ToolsScreenshotsAsync(Window window, MainViewModel main, string dir, bool apply)
+    {
+        var tools = main.Tools;
+        window.Width = 1720;
+        window.Height = 1000;
+        main.Current = tools;
+        await WaitIdleAsync(main);
+        await Task.Delay(1500);
+        await WaitIdleAsync(main);
+        foreach (var m in tools.Modules)
+        {
+            m.IsExpanded = false;
+        }
+
+        foreach (var m in tools.Modules)
+        {
+            tools.SelectCommand.Execute(m);
+            await CaptureAsync(window, Path.Combine(dir, $"tools-{m.Id}.png"));
+            m.IsExpanded = false;
+        }
+
+        var glows = tools.Modules.OfType<GlowsToolModule>().First();
+        tools.SelectCommand.Execute(glows);
+        glows.SelectedTab = glows.Tabs[1];
+        await CaptureAsync(window, Path.Combine(dir, "tools-glows-health.png"));
+        glows.SelectedTab = glows.Tabs[3];
+        await CaptureAsync(window, Path.Combine(dir, "tools-glows-items.png"));
+        glows.SelectedTab = glows.Tabs[0];
+        glows.Colors[0].PickCommand.Execute(Swatch.Palette[6]);
+        await CaptureAsync(window, Path.Combine(dir, "tools-glows-pending.png"));
+        glows.IsExpanded = false;
+
+        var cross = tools.Modules.OfType<CrosshairToolModule>().First();
+        tools.SelectCommand.Execute(cross);
+        cross.PickCommand.Execute(Swatch.Palette[6]);
+        await CaptureAsync(window, Path.Combine(dir, "tools-crosshair-pending.png"));
+
+        var lerp = tools.Modules.OfType<LerpToolModule>().First();
+        cross.IsExpanded = false;
+        tools.SelectCommand.Execute(lerp);
+        lerp.ChooseCommand.Execute(lerp.Choices[1]);
+        await CaptureAsync(window, Path.Combine(dir, "tools-lerp-balanced.png"));
+        lerp.ChooseCommand.Execute(lerp.Choices[3]);
+        await CaptureAsync(window, Path.Combine(dir, "tools-lerp-custom.png"));
+        lerp.IsExpanded = false;
+
+        var binds = tools.Modules.OfType<BindsToolModule>().First();
+        tools.SelectCommand.Execute(binds);
+        binds.CaptureKey("b");
+        binds.NewText = "Mis back";
+        binds.AddBindCommand.Execute(null);
+        binds.CaptureKey("mouse4");
+        binds.NewAction = BindsToolModule.Actions[2];
+        binds.AddBindCommand.Execute(null);
+        await CaptureAsync(window, Path.Combine(dir, "tools-binds-pending.png"));
+
+        if (apply)
+        {
+            await binds.ApplyCommand.ExecuteAsync(null);
+            await CaptureAsync(window, Path.Combine(dir, "tools-binds-applied.png"));
+            binds.IsExpanded = false;
+            tools.SelectCommand.Execute(glows);
+            await glows.ApplyCommand.ExecuteAsync(null);
+            await CaptureAsync(window, Path.Combine(dir, "tools-glows-applied.png"));
+            glows.IsExpanded = false;
+            tools.SelectCommand.Execute(cross);
+            await cross.ApplyCommand.ExecuteAsync(null);
+            await CaptureAsync(window, Path.Combine(dir, "tools-crosshair-applied.png"));
+            tools.RequestToggle(cross, false);
+            await WaitIdleAsync(main);
+            await CaptureAsync(window, Path.Combine(dir, "tools-crosshair-off.png"));
+            tools.RequestToggle(cross, true);
+            await WaitIdleAsync(main);
+            tools.ManualEdit = true;
+            await CaptureAsync(window, Path.Combine(dir, "tools-manual.png"));
+            tools.ManualEdit = false;
+            var sample = Path.Combine(dir, "importar-prueba.cfg");
+            await File.WriteAllTextAsync(sample, "cl_crosshair_red 10\nbind \"g\" \"say_team vamos\"\nmi_otro_comando 5\ncl_disablehtmlmotd 1\n");
+            await tools.AnalyzeImportAsync(sample);
+            await CaptureAsync(window, Path.Combine(dir, "tools-import.png"));
+            tools.CancelImportCommand.Execute(null);
+            tools.ToggleBackupsCommand.Execute(null);
+            await CaptureAsync(window, Path.Combine(dir, "tools-backups.png"));
+            tools.BackupsOpen = false;
+        }
+        else
+        {
+            foreach (var m in tools.Modules)
+            {
+                m.DiscardDraft();
+            }
+        }
+    }
+
+    private static async Task WaitIdleAsync(MainViewModel main)
+    {
+        for (var i = 0; i < 80 && main.State.RunningOperations > 0; i++)
+        {
+            await Task.Delay(250);
+        }
     }
 
     private static async Task CaptureAsync(Window window, string file)

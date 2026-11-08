@@ -1,0 +1,506 @@
+using System.Text;
+using ModLoader.Backup;
+using ModLoader.Config;
+using ModLoader.Config.Autoexec;
+using ModLoader.Core;
+using ModLoader.Logging;
+using ModLoader.Tests.TestSupport;
+
+namespace ModLoader.Tests.Config;
+
+/// <summary>A trimmed copy of a real, hand-written autoexec: comments, aligned notes, unquoted values, scripts, a spray block.</summary>
+internal static class SampleAutoexec
+{
+    public const string Text = """
+        //=============================================
+        // Competitive Pack v2
+        //=============================================
+
+        //----------- CROSSHAIR -----------
+        crosshair 0
+        cl_crosshair_alpha 255
+        cl_crosshair_dynamic 0
+        cl_crosshair_red 255
+        cl_crosshair_green 255
+        cl_crosshair_blue 255
+
+        fov_desired 120
+        bind "." "toggle cl_viewmodelfovsurvivor 45 65 80 90 120 180"
+        mat_hdr_level 0                 // [NOTA] no es dañino.
+
+        bind "w" "+mfwd"
+        bind "s" "+mback"
+        bind "a" "+mleft"
+        bind "d" "+mright"
+        alias "+mfwd" "-back; +forward; alias checkfwd +forward"
+        alias "+mback" "-forward; +back; alias checkback +back"
+        alias "+mleft" "-moveright; +moveleft; alias checkleft +moveleft"
+        alias "+mright" "-moveleft; +moveright; alias checkright +moveright"
+        alias "-mfwd" "-forward; checkback; alias checkfwd none"
+        alias "-mback" "-back; checkfwd; alias checkback none"
+        alias "-mleft" "-moveleft; checkright; alias checkleft none"
+        alias "-mright" "-moveright; checkleft; alias checkright none"
+        alias "checkfwd" "none"
+        alias "checkback" "none"
+        alias "checkleft" "none"
+        alias "checkright" "none"
+        alias "none" ""
+
+        fps_max 0
+        rate 100000
+        cl_cmdrate 100
+        cl_updaterate 100
+        cl_interp 0.0
+        cl_interp_ratio 1
+        m_rawinput 1
+        mi_comando_personalizado 1
+
+        bind "j" "say_team HELP, AYUDA"
+        bind "g" "say_team GO GO GO"
+        bind "f10" "disconnect"
+        alias haymaker_on "bind MOUSE1 +haymaker; alias haymaker_toggle haymaker_off"
+
+        cl_glow_survivor_r "0.0"
+        cl_glow_survivor_g "1.0"
+        cl_glow_survivor_b "0.0"
+        cl_glow_survivor_health_crit_r "1.0"
+        cl_glow_survivor_health_crit_g "0.0"
+        cl_glow_survivor_health_crit_b "0.0"
+        cl_glow_survivor_health_bleed_pulse_speed "30"
+
+        echo "Competitive Pack cargado."
+
+        // >>> ModLoader:spray (gestionado por ModLoader)
+        cl_logofile "materials/vgui/logos/custom/mio.vtf"
+        // <<< ModLoader:spray
+        """;
+}
+
+public class CfgSyntaxTests
+{
+    [Fact]
+    public void SplitsStatementsAndCommentsOutsideQuotesOnly()
+    {
+        var (statements, comment) = CfgSyntax.ParseLine("alias \"x\" \"a 1; b // no\"; echo hi // nota");
+        Assert.Equal(2, statements.Count);
+        Assert.Equal("alias", statements[0].Name);
+        Assert.Equal("a 1; b // no", statements[0].Tokens[2].Value);
+        Assert.Equal("echo", statements[1].Name);
+        Assert.True(comment > 0);
+    }
+
+    [Fact]
+    public void ReplaceValueKeepsStyleAndAlignedComment()
+    {
+        var line = "mat_hdr_level 0                 // nota";
+        var (st, c) = CfgSyntax.ParseLine(line);
+        Assert.Equal("mat_hdr_level 1                 // nota", CfgSyntax.ReplaceValue(line, st[0], c, "1"));
+        var quoted = "  cl_glow_item_r \"1.0\"";
+        var (st2, c2) = CfgSyntax.ParseLine(quoted);
+        Assert.Equal("  cl_glow_item_r \"0.5\"", CfgSyntax.ReplaceValue(quoted, st2[0], c2, "0.5"));
+    }
+
+    [Theory]
+    [InlineData(0.0, 3, "0.0")]
+    [InlineData(1, 3, "1.0")]
+    [InlineData(0.0394, 3, "0.039")]
+    [InlineData(255, 0, "255")]
+    public void FormatsNumbersInvariant(double v, int d, string expected) => Assert.Equal(expected, CfgSyntax.FormatNumber(v, d));
+}
+
+public class AutoexecDocumentTests
+{
+    private static readonly AutoexecCatalog Catalog = new();
+
+    [Theory]
+    [InlineData("a 1\r\nb 2\r\n")]
+    [InlineData("a 1\nb 2")]
+    [InlineData("")]
+    [InlineData("\n\n")]
+    public void RoundTripsByteIdentical(string text) => Assert.Equal(text, AutoexecDocument.Parse(text).Serialize());
+
+    [Fact]
+    public void KeepsLatin1AndBomFilesAsTheyWere()
+    {
+        var latin = Encoding.Latin1.GetBytes("// VIDA CRÍTICA\nfps_max 300\n");
+        var doc = AutoexecDocument.FromBytes(latin);
+        Assert.Contains("CRÍTICA", doc.Serialize(), StringComparison.Ordinal);
+        doc.SetCvar("fps", "fps_max", "144");
+        Assert.Equal(Encoding.Latin1.GetBytes("// VIDA CRÍTICA\nfps_max 144\n"), doc.ToBytes());
+
+        byte[] bom = [0xEF, 0xBB, 0xBF, .. Encoding.UTF8.GetBytes("fps_max 300\n")];
+        Assert.Equal(bom, AutoexecDocument.FromBytes(bom).ToBytes());
+    }
+
+    [Fact]
+    public void UpdatesExistingValueInPlaceWithoutDuplicates()
+    {
+        var doc = AutoexecDocument.Parse(SampleAutoexec.Text);
+        doc.SetCvar("crosshair", "cl_crosshair_red", "0");
+        doc.SetCvar("crosshair", "cl_crosshair_red", "10");
+        var text = doc.Serialize();
+        Assert.Single(doc.FindCvar("cl_crosshair_red"));
+        Assert.Contains("\ncl_crosshair_red 10\n", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("EITOX:crosshair", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void OnlyTheManagedLineChanges()
+    {
+        var before = AutoexecDocument.Parse(SampleAutoexec.Text).Serialize().Split('\n');
+        var doc = AutoexecDocument.Parse(SampleAutoexec.Text);
+        doc.SetCvar("crosshair", "cl_crosshair_green", "0");
+        var after = doc.Serialize().Split('\n');
+        Assert.Equal(before.Length, after.Length);
+        var changed = before.Zip(after).Where(p => p.First != p.Second).ToList();
+        Assert.Single(changed);
+        Assert.Equal("cl_crosshair_green 0", changed[0].Second);
+    }
+
+    [Fact]
+    public void MissingValueGoesToTheModuleBlockOnce()
+    {
+        var doc = AutoexecDocument.Parse("mi_comando 1\n");
+        doc.SetCvar("glows", "cl_glow_item_r", "1.0");
+        doc.SetCvar("glows", "cl_glow_item_r", "0.5");
+        doc.SetCvar("glows", "cl_glow_item_g", "0.5");
+        Assert.Equal(
+            "mi_comando 1\n\n// >>> EITOX:glows (gestionado por EITOX)\ncl_glow_item_r \"0.5\"\ncl_glow_item_g \"0.5\"\n// <<< EITOX:glows\n",
+            doc.Serialize());
+    }
+
+    [Fact]
+    public void LaterOverrideIsBeatenByTheBlock()
+    {
+        var doc = AutoexecDocument.Parse("fps_max 300\necho x; fps_max 60\n");
+        doc.SetCvar("fps", "fps_max", "144");
+        Assert.Equal("144", doc.GetEffective("fps_max"));
+        Assert.Contains("echo x; fps_max 60", doc.Serialize(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ProtectedBlocksAreNeverEdited()
+    {
+        var doc = AutoexecDocument.Parse(SampleAutoexec.Text);
+        doc.SetCvar("x", "cl_logofile", "otro.vtf");
+        Assert.Contains("cl_logofile \"materials/vgui/logos/custom/mio.vtf\"", doc.Serialize(), StringComparison.Ordinal);
+        Assert.Equal("otro.vtf", doc.GetEffective("cl_logofile"));
+    }
+
+    [Fact]
+    public void DisableThenEnableRestoresTheExactText()
+    {
+        var doc = AutoexecDocument.Parse(SampleAutoexec.Text);
+        var crosshair = Catalog.Crosshair;
+        Assert.Equal(6, doc.DisableLines(c => Catalog.OwnerOf(c) == crosshair));
+        Assert.Empty(crosshair.Read(doc).Values);
+        Assert.Contains("//EITOX-OFF crosshair 0", doc.Serialize(), StringComparison.Ordinal);
+        doc.EnableLines(c => Catalog.OwnerOf(c) == crosshair);
+        Assert.Equal(SampleAutoexec.Text, doc.Serialize());
+    }
+
+    [Fact]
+    public void RemovingABindKeepsTheUsersLineAsAComment()
+    {
+        var doc = AutoexecDocument.Parse(SampleAutoexec.Text);
+        doc.RemoveBind("j");
+        Assert.Null(doc.GetEffectiveBind("j"));
+        Assert.Contains("//EITOX-QUITADO bind \"j\"", doc.Serialize(), StringComparison.Ordinal);
+    }
+}
+
+public class AutoexecModuleTests
+{
+    private static readonly AutoexecCatalog Catalog = new();
+
+    [Fact]
+    public void RecognisesTheUsersExistingConfiguration()
+    {
+        var doc = AutoexecDocument.Parse(SampleAutoexec.Text);
+        var crosshair = Catalog.Crosshair.Read(doc).Values;
+        Assert.Equal("0", crosshair["crosshair"]);
+        Assert.Equal("255", crosshair["cl_crosshair_green"]);
+        Assert.Equal("1", Catalog.Controls.Read(doc).Values[ControlsModule.NullMovement]);
+        Assert.Equal("0.0", Catalog.Glows.Read(doc).Values["cl_glow_survivor_r"]);
+        Assert.Equal("Respuesta rápida", LerpModule.Match(Catalog.Lerp.Read(doc).Values)?.Name);
+        var binds = Catalog.Binds.Read(doc).Values;
+        Assert.Equal("say_team GO GO GO", binds["bind:g"]);
+        Assert.False(binds.ContainsKey("bind:w"));
+        Assert.Equal("120", Catalog.Image.Read(doc).Values["fov_desired"]);
+    }
+
+    [Fact]
+    public void ForeignCommandsAreKeptAndUnknownOnesFlagged()
+    {
+        var doc = AutoexecDocument.Parse(SampleAutoexec.Text);
+        var game = GameCommandCatalog.FromNames(["mat_hdr_level", "echo", "bind"]);
+        var analysis = Catalog.Analyze(doc, _ => null, game);
+        Assert.Contains(analysis.Foreign, f => f.Name == "mat_hdr_level" && f.ExistsInGame);
+        Assert.Contains(analysis.NotInGame, f => f.Name == "mi_comando_personalizado");
+        Assert.DoesNotContain(analysis.Foreign, f => f.Name == "cl_logofile");
+        Assert.Equal(ModuleState.Configured, analysis["crosshair"].State);
+        Assert.Equal(ModuleState.NotConfigured, analysis["audio"].State);
+    }
+
+    [Fact]
+    public void ApplyWritesOnlyWhatChanged()
+    {
+        var doc = AutoexecDocument.Parse(SampleAutoexec.Text);
+        var desired = new Dictionary<string, string>(Catalog.Glows.Read(doc).Values) { ["cl_glow_item_r"] = "1.0", ["cl_glow_survivor_g"] = "0.5" };
+        Catalog.Glows.Apply(doc, desired);
+        var text = doc.Serialize();
+        Assert.Contains("cl_glow_survivor_g \"0.5\"", text, StringComparison.Ordinal);
+        Assert.Contains("// >>> EITOX:glows", text, StringComparison.Ordinal);
+        Assert.Single(doc.FindCvar("cl_glow_item_r"));
+        Assert.Single(doc.FindCvar("cl_glow_survivor_g"));
+    }
+
+    [Fact]
+    public void InvalidValuesInTheFileAreReported()
+    {
+        var doc = AutoexecDocument.Parse("cl_crosshair_red abc\ncl_crosshair_green 400\n");
+        var reading = Catalog.Crosshair.Read(doc);
+        Assert.Equal(2, reading.Issues.Count);
+        Assert.Equal("255", reading.Values["cl_crosshair_green"]);
+        Assert.False(reading.Values.ContainsKey("cl_crosshair_red"));
+        Assert.NotEmpty(Catalog.Crosshair.Validate(new Dictionary<string, string> { ["cl_crosshair_red"] = "300" }));
+        Assert.NotEmpty(Catalog.Crosshair.Validate(new Dictionary<string, string> { ["cl_crosshair_size"] = "3" }));
+    }
+
+    [Fact]
+    public void NullMovementOffRestoresNormalMovementKeys()
+    {
+        var doc = AutoexecDocument.Parse(SampleAutoexec.Text);
+        Catalog.Controls.Apply(doc, new Dictionary<string, string> { [ControlsModule.NullMovement] = "0" });
+        Assert.Equal("+forward", doc.GetEffectiveBind("w"));
+        Assert.Equal("+moveright", doc.GetEffectiveBind("d"));
+        Catalog.Controls.Apply(doc, new Dictionary<string, string> { [ControlsModule.NullMovement] = "1" });
+        Assert.Equal("1", Catalog.Controls.Read(doc).Values[ControlsModule.NullMovement]);
+        Assert.Equal(SampleAutoexec.Text.Replace("bind \"w\" \"+mfwd\"", "bind \"w\" \"+mfwd\"", StringComparison.Ordinal), doc.Serialize());
+    }
+
+    [Fact]
+    public void NullMovementScriptIsWrittenIntoAnEmptyFile()
+    {
+        var doc = AutoexecDocument.Parse(null);
+        Catalog.Controls.Apply(doc, new Dictionary<string, string> { [ControlsModule.NullMovement] = "1" });
+        Assert.True(ControlsModule.IsNullMovementActive(doc));
+        Assert.Equal("+mfwd", doc.GetEffectiveBind("w"));
+    }
+
+    [Fact]
+    public void DisablingControlsKeepsMovementWorking()
+    {
+        var doc = AutoexecDocument.Parse(SampleAutoexec.Text);
+        var before = AutoexecDocument.Parse(doc.Serialize());
+        doc.DisableLines(c => Catalog.OwnerOf(c) == Catalog.Controls);
+        Catalog.Controls.OnDisabled(doc, before);
+        Assert.Equal("+forward", doc.GetEffectiveBind("w"));
+        Assert.Equal("+back", doc.GetEffectiveBind("s"));
+
+        Catalog.Controls.OnEnabled(doc);
+        doc.EnableLines(c => Catalog.OwnerOf(c) == Catalog.Controls);
+        Assert.Equal(SampleAutoexec.Text, doc.Serialize());
+    }
+
+    [Fact]
+    public void BindsBuilderAddsEditsRemovesAndValidates()
+    {
+        var doc = AutoexecDocument.Parse(SampleAutoexec.Text);
+        var desired = new Dictionary<string, string>(Catalog.Binds.Read(doc).Values);
+        desired.Remove("bind:j");
+        desired["bind:g"] = new BindEntry("g", BindAction.TeamMessage, "Go, go, go!").Command;
+        desired["bind:b"] = new BindEntry("b", BindAction.TeamMessage, "Mis back").Command;
+        Catalog.Binds.Apply(doc, desired);
+        Assert.Equal("say_team Go, go, go!", doc.GetEffectiveBind("g"));
+        Assert.Equal("say_team Mis back", doc.GetEffectiveBind("b"));
+        Assert.Null(doc.GetEffectiveBind("j"));
+        Assert.Equal("+mfwd", doc.GetEffectiveBind("w"));
+        Assert.Single(doc.FindBind("g"));
+
+        Assert.NotEmpty(Catalog.Binds.Validate(new Dictionary<string, string> { ["bind:b"] = "say_team hola; quit" }));
+        Assert.NotEmpty(Catalog.Binds.Validate(new Dictionary<string, string> { ["bind:tecla"] = "say hola" }));
+        Assert.Empty(Catalog.Binds.Validate(new Dictionary<string, string> { ["bind:mouse4"] = "thirdpersonshoulder" }));
+    }
+
+    [Theory]
+    [InlineData(0, 1, 100, 100, 10)]
+    [InlineData(0, 2, 100, 30, 66.667)]
+    [InlineData(0.1, 2, 100, 100, 100)]
+    public void EffectiveLerp(double interp, double ratio, double rate, double tick, double expectedMs) =>
+        Assert.Equal(expectedMs, LerpModule.EffectiveLerpMs(interp, ratio, rate, tick), 2);
+
+    [Fact]
+    public void GameCatalogFindsRegisteredNames()
+    {
+        var names = new HashSet<string>(StringComparer.Ordinal);
+        GameCommandCatalog.Scan("\0cl_glow_item_r\0Color of glow\0+forward\0x\0"u8, names);
+        Assert.Contains("cl_glow_item_r", names);
+        Assert.Contains("+forward", names);
+        Assert.DoesNotContain("x", names);
+    }
+}
+
+public sealed class AutoexecFixture : IDisposable
+{
+    public AutoexecFixture()
+    {
+        var root = FakeSteam.CreateGame(Dir.Combine("lib"));
+        Game = new GameInstallation(root, GameSource.Custom, true);
+        Paths = new AppDataPaths(Dir.Combine("app"));
+        var trash = new TrashBin(Paths, Log);
+        Backups = new BackupStore(Paths, Log, trash);
+        Journal = new TransactionJournal(Paths, Backups, trash, Log);
+        Service = new AutoexecService(Game, Paths, Journal, Backups, Log);
+    }
+
+    public TempDir Dir { get; } = new();
+    public GameInstallation Game { get; }
+    public AppDataPaths Paths { get; }
+    public MemoryOperationLog Log { get; } = new();
+    public BackupStore Backups { get; }
+    public TransactionJournal Journal { get; }
+    public AutoexecService Service { get; }
+
+    public void Dispose() => Dir.Dispose();
+}
+
+public class AutoexecServiceTests
+{
+    [Fact]
+    public void MissingAutoexecIsCreatedOnFirstApply()
+    {
+        using var f = new AutoexecFixture();
+        var snap = f.Service.Read();
+        Assert.False(snap.Exists);
+        Assert.All(snap.Analysis.Modules, m => Assert.Equal(ModuleState.NotConfigured, m.State));
+
+        snap = f.Service.ApplyModule("crosshair", new Dictionary<string, string> { ["cl_crosshair_red"] = "0", ["cl_crosshair_green"] = "255" });
+        Assert.True(snap.Exists);
+        Assert.Equal(ModuleState.Applied, snap.Analysis["crosshair"].State);
+        Assert.False(Assert.Single(f.Backups.List(), s => s.IsBaseline).Entries.Single().Existed);
+    }
+
+    [Fact]
+    public void StatesFollowManualEditsAndCanGoBack()
+    {
+        using var f = new AutoexecFixture();
+        File.WriteAllText(f.Game.AutoexecPath, SampleAutoexec.Text);
+        Assert.Equal(ModuleState.Configured, f.Service.Read().Analysis["crosshair"].State);
+
+        var applied = f.Service.ApplyModule("crosshair", new Dictionary<string, string> { ["cl_crosshair_red"] = "0" });
+        Assert.Equal(ModuleState.Applied, applied.Analysis["crosshair"].State);
+        Assert.False(applied.ChangedOutsideEitox);
+
+        File.WriteAllText(f.Game.AutoexecPath, applied.Text.Replace("cl_crosshair_red 0", "cl_crosshair_red 99", StringComparison.Ordinal));
+        var edited = f.Service.Read();
+        Assert.True(edited.ChangedOutsideEitox);
+        Assert.Equal(ModuleState.ModifiedManually, edited.Analysis["crosshair"].State);
+        Assert.Equal(ModuleState.Configured, edited.Analysis["glows"].State);
+
+        var back = f.Service.RestoreManaged();
+        Assert.Equal(applied.Text, back.Text);
+        Assert.Equal(ModuleState.Applied, back.Analysis["crosshair"].State);
+    }
+
+    [Fact]
+    public void ToggleOffAndOnIsLossless()
+    {
+        using var f = new AutoexecFixture();
+        File.WriteAllText(f.Game.AutoexecPath, SampleAutoexec.Text);
+        var off = f.Service.SetModuleEnabled("glows", false);
+        Assert.Equal(ModuleState.Disabled, off.Analysis["glows"].State);
+        var on = f.Service.SetModuleEnabled("glows", true);
+        Assert.Equal(SampleAutoexec.Text, on.Text);
+    }
+
+    [Fact]
+    public void ManualSaveKeepsRecordsAndBackupsCanBeRestored()
+    {
+        using var f = new AutoexecFixture();
+        File.WriteAllText(f.Game.AutoexecPath, SampleAutoexec.Text);
+        f.Service.ApplyModule("fps", new Dictionary<string, string> { ["fps_max"] = "240" });
+        var manual = f.Service.SaveManual(File.ReadAllText(f.Game.AutoexecPath).Replace("fps_max 240", "fps_max 60", StringComparison.Ordinal));
+        Assert.Equal(ModuleState.ModifiedManually, manual.Analysis["fps"].State);
+        Assert.False(manual.ChangedOutsideEitox);
+
+        var first = f.Service.Backups().Last(b => !b.IsOriginal);
+        var restored = f.Service.RestoreBackup(first.Id);
+        Assert.Equal(SampleAutoexec.Text, restored.Text);
+    }
+
+    [Fact]
+    public void ImportAnalysesBeforeAndMergeNeverDuplicates()
+    {
+        using var f = new AutoexecFixture();
+        File.WriteAllText(f.Game.AutoexecPath, SampleAutoexec.Text);
+        var src = f.Dir.WriteFile("amigo.cfg", "cl_crosshair_red 10\nbind \"g\" \"say_team vamos\"\nmi_otro_comando 5\nmi_comando_personalizado 1\n");
+        var import = f.Service.AnalyzeImport(src);
+        Assert.Contains(import.Conflicts, c => c.Setting == "cl_crosshair_red" && c.Current == "255" && c.Imported == "10");
+        Assert.Contains(import.Conflicts, c => c.Setting == "Tecla G");
+        Assert.Equal(["mi_otro_comando 5"], import.ForeignLines);
+        Assert.Equal(SampleAutoexec.Text, File.ReadAllText(f.Game.AutoexecPath));
+
+        var merged = f.Service.ImportMerge(import);
+        Assert.Equal("10", merged.Document.GetEffective("cl_crosshair_red"));
+        Assert.Single(merged.Document.FindCvar("cl_crosshair_red"));
+        Assert.Single(merged.Document.FindCvar("mi_comando_personalizado"));
+        Assert.Contains("mi_otro_comando 5", merged.Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ImportReplaceKeepsTheSprayBlock()
+    {
+        using var f = new AutoexecFixture();
+        File.WriteAllText(f.Game.AutoexecPath, SampleAutoexec.Text);
+        var import = f.Service.AnalyzeImport(f.Dir.WriteFile("nuevo.cfg", "fps_max 200\n"));
+        var replaced = f.Service.ImportReplace(import);
+        Assert.StartsWith("fps_max 200\n", replaced.Text, StringComparison.Ordinal);
+        Assert.Contains("cl_logofile", replaced.Text, StringComparison.Ordinal);
+        Assert.Throws<ModLoaderException>(() => f.Service.AnalyzeImport(f.Dir.WriteFile("x.exe", "MZ")));
+    }
+
+    [Fact]
+    public void RejectsInvalidSettings()
+    {
+        using var f = new AutoexecFixture();
+        Assert.Throws<ModLoaderException>(() => f.Service.ApplyModule("crosshair", new Dictionary<string, string> { ["cl_crosshair_red"] = "999" }));
+        Assert.False(File.Exists(f.Game.AutoexecPath));
+    }
+}
+
+public class InfectedVisionTests
+{
+    [Fact]
+    public void RemovesAndRestoresTheFourTables()
+    {
+        using var f = new AutoexecFixture();
+        var dir = Path.Combine(f.Game.GameDir, "materials", "correction");
+        foreach (var t in InfectedVisionManager.TableNames)
+        {
+            f.Dir.WriteFile(Path.Combine(dir, t), new byte[98304]);
+        }
+
+        var vision = new InfectedVisionManager(f.Game, f.Journal, f.Log);
+        Assert.Equal(InfectedVisionState.Original, vision.Status().State);
+        vision.RemoveFilter();
+        var removed = vision.Status();
+        Assert.Equal(InfectedVisionState.FilterRemoved, removed.State);
+        Assert.All(removed.Tables, t => Assert.EndsWith(".disabled", t.RenamedPath, StringComparison.Ordinal));
+        vision.Restore();
+        Assert.Equal(InfectedVisionState.Original, vision.Status().State);
+        Assert.Empty(Directory.EnumerateFiles(dir, "*.disabled"));
+    }
+
+    [Fact]
+    public void RestoresFilesRenamedByOtherTools()
+    {
+        using var f = new AutoexecFixture();
+        var dir = Path.Combine(f.Game.GameDir, "materials", "correction");
+        f.Dir.WriteFile(Path.Combine(dir, "infected.raw_VISION_OFF"), new byte[16]);
+        var vision = new InfectedVisionManager(f.Game, f.Journal, f.Log);
+        Assert.Equal(InfectedVisionState.Partial, vision.Status().State);
+        vision.Restore();
+        Assert.True(File.Exists(Path.Combine(dir, "infected.raw")));
+    }
+}

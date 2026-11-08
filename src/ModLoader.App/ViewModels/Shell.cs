@@ -210,10 +210,10 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void Navigate(PageViewModel page) => Current = page;
 
-    /// <summary>Opens Herramientas on a given tab (0 Autoexec, 1 Mira, 2 Cámara, 3 Visual).</summary>
-    public void OpenTools(int tab)
+    /// <summary>Opens Herramientas on a module («crosshair», «glows»…); null keeps the last one.</summary>
+    public void OpenTools(string? moduleId)
     {
-        Tools.SelectedTab = tab;
+        Tools.Focus(moduleId);
         Current = Tools;
     }
 

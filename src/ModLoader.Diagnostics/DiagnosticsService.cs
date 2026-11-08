@@ -264,8 +264,8 @@ public sealed partial class DiagnosticsService(
     private static readonly string[] VisionTables =["infected.raw", "infected.pwl.raw", "ghost.raw", "ghost.pwl.raw"];
 
     /// <summary>
-    /// The infected/ghost colour corrections renamed out of the way (".disabled", "_VISION_OFF"…). ModLoader never does this;
-    /// it is reported because it is an unfair advantage in Versus, and only put back with the user's confirmation.
+    /// The infected/ghost colour corrections renamed out of the way (".disabled", "_VISION_OFF"…), by another tool or by
+    /// Herramientas → «Visión de infectado». Reported as information so the user knows, and only put back with confirmation.
     /// </summary>
     private void CheckInfectedVision(List<DiagnosticIssue> issues)
     {
@@ -285,9 +285,9 @@ public sealed partial class DiagnosticsService(
             return;
         }
 
-        issues.Add(new DiagnosticIssue("vision:disabled", Severity.Warning, "Visión de infectado desactivada",
-            $"{string.Join(", ", renamed.Select(r => Path.GetFileName(r.Moved!)))}: alguien renombró estos archivos del juego (no fue ModLoader). " +
-            "Sin ellos los infectados ven distinto: es una ventaja injusta en Versus y algunos servidores lo sancionan.",
+        issues.Add(new DiagnosticIssue("vision:disabled", Severity.Info, "Filtro de visión de infectado quitado",
+            $"{string.Join(", ", renamed.Select(r => Path.GetFileName(r.Moved!)))}: estos archivos del juego están renombrados, así que al jugar como infectado no ves el filtro naranja. " +
+            "Se gestiona en Herramientas → Visión de infectado; aquí puedes devolver los originales.",
             "Restaurar archivos originales", () =>
             {
                 engine.EnsureGameClosed();
