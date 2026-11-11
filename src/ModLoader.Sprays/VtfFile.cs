@@ -85,9 +85,11 @@ public static class VtfFile
             throw new ModLoaderException(ErrorCode.InvalidFormat, "Todos los fotogramas deben tener el mismo tamaño.");
         }
 
-        if (!ImageOps.IsPowerOfTwo(w) || !ImageOps.IsPowerOfTwo(h))
+        // Any side works in the game without mipmaps (sprays of 1020 × 1024 or 724 × 724 are common); a mip chain halves
+        // each level, so it needs powers of two.
+        if (mipmaps && (!ImageOps.IsPowerOfTwo(w) || !ImageOps.IsPowerOfTwo(h)))
         {
-            throw new ModLoaderException(ErrorCode.InvalidFormat, "Las dimensiones VTF deben ser potencias de dos.");
+            throw new ModLoaderException(ErrorCode.InvalidFormat, "Con mipmaps, las dimensiones VTF deben ser potencias de dos.");
         }
 
         var mipCount = mipmaps ? 1 + (int)Math.Log2(Math.Max(w, h)) : 1;
@@ -136,7 +138,9 @@ public static class VtfFile
         {
             foreach (var chain in chains)
             {
-                ms.Write(Encode(chain[mip], format));
+                // Invisible pixels take the colour of the visible ones next to them: the game blends neighbouring texels
+                // when it scales the spray, and black under the transparency would show as a dark halo around the edges.
+                ms.Write(Encode(ImageOps.BleedTransparent(chain[mip]), format));
             }
         }
 

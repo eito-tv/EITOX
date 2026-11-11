@@ -110,58 +110,185 @@ public static class Dxt
         return ((byte)((r << 3) | (r >> 2)), (byte)((g << 2) | (g >> 4)), (byte)((b << 3) | (b >> 2)));
     }
 
+    /// <summary>
+    /// Encodes the colour of a 4×4 block. Candidate end points: the corners of the colour box and the extremes along the
+    /// main axis of the colours (principal component, slightly inset), then a least-squares refinement of the better one;
+    /// the encoding with the smallest error is kept. Pixels that are not visible (DXT1: transparent; DXT5: alpha 0) do not
+    /// pull the colours, so an edge next to transparency keeps its own colour instead of darkening.
+    /// </summary>
     private static void EncodeColorBlock(byte[] px, Span<byte> dst, bool allowTransparent)
     {
+        Span<double> weight = stackalloc double[16];
         var transparent = false;
-        int minR = 255, minG = 255, minB = 255, maxR = 0, maxG = 0, maxB = 0;
+        var used = 0;
         for (var i = 0; i < 16; i++)
         {
-            if (allowTransparent && px[(i * 4) + 3] < 128)
+            var a = px[(i * 4) + 3];
+            if (allowTransparent && a < 128)
             {
                 transparent = true;
+                weight[i] = 0;
+            }
+            else
+            {
+                weight[i] = allowTransparent ? 1 : a / 255.0;
+                used += weight[i] > 0 ? 1 : 0;
+            }
+        }
+
+        if (used == 0)
+        {
+            if (allowTransparent)
+            {
+                // Fully transparent block.
+                BinaryPrimitives.WriteUInt16LittleEndian(dst, 0);
+                BinaryPrimitives.WriteUInt16LittleEndian(dst[2..], 0);
+                BinaryPrimitives.WriteUInt32LittleEndian(dst[4..], 0xFFFFFFFF);
+                return;
+            }
+
+            // DXT5 block that shows nothing: its colour only matters for filtering, every pixel counts the same.
+            weight.Fill(1);
+        }
+
+        Span<byte> best = stackalloc byte[8];
+        Span<byte> trial = stackalloc byte[8];
+        Span<int> indices = stackalloc int[16];
+
+        // 1. Corners of the bounding box.
+        int minR = 255, minG = 255, minB = 255, maxR = 0, maxG = 0, maxB = 0;
+        double mr = 0, mg = 0, mb = 0, total = 0;
+        for (var i = 0; i < 16; i++)
+        {
+            if (weight[i] <= 0)
+            {
                 continue;
             }
 
-            minR = Math.Min(minR, px[i * 4]);
-            minG = Math.Min(minG, px[(i * 4) + 1]);
-            minB = Math.Min(minB, px[(i * 4) + 2]);
-            maxR = Math.Max(maxR, px[i * 4]);
-            maxG = Math.Max(maxG, px[(i * 4) + 1]);
-            maxB = Math.Max(maxB, px[(i * 4) + 2]);
+            int r = px[i * 4], g = px[(i * 4) + 1], b = px[(i * 4) + 2];
+            minR = Math.Min(minR, r); minG = Math.Min(minG, g); minB = Math.Min(minB, b);
+            maxR = Math.Max(maxR, r); maxG = Math.Max(maxG, g); maxB = Math.Max(maxB, b);
+            mr += r * weight[i]; mg += g * weight[i]; mb += b * weight[i]; total += weight[i];
         }
 
-        if (minR > maxR)
+        var bestError = TryEndpoints(px, weight, transparent, (maxR, maxG, maxB), (minR, minG, minB), best, indices);
+
+        // 2. Extremes along the principal axis (power iteration on the weighted covariance), inset by 1/16 of the span.
+        mr /= total; mg /= total; mb /= total;
+        double crr = 0, crg = 0, crb = 0, cgg = 0, cgb = 0, cbb = 0;
+        for (var i = 0; i < 16; i++)
         {
-            // Fully transparent block.
-            BinaryPrimitives.WriteUInt16LittleEndian(dst, 0);
-            BinaryPrimitives.WriteUInt16LittleEndian(dst[2..], 0);
-            BinaryPrimitives.WriteUInt32LittleEndian(dst[4..], 0xFFFFFFFF);
-            return;
+            if (weight[i] <= 0)
+            {
+                continue;
+            }
+
+            var dr = px[i * 4] - mr;
+            var dg = px[(i * 4) + 1] - mg;
+            var db = px[(i * 4) + 2] - mb;
+            crr += dr * dr * weight[i]; crg += dr * dg * weight[i]; crb += dr * db * weight[i];
+            cgg += dg * dg * weight[i]; cgb += dg * db * weight[i]; cbb += db * db * weight[i];
         }
 
-        var c0 = To565(maxR, maxG, maxB);
-        var c1 = To565(minR, minG, minB);
+        double ar = maxR - minR + 1e-3, ag = maxG - minG + 1e-3, ab = maxB - minB + 1e-3;
+        for (var it = 0; it < 6; it++)
+        {
+            var nr = (crr * ar) + (crg * ag) + (crb * ab);
+            var ng = (crg * ar) + (cgg * ag) + (cgb * ab);
+            var nb = (crb * ar) + (cgb * ag) + (cbb * ab);
+            var len = Math.Sqrt((nr * nr) + (ng * ng) + (nb * nb));
+            if (len < 1e-9)
+            {
+                break;
+            }
+
+            ar = nr / len; ag = ng / len; ab = nb / len;
+        }
+
+        double minT = double.MaxValue, maxT = double.MinValue;
+        for (var i = 0; i < 16; i++)
+        {
+            if (weight[i] <= 0)
+            {
+                continue;
+            }
+
+            var t = ((px[i * 4] - mr) * ar) + ((px[(i * 4) + 1] - mg) * ag) + ((px[(i * 4) + 2] - mb) * ab);
+            minT = Math.Min(minT, t);
+            maxT = Math.Max(maxT, t);
+        }
+
+        var inset = (maxT - minT) / 16;
+        minT += inset;
+        maxT -= inset;
+        var e0 = (Clamp(mr + (ar * maxT)), Clamp(mg + (ag * maxT)), Clamp(mb + (ab * maxT)));
+        var e1 = (Clamp(mr + (ar * minT)), Clamp(mg + (ag * minT)), Clamp(mb + (ab * minT)));
+        var err = TryEndpoints(px, weight, transparent, e0, e1, trial, indices);
+        if (err < bestError)
+        {
+            bestError = err;
+            trial.CopyTo(best);
+        }
+
+        // 3. Least squares on the indices of the best encoding so far.
+        var c0 = BinaryPrimitives.ReadUInt16LittleEndian(best);
+        var c1 = BinaryPrimitives.ReadUInt16LittleEndian(best[2..]);
+        var bits = BinaryPrimitives.ReadUInt32LittleEndian(best[4..]);
+        var threeColor = c0 <= c1;
+        double aa = 0, abw = 0, bb = 0, ax = 0, ay = 0, az = 0, bx = 0, by = 0, bz = 0;
+        for (var i = 0; i < 16; i++)
+        {
+            var index = (int)((bits >> (2 * i)) & 3);
+            if (weight[i] <= 0 || (threeColor && index == 3))
+            {
+                continue;
+            }
+
+            var (wa, wb) = threeColor
+                ? index switch { 0 => (1.0, 0.0), 1 => (0.0, 1.0), _ => (0.5, 0.5) }
+                : index switch { 0 => (1.0, 0.0), 1 => (0.0, 1.0), 2 => (2 / 3.0, 1 / 3.0), _ => (1 / 3.0, 2 / 3.0) };
+            var w = weight[i];
+            aa += wa * wa * w; abw += wa * wb * w; bb += wb * wb * w;
+            ax += wa * px[i * 4] * w; ay += wa * px[(i * 4) + 1] * w; az += wa * px[(i * 4) + 2] * w;
+            bx += wb * px[i * 4] * w; by += wb * px[(i * 4) + 1] * w; bz += wb * px[(i * 4) + 2] * w;
+        }
+
+        var det = (aa * bb) - (abw * abw);
+        if (Math.Abs(det) > 1e-6)
+        {
+            var f0 = (Clamp(((bb * ax) - (abw * bx)) / det), Clamp(((bb * ay) - (abw * by)) / det), Clamp(((bb * az) - (abw * bz)) / det));
+            var f1 = (Clamp(((aa * bx) - (abw * ax)) / det), Clamp(((aa * by) - (abw * ay)) / det), Clamp(((aa * bz) - (abw * az)) / det));
+            err = TryEndpoints(px, weight, transparent, f0, f1, trial, indices);
+            if (err < bestError)
+            {
+                trial.CopyTo(best);
+            }
+        }
+
+        best.CopyTo(dst);
+    }
+
+    private static int Clamp(double v) => Math.Clamp((int)Math.Round(v), 0, 255);
+
+    /// <summary>
+    /// Encodes the block with end points <paramref name="e0"/> / <paramref name="e1"/> (ordered for the mode: four colours,
+    /// or three plus transparent) into <paramref name="dst"/> and returns its weighted squared error.
+    /// </summary>
+    private static double TryEndpoints(byte[] px, ReadOnlySpan<double> weight, bool transparent, (int R, int G, int B) e0, (int R, int G, int B) e1, Span<byte> dst, Span<int> indices)
+    {
+        var c0 = To565(e0.R, e0.G, e0.B);
+        var c1 = To565(e1.R, e1.G, e1.B);
         // 4-colour mode needs c0 > c1; 3-colour + transparent mode needs c0 <= c1.
         if (transparent ? c0 > c1 : c0 < c1)
         {
             (c0, c1) = (c1, c0);
         }
 
-        if (!transparent && c0 == c1)
-        {
-            // Solid block: every index 0 decodes to exactly c0.
-            BinaryPrimitives.WriteUInt16LittleEndian(dst, c0);
-            BinaryPrimitives.WriteUInt16LittleEndian(dst[2..], c1);
-            BinaryPrimitives.WriteUInt32LittleEndian(dst[4..], 0);
-            return;
-        }
-
-        BinaryPrimitives.WriteUInt16LittleEndian(dst, c0);
-        BinaryPrimitives.WriteUInt16LittleEndian(dst[2..], c1);
         Span<byte> palette = stackalloc byte[16];
+        var solid = !transparent && c0 == c1;
         WritePalette(c0, c1, palette, threeColor: transparent);
-
-        uint indices = 0;
+        double error = 0;
+        uint bits = 0;
         for (var i = 0; i < 16; i++)
         {
             int index;
@@ -171,26 +298,32 @@ public static class Dxt
             }
             else
             {
-                var best = int.MaxValue;
+                var bestDistance = int.MaxValue;
                 index = 0;
-                for (var k = 0; k < (transparent ? 3 : 4); k++)
+                for (var k = 0; k < (solid ? 1 : transparent ? 3 : 4); k++)
                 {
                     var dr = px[i * 4] - palette[k * 4];
                     var dg = px[(i * 4) + 1] - palette[(k * 4) + 1];
                     var db = px[(i * 4) + 2] - palette[(k * 4) + 2];
                     var d = (dr * dr) + (dg * dg) + (db * db);
-                    if (d < best)
+                    if (d < bestDistance)
                     {
-                        best = d;
+                        bestDistance = d;
                         index = k;
                     }
                 }
+
+                error += bestDistance * weight[i];
             }
 
-            indices |= (uint)index << (2 * i);
+            indices[i] = index;
+            bits |= (uint)index << (2 * i);
         }
 
-        BinaryPrimitives.WriteUInt32LittleEndian(dst[4..], indices);
+        BinaryPrimitives.WriteUInt16LittleEndian(dst, c0);
+        BinaryPrimitives.WriteUInt16LittleEndian(dst[2..], c1);
+        BinaryPrimitives.WriteUInt32LittleEndian(dst[4..], bits);
+        return error;
     }
 
     private static void WritePalette(ushort c0, ushort c1, Span<byte> palette, bool threeColor)

@@ -252,6 +252,33 @@ public static class WicImageLoader
     }
 }
 
+/// <summary>The «Texto» of the spray editor drawn as a picture: bold white letters with a dark outline on transparency.</summary>
+public static class TextStamp
+{
+    public static RgbaImage Render(string text)
+    {
+        const double size = 96;
+        var typeface = new Typeface(new FontFamily("Segoe UI"), FontStyles.Normal, FontWeights.Black, FontStretches.Normal);
+        var formatted = new FormattedText(text, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, typeface, size, Brushes.White, 1.0);
+        var outline = size / 9;
+        var geometry = formatted.BuildGeometry(new Point(outline, outline));
+        var width = Math.Max(1, (int)Math.Ceiling(formatted.WidthIncludingTrailingWhitespace + (outline * 2)));
+        var height = Math.Max(1, (int)Math.Ceiling(formatted.Height + (outline * 2)));
+        var visual = new DrawingVisual();
+        using (var dc = visual.RenderOpen())
+        {
+            var pen = new Pen(new SolidColorBrush(Color.FromRgb(12, 12, 16)), outline * 2) { LineJoin = PenLineJoin.Round };
+            dc.DrawGeometry(null, pen, geometry);
+            dc.DrawGeometry(Brushes.White, null, geometry);
+        }
+
+        var bitmap = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
+        bitmap.Render(visual);
+        bitmap.Freeze();
+        return WicImageLoader.ToRgba(bitmap);
+    }
+}
+
 /// <summary>
 /// Frames of a short video (.mp4, .webm) through Windows' own media player (no extra libraries): the first
 /// <c>maxSeconds</c> are sampled at <c>fps</c>. WebM needs the «Extensiones de multimedia web» of Windows.

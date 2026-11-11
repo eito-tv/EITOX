@@ -184,15 +184,38 @@ public partial class SprayCreatorPage : UserControl
         }
     }
 
-    /// <summary>The (?) also opens its help on click, not only on hover.</summary>
-    private void OnLightingHelpClick(object sender, RoutedEventArgs e)
+    // ---------- View zoom (only the view: the spray does not change) ----------
+
+    private static readonly double[] ZoomSteps = [1, 1.5, 2, 3, 4];
+    private int _zoom;
+
+    /// <summary>At 100 % the board fits the area (as large as it can be, up to 820 px); each step makes it larger, with scroll bars.</summary>
+    private void ApplyZoom()
     {
-        if (LightingHelpButton.ToolTip is ToolTip tip)
-        {
-            tip.PlacementTarget = LightingHelpButton;
-            tip.IsOpen = !tip.IsOpen;
-        }
+        // The area itself (not its viewport, which lags a layout pass behind and shrinks while scroll bars show).
+        var fit = Math.Min(820, Math.Max(100, Math.Min(StageScroll.ActualWidth, StageScroll.ActualHeight) - 4));
+        var side = Math.Floor(fit * ZoomSteps[_zoom]);
+        StageBox.Width = side;
+        StageBox.Height = side;
+        ZoomText.Text = $"{ZoomSteps[_zoom] * 100:0} %";
     }
+
+    private void SetZoom(int step)
+    {
+        _zoom = Math.Clamp(step, 0, ZoomSteps.Length - 1);
+        ApplyZoom();
+    }
+
+    private void OnStageScrollSizeChanged(object sender, SizeChangedEventArgs e) => ApplyZoom();
+
+    private void OnZoomIn(object sender, RoutedEventArgs e) => SetZoom(_zoom + 1);
+
+    private void OnZoomOut(object sender, RoutedEventArgs e) => SetZoom(_zoom - 1);
+
+    private void OnZoomFit(object sender, RoutedEventArgs e) => SetZoom(0);
+
+    /// <summary>«Ajustes» opens its sliders above the button; a click outside closes them.</summary>
+    private void OnAdjustClick(object sender, RoutedEventArgs e) => AdjustPopup.IsOpen = !AdjustPopup.IsOpen;
 
     // A spray just saved or equipped is selected by the view model; bring it into view so its blink is seen.
     private void OnSpraySelected(object sender, SelectionChangedEventArgs e)
@@ -251,9 +274,18 @@ public partial class SprayCreatorPage : UserControl
         e.Handled = true;
     }
 
+    /// <summary>The wheel scales the image around the pointer; with Ctrl it zooms the view instead.</summary>
     private void OnStageWheel(object sender, MouseWheelEventArgs e)
     {
-        Vm?.ZoomAt(e.GetPosition(Board), e.Delta > 0 ? 1.1 : 1 / 1.1);
+        if ((Keyboard.Modifiers & ModifierKeys.Control) != 0)
+        {
+            SetZoom(_zoom + (e.Delta > 0 ? 1 : -1));
+        }
+        else
+        {
+            Vm?.ZoomAt(e.GetPosition(Board), e.Delta > 0 ? 1.1 : 1 / 1.1);
+        }
+
         e.Handled = true;
     }
 

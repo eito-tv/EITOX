@@ -85,12 +85,9 @@ public sealed class SprayInstaller(GameInstallation game, AppDataPaths paths, Tr
         string.Equals(relative, Path.Combine("materials", "vgui", "logos", "custom", name + ".vmt"), StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
-    /// «Brillo Neón» (an <c>UnlitGeneric</c> decal material): the game's spray import rewrites <c>logos/custom/&lt;n&gt;.vmt</c> as
-    /// <c>LightmappedGeneric</c> when the spray is picked in its menu, so EITOX leaves that file read-only. It is unlocked
-    /// again before EITOX updates or removes the spray.
+    /// EITOX 0.6.0 left the decal material of some sprays read-only; such a file is made writable again before EITOX
+    /// replaces or removes it. EITOX no longer sets that attribute.
     /// </summary>
-    public static bool ShouldProtect(string vmt) => vmt.TrimStart().StartsWith("\"UnlitGeneric\"", StringComparison.OrdinalIgnoreCase);
-
     private static void Unlock(string path)
     {
         if (File.Exists(path) && File.GetAttributes(path).HasFlag(FileAttributes.ReadOnly))
@@ -121,7 +118,7 @@ public sealed class SprayInstaller(GameInstallation game, AppDataPaths paths, Tr
         var files = GameFiles(spray.Name);
         byte[][] contents = [spray.Vtf, Encoding.UTF8.GetBytes(spray.Vmt), Encoding.UTF8.GetBytes(spray.UiVmt), spray.Vtf];
         var targets = files.Select(Full).ToList();
-        targets.ForEach(Unlock); // a previous «Brillo Neón» material is read-only
+        targets.ForEach(Unlock);
         using var tx = journal.Begin($"Instalar spray {spray.Name}", targets);
         tx.Step("copiar VTF y VMT", () =>
         {
@@ -139,12 +136,6 @@ public sealed class SprayInstaller(GameInstallation game, AppDataPaths paths, Tr
             r[spray.Name] = new InstalledSpray(spray.Name, AtomicFile.Sha256(targets[0]), AtomicFile.Sha256(targets[1]), DateTimeOffset.Now,
                 files.Zip(targets).ToDictionary(p => p.First, p => AtomicFile.Sha256(p.Second), StringComparer.OrdinalIgnoreCase))));
         tx.Commit();
-        if (ShouldProtect(spray.Vmt))
-        {
-            // After the commit, so a rollback never has to restore over a read-only file.
-            File.SetAttributes(targets[1], File.GetAttributes(targets[1]) | FileAttributes.ReadOnly);
-        }
-
         log.Info("spray", $"Spray instalado: {spray.Name}");
         return [SelectionLine(spray.Name)];
     }

@@ -415,7 +415,7 @@
                                     </StackPanel>
                                 </RadioButton>
                                 <RadioButton Style="{StaticResource ModeButton}" IsChecked="{Binding IsAnimatedMode}" AutomationProperties.Name="GIF / Animado"
-                                             ToolTip="Hasta 5 imágenes que se van alternando (el juego las pasa a 5 por segundo)">
+                                             ToolTip="Un GIF o varias imágenes que se van alternando (el juego las pasa a 5 por segundo)">
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Text="&#xE768;" Style="{StaticResource Icon}" FontSize="13" Margin="0,0,7,0" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"/>
                                         <TextBlock Text="GIF / Animado" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"/>
@@ -434,7 +434,10 @@
                     </DockPanel>
 
                     <Grid Grid.Row="1" Margin="0,10,0,0">
-                            <Viewbox Stretch="Uniform" MaxWidth="820" MaxHeight="820" Margin="0">
+                        <!-- View zoom (Ctrl + rueda or the buttons below): the board grows inside this scroll area; 100 % fits it. -->
+                        <ScrollViewer x:Name="StageScroll" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" Focusable="False"
+                                      SizeChanged="OnStageScrollSizeChanged">
+                            <Viewbox x:Name="StageBox" Stretch="Uniform" Margin="0" HorizontalAlignment="Center" VerticalAlignment="Center">
                                 <Canvas x:Name="Stage" Width="336" Height="336" ClipToBounds="True" Background="Transparent"
                                         AllowDrop="True" DragOver="OnDragOver" Drop="OnDrop" MouseWheel="OnStageWheel">
                                     <Canvas x:Name="Board" Canvas.Left="40" Canvas.Top="40" Width="256" Height="256">
@@ -463,9 +466,6 @@
                                         </Canvas>
 
                                         <Rectangle Width="256" Height="256" Stroke="{StaticResource Accent}" StrokeThickness="1.5" IsHitTestVisible="False"/>
-                                        <TextBlock Canvas.Left="0" Canvas.Top="112" Width="256" TextAlignment="Center" TextWrapping="Wrap" Padding="24,0"
-                                                   Text="Suelta una imagen aquí o haz clic en el recuadro de la izquierda" Foreground="{StaticResource TextDim}" FontSize="12"
-                                                   Visibility="{Binding HasImage, Converter={StaticResource Vis}, ConverterParameter=invert}"/>
                                     </Canvas>
 
                                     <!-- Snapped guides, extended a little beyond the canvas so they read clearly on its edges. -->
@@ -501,6 +501,24 @@
                                     </Canvas>
                                 </Canvas>
                             </Viewbox>
+                        </ScrollViewer>
+
+                        <!-- View zoom controls -->
+                        <Border HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,6,6" Padding="4" CornerRadius="9"
+                                Background="#D90B1120" BorderBrush="{StaticResource Border}" BorderThickness="1">
+                            <StackPanel Orientation="Horizontal">
+                                <Button Style="{StaticResource Ghost}" Padding="8,4" Click="OnZoomOut" ToolTip="Alejar la vista (Ctrl + rueda)" AutomationProperties.Name="Alejar vista">
+                                    <TextBlock Text="&#xE71F;" Style="{StaticResource Icon}" FontSize="13"/>
+                                </Button>
+                                <TextBlock x:Name="ZoomText" Text="100 %" Width="48" TextAlignment="Center" VerticalAlignment="Center" FontSize="12"/>
+                                <Button Style="{StaticResource Ghost}" Padding="8,4" Click="OnZoomIn" ToolTip="Acercar la vista (Ctrl + rueda)" AutomationProperties.Name="Acercar vista">
+                                    <TextBlock Text="&#xE8A3;" Style="{StaticResource Icon}" FontSize="13"/>
+                                </Button>
+                                <Button Style="{StaticResource Ghost}" Padding="8,4" Click="OnZoomFit" ToolTip="Ver el lienzo entero" AutomationProperties.Name="Ver lienzo entero">
+                                    <TextBlock Text="&#xE9A6;" Style="{StaticResource Icon}" FontSize="13"/>
+                                </Button>
+                            </StackPanel>
+                        </Border>
 
                             <!-- Loading: covers the canvas so nothing flickers while the image is read. -->
                             <Border CornerRadius="10" Background="{StaticResource Surface}" Visibility="{Binding IsLoading, Converter={StaticResource BoolVis}}">
@@ -509,24 +527,11 @@
                                     <TextBlock Text="Cargando…" Foreground="{StaticResource TextDim}" HorizontalAlignment="Center" Margin="0,10,0,0"/>
                                 </StackPanel>
                             </Border>
-                            <!-- Empty canvas: click to pick an image (or drop one, or paste with Ctrl+V / right click) -->
+                            <!-- Empty canvas (the only one, or the selected frame / distance): click to pick an image, drop one, or paste it (Ctrl+V / right click) -->
                             <Button HorizontalAlignment="Center" VerticalAlignment="Center" Padding="0" Cursor="Hand" FocusVisualStyle="{x:Null}"
                                     Command="{Binding PickImageCommand}" AllowDrop="True" DragOver="OnDragOver" Drop="OnDrop"
-                                    AutomationProperties.Name="Crea un nuevo spray aquí">
-                                <Button.Style>
-                                    <Style TargetType="Button">
-                                        <Setter Property="Visibility" Value="Collapsed"/>
-                                        <Style.Triggers>
-                                            <MultiDataTrigger>
-                                                <MultiDataTrigger.Conditions>
-                                                    <Condition Binding="{Binding AnyImage}" Value="False"/>
-                                                    <Condition Binding="{Binding IsLoading}" Value="False"/>
-                                                </MultiDataTrigger.Conditions>
-                                                <Setter Property="Visibility" Value="Visible"/>
-                                            </MultiDataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Button.Style>
+                                    AutomationProperties.Name="{Binding AddPromptTitle}"
+                                    Visibility="{Binding ShowAddPrompt, Converter={StaticResource BoolVis}}">
                                 <Button.ContextMenu>
                                     <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
                                         <MenuItem Header="Pegar imagen" InputGestureText="Ctrl+V" Command="{Binding PasteCommand}"/>
@@ -540,9 +545,11 @@
                                                 <Border Width="52" Height="52" CornerRadius="26" Background="{StaticResource AccentSoft}" HorizontalAlignment="Center">
                                                     <TextBlock Text="&#xE710;" Style="{StaticResource Icon}" FontSize="22" Foreground="{StaticResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                                 </Border>
-                                                <TextBlock Text="Crea un nuevo spray aquí" FontWeight="SemiBold" FontSize="17" HorizontalAlignment="Center" Margin="0,12,0,0"/>
-                                                <TextBlock Text="Haz clic para elegir una imagen, GIF o vídeo, suéltala aquí o pégala con Ctrl+V" Style="{StaticResource Dim}" FontSize="12"
+                                                <TextBlock Text="{Binding AddPromptTitle}" FontWeight="SemiBold" FontSize="17" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="0,12,0,0"/>
+                                                <TextBlock Text="Arrastra una imagen aquí, pégala o haz clic para buscarla." Style="{StaticResource Dim}" FontSize="12"
                                                            TextAlignment="Center" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                                                <TextBlock Text="PNG, JPG, GIF, BMP, WEBP o vídeo corto" Style="{StaticResource Dim}" FontSize="11"
+                                                           TextAlignment="Center" Margin="0,2,0,0" Opacity="0.75"/>
                                             </StackPanel>
                                         </Border>
                                         <ControlTemplate.Triggers>
@@ -568,12 +575,15 @@
                         </Button>
                         <Button Style="{StaticResource Primary}" Padding="26,12" Command="{Binding InstallCommand}"
                                 Visibility="{Binding IsReadOnly, Converter={StaticResource Vis}, ConverterParameter=invert}"
-                                AutomationProperties.Name="{Binding SaveButtonText}" ToolTip="{Binding ResultText}" ToolTipService.ShowOnDisabled="True">
+                                AutomationProperties.Name="{Binding SaveButtonText}">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="&#xE74E;" Style="{StaticResource Icon}" FontSize="15" Foreground="#06202A" Margin="0,0,10,0"/>
                                 <TextBlock Text="{Binding SaveButtonText}" FontSize="15"/>
                             </StackPanel>
                         </Button>
+                        <TextBlock Text="{Binding MissingText}" FontSize="12" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="420"
+                                   Margin="0,6,0,0" Foreground="{StaticResource Warn}" AutomationProperties.Name="Qué falta"
+                                   Visibility="{Binding MissingText, Converter={StaticResource Vis}}"/>
                         <TextBlock Text="Escribe un nombre para poder guardarlo" FontSize="12" HorizontalAlignment="Center" Margin="0,6,0,0">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock" BasedOn="{StaticResource Dim}">
@@ -624,16 +634,22 @@
                                 </ListBox.ItemsPanel>
                                 <ListBox.ItemTemplate>
                                     <DataTemplate DataType="{x:Type vm:CanvasSlot}">
-                                        <StackPanel Width="72" AllowDrop="True" DragOver="OnDragOver" Drop="OnSlotDrop">
+                                        <StackPanel Width="96" AllowDrop="True" DragOver="OnDragOver" Drop="OnSlotDrop" Background="Transparent">
                                             <Grid Width="56" Height="56" HorizontalAlignment="Center">
                                                 <Border CornerRadius="6" Background="{StaticResource SmallChecker}" ClipToBounds="True">
-                                                    <Grid>
-                                                        <TextBlock Text="&#xE710;" Style="{StaticResource Icon}" FontSize="14" Foreground="{StaticResource TextDim}"
-                                                                   HorizontalAlignment="Center" VerticalAlignment="Center"
-                                                                   Visibility="{Binding Thumbnail, Converter={StaticResource Vis}, ConverterParameter=invert}"/>
-                                                        <Image Source="{Binding Thumbnail}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
-                                                    </Grid>
+                                                    <Image Source="{Binding Thumbnail}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
                                                 </Border>
+                                                <!-- Empty canvas: one click picks its picture (dropping a file on it works too). -->
+                                                <Button Command="{Binding DataContext.AddImageToCommand, ElementName=Root}" CommandParameter="{Binding}" Padding="0"
+                                                        Style="{StaticResource Ghost}" Background="#990B1120" BorderBrush="{StaticResource Accent}" BorderThickness="1"
+                                                        Visibility="{Binding Thumbnail, Converter={StaticResource Vis}, ConverterParameter=invert}"
+                                                        ToolTip="Añadir imagen: haz clic, suelta un archivo o pégala con Ctrl+V"
+                                                        AutomationProperties.Name="{Binding Label, StringFormat=Añadir imagen a {0}}">
+                                                    <StackPanel>
+                                                        <TextBlock Text="&#xE710;" Style="{StaticResource Icon}" FontSize="14" Foreground="{StaticResource Accent}" HorizontalAlignment="Center"/>
+                                                        <TextBlock Text="Añadir" FontSize="10" Foreground="{StaticResource Accent}" HorizontalAlignment="Center" Margin="0,2,0,0"/>
+                                                    </StackPanel>
+                                                </Button>
                                                 <Button HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-6,-6,0" Width="20" Height="20" Padding="0"
                                                         Style="{StaticResource Ghost}" Background="{StaticResource Surface3}"
                                                         Command="{Binding DataContext.RemoveSlotCommand, ElementName=Root}" CommandParameter="{Binding}"
@@ -725,32 +741,101 @@
                             <TextBlock Text="Modo lectura: el spray está bloqueado para no moverlo sin querer." Style="{StaticResource Dim}" VerticalAlignment="Center"
                                        TextWrapping="Wrap" Margin="4,0,12,0" Visibility="{Binding IsReadOnly, Converter={StaticResource BoolVis}}"/>
                             <WrapPanel VerticalAlignment="Center" Visibility="{Binding IsReadOnly, Converter={StaticResource Vis}, ConverterParameter=invert}">
+                                <WrapPanel.Resources>
+                                    <Style TargetType="Button" BasedOn="{StaticResource ToolButton}">
+                                        <Setter Property="Margin" Value="0,0,6,6"/>
+                                        <Setter Property="IsEnabled" Value="{Binding CanEdit}"/>
+                                    </Style>
+                                </WrapPanel.Resources>
+                                <Button Command="{Binding FitImageCommand}" ToolTip="Ajusta lo que se ve de la imagen al lienzo, sin deformarla ni cortarla" AutomationProperties.Name="Ajustar">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE9A6;" Style="{StaticResource Icon}" FontSize="14" Margin="0,0,8,0"/>
+                                        <TextBlock Text="Ajustar"/>
+                                    </StackPanel>
+                                </Button>
+                                <Button Command="{Binding RotateCommand}" ToolTip="Gira la imagen un cuarto de vuelta a la derecha" AutomationProperties.Name="Rotar">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE7AD;" Style="{StaticResource Icon}" FontSize="14" Margin="0,0,8,0"/>
+                                        <TextBlock Text="Rotar"/>
+                                    </StackPanel>
+                                </Button>
+                                <Button Command="{Binding MirrorCommand}" ToolTip="Voltea la imagen como en un espejo" AutomationProperties.Name="Voltear">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE8AB;" Style="{StaticResource Icon}" FontSize="14" Margin="0,0,8,0"/>
+                                        <TextBlock Text="Voltear"/>
+                                    </StackPanel>
+                                </Button>
+                                <!-- Ajustes: light and colour sliders in a small panel -->
+                                <Button x:Name="AdjustButton" Click="OnAdjustClick"
+                                        ToolTip="Brillo, contraste, saturación, exposición y nitidez" AutomationProperties.Name="Ajustes">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE9E9;" Style="{StaticResource Icon}" FontSize="14" Margin="0,0,8,0"/>
+                                        <TextBlock Text="Ajustes"/>
+                                    </StackPanel>
+                                </Button>
+                                <Popup x:Name="AdjustPopup" PlacementTarget="{Binding ElementName=AdjustButton}" Placement="Top"
+                                       StaysOpen="False" AllowsTransparency="True">
+                                    <Border Width="300" Padding="14,12" CornerRadius="12" Background="{StaticResource Surface}" BorderBrush="{StaticResource Border}" BorderThickness="1">
+                                        <StackPanel>
+                                            <TextBlock Text="Ajustes de la imagen" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                                            <DockPanel Margin="0,4,0,0">
+                                                <TextBlock DockPanel.Dock="Right" Text="{Binding Brightness}" Width="34" TextAlignment="Right" Style="{StaticResource Dim}"/>
+                                                <TextBlock Text="Brillo"/>
+                                            </DockPanel>
+                                            <Slider Minimum="-100" Maximum="100" Value="{Binding Brightness}" IsSnapToTickEnabled="True" TickFrequency="1" AutomationProperties.Name="Brillo"/>
+                                            <DockPanel Margin="0,6,0,0">
+                                                <TextBlock DockPanel.Dock="Right" Text="{Binding Contrast}" Width="34" TextAlignment="Right" Style="{StaticResource Dim}"/>
+                                                <TextBlock Text="Contraste"/>
+                                            </DockPanel>
+                                            <Slider Minimum="-100" Maximum="100" Value="{Binding Contrast}" IsSnapToTickEnabled="True" TickFrequency="1" AutomationProperties.Name="Contraste"/>
+                                            <DockPanel Margin="0,6,0,0">
+                                                <TextBlock DockPanel.Dock="Right" Text="{Binding Saturation}" Width="34" TextAlignment="Right" Style="{StaticResource Dim}"/>
+                                                <TextBlock Text="Saturación"/>
+                                            </DockPanel>
+                                            <Slider Minimum="-100" Maximum="100" Value="{Binding Saturation}" IsSnapToTickEnabled="True" TickFrequency="1" AutomationProperties.Name="Saturación"/>
+                                            <DockPanel Margin="0,6,0,0">
+                                                <TextBlock DockPanel.Dock="Right" Text="{Binding Exposure}" Width="34" TextAlignment="Right" Style="{StaticResource Dim}"/>
+                                                <TextBlock Text="Exposición"/>
+                                            </DockPanel>
+                                            <Slider Minimum="-100" Maximum="100" Value="{Binding Exposure}" IsSnapToTickEnabled="True" TickFrequency="1" AutomationProperties.Name="Exposición"/>
+                                            <DockPanel Margin="0,6,0,0">
+                                                <TextBlock DockPanel.Dock="Right" Text="{Binding Sharpness}" Width="34" TextAlignment="Right" Style="{StaticResource Dim}"/>
+                                                <TextBlock Text="Nitidez"/>
+                                            </DockPanel>
+                                            <Slider Minimum="0" Maximum="100" Value="{Binding Sharpness}" IsSnapToTickEnabled="True" TickFrequency="1" AutomationProperties.Name="Nitidez"/>
+                                            <Button Content="Restablecer ajustes" Command="{Binding ResetAdjustmentsCommand}" Style="{StaticResource Ghost}" HorizontalAlignment="Right" Margin="0,10,0,0"/>
+                                        </StackPanel>
+                                    </Border>
+                                </Popup>
+                                <Button Command="{Binding AddTextCommand}" ToolTip="Escribe un texto en la parte de abajo de la imagen" AutomationProperties.Name="Texto">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE8D2;" Style="{StaticResource Icon}" FontSize="14" Margin="0,0,8,0"/>
+                                        <TextBlock Text="Texto"/>
+                                    </StackPanel>
+                                </Button>
                                 <Button Command="{Binding RemoveBackgroundCommand}" Style="{StaticResource Primary}" Padding="11,8" IsEnabled="{Binding CanEdit}"
                                         ToolTip="Hace transparente el color de fondo que toca los bordes" AutomationProperties.Name="Eliminar fondo">
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Text="✨" FontFamily="Segoe UI Symbol" Margin="0,0,8,0"/>
-                                        <TextBlock Text="Eliminar Fondo"/>
+                                        <TextBlock Text="Eliminar fondo"/>
                                     </StackPanel>
                                 </Button>
-                                <Button Command="{Binding RestoreCommand}" Style="{StaticResource ToolButton}" IsEnabled="{Binding CanEdit}"
-                                        ToolTip="Vuelve a la imagen original, centrada" AutomationProperties.Name="Restaurar">
-                                    <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="&#xE72C;" Style="{StaticResource Icon}" FontSize="14" Margin="0,0,8,0"/>
-                                        <TextBlock Text="Restaurar"/>
-                                    </StackPanel>
-                                </Button>
-                                <Button Command="{Binding TrimCommand}" Style="{StaticResource ToolButton}" IsEnabled="{Binding CanEdit}"
-                                        ToolTip="Recorta los márgenes transparentes y centra la imagen" AutomationProperties.Name="Recortar">
+                                <Button Command="{Binding TrimCommand}" ToolTip="Recorta los márgenes transparentes de la imagen" AutomationProperties.Name="Recortar">
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Text="&#xE7A8;" Style="{StaticResource Icon}" FontSize="14" Margin="0,0,8,0"/>
                                         <TextBlock Text="Recortar"/>
                                     </StackPanel>
                                 </Button>
-                                <Button Command="{Binding ClearImageCommand}" Style="{StaticResource ToolButton}" IsEnabled="{Binding CanEdit}"
-                                        ToolTip="Quita la imagen de este lienzo (no borra ningún spray guardado)" AutomationProperties.Name="Eliminar imagen">
+                                <Button Command="{Binding RestoreCommand}" ToolTip="Vuelve a la imagen original, sin ajustes y centrada" AutomationProperties.Name="Restaurar">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE72C;" Style="{StaticResource Icon}" FontSize="14" Margin="0,0,8,0"/>
+                                        <TextBlock Text="Restaurar"/>
+                                    </StackPanel>
+                                </Button>
+                                <Button Command="{Binding ClearImageCommand}" ToolTip="Quita la imagen de este lienzo (no borra ningún spray guardado)" AutomationProperties.Name="Eliminar imagen">
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Text="&#xE74D;" Style="{StaticResource Icon}" FontSize="14" Foreground="{StaticResource Danger}" Margin="0,0,8,0"/>
-                                        <TextBlock Text="Eliminar Imagen"/>
+                                        <TextBlock Text="Eliminar imagen"/>
                                     </StackPanel>
                                 </Button>
                             </WrapPanel>
@@ -810,13 +895,10 @@
                                 <TextBlock Text="Así se verá: de cerca ⇄ de lejos" FontSize="12" Foreground="{StaticResource TextDim}" HorizontalAlignment="Center" Margin="0,6,0,0"/>
                             </StackPanel>
 
-                        <!-- Weight against the 511 KB limit: red above it (saving still possible, with a warning) -->
+                        <!-- Weight against the 510 KB limit and quality, in plain words; the technical details are folded below -->
                         <Border Padding="12,10" CornerRadius="10" Background="{StaticResource Surface2}" BorderBrush="{StaticResource Border}" BorderThickness="1">
                             <StackPanel>
-                                <DockPanel>
-                                    <TextBlock DockPanel.Dock="Right" Text="{Binding ResolutionText}" Style="{StaticResource Dim}" FontSize="12" VerticalAlignment="Center"/>
-                                    <TextBlock Text="Peso del spray" FontWeight="SemiBold"/>
-                                </DockPanel>
+                                <TextBlock Text="Peso del spray" FontWeight="SemiBold"/>
                                 <Grid Height="10" Margin="0,8,0,4">
                                     <Border CornerRadius="5" Background="{StaticResource Surface3}"/>
                                     <ProgressBar Minimum="0" Maximum="1" Value="{Binding WeightRatio, Mode=OneWay}" Height="10" BorderThickness="0" Background="Transparent"
@@ -846,7 +928,12 @@
                                         </Style>
                                     </TextBlock.Style>
                                 </TextBlock>
-                                <TextBlock Text="{Binding QualityText}" FontSize="12" TextWrapping="Wrap" Margin="0,6,0,0"
+                                <Grid Height="6" Margin="0,10,0,0" Visibility="{Binding QualityText, Converter={StaticResource Vis}}">
+                                    <Border CornerRadius="3" Background="{StaticResource Surface3}"/>
+                                    <ProgressBar Minimum="0" Maximum="1" Value="{Binding QualityRatio, Mode=OneWay}" Height="6" BorderThickness="0" Background="Transparent"
+                                                 Foreground="{StaticResource Ok}" AutomationProperties.Name="Calidad del spray"/>
+                                </Grid>
+                                <TextBlock Text="{Binding QualityText}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0"
                                            Visibility="{Binding QualityText, Converter={StaticResource Vis}}">
                                     <TextBlock.Style>
                                         <Style TargetType="TextBlock">
@@ -872,38 +959,21 @@
                                         </Style>
                                     </TextBlock.Style>
                                 </TextBlock>
+                                <StackPanel Orientation="Horizontal" Margin="0,8,0,0" Visibility="{Binding ReadyText, Converter={StaticResource Vis}}">
+                                    <TextBlock Text="&#xE73E;" Style="{StaticResource Icon}" FontSize="13" Foreground="{StaticResource Ok}" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{Binding ReadyText}" FontSize="12" Foreground="{StaticResource Ok}" FontWeight="SemiBold" AutomationProperties.Name="Estado del spray"/>
+                                </StackPanel>
                                 <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                                    <TextBlock Text="Generando…" Style="{StaticResource Dim}" FontSize="12" Margin="0,0,10,0" Visibility="{Binding IsBuilding, Converter={StaticResource BoolVis}}"/>
+                                    <TextBlock Text="Optimizando…" Style="{StaticResource Dim}" FontSize="12" Margin="0,0,10,0" Visibility="{Binding IsBuilding, Converter={StaticResource BoolVis}}"/>
                                     <TextBlock Text="Preparando fotogramas…" Style="{StaticResource Dim}" FontSize="12" Visibility="{Binding IsPreparing, Converter={StaticResource BoolVis}}"/>
                                 </StackPanel>
                             </StackPanel>
                         </Border>
 
-                        <!-- Light and trimming -->
-                        <Border Margin="0,12,0,0" Padding="12,10" CornerRadius="10" Background="{StaticResource Surface2}" BorderBrush="{StaticResource Border}" BorderThickness="1">
-                            <StackPanel>
-                        <!-- Light of the spray in the game (all three kinds) -->
-                        <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <ToggleButton Style="{StaticResource ToggleSwitch}" IsChecked="{Binding NeonGlow}" Content="Brillo Neón (Luz Propia)" VerticalAlignment="Center"
-                                          AutomationProperties.Name="Brillo Neón (Luz Propia)"/>
-                            <Button x:Name="LightingHelpButton" Margin="8,0,0,0" Width="22" Height="22" Padding="0" Style="{StaticResource Ghost}" VerticalAlignment="Center"
-                                    Click="OnLightingHelpClick" AutomationProperties.Name="Ayuda de Brillo Neón"
-                                    ToolTipService.InitialShowDelay="0" ToolTipService.ShowDuration="20000">
-                                <Button.ToolTip>
-                                    <ToolTip MaxWidth="320">
-                                        <TextBlock Text="{Binding LightingHelp}" TextWrapping="Wrap"/>
-                                    </ToolTip>
-                                </Button.ToolTip>
-                                <Border Width="18" Height="18" CornerRadius="9" BorderBrush="{StaticResource TextDim}" BorderThickness="1.2">
-                                    <TextBlock Text="?" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource TextDim}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                </Border>
-                            </Button>
-                        </WrapPanel>
-
-                                <ToggleButton Style="{StaticResource ToggleSwitch}" IsChecked="{Binding AutoTrim}" Content="Auto-recorte" Margin="0,12,0,0" HorizontalAlignment="Left"
-                                              ToolTip="Recorta solo los márgenes transparentes al cargar la imagen y al eliminar el fondo" AutomationProperties.Name="Auto-recorte"/>
-                            </StackPanel>
-                        </Border>
+                        <!-- Technical details, folded: for those who want to know what EITOX wrote -->
+                        <Expander Margin="0,12,0,0" Header="Detalles técnicos" Foreground="{StaticResource TextDim}" AutomationProperties.Name="Detalles técnicos">
+                            <TextBlock Text="{Binding ResultText}" FontSize="12" TextWrapping="Wrap" Margin="4,6,0,0" Foreground="{StaticResource TextDim}"/>
+                        </Expander>
                     </StackPanel>
                 </ScrollViewer>
             </Border>
