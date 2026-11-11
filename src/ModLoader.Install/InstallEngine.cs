@@ -170,7 +170,7 @@ public sealed class InstallEngine(
     private static string DescribePackage(IReadOnlyList<ModRecord> mods, VpkMergeResult merged)
     {
         var sb = new System.Text.StringBuilder();
-        sb.AppendLine("Paquete Versus generado por ModLoader. No edites ni muevas estos archivos: usa ModLoader para cambiarlos.");
+        sb.AppendLine("Paquete Versus generado por EITOX. No edites ni muevas estos archivos: usa EITOX para cambiarlos.");
         sb.AppendLine(System.Globalization.CultureInfo.InvariantCulture, $"Generado: {DateTimeOffset.Now:yyyy-MM-dd HH:mm} · {mods.Count} mod(s) · {merged.FileCount} archivo(s) · {merged.Collisions.Count} archivo(s) repetidos resueltos por prioridad");
         sb.AppendLine();
         sb.AppendLine("Orden de carga (el primero gana cuando dos mods traen el mismo archivo):");

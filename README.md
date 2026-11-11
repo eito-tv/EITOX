@@ -43,26 +43,26 @@ Requisitos: SDK de .NET 10 (la versión exacta está en `global.json`) e Inno Se
 powershell -ExecutionPolicy Bypass -File build.ps1
 ```
 Ejecuta las pruebas (`-SkipTests` las omite) y genera:
-- `build/publish/ModLoader/ModLoader.exe` (app autónoma, sin dependencias);
-- `build/publish/ModLoader/modloader-cli.exe` (CLI);
-- `build/installer/ModLoader-Setup-<versión>.exe` (instalador por usuario);
+- `build/publish/EITOX/EITOX.exe` (app autónoma, sin dependencias);
+- `build/publish/EITOX/eitox-cli.exe` (CLI);
+- `build/installer/EITOX-Setup-<versión>.exe` (instalador por usuario);
 - una copia lista para usar en `Escritorio\EITOX_Builds\EITOX-<versión>`: `build.ps1` pasa `-p:EitoxCopyBuild=true` a las pruebas. Un `dotnet build -c Release` a mano no copia nada salvo que añadas ese mismo parámetro.
 
 La versión se cambia en un solo sitio: `<Version>` en `Directory.Build.props`. El instalador y el User-Agent la toman de ahí.
 
 ## CLI
 ```
-modloader-cli detect                 Detecta Steam y L4D2 (solo lectura)
-modloader-cli library                Lista la biblioteca (solo lectura)
-modloader-cli diagnose               Diagnóstico (solo lectura)
-modloader-cli inspect <vpk> --crc    Metadatos y validación de un VPK
-modloader-cli download <id|enlace>   Descarga y verifica un elemento del Workshop (no lo instala)
-modloader-cli versus                 Compatibilidad Versus y estado de la ruta de carga (solo lectura)
-modloader-cli versus --activate-enabled     Carga en Versus los mods activados
-modloader-cli versus --activate-compatible  Carga en Versus todos los mods compatibles
-modloader-cli versus --deactivate           Quita la ruta de carga Versus
+eitox-cli     detect                 Detecta Steam y L4D2 (solo lectura)
+eitox-cli     library                Lista la biblioteca (solo lectura)
+eitox-cli     diagnose               Diagnóstico (solo lectura)
+eitox-cli     inspect <vpk> --crc    Metadatos y validación de un VPK
+eitox-cli     download <id|enlace>   Descarga y verifica un elemento del Workshop (no lo instala)
+eitox-cli     versus                 Compatibilidad Versus y estado de la ruta de carga (solo lectura)
+eitox-cli     versus --activate-enabled     Carga en Versus los mods activados
+eitox-cli     versus --activate-compatible  Carga en Versus todos los mods compatibles
+eitox-cli     versus --deactivate           Quita la ruta de carga Versus
 ```
-La variable `MODLOADER_DATA` redirige los datos de ModLoader a otra carpeta (útil para pruebas).
+La variable `EITOX_DATA` (o la antigua `MODLOADER_DATA`) redirige los datos de EITOX a otra carpeta (útil para pruebas).
 
 ## Documentación
 - `AGENTES.md` y `docs-proyecto/FLUJO_TRABAJO.md`: cómo trabajamos en equipo (con agentes de IA). Estado en `ESTADO.md`, decisiones en `DUDAS.md`, bitácora en `docs/cambios.md`.

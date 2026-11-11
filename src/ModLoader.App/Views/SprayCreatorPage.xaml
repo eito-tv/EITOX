@@ -1303,7 +1303,7 @@
                         </Border>
 
                         <!-- Technical details, folded: for those who want to know what EITOX wrote -->
-                        <Expander Margin="0,12,0,0" Header="Detalles técnicos" Foreground="{StaticResource TextDim}" AutomationProperties.Name="Detalles técnicos">
+                        <Expander Margin="0,12,0,0" Visibility="{Binding ShowAdvanced, Converter={StaticResource BoolVis}}" Header="Detalles técnicos" Foreground="{StaticResource TextDim}" AutomationProperties.Name="Detalles técnicos">
                             <TextBlock Text="{Binding ResultText}" FontSize="12" TextWrapping="Wrap" Margin="4,6,0,0" Foreground="{StaticResource TextDim}"/>
                         </Expander>
                     </StackPanel>

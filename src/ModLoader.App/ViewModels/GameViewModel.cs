@@ -59,7 +59,7 @@ public sealed partial class GameViewModel(AppState state) : PageViewModel(state)
 
             if (audit.HasModLoaderLeftovers)
             {
-                MountText += "\n⚠ Hay restos de una versión anterior de ModLoader: se limpian al activar o desde Diagnóstico.";
+                MountText += "\n⚠ Hay restos de una versión anterior de EITOX: se limpian al activar o desde Diagnóstico.";
             }
 
             if (Context.Backups.List().FirstOrDefault(b => b.IsBaseline && b.Entries.Any(e => e.OriginalPath.EndsWith("gameinfo.txt", StringComparison.OrdinalIgnoreCase))) is { } original)

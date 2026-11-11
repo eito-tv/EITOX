@@ -1,19 +1,27 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
-    <AssemblyName>ModLoader</AssemblyName>
+    <AssemblyName>EITOX</AssemblyName>
     <RootNamespace>ModLoader.App</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <ApplicationIcon Condition="Exists('..\..\assets\modloader.ico')">..\..\assets\modloader.ico</ApplicationIcon>
+    <ApplicationIcon>..\..\assets\eitox.ico</ApplicationIcon>
     <Description>EITOX — Gaming Suite para Left 4 Dead 2</Description>
     <Product>EITOX</Product>
   </PropertyGroup>
 
   <ItemGroup>
     <Resource Include="Assets\**\*" />
+  </ItemGroup>
+
+  <!-- Read at run time by AppEdition: which interface this build shows (Beta or Full). -->
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>EitoxEdition</_Parameter1>
+      <_Parameter2>$(EitoxEdition)</_Parameter2>
+    </AssemblyAttribute>
   </ItemGroup>
 
   <ItemGroup>

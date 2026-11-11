@@ -34,6 +34,20 @@ public partial class App : Application
         }
 
         _context = ModLoaderContext.Create();
+        // Data folder: where it is and, the first time, the move from %LOCALAPPDATA%\ModLoader (versions up to 0.6.0).
+        if (ModLoader.Core.AppDataPaths.LastResolution is { } data)
+        {
+            if (data.Outcome == ModLoader.Core.DataFolderMigrationOutcome.UsingLegacy)
+            {
+                _context.Log.Warn("datos", data.Describe());
+            }
+            else
+            {
+                _context.Log.Info("datos", data.Describe());
+            }
+        }
+
+        _context.Log.Info("inicio", $"{AppEdition.DisplayName} ({(AppEdition.IsBeta ? "Beta" : "Full")}) · Windows {Environment.OSVersion.Version}");
         DispatcherUnhandledException += OnUnhandled;
 
         // --activate-package is what new shortcuts use; --activate-profile keeps shortcuts made by older versions working.
@@ -43,7 +57,7 @@ public partial class App : Application
             return;
         }
 
-        _single = new Mutex(true, @"Local\ModLoader.SingleInstance", out var isNew);
+        _single = new Mutex(true, AppEdition.MutexName, out var isNew);
         if (!isNew && Arg(args, "--screenshots") is null)
         {
             Views.EitoxDialog.Show(null, Views.DialogKind.Info, "EITOX ya está abierto", "Busca la ventana de EITOX en la barra de tareas.", "Entendido", cancel: null);
@@ -72,6 +86,9 @@ public partial class App : Application
         {
             await main.InitializeAsync(); // always, even if recovery failed (H-2)
         }
+
+        // After the first scan, so the app is already visible behind the note.
+        ShowBetaWelcome();
     }
 
     protected override void OnExit(ExitEventArgs e)
@@ -79,6 +96,31 @@ public partial class App : Application
         _context?.Dispose();
         _single?.Dispose();
         base.OnExit(e);
+    }
+
+    /// <summary>Once per beta version: what a beta is and where to report, in a calm tone.</summary>
+    private void ShowBetaWelcome()
+    {
+        var settings = _context!.Settings;
+        if (!AppEdition.IsBeta || settings.BetaWelcomeVersion == AppEdition.Version)
+        {
+            return;
+        }
+
+        Views.EitoxDialog.Show(MainWindow, Views.DialogKind.Info, $"Bienvenido a {AppEdition.DisplayName}",
+            "Gracias por probar EITOX. Esta versión está en pruebas y puede contener errores.\n\n" +
+            "Antes de cambiar archivos del juego, EITOX guarda una copia, y «Juego» → «Restaurar originales» lo deja como estaba.\n\n" +
+            "Si algo falla, no se entiende o se te ocurre una mejora, cuéntalo en «Feedback» (menú de la izquierda).",
+            "Empezar", cancel: null);
+        settings.BetaWelcomeVersion = AppEdition.Version;
+        try
+        {
+            _context.SettingsStore.Save(settings);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _context.Log.Warn("inicio", $"No se pudo guardar el ajuste de bienvenida: {ex.Message}");
+        }
     }
 
     private void OfferInterruptedRecovery(DialogService dialogs)

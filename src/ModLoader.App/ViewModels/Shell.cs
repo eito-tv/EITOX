@@ -97,6 +97,9 @@ public abstract partial class PageViewModel(AppState state) : ObservableObject
     public abstract string Title { get; }
     public abstract string Glyph { get; }
 
+    /// <summary>Technical or unfinished options: shown on the full build, hidden on the Beta (the code is the same).</summary>
+    public bool ShowAdvanced => !AppEdition.IsBeta;
+
     [ObservableProperty]
     private bool _isBusy;
 
@@ -164,7 +167,11 @@ public sealed partial class MainViewModel : ObservableObject
         Diagnostics = new DiagnosticsViewModel(state);
         Home = new HomeViewModel(state, this);
         Eito = new EitoViewModel(state);
-        NavPages = [Home, Library, Packages, Sprays, Tools, Game, Diagnostics, new ActivityViewModel(state)];
+        Feedback = new FeedbackViewModel(state);
+        // The Beta hides the technical activity log (still reachable from Feedback → «Abrir registros»).
+        NavPages = AppEdition.IsBeta
+            ? [Home, Library, Packages, Sprays, Tools, Game, Diagnostics, Feedback]
+            : [Home, Library, Packages, Sprays, Tools, Game, Diagnostics, new ActivityViewModel(state), Feedback];
         Pages = [.. NavPages, Eito];
         _current = Home;
     }
@@ -178,6 +185,7 @@ public sealed partial class MainViewModel : ObservableObject
     public SprayCreatorViewModel Sprays { get; }
     public DiagnosticsViewModel Diagnostics { get; }
     public EitoViewModel Eito { get; }
+    public FeedbackViewModel Feedback { get; }
 
     /// <summary>Main navigation rail; «Eito» sits apart at the bottom.</summary>
     public IReadOnlyList<PageViewModel> NavPages { get; }
@@ -185,14 +193,10 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>Every page, in rail order (used by the screenshot mode).</summary>
     public ObservableCollection<PageViewModel> Pages { get; }
 
-    public static string Version
-    {
-        get
-        {
-            var v = typeof(MainViewModel).Assembly.GetName().Version;
-            return v is null ? "EITOX" : $"EITOX v{v.Major}.{v.Minor}.{v.Build}";
-        }
-    }
+    /// <summary>«EITOX 0.6.0-beta.1» on the sidebar (with «· Developer» on the full build).</summary>
+    public static string Version => AppEdition.DisplayName;
+
+    public static bool IsBeta => AppEdition.IsBeta;
 
     [ObservableProperty]
     private PageViewModel _current;

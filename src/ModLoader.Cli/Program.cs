@@ -33,7 +33,7 @@ internal static class Program
 
     private static int Usage()
     {
-        Console.WriteLine("ModLoader CLI");
+        Console.WriteLine("EITOX CLI (uso avanzado; la aplicación normal es EITOX.exe)");
         Console.WriteLine("  detect                 Detecta Steam y Left 4 Dead 2 (solo lectura)");
         Console.WriteLine("  inspect <vpk> [--crc]  Muestra metadatos y valida un VPK");
         Console.WriteLine("  diagnose               Diagnóstico de la instalación (solo lectura, no repara)");

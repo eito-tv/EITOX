@@ -151,34 +151,34 @@ public sealed partial class DiagnosticsService(
         var state = engine.GetMountState();
         if (state.LinePresent && !state.FolderPresent)
         {
-            issues.Add(new DiagnosticIssue("mount:line-without-folder", Severity.Error, "Ruta de carga de ModLoader sin carpeta",
-                $"gameinfo.txt carga '{InstallEngine.MountFolderName}', pero el paquete de ModLoader no existe.", "Quitar la línea", engine.Unmount, RequiresConfirmation: false));
+            issues.Add(new DiagnosticIssue("mount:line-without-folder", Severity.Error, "Ruta de carga de EITOX sin carpeta",
+                $"gameinfo.txt carga '{InstallEngine.MountFolderName}', pero el paquete de EITOX no existe.", "Quitar la línea", engine.Unmount, RequiresConfirmation: false));
         }
         else if (!state.LinePresent && state.FolderPresent && state.FolderOwned)
         {
             issues.Add(new DiagnosticIssue("mount:folder-without-line", Severity.Warning, "Paquete Versus sin uso",
-                $"Existe {InstallEngine.MountFolderName}\\{InstallEngine.PakName} de ModLoader, pero gameinfo.txt no lo carga.", "Eliminar el paquete", engine.Unmount, RequiresConfirmation: false));
+                $"Existe {InstallEngine.MountFolderName}\\{InstallEngine.PakName} de EITOX, pero gameinfo.txt no lo carga.", "Eliminar el paquete", engine.Unmount, RequiresConfirmation: false));
         }
 
         if (state.MarksLost)
         {
             issues.Add(new DiagnosticIssue("mount:marks-lost", Severity.Warning, "El paquete Versus perdió sus marcas",
-                "Algo ajeno a ModLoader borró su marcador o el comentario «// ModLoader» de gameinfo.txt. ModLoader reconoce el paquete por su registro interno.",
+                "Algo ajeno a EITOX borró su marcador o el comentario «// ModLoader» de gameinfo.txt. EITOX reconoce el paquete por su registro interno.",
                 "Restaurar marcas", engine.RepairMountMarks, RequiresConfirmation: false));
         }
 
         var audit = engine.AuditGameInfo();
         if (audit.HasModLoaderLeftovers)
         {
-            issues.Add(new DiagnosticIssue("gameinfo:modloader-leftovers", Severity.Warning, "Restos de una versión anterior de ModLoader",
-                $"{audit.Obsolete.Count} línea(s) antiguas en gameinfo.txt{(audit.LegacyFolderPresent ? $" y la carpeta {InstallEngine.LegacyMountFolderName}" : string.Empty)}. Son de ModLoader y no se usan.",
+            issues.Add(new DiagnosticIssue("gameinfo:modloader-leftovers", Severity.Warning, "Restos de una versión anterior de EITOX",
+                $"{audit.Obsolete.Count} línea(s) antiguas en gameinfo.txt{(audit.LegacyFolderPresent ? $" y la carpeta {InstallEngine.LegacyMountFolderName}" : string.Empty)}. Son de una versión anterior de EITOX y no se usan.",
                 "Limpiar", engine.CleanModLoaderLeftovers, RequiresConfirmation: false));
         }
 
         foreach (var dup in audit.DuplicatedValues)
         {
             issues.Add(new DiagnosticIssue($"gameinfo:duplicate:{dup}", Severity.Info, $"Línea repetida en gameinfo.txt: '{dup}'",
-                "La misma ruta aparece más de una vez. No es de ModLoader; el juego la carga una sola vez, así que no hace falta tocarla."));
+                "La misma ruta aparece más de una vez. No es de EITOX; el juego la carga una sola vez, así que no hace falta tocarla."));
         }
 
         foreach (var foreign in state.ForeignLines)
@@ -191,7 +191,7 @@ public sealed partial class DiagnosticsService(
                 exists ? Severity.Warning : Severity.Error,
                 exists ? $"Ruta de carga ajena: '{value}'" : $"Ruta de carga ajena rota: '{value}'",
                 exists
-                    ? "gameinfo.txt contiene una línea 'Game' que no es de Valve ni de ModLoader (probablemente de otra herramienta)."
+                    ? "gameinfo.txt contiene una línea 'Game' que no es de Valve ni de EITOX (probablemente de otra herramienta)."
                     : $"gameinfo.txt carga '{value}', pero esa carpeta no existe. Suele ser un resto de otra herramienta.",
                 "Quitar la línea (con respaldo)",
                 () => RemoveForeignLine(value)));
@@ -377,7 +377,7 @@ public sealed partial class DiagnosticsService(
         catch (Exception ex) when (ex is UnauthorizedAccessException or IOException)
         {
             issues.Add(new DiagnosticIssue("env:readonly", Severity.Error, "Sin permiso de escritura en la carpeta del juego",
-                "Ejecuta ModLoader con una cuenta que pueda modificar la carpeta de Steam, o revisa los permisos de la carpeta."));
+                "Ejecuta EITOX con una cuenta que pueda modificar la carpeta de Steam, o revisa los permisos de la carpeta."));
         }
 
         var free = new DriveInfo(Path.GetPathRoot(Path.GetFullPath(game.Root))!).AvailableFreeSpace;

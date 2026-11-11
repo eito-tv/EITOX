@@ -406,7 +406,7 @@
                                     </StackPanel>
                                     <Button.ContextMenu>
                                         <ContextMenu>
-                                            <MenuItem Header="Descargar del Workshop…" Command="{Binding DownloadWorkshopPromptCommand}">
+                                            <MenuItem Header="Descargar del Workshop…" Command="{Binding DownloadWorkshopPromptCommand}" Visibility="{Binding ShowAdvanced, Converter={StaticResource Vis}}">
                                                 <MenuItem.Icon><TextBlock Text="&#xE896;" Style="{StaticResource Icon}" FontSize="14"/></MenuItem.Icon>
                                             </MenuItem>
                                             <MenuItem Header="Instalar un VPK de tu equipo…" Command="{Binding InstallCommand}">

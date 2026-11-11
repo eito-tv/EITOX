@@ -54,6 +54,14 @@ public sealed partial class HomeViewModel : PageViewModel
             new("Limpiar caché", "Elimina datos temporales de EITOX.", "", "TextDim", null),
         ];
 
+        // The Beta shows only what works today; «Próximamente» cards stay on the full build.
+        if (AppEdition.IsBeta)
+        {
+            Tools = [.. Tools.Where(t => t.Action is not null)];
+            Profiles = [.. Profiles.Where(t => t.Action is not null)];
+            QuickActions = [.. QuickActions.Where(t => t.Action is not null)];
+        }
+
         Socials = [.. Branding.UsableSocials.Select(s => new SocialLink(s.Name, s.Url))];
         State.LibraryReloaded += RefreshStats;
     }

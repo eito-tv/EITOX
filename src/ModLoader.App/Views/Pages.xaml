@@ -9,6 +9,7 @@
     <inf:SeverityToBrushConverter x:Key="Sev"/>
     <BooleanToVisibilityConverter x:Key="BoolVis"/>
     <inf:TagToneToBrushConverter x:Key="Tone"/>
+    <inf:SameItemConverter x:Key="SameItem"/>
 
     <!-- ===================== Paquetes de mods ===================== -->
     <DataTemplate DataType="{x:Type vm:PackagesViewModel}">
@@ -304,6 +305,132 @@
     <!-- ===================== Tools ===================== -->
     <DataTemplate DataType="{x:Type vm:ToolsViewModel}">
         <views:ToolsPage/>
+    </DataTemplate>
+
+    <!-- ===================== Feedback (beta, reportes y créditos) ===================== -->
+    <DataTemplate DataType="{x:Type vm:FeedbackViewModel}">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+            <Grid Margin="28,22,28,20" MaxWidth="1100" HorizontalAlignment="Left">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <StackPanel Orientation="Horizontal">
+                    <Grid Width="50" Height="50">
+                        <Border CornerRadius="14" Background="{StaticResource NeonGradient}" Effect="{StaticResource SoftGlow}"/>
+                        <TextBlock Text="{Binding Glyph}" Style="{StaticResource Icon}" FontSize="24" Foreground="White" HorizontalAlignment="Center"/>
+                    </Grid>
+                    <StackPanel Margin="14,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="Feedback" Style="{StaticResource Title}"/>
+                        <TextBlock Text="Cuéntanos qué falla, qué no se entiende o qué te gustaría tener." Style="{StaticResource Dim}"/>
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- Beta notice: honest and calm -->
+                <Border Grid.Row="1" Style="{StaticResource Card}" Margin="0,18,0,0" BorderBrush="{StaticResource Violet}">
+                    <DockPanel>
+                        <Border DockPanel.Dock="Left" Padding="8,3" CornerRadius="7" Background="{StaticResource VioletSoft}" BorderBrush="{StaticResource Violet}" BorderThickness="1"
+                                VerticalAlignment="Top" Margin="0,2,14,0">
+                            <TextBlock Text="{Binding VersionText}" FontWeight="SemiBold" Foreground="{StaticResource VioletHover}"/>
+                        </Border>
+                        <TextBlock TextWrapping="Wrap" Foreground="{StaticResource Text}"
+                                   Text="Esta versión está en pruebas y puede contener errores. Antes de cada cambio en el juego EITOX guarda una copia, y «Juego» → «Restaurar originales» lo deja todo como estaba. Tus reportes son lo que más ayuda a mejorarlo."/>
+                    </DockPanel>
+                </Border>
+
+                <Grid Grid.Row="2" Margin="0,16,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="16"/>
+                        <ColumnDefinition Width="380"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Write a report -->
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Text="Reportar problema / Enviar feedback" Style="{StaticResource Subtitle}"/>
+                            <TextBlock Text="¿Qué quieres contar?" Style="{StaticResource Dim}" Margin="0,4,0,10"/>
+                            <ItemsControl ItemsSource="{Binding Kinds}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type vm:FeedbackKind}">
+                                        <Button Command="{Binding DataContext.ChooseKindCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"
+                                                Margin="0,0,8,8" Tag="{Binding}" AutomationProperties.Name="{Binding Title}">
+                                            <Button.Style>
+                                                <Style TargetType="Button" BasedOn="{StaticResource BaseButton}">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Value="True">
+                                                            <DataTrigger.Binding>
+                                                                <MultiBinding Converter="{StaticResource SameItem}">
+                                                                    <Binding/>
+                                                                    <Binding Path="DataContext.Kind" RelativeSource="{RelativeSource AncestorType=ItemsControl}"/>
+                                                                </MultiBinding>
+                                                            </DataTrigger.Binding>
+                                                            <Setter Property="BorderBrush" Value="{StaticResource Accent}"/>
+                                                            <Setter Property="Background" Value="{StaticResource AccentSoft}"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Button.Style>
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="{Binding Glyph}" Style="{StaticResource Icon}" FontSize="13" Margin="0,0,8,0"/>
+                                                <TextBlock Text="{Binding Title}"/>
+                                            </StackPanel>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock Text="{Binding Hint}" Style="{StaticResource Dim}" Margin="0,6,0,6"/>
+                            <TextBox Text="{Binding Message, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="150" MaxHeight="320"
+                                     VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top" AutomationProperties.Name="Texto del reporte"/>
+                            <TextBlock Style="{StaticResource Dim}" FontSize="11.5" Margin="0,8,0,0"
+                                       Text="Al reporte se añaden la versión de EITOX, la de Windows y si se encontró el juego. No se añaden rutas ni nombres, y EITOX no envía nada por sí mismo."/>
+                            <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                                <Button Style="{StaticResource Primary}" Command="{Binding CopyReportCommand}">
+                                    <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8C8;" Style="{StaticResource Icon}" FontSize="13" Margin="0,0,8,0"/><TextBlock Text="Copiar reporte"/></StackPanel>
+                                </Button>
+                                <Button Command="{Binding SaveReportCommand}">
+                                    <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE74E;" Style="{StaticResource Icon}" FontSize="13" Margin="0,0,8,0"/><TextBlock Text="Guardar como archivo"/></StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Where to send it, and credits -->
+                    <StackPanel Grid.Column="2">
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Text="Cómo enviarlo" Style="{StaticResource Subtitle}"/>
+                                <TextBlock Text="{Binding ContactText}" TextWrapping="Wrap" Margin="0,6,0,10"/>
+                                <Button Style="{StaticResource Primary}" Command="{Binding OpenFeedbackChannelCommand}" HorizontalAlignment="Left" Margin="0,0,0,8"
+                                        Visibility="{Binding HasFeedbackUrl, Converter={StaticResource BoolVis}}" Content="Abrir canal de feedback"/>
+                                <Button Command="{Binding OpenLogsCommand}" HorizontalAlignment="Left" ToolTip="Carpeta con el registro de lo que hizo EITOX; adjúntala si informas de un error">
+                                    <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE838;" Style="{StaticResource Icon}" FontSize="13" Margin="0,0,8,0"/><TextBlock Text="Abrir registros"/></StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource Card}" Margin="0,16,0,0">
+                            <StackPanel>
+                                <TextBlock Text="Créditos" Style="{StaticResource Subtitle}"/>
+                                <ItemsControl ItemsSource="{Binding Credits}" Margin="0,6,0,0">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <DockPanel Margin="0,4">
+                                                <TextBlock Text="•" Foreground="{StaticResource Accent}" Margin="0,0,8,0"/>
+                                                <TextBlock Text="{Binding}" TextWrapping="Wrap" FontSize="12.5" Foreground="{StaticResource TextDim}"/>
+                                            </DockPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Grid>
+            </Grid>
+        </ScrollViewer>
     </DataTemplate>
 
     <!-- ===================== Sprays ===================== -->
