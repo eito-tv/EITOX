@@ -1,0 +1,51 @@
+EITOX 0.6.0-beta.1 — Guía rápida para probar la beta
+=====================================================
+
+EITOX es una suite de herramientas para Left 4 Dead 2: mods para Versus, sprays y configuración del juego.
+Esta versión está en pruebas y puede contener errores. Gracias por probarla.
+
+Antes de empezar
+----------------
+- Windows 10 (1809 o posterior) u 11, de 64 bits. No hace falta instalar .NET ni nada más.
+- Left 4 Dead 2 instalado (Steam lo encuentra solo). Si no aparece, en «Juego» → «Cambiar carpeta» elige la carpeta
+  que contiene «left4dead2».
+- Windows puede mostrar «Windows protegió su PC» (SmartScreen) porque el instalador todavía no está firmado
+  digitalmente. Si lo descargaste del enlace oficial de la beta, pulsa «Más información» → «Ejecutar de todas formas».
+- Cierra Left 4 Dead 2 antes de instalar mods o restaurar archivos.
+
+Qué probar
+----------
+1. Sprays: crea un spray con una imagen (arrastrar, pegar o hacer clic), prueba «Eliminar fondo», texto, marco y
+   «Fondo»; guárdalo y pulsa «Equipar en el juego». La primera vez que uses «Eliminar fondo», EITOX te pedirá
+   descargar un modelo de IA de 176 MB (una sola vez; tus imágenes nunca salen de tu PC).
+2. ModLoader: marca mods de tu biblioteca y pulsa «Crear e instalar» para jugarlos en Versus.
+3. Herramientas: cambia la mira, los glows o los binds y pulsa «Aplicar».
+4. Diagnóstico: comprueba si tu instalación tiene algún problema.
+
+Si algo sale mal
+----------------
+- «Juego» → «Restaurar originales» deja gameinfo.txt y addonlist.txt como estaban antes de EITOX.
+- EITOX guarda una copia de cada archivo del juego antes de cambiarlo.
+
+Enviar feedback
+---------------
+Abre «Feedback» en el menú de la izquierda, elige qué quieres contar, escríbelo y pulsa «Copiar reporte». Pégalo en el
+canal de la beta en Discord o envíaselo a Eito. Si es un error, adjunta la carpeta de «Abrir registros».
+
+Dónde guarda EITOX sus datos
+----------------------------
+%LOCALAPPDATA%\EITOX (ajustes, copias de seguridad, registros y el modelo de IA si lo descargas).
+Si usaste una versión anterior llamada «ModLoader», sus datos se trasladan aquí automáticamente la primera vez.
+
+Al desinstalar
+--------------
+El desinstalador pregunta si quieres borrar también tus datos de EITOX. Si los borras, se pierden las copias de
+seguridad: antes de desinstalar, usa «Juego» → «Restaurar originales» si quieres dejar el juego como estaba.
+
+Para usuarios avanzados
+-----------------------
+Junto a EITOX se instala «eitox-cli.exe», una herramienta de consola para detectar el juego, diagnosticar y
+activar/desactivar el paquete Versus (eitox-cli detect | diagnose | library | versus). No hace falta usarla.
+
+EITOX es un proyecto independiente: no es un producto oficial de Valve ni de Turtle Rock Studios.
+El código fuente es privado durante el desarrollo; se publicará cuando el proyecto esté terminado.

@@ -1,6 +1,6 @@
 namespace ModLoader.Core;
 
-/// <summary>ModLoader's own per-user storage. The root is injectable so tests never touch the real profile.</summary>
+/// <summary>EITOX's own per-user storage. The root is injectable so tests never touch the real profile.</summary>
 public sealed class AppDataPaths
 {
     public AppDataPaths(string root)
@@ -9,11 +9,19 @@ public sealed class AppDataPaths
         Root = Path.GetFullPath(root);
     }
 
-    /// <summary>%LOCALAPPDATA%\ModLoader, or MODLOADER_DATA when set (used for isolated test runs).</summary>
-    public static AppDataPaths Default() =>
-        new(Environment.GetEnvironmentVariable("MODLOADER_DATA") is { Length: > 0 } custom
-            ? custom
-            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ModLoader"));
+    /// <summary>What happened to the data folder the last time <see cref="Default"/> ran (written to the log at start).</summary>
+    public static DataFolderMigrationResult? LastResolution { get; private set; }
+
+    /// <summary>
+    /// %LOCALAPPDATA%\EITOX, or EITOX_DATA (MODLOADER_DATA is still honoured) when set, for isolated test runs. The data of
+    /// earlier versions (%LOCALAPPDATA%\ModLoader) is moved here once; see <see cref="DataFolderMigration"/>.
+    /// </summary>
+    public static AppDataPaths Default()
+    {
+        var result = DataFolderMigration.Resolve(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Environment.GetEnvironmentVariable);
+        LastResolution = result;
+        return new AppDataPaths(result.Root);
+    }
 
     public string Root { get; }
     public string Config => Ensure("config");

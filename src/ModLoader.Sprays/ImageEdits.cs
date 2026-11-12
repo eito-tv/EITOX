@@ -1,8 +1,8 @@
 namespace ModLoader.Sprays;
 
 /// <summary>
-/// The simple edits of the spray editor, kept apart from the picture so they can be changed or undone at any time:
-/// quarter turns, mirroring and the basic light and colour sliders (each from -100 to 100; sharpness from 0 to 100).
+/// The simple edits of the picture layer, kept apart from it so they can be changed or undone at any time: quarter
+/// turns, mirroring and the basic light and colour sliders (each from -100 to 100; sharpness from 0 to 100).
 /// Transparency is never touched.
 /// </summary>
 public sealed record ImageEdits
@@ -19,12 +19,6 @@ public sealed record ImageEdits
     public int Exposure { get; init; }
     public int Sharpness { get; init; }
 
-    /// <summary>Text drawn over the picture (white letters with a dark outline, transparent around), or null.</summary>
-    public RgbaImage? Text { get; init; }
-
-    /// <summary>The words of <see cref="Text"/>, to show and edit them again.</summary>
-    public string TextContent { get; init; } = string.Empty;
-
     public bool HasColorChanges => Brightness != 0 || Contrast != 0 || Saturation != 0 || Exposure != 0 || Sharpness != 0;
 
     public bool IsNone => this == None;
@@ -36,9 +30,7 @@ public sealed record ImageEdits
 
     public ImageEdits WithoutColor() => this with { Brightness = 0, Contrast = 0, Saturation = 0, Exposure = 0, Sharpness = 0 };
 
-    public ImageEdits WithText(RgbaImage? text, string content) => this with { Text = text, TextContent = text is null ? string.Empty : content };
-
-    /// <summary>The picture with these edits: mirror, turn, light and colour, sharpness, then the text on top.</summary>
+    /// <summary>The picture with these edits: mirror, turn, then light and colour, then sharpness.</summary>
     public RgbaImage Apply(RgbaImage src)
     {
         ArgumentNullException.ThrowIfNull(src);
@@ -64,29 +56,7 @@ public sealed record ImageEdits
             img = Sharpen(img, Sharpness / 100.0);
         }
 
-        if (Text is not null)
-        {
-            img = StampText(img, Text);
-        }
-
         return img;
-    }
-
-    /// <summary>
-    /// The text across the lower part of what the picture shows: as wide as 90 % of the visible area (never taller than a
-    /// quarter of it), its bottom a little above the bottom of the visible area. A picture with transparent margins keeps
-    /// them; the text is blended over it.
-    /// </summary>
-    private static RgbaImage StampText(RgbaImage img, RgbaImage text)
-    {
-        var area = ImageOps.VisibleBounds(img) ?? (0, 0, img.Width, img.Height);
-        var scale = Math.Min(area.Width * 0.9 / text.Width, area.Height * 0.25 / text.Height);
-        var w = text.Width * scale;
-        var h = text.Height * scale;
-        var x = area.X + ((area.Width - w) / 2);
-        var y = area.Y + area.Height - h - (area.Height * 0.04);
-        var layer = ImageOps.Place(text, img.Width, img.Height, scale, scale, x, y);
-        return ImageOps.Over(img, layer);
     }
 
     private RgbaImage AdjustColor(RgbaImage src)

@@ -1,7 +1,7 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <!-- Eito brand artwork supplied by its owner: RGB ring for highlights, white for quiet placements. -->
-    <BitmapImage x:Key="LogoImage" UriSource="pack://application:,,,/ModLoader;component/Assets/eito-rgb.png"/>
-    <BitmapImage x:Key="LogoWhite" UriSource="pack://application:,,,/ModLoader;component/Assets/eito-white.png"/>
-    <BitmapImage x:Key="BannerImage" UriSource="pack://application:,,,/ModLoader;component/Assets/l4d2-banner.jpg"/>
+    <BitmapImage x:Key="LogoImage" UriSource="pack://application:,,,/EITOX;component/Assets/eito-rgb.png"/>
+    <BitmapImage x:Key="LogoWhite" UriSource="pack://application:,,,/EITOX;component/Assets/eito-white.png"/>
+    <BitmapImage x:Key="BannerImage" UriSource="pack://application:,,,/EITOX;component/Assets/l4d2-banner.jpg"/>
 </ResourceDictionary>

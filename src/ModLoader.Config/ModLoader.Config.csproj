@@ -4,6 +4,7 @@
     <ProjectReference Include="..\ModLoader.Core\ModLoader.Core.csproj" />
     <ProjectReference Include="..\ModLoader.Logging\ModLoader.Logging.csproj" />
     <ProjectReference Include="..\ModLoader.Backup\ModLoader.Backup.csproj" />
+    <ProjectReference Include="..\ModLoader.Vpk\ModLoader.Vpk.csproj" />
   </ItemGroup>
 
   <PropertyGroup>

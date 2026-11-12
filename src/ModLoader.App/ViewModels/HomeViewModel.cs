@@ -31,10 +31,10 @@ public sealed partial class HomeViewModel : PageViewModel
             new("ModLoader", "Instala, organiza y administra mods.", "", "Violet", Go(() => _shell.Current = _shell.Library)),
             new("Sprites", "Convierte imágenes en sprays e instálalos.", "", "Blue", Go(() => _shell.Current = _shell.Sprays)),
             new("HUD", "Personaliza la interfaz del juego.", "", "Orange", null),
-            new("Crosshair", "Configura y personaliza la mira.", string.Empty, "Ok", Go(() => _shell.OpenTools(1)), CrosshairIcon: true),
-            new("Autoexec", "Administra configuraciones y comandos.", "", "Accent", Go(() => _shell.OpenTools(0))),
+            new("Crosshair", "Configura y personaliza la mira.", string.Empty, "Ok", Go(() => _shell.OpenTools("crosshair")), CrosshairIcon: true),
+            new("Autoexec", "Administra configuraciones y comandos.", "", "Accent", Go(() => _shell.OpenTools(null))),
             new("Optimización", "Ajustes orientados a FPS y estabilidad.", "", "Warn", null),
-            new("Herramientas", "Cámara, ajustes visuales y más utilidades.", "", "Pink", Go(() => _shell.Current = _shell.Tools)),
+            new("Herramientas", "Glows, binds, LERP, controles y más.", "", "Pink", Go(() => _shell.Current = _shell.Tools)),
             new("Eito", "Conoce a Eito y sigue sus redes.", "", "VioletHover", Go(() => _shell.Current = _shell.Eito)),
         ];
 
@@ -53,6 +53,14 @@ public sealed partial class HomeViewModel : PageViewModel
             new("Volver a la configuración original", "gameinfo.txt y addonlist.txt como antes de EITOX.", "", "Orange", RestoreOriginalsAsync),
             new("Limpiar caché", "Elimina datos temporales de EITOX.", "", "TextDim", null),
         ];
+
+        // The Beta shows only what works today; «Próximamente» cards stay on the full build.
+        if (AppEdition.IsBeta)
+        {
+            Tools = [.. Tools.Where(t => t.Action is not null)];
+            Profiles = [.. Profiles.Where(t => t.Action is not null)];
+            QuickActions = [.. QuickActions.Where(t => t.Action is not null)];
+        }
 
         Socials = [.. Branding.UsableSocials.Select(s => new SocialLink(s.Name, s.Url))];
         State.LibraryReloaded += RefreshStats;

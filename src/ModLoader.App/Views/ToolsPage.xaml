@@ -1,0 +1,976 @@
+<UserControl x:Class="ModLoader.App.Views.ToolsPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:ModLoader.App.ViewModels"
+             xmlns:inf="clr-namespace:ModLoader.App.Infrastructure"
+             AllowDrop="True" DragOver="OnDragOver" Drop="OnDrop">
+    <UserControl.Resources>
+        <inf:NullToCollapsedConverter x:Key="Vis"/>
+        <BooleanToVisibilityConverter x:Key="BoolVis"/>
+        <inf:ToolToneToBrushConverter x:Key="ToneBrush"/>
+        <inf:LineToneToBrushConverter x:Key="LineBrush"/>
+        <inf:AngleConverter x:Key="Angle"/>
+
+        <!-- Simple 2D silhouettes for the glow preview (no game art). -->
+        <Geometry x:Key="FigureGeo">M20,2 A6,6 0 1 1 19.99,2 Z M11,16 H29 Q32,16 32,19 L33,38 H28 L27,58 H22 L21,40 H19 L18,58 H13 L12,38 H7 L8,19 Q8,16 11,16 Z</Geometry>
+        <Geometry x:Key="WeaponGeo">M2,14 H30 L34,10 H52 V16 H46 L44,20 H30 L26,30 H18 L20,20 H2 Z</Geometry>
+        <Geometry x:Key="FileGeo">M4,1 H14 L19,6 V23 H4 Z M14,1 V6 H19</Geometry>
+
+        <Style x:Key="SwatchButton" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Margin" Value="0,0,6,6"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Width="26" Height="26" CornerRadius="7" Background="{Binding Brush}" BorderBrush="#33FFFFFF" BorderThickness="1" ToolTip="{Binding Name}"/>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="White"/>
+                                <Setter TargetName="Bd" Property="BorderThickness" Value="2"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="ModuleCard" TargetType="Border" BasedOn="{StaticResource Card}">
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Margin" Value="0,0,0,12"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                    <Setter Property="BorderBrush" Value="{StaticResource Violet}"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="TabChip" TargetType="ListBoxItem">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="Bd" Padding="14,7" Margin="0,0,6,0" CornerRadius="9" Background="{StaticResource Surface2}" BorderBrush="{StaticResource Border}" BorderThickness="1">
+                            <ContentPresenter TextElement.Foreground="{StaticResource TextDim}"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource VioletSoft}"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Violet}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Module icon: Fluent glyph, or the crosshair drawing. -->
+        <DataTemplate x:Key="ModuleIcon" DataType="{x:Type vm:ToolModuleViewModel}">
+            <Grid Width="22" Height="22">
+                <TextBlock Text="{Binding Glyph}" Style="{StaticResource Icon}" FontSize="18" HorizontalAlignment="Center" Foreground="{StaticResource Text}"
+                           Visibility="{Binding UsesCrosshairIcon, Converter={StaticResource Vis}, ConverterParameter=invert}"/>
+                <Viewbox Visibility="{Binding UsesCrosshairIcon, Converter={StaticResource BoolVis}}">
+                    <Path Data="{StaticResource CrosshairGeo}" Stroke="{StaticResource Text}" StrokeThickness="2" Width="24" Height="24"/>
+                </Viewbox>
+            </Grid>
+        </DataTemplate>
+
+        <!-- A slider or switch bound to one cvar. -->
+        <DataTemplate x:Key="FieldRow" DataType="{x:Type vm:SettingField}">
+            <Grid Margin="0,7">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="230"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="96"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel VerticalAlignment="Center" Margin="0,0,14,0">
+                    <TextBlock Text="{Binding Label}" FontWeight="SemiBold"/>
+                    <TextBlock Text="{Binding Help}" Style="{StaticResource Dim}" FontSize="11.5"/>
+                </StackPanel>
+                <Slider Grid.Column="1" Minimum="{Binding Min}" Maximum="{Binding Max}" Value="{Binding Value}" SmallChange="{Binding Step}" LargeChange="{Binding Step}"
+                        TickFrequency="{Binding Step}" IsSnapToTickEnabled="True" VerticalAlignment="Center" AutomationProperties.Name="{Binding Label}"
+                        Visibility="{Binding IsToggle, Converter={StaticResource Vis}, ConverterParameter=invert}"/>
+                <ToggleButton Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding IsOn}" HorizontalAlignment="Left" AutomationProperties.Name="{Binding Label}"
+                              Visibility="{Binding IsToggle, Converter={StaticResource BoolVis}}"/>
+                <TextBlock Grid.Column="2" Text="{Binding Display}" HorizontalAlignment="Right" VerticalAlignment="Center" FontFamily="Consolas" Foreground="{StaticResource Accent}"/>
+            </Grid>
+        </DataTemplate>
+
+        <!-- ============================== Glows ============================== -->
+        <DataTemplate DataType="{x:Type vm:GlowsToolModule}">
+            <StackPanel>
+                <ListBox ItemsSource="{Binding Tabs}" SelectedItem="{Binding SelectedTab}" ItemContainerStyle="{StaticResource TabChip}" Background="Transparent" BorderThickness="0"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    <ListBox.ItemsPanel>
+                        <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+                    </ListBox.ItemsPanel>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate><TextBlock Text="{Binding Title}"/></DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <TextBlock Text="{Binding SelectedTab.Explanation}" Style="{StaticResource Dim}" Margin="2,8,0,12"/>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="300"/>
+                        <ColumnDefinition Width="18"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <Border CornerRadius="10" Height="230" ClipToBounds="True" BorderBrush="{StaticResource Border}" BorderThickness="1">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                    <GradientStop Color="#1B2236" Offset="0"/>
+                                    <GradientStop Color="#0B0F19" Offset="0.75"/>
+                                    <GradientStop Color="#151A26" Offset="1"/>
+                                </LinearGradientBrush>
+                            </Border.Background>
+                            <ItemsControl ItemsSource="{Binding VisibleColors}" VerticalAlignment="Center" HorizontalAlignment="Center"
+                                          Opacity="{Binding PulseOpacity}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><WrapPanel HorizontalAlignment="Center"/></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type vm:GlowColorItem}">
+                                        <StackPanel Margin="7,6" Width="58" ToolTip="{Binding Label}">
+                                            <Viewbox Height="78">
+                                                <Path Stroke="{Binding Brush}" StrokeThickness="1.6" Fill="#14000000" Width="40" Height="60">
+                                                    <Path.Style>
+                                                        <Style TargetType="Path">
+                                                            <Setter Property="Data" Value="{StaticResource FigureGeo}"/>
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding DataContext.IsItemsTab, RelativeSource={RelativeSource AncestorType=ItemsControl}}" Value="True">
+                                                                    <Setter Property="Data" Value="{StaticResource WeaponGeo}"/>
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Path.Style>
+                                                    <Path.Effect>
+                                                        <DropShadowEffect Color="{Binding Color}" BlurRadius="16" ShadowDepth="0" Opacity="1"/>
+                                                    </Path.Effect>
+                                                </Path>
+                                            </Viewbox>
+                                            <TextBlock Text="{Binding Label}" FontSize="10" Foreground="{StaticResource TextDim}" TextAlignment="Center" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Border>
+                        <TextBlock Text="Vista previa aproximada: el color exacto depende del mapa y la iluminación." Style="{StaticResource Dim}" FontSize="11" Margin="2,6,0,0"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="2">
+                        <ItemsControl ItemsSource="{Binding VisibleColors}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type vm:GlowColorItem}">
+                                    <Grid Margin="0,0,0,10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <ToggleButton x:Name="Pick" Width="34" Height="34" Cursor="Hand" Margin="0,0,12,0" VerticalAlignment="Center" AutomationProperties.Name="{Binding Label}">
+                                            <ToggleButton.Template>
+                                                <ControlTemplate TargetType="ToggleButton">
+                                                    <Border CornerRadius="9" Background="{Binding Brush}" BorderBrush="#55FFFFFF" BorderThickness="1">
+                                                        <Border.Effect>
+                                                            <DropShadowEffect Color="{Binding Color}" BlurRadius="10" ShadowDepth="0" Opacity="0.7"/>
+                                                        </Border.Effect>
+                                                    </Border>
+                                                </ControlTemplate>
+                                            </ToggleButton.Template>
+                                        </ToggleButton>
+                                        <Popup IsOpen="{Binding IsChecked, ElementName=Pick, Mode=TwoWay}" PlacementTarget="{Binding ElementName=Pick}" Placement="Bottom" StaysOpen="False" AllowsTransparency="True">
+                                            <Border Background="{StaticResource Surface3}" BorderBrush="{StaticResource Border}" BorderThickness="1" CornerRadius="10" Padding="12" Margin="0,6,0,0" Width="220">
+                                                <StackPanel>
+                                                    <TextBlock Text="Elige un color" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                                                    <ItemsControl ItemsSource="{x:Static vm:Swatch.Palette}">
+                                                        <ItemsControl.ItemsPanel>
+                                                            <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+                                                        </ItemsControl.ItemsPanel>
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate>
+                                                                <Button Style="{StaticResource SwatchButton}" CommandParameter="{Binding}"
+                                                                        Command="{Binding DataContext.PickCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"/>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                    <TextBlock Text="Color propio (#RRGGBB)" Style="{StaticResource Dim}" FontSize="11" Margin="0,4,0,4"/>
+                                                    <TextBox Text="{Binding HexInput, UpdateSourceTrigger=PropertyChanged}" FontFamily="Consolas" AutomationProperties.Name="Color en hexadecimal"/>
+                                                </StackPanel>
+                                            </Border>
+                                        </Popup>
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="{Binding Label}" FontWeight="SemiBold"/>
+                                                <Ellipse Width="7" Height="7" Fill="{StaticResource VioletHover}" Margin="8,0,0,0" VerticalAlignment="Center" ToolTip="Cambio sin aplicar"
+                                                         Visibility="{Binding IsModified, Converter={StaticResource BoolVis}}"/>
+                                            </StackPanel>
+                                            <TextBlock Text="{Binding Detail}" Style="{StaticResource Dim}" FontSize="11.5"/>
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="2" Text="{Binding Hex}" FontFamily="Consolas" Foreground="{StaticResource TextDim}" VerticalAlignment="Center" ToolTip="{Binding Cvar}"/>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <StackPanel Visibility="{Binding IsHealthTab, Converter={StaticResource BoolVis}}" Margin="0,4,0,0">
+                            <TextBlock Text="EFECTO DE PULSO (DEL PROPIO JUEGO)" Style="{StaticResource SectionLabel}" Margin="0,6,0,2"/>
+                            <ContentControl Content="{Binding PulseEnabled}" ContentTemplate="{StaticResource FieldRow}"/>
+                            <ContentControl Content="{Binding PulseAmount}" ContentTemplate="{StaticResource FieldRow}"/>
+                            <ContentControl Content="{Binding PulseSpeed}" ContentTemplate="{StaticResource FieldRow}"/>
+                            <ContentControl Content="{Binding IncludeBuffer}" ContentTemplate="{StaticResource FieldRow}"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Grid>
+                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                    <CheckBox Style="{StaticResource TickBox}" IsChecked="{Binding SameInColorblind}" AutomationProperties.Name="Mismos colores en modo daltónico"/>
+                    <TextBlock Text="Usar los mismos colores con el modo daltónico del juego" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                </StackPanel>
+                <Border Background="#141E2A4D" BorderBrush="{StaticResource Border}" BorderThickness="1" CornerRadius="8" Padding="12,9" Margin="0,12,0,0">
+                    <TextBlock Style="{StaticResource Dim}" FontSize="11.5"
+                               Text="Left 4 Dead 2 no deja cambiar el brillo ni el grosor del contorno (cl_glow_brightness y cl_glow_blur_scale requieren sv_cheats). Tampoco hay parpadeo entre dos colores: haría falta un script con «wait» que puede congelar el juego, así que EITOX solo usa el pulso nativo."/>
+                </Border>
+            </StackPanel>
+        </DataTemplate>
+
+        <!-- ============================== Crosshair ============================== -->
+        <DataTemplate DataType="{x:Type vm:CrosshairToolModule}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="280"/>
+                    <ColumnDefinition Width="20"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                    <Border CornerRadius="10" Height="200" ClipToBounds="True" BorderBrush="{StaticResource Border}" BorderThickness="1">
+                        <Border.Background>
+                            <RadialGradientBrush Center="0.5,0.55" RadiusX="0.8" RadiusY="0.8">
+                                <GradientStop Color="#3A4458" Offset="0"/>
+                                <GradientStop Color="#1A2030" Offset="0.6"/>
+                                <GradientStop Color="#0B0E16" Offset="1"/>
+                            </RadialGradientBrush>
+                        </Border.Background>
+                        <Grid>
+                            <Path Data="M0,200 L110,120 H170 L280,200 Z M110,120 V40 H170 V120" Stroke="#2A3346" StrokeThickness="1.5" Fill="#10000000"/>
+                            <Grid HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="{Binding ShowsCrosshair, Converter={StaticResource BoolVis}}">
+                                <Rectangle Width="12" Height="{Binding LineThickness}" Fill="{Binding PreviewBrush}" Margin="{Binding LeftArm}"/>
+                                <Rectangle Width="12" Height="{Binding LineThickness}" Fill="{Binding PreviewBrush}" Margin="{Binding RightArm}"/>
+                                <Rectangle Width="{Binding LineThickness}" Height="12" Fill="{Binding PreviewBrush}" Margin="{Binding TopArm}"/>
+                                <Rectangle Width="{Binding LineThickness}" Height="12" Fill="{Binding PreviewBrush}" Margin="{Binding BottomArm}"/>
+                            </Grid>
+                            <TextBlock Text="Mira oculta" Foreground="{StaticResource TextDim}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                       Visibility="{Binding ShowsCrosshair, Converter={StaticResource Vis}, ConverterParameter=invert}"/>
+                        </Grid>
+                    </Border>
+                    <Button Command="{Binding SimulateShotCommand}" HorizontalAlignment="Left" Margin="0,8,0,0">
+                        <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE768;" Style="{StaticResource Icon}" FontSize="12" Margin="0,0,8,0"/><TextBlock Text="Simular disparo"/></StackPanel>
+                    </Button>
+                </StackPanel>
+                <StackPanel Grid.Column="2">
+                    <ContentControl Content="{Binding Visible}" ContentTemplate="{StaticResource FieldRow}"/>
+                    <Grid Margin="0,7">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="230"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Margin="0,0,14,0">
+                            <TextBlock Text="Color" FontWeight="SemiBold"/>
+                            <TextBlock Text="Elige uno o escribe el tuyo (#RRGGBB)." Style="{StaticResource Dim}" FontSize="11.5"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1">
+                            <ItemsControl ItemsSource="{Binding Palette}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Button Style="{StaticResource SwatchButton}" CommandParameter="{Binding}"
+                                                Command="{Binding DataContext.PickCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"/>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBox Text="{Binding HexInput, UpdateSourceTrigger=PropertyChanged}" Width="110" HorizontalAlignment="Left" FontFamily="Consolas" AutomationProperties.Name="Color de la mira"/>
+                        </StackPanel>
+                    </Grid>
+                    <ContentControl Content="{Binding Alpha}" ContentTemplate="{StaticResource FieldRow}"/>
+                    <ContentControl Content="{Binding Thickness}" ContentTemplate="{StaticResource FieldRow}"/>
+                    <ContentControl Content="{Binding Dynamic}" ContentTemplate="{StaticResource FieldRow}"/>
+                    <Border Background="#141E2A4D" BorderBrush="{StaticResource Border}" BorderThickness="1" CornerRadius="8" Padding="12,9" Margin="0,8,0,0">
+                        <TextBlock Style="{StaticResource Dim}" FontSize="11.5"
+                                   Text="Left 4 Dead 2 no permite cambiar el tamaño, la separación ni el estilo de la mira (no existen cl_crosshair_size, _gap ni _style en este juego). Solo color, opacidad, grosor y si es dinámica."/>
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </DataTemplate>
+
+        <!-- ============================== LERP ============================== -->
+        <DataTemplate DataType="{x:Type vm:LerpToolModule}">
+            <StackPanel>
+                <ItemsControl ItemsSource="{Binding Choices}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><UniformGrid Columns="4"/></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="{x:Type vm:LerpChoice}">
+                            <Button Command="{Binding DataContext.ChooseCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"
+                                    Margin="0,0,8,0" Padding="12,10" HorizontalContentAlignment="Stretch">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource BaseButton}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                <Setter Property="BorderBrush" Value="{StaticResource Ok}"/>
+                                                <Setter Property="Background" Value="#1434D399"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
+                                    <TextBlock Text="{Binding Tagline}" FontSize="11.5">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Foreground" Value="{StaticResource TextDim}"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsRecommended}" Value="True">
+                                                        <Setter Property="Foreground" Value="{StaticResource Ok}"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </StackPanel>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Text="{Binding Explanation}" TextWrapping="Wrap" Margin="2,12,0,12"/>
+                <TextBlock Text="RETRASO DE INTERPOLACIÓN SEGÚN EL SERVIDOR" Style="{StaticResource SectionLabel}"/>
+                <ItemsControl ItemsSource="{Binding Bars}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="{x:Type vm:LerpBar}">
+                            <Grid Margin="0,3">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="150"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{Binding Server}" Foreground="{StaticResource TextDim}"/>
+                                <Border Grid.Column="1" Width="{Binding Width}" Height="10" CornerRadius="5" Background="{StaticResource BrandGradient}" VerticalAlignment="Center"/>
+                                <TextBlock Grid.Column="2" Text="{Binding Text}" FontFamily="Consolas" Margin="10,0,0,0"/>
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Style="{StaticResource Dim}" FontSize="11.5" Margin="0,6,0,0"
+                           Text="Menos retraso = ves la posición de los demás más al día; más retraso = movimiento más suave cuando la red falla. Ningún valor es «el mejor» en todos los casos."/>
+                <StackPanel Visibility="{Binding IsCustom, Converter={StaticResource BoolVis}}" Margin="0,10,0,0">
+                    <ContentControl Content="{Binding InterpMs}" ContentTemplate="{StaticResource FieldRow}"/>
+                    <ContentControl Content="{Binding Ratio}" ContentTemplate="{StaticResource FieldRow}"/>
+                    <ContentControl Content="{Binding UpdateRate}" ContentTemplate="{StaticResource FieldRow}"/>
+                </StackPanel>
+                <TextBlock Text="{Binding ValuesText}" FontFamily="Consolas" FontSize="11.5" Foreground="{StaticResource TextDim}" TextWrapping="Wrap" Margin="0,10,0,0"/>
+            </StackPanel>
+        </DataTemplate>
+
+        <!-- ============================== Binds ============================== -->
+        <DataTemplate DataType="{x:Type vm:BindsToolModule}">
+            <StackPanel>
+                <Border BorderBrush="{StaticResource Border}" BorderThickness="1" CornerRadius="10" Padding="12" Background="{StaticResource Surface2}">
+                    <StackPanel>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="150"/>
+                                <ColumnDefinition Width="200"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Border x:Name="KeyBox" Focusable="True" Cursor="Hand" CornerRadius="8" BorderThickness="1" Padding="10,7" Margin="0,0,8,0"
+                                    Background="{StaticResource Surface}" BorderBrush="{StaticResource Border}" FocusVisualStyle="{x:Null}"
+                                    PreviewKeyDown="OnKeyCapture" PreviewMouseDown="OnKeyBoxMouse" MouseWheel="OnKeyBoxWheel"
+                                    AutomationProperties.Name="Tecla del bind" ToolTip="Haz clic y pulsa la tecla (también botones laterales y rueda del ratón)">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE765;" Style="{StaticResource Icon}" FontSize="13" Foreground="{StaticResource TextDim}" Margin="0,0,8,0"/>
+                                    <TextBlock Text="{Binding NewKeyDisplay}"/>
+                                </StackPanel>
+                            </Border>
+                            <ComboBox Grid.Column="1" ItemsSource="{Binding ActionOptions}" SelectedItem="{Binding NewAction}" DisplayMemberPath="Label" Margin="0,0,8,0" AutomationProperties.Name="Acción del bind"/>
+                            <Grid Grid.Column="2" Margin="0,0,8,0" Visibility="{Binding NewNeedsText, Converter={StaticResource BoolVis}}">
+                                <TextBox Text="{Binding NewText, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Texto del bind"/>
+                                <TextBlock Text="{Binding NewPlaceholder}" Foreground="{StaticResource TextDim}" Margin="10,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"
+                                           Visibility="{Binding NewText, Converter={StaticResource Vis}, ConverterParameter=invert}"/>
+                            </Grid>
+                            <Button Grid.Column="3" Style="{StaticResource Primary}" Command="{Binding AddBindCommand}" Margin="0">
+                                <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE710;" Style="{StaticResource Icon}" FontSize="12" Margin="0,0,8,0"/><TextBlock Text="Agregar bind"/></StackPanel>
+                            </Button>
+                        </Grid>
+                        <TextBlock Text="{Binding NewKeyWarning}" Foreground="{StaticResource Warn}" FontSize="11.5" Margin="2,6,0,0" Visibility="{Binding NewKeyWarning, Converter={StaticResource Vis}}"/>
+                    </StackPanel>
+                </Border>
+                <TextBlock Text="No hay binds en tu autoexec." Style="{StaticResource Dim}" Margin="2,12,0,0"
+                           Visibility="{Binding Rows.Count, Converter={StaticResource Vis}, ConverterParameter=invert}"/>
+                <ItemsControl ItemsSource="{Binding Rows}" Margin="0,10,0,0">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="{x:Type vm:BindRow}">
+                            <StackPanel Margin="0,0,0,8">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="110"/>
+                                        <ColumnDefinition Width="200"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Border CornerRadius="8" BorderBrush="{StaticResource Violet}" BorderThickness="1.5" Background="{StaticResource VioletSoft}" Padding="10,6" Margin="0,0,8,0" HorizontalAlignment="Left" MinWidth="44">
+                                        <TextBlock Text="{Binding KeyDisplay}" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                                    </Border>
+                                    <ComboBox Grid.Column="1" ItemsSource="{x:Static vm:BindsToolModule.Actions}" SelectedItem="{Binding Action}" DisplayMemberPath="Label" Margin="0,0,8,0"
+                                              AutomationProperties.Name="Acción"/>
+                                    <TextBox Grid.Column="2" Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,8,0" AutomationProperties.Name="Texto"
+                                             Visibility="{Binding NeedsText, Converter={StaticResource BoolVis}}"/>
+                                    <Button Grid.Column="3" Style="{StaticResource Ghost}" ToolTip="Quitar bind" AutomationProperties.Name="Quitar bind"
+                                            Command="{Binding DataContext.RemoveBindCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}">
+                                        <TextBlock Text="&#xE74D;" Style="{StaticResource Icon}" FontSize="14"/>
+                                    </Button>
+                                </Grid>
+                                <TextBlock Text="{Binding Warning}" Foreground="{StaticResource Warn}" FontSize="11.5" Margin="118,3,0,0" Visibility="{Binding Warning, Converter={StaticResource Vis}}"/>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Style="{StaticResource Dim}" FontSize="11.5" Margin="2,4,0,0"
+                           Text="EITOX escribe la sintaxis correcta (bind &quot;b&quot; &quot;say_team …&quot;). Las teclas de movimiento del null movement se gestionan en Controles."/>
+            </StackPanel>
+        </DataTemplate>
+
+        <!-- ============================== FPS ============================== -->
+        <DataTemplate DataType="{x:Type vm:FpsToolModule}">
+            <StackPanel>
+                <ItemsControl ItemsSource="{Binding Limits}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><UniformGrid Columns="5"/></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="{x:Type vm:FpsChoice}">
+                            <Button Command="{Binding DataContext.SetLimitCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"
+                                    Margin="0,0,8,0" Padding="10,8" HorizontalContentAlignment="Stretch">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Label}" FontWeight="SemiBold"/>
+                                    <TextBlock Text="{Binding Hint}" FontSize="11" Foreground="{StaticResource TextDim}" TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <ItemsControl ItemsSource="{Binding Fields}" ItemTemplate="{StaticResource FieldRow}" Margin="0,8,0,0"/>
+                <Border Background="#141E2A4D" BorderBrush="{StaticResource Border}" BorderThickness="1" CornerRadius="8" Padding="12,10" Margin="0,8,0,0">
+                    <StackPanel>
+                        <TextBlock Text="Lo que EITOX no incluye, y por qué" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                        <ItemsControl ItemsSource="{Binding LeftOut}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <DockPanel Margin="0,2">
+                                        <TextBlock Text="•" Foreground="{StaticResource TextDim}" Margin="0,0,8,0"/>
+                                        <TextBlock Text="{Binding}" Style="{StaticResource Dim}" FontSize="11.5"/>
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </DataTemplate>
+
+        <!-- ============================== Controles ============================== -->
+        <DataTemplate DataType="{x:Type vm:ControlsToolModule}">
+            <StackPanel>
+                <Border BorderBrush="{StaticResource Border}" BorderThickness="1" CornerRadius="10" Padding="14" Background="{StaticResource Surface2}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Text="Null movement" FontWeight="SemiBold" FontSize="14"/>
+                            <TextBlock Style="{StaticResource Dim}" Margin="0,4,0,8"
+                                       Text="Si pulsas dos direcciones opuestas a la vez (A y D), normalmente se anulan y te quedas quieto. Con null movement manda la última tecla que pulsaste, y al soltarla sigues hacia la otra."/>
+                            <StackPanel Orientation="Horizontal">
+                                <Border CornerRadius="6" BorderBrush="{StaticResource Border}" BorderThickness="1" Padding="9,4"><TextBlock Text="A" FontWeight="SemiBold"/></Border>
+                                <TextBlock Text=" + " Foreground="{StaticResource TextDim}" VerticalAlignment="Center" Margin="6,0"/>
+                                <Border CornerRadius="6" BorderBrush="{StaticResource Violet}" BorderThickness="1.5" Padding="9,4"><TextBlock Text="D" FontWeight="SemiBold"/></Border>
+                                <TextBlock Text="→  vas a la derecha (la última pulsada)" Foreground="{StaticResource TextDim}" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                            </StackPanel>
+                            <TextBlock Margin="0,8,0,0" Style="{StaticResource Dim}" FontSize="11.5">
+                                <Run Text="Teclas de movimiento detectadas:"/> <Run Text="{Binding KeysText, Mode=OneWay}" Foreground="{StaticResource Text}"/>
+                                <Run Text=". Al desactivarlo, EITOX vuelve a asignarlas al movimiento normal (el juego las guarda en config.cfg)."/>
+                            </TextBlock>
+                        </StackPanel>
+                        <ToggleButton Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding NullMovement}" VerticalAlignment="Top" AutomationProperties.Name="Null movement"/>
+                    </Grid>
+                </Border>
+                <ItemsControl ItemsSource="{Binding Fields}" ItemTemplate="{StaticResource FieldRow}" Margin="0,8,0,0"/>
+            </StackPanel>
+        </DataTemplate>
+
+        <!-- ============================== Imagen ============================== -->
+        <DataTemplate DataType="{x:Type vm:ImageToolModule}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="20"/>
+                    <ColumnDefinition Width="220"/>
+                </Grid.ColumnDefinitions>
+                <ItemsControl ItemsSource="{Binding Fields}" ItemTemplate="{StaticResource FieldRow}"/>
+                <StackPanel Grid.Column="2">
+                    <Border CornerRadius="10" Height="120" BorderBrush="{StaticResource Border}" BorderThickness="1" Background="#0B0F19" ClipToBounds="True">
+                        <Grid>
+                            <Line X1="110" Y1="112" X2="110" Y2="0" Stroke="{StaticResource Accent}" StrokeThickness="2" RenderTransformOrigin="0,0">
+                                <Line.RenderTransform>
+                                    <RotateTransform CenterX="110" CenterY="112" Angle="{Binding HalfFov, Converter={StaticResource Angle}, ConverterParameter=neg}"/>
+                                </Line.RenderTransform>
+                            </Line>
+                            <Line X1="110" Y1="112" X2="110" Y2="0" Stroke="{StaticResource Accent}" StrokeThickness="2">
+                                <Line.RenderTransform>
+                                    <RotateTransform CenterX="110" CenterY="112" Angle="{Binding HalfFov}"/>
+                                </Line.RenderTransform>
+                            </Line>
+                            <Ellipse Width="10" Height="10" Fill="{StaticResource Violet}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="105,107,0,0"/>
+                            <TextBlock Text="Campo de visión (vista desde arriba)" FontSize="10" Foreground="{StaticResource TextDim}" Margin="8,6,0,0"/>
+                        </Grid>
+                    </Border>
+                    <Border CornerRadius="10" Height="60" Margin="0,10,0,0" BorderBrush="{StaticResource Border}" BorderThickness="1" ClipToBounds="True">
+                        <Grid>
+                            <Grid.Background>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                    <GradientStop Color="#000000" Offset="0"/>
+                                    <GradientStop Color="#5A6478" Offset="0.5"/>
+                                    <GradientStop Color="#E6EAF2" Offset="1"/>
+                                </LinearGradientBrush>
+                            </Grid.Background>
+                            <Border Background="Black" Opacity="{Binding GammaShade}"/>
+                            <TextBlock Text="Brillo aproximado" FontSize="10" Foreground="#DDFFFFFF" Margin="8,6,0,0"/>
+                        </Grid>
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </DataTemplate>
+
+        <!-- ============================== Audio ============================== -->
+        <DataTemplate DataType="{x:Type vm:AudioToolModule}">
+            <StackPanel>
+                <ItemsControl ItemsSource="{Binding Fields}" ItemTemplate="{StaticResource FieldRow}"/>
+                <TextBlock Style="{StaticResource Dim}" FontSize="11.5" Margin="0,6,0,0"
+                           Text="Solo ajustes que también están en el menú de opciones. Los trucos de latencia de sonido (snd_mixahead…) dependen de la tarjeta de sonido y se quedan fuera."/>
+            </StackPanel>
+        </DataTemplate>
+
+        <!-- ============================== Visión de infectado ============================== -->
+        <DataTemplate DataType="{x:Type vm:InfectedVisionToolModule}">
+            <StackPanel>
+                <TextBlock Text="{Binding Detail}" TextWrapping="Wrap"/>
+                <TextBlock Style="{StaticResource Dim}" FontSize="11.5" Margin="0,6,0,10"
+                           Text="No forma parte del autoexec: el filtro son tablas de color del juego. EITOX las renombra (no borra nada) y guarda una copia antes de cada cambio. Solo cambia lo que ves tú."/>
+                <TextBlock Text="ARCHIVOS AFECTADOS" Style="{StaticResource SectionLabel}"/>
+                <ItemsControl ItemsSource="{Binding Files}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="{x:Type vm:VisionFileRow}">
+                            <Grid Margin="0,3">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="22"/>
+                                    <ColumnDefinition Width="170"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="&#xE8A5;" Style="{StaticResource Icon}" FontSize="13" Foreground="{StaticResource TextDim}"/>
+                                <TextBlock Grid.Column="1" Text="{Binding Name}" FontFamily="Consolas"/>
+                                <TextBlock Grid.Column="2" Text="{Binding StateText}" Foreground="{StaticResource TextDim}"/>
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Text="{Binding Folder}" FontFamily="Consolas" FontSize="11" Foreground="{StaticResource TextDim}" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                <TextBlock Text="{Binding ModsNote}" Foreground="{StaticResource Warn}" TextWrapping="Wrap" Margin="0,8,0,0" Visibility="{Binding ModsNote, Converter={StaticResource Vis}}"/>
+                <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                    <Button Style="{StaticResource Primary}" Command="{Binding RemoveFilterCommand}" Content="Quitar filtro naranja"/>
+                    <Button Command="{Binding RestoreCommand}" Content="Restaurar original"/>
+                </StackPanel>
+            </StackPanel>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <Grid Margin="28,22,28,20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <DockPanel Margin="0,0,0,16">
+            <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
+                <Border Style="{StaticResource Pill}" Background="{StaticResource VioletSoft}" BorderBrush="{StaticResource Violet}" Margin="0,0,10,0"
+                        Visibility="{Binding PendingCount, Converter={StaticResource Vis}}">
+                    <TextBlock Foreground="{StaticResource VioletHover}" FontSize="12">
+                        <Run Text="{Binding PendingCount, Mode=OneWay}"/><Run Text=" módulo(s) con cambios sin aplicar"/>
+                    </TextBlock>
+                </Border>
+                <Button Command="{Binding ImportCommand}" Margin="0" ToolTip="Analiza un autoexec.cfg antes de añadirlo. También puedes arrastrarlo aquí.">
+                    <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8B5;" Style="{StaticResource Icon}" FontSize="13" Margin="0,0,8,0"/><TextBlock Text="Importar autoexec"/></StackPanel>
+                </Button>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal">
+                <Grid Width="50" Height="50">
+                    <Border CornerRadius="14" Background="{StaticResource NeonGradient}" Effect="{StaticResource SoftGlow}"/>
+                    <TextBlock Text="{Binding Glyph}" Style="{StaticResource Icon}" FontSize="24" Foreground="White" HorizontalAlignment="Center"/>
+                </Grid>
+                <StackPanel Margin="14,0,0,0" VerticalAlignment="Center">
+                    <TextBlock Text="Herramientas" Style="{StaticResource Title}"/>
+                    <TextBlock Text="Personaliza tu experiencia en Left 4 Dead 2" Style="{StaticResource Dim}"/>
+                </StackPanel>
+            </StackPanel>
+        </DockPanel>
+
+        <TextBlock Grid.Row="1" Text="{Binding FileSummary}" Style="{StaticResource Dim}" Visibility="{Binding HasGame, Converter={StaticResource Vis}, ConverterParameter=invert}"/>
+
+        <Grid Grid.Row="1" Visibility="{Binding HasGame, Converter={StaticResource BoolVis}}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="262"/>
+                <ColumnDefinition Width="14"/>
+                <ColumnDefinition Width="*" MinWidth="520"/>
+                <ColumnDefinition Width="14"/>
+                <ColumnDefinition Width="400"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Left: what to configure -->
+            <Border Style="{StaticResource Card}" Padding="12">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Top" Margin="4,2,4,12">
+                        <TextBlock Text="¿Qué quieres configurar?" Style="{StaticResource Subtitle}"/>
+                        <TextBlock Text="Activa, desactiva y abre cada módulo." Style="{StaticResource Dim}" FontSize="12"/>
+                    </StackPanel>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <ItemsControl ItemsSource="{Binding Modules}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type vm:ToolModuleViewModel}">
+                                    <Border CornerRadius="10" Padding="10,8" Margin="0,0,0,6" BorderThickness="1" Cursor="Hand">
+                                        <Border.InputBindings>
+                                            <MouseBinding MouseAction="LeftClick" Command="{Binding DataContext.SelectCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"/>
+                                        </Border.InputBindings>
+                                        <Border.Style>
+                                            <Style TargetType="Border">
+                                                <Setter Property="Background" Value="{StaticResource Surface2}"/>
+                                                <Setter Property="BorderBrush" Value="Transparent"/>
+                                                <Style.Triggers>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter Property="BorderBrush" Value="{StaticResource Border}"/>
+                                                    </Trigger>
+                                                    <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                        <Setter Property="Background" Value="{StaticResource VioletSoft}"/>
+                                                        <Setter Property="BorderBrush" Value="{StaticResource Violet}"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Border.Style>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="32"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource ModuleIcon}" VerticalAlignment="Center" HorizontalAlignment="Left"/>
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                                <TextBlock Text="{Binding StateText}" FontSize="11" Foreground="{Binding Tone, Converter={StaticResource ToneBrush}}" TextTrimming="CharacterEllipsis"/>
+                                            </StackPanel>
+                                            <ToggleButton Grid.Column="2" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding IsOn}" VerticalAlignment="Center"
+                                                          AutomationProperties.Name="{Binding Name}" ToolTip="Activar o desactivar en el autoexec"/>
+                                            <Button Grid.Column="3" Style="{StaticResource Ghost}" Command="{Binding ToggleExpandedCommand}" Margin="2,0,0,0" Padding="4"
+                                                    AutomationProperties.Name="Expandir o contraer" ToolTip="Expandir o contraer">
+                                                <TextBlock FontFamily="{StaticResource IconFont}" FontSize="11">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Setter Property="Text" Value="&#xE70D;"/>
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsExpanded}" Value="True">
+                                                                    <Setter Property="Text" Value="&#xE70E;"/>
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                            </Button>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
+
+            <!-- Centre: how -->
+            <ScrollViewer x:Name="CenterScroll" Grid.Column="2" VerticalScrollBarVisibility="Auto" Padding="0,0,6,0">
+                <ItemsControl x:Name="ModuleCards" ItemsSource="{Binding Modules}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="{x:Type vm:ToolModuleViewModel}">
+                            <Border Style="{StaticResource ModuleCard}">
+                                <StackPanel>
+                                    <Grid Margin="16,12" Background="Transparent" Cursor="Hand">
+                                        <Grid.InputBindings>
+                                            <MouseBinding MouseAction="LeftClick" Command="{Binding DataContext.SelectCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"/>
+                                        </Grid.InputBindings>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Grid Width="40" Height="40" Margin="0,0,12,0">
+                                            <Border CornerRadius="11" Background="{StaticResource Surface2}" BorderBrush="{StaticResource Border}" BorderThickness="1"/>
+                                            <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource ModuleIcon}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Grid>
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Name}" Style="{StaticResource Subtitle}"/>
+                                            <TextBlock Text="{Binding Summary}" Style="{StaticResource Dim}" FontSize="12"/>
+                                        </StackPanel>
+                                        <Border Grid.Column="2" Style="{StaticResource Pill}" BorderBrush="{Binding Tone, Converter={StaticResource ToneBrush}}" Background="#10FFFFFF" Margin="10,0">
+                                            <TextBlock Text="{Binding StateText}" FontSize="11.5" Foreground="{Binding Tone, Converter={StaticResource ToneBrush}}"/>
+                                        </Border>
+                                        <ToggleButton Grid.Column="3" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding IsOn}" VerticalAlignment="Center" AutomationProperties.Name="{Binding Name}"/>
+                                        <Button Grid.Column="4" Style="{StaticResource Ghost}" Command="{Binding ToggleExpandedCommand}" Margin="6,0,0,0" Padding="6" AutomationProperties.Name="Expandir o contraer">
+                                            <TextBlock FontFamily="{StaticResource IconFont}" FontSize="12">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="Text" Value="&#xE70D;"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsExpanded}" Value="True">
+                                                                <Setter Property="Text" Value="&#xE70E;"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                        </Button>
+                                    </Grid>
+                                    <StackPanel Visibility="{Binding IsExpanded, Converter={StaticResource BoolVis}}">
+                                        <Border Height="1" Background="{StaticResource Border}"/>
+                                        <ContentControl Content="{Binding}" Margin="18,14,18,8" Focusable="False"/>
+                                        <ItemsControl ItemsSource="{Binding Issues}" Margin="18,0,18,6">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <DockPanel Margin="0,2">
+                                                        <TextBlock Text="&#xE7BA;" Style="{StaticResource Icon}" FontSize="12" Foreground="{StaticResource Warn}" Margin="0,0,8,0" VerticalAlignment="Top"/>
+                                                        <TextBlock Text="{Binding}" Foreground="{StaticResource Warn}" TextWrapping="Wrap" FontSize="12"/>
+                                                    </DockPanel>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <DockPanel Margin="18,4,18,14" Visibility="{Binding IsAutoexecModule, Converter={StaticResource BoolVis}}">
+                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Button Style="{StaticResource Ghost}" Command="{Binding ResetToGameCommand}" Content="Valores del juego" ToolTip="Pone en el borrador los valores de fábrica de Left 4 Dead 2"/>
+                                                <Button Command="{Binding CancelCommand}" Content="Cancelar cambios"/>
+                                                <Button Style="{StaticResource Cta}" Command="{Binding ApplyCommand}" Margin="0" Padding="18,9">
+                                                    <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE73E;" Style="{StaticResource Icon}" FontSize="13" Margin="0,0,8,0"/><TextBlock Text="{Binding ApplyLabel}"/></StackPanel>
+                                                </Button>
+                                            </StackPanel>
+                                            <TextBlock Text="{Binding Footnote}" Style="{StaticResource Dim}" FontSize="11" Margin="0,0,16,0" VerticalAlignment="Center"/>
+                                        </DockPanel>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+
+            <!-- Right: your autoexec -->
+            <Border Grid.Column="4" Style="{StaticResource Card}" Padding="0">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Top" Margin="16,14,16,8">
+                        <StackPanel Orientation="Horizontal">
+                            <Grid Width="36" Height="36" Margin="0,0,12,0">
+                                <Border CornerRadius="10" Background="{StaticResource AccentSoft}" BorderBrush="#16506B" BorderThickness="1"/>
+                                <Viewbox Width="18" Height="20"><Path Data="{StaticResource FileGeo}" Stroke="{StaticResource Accent}" StrokeThickness="1.6" StrokeLineJoin="Round"/></Viewbox>
+                            </Grid>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Tu autoexec actual" Style="{StaticResource Subtitle}"/>
+                                <TextBlock Text="Esto es lo que EITOX está haciendo por ti." Style="{StaticResource Dim}" FontSize="12"/>
+                            </StackPanel>
+                        </StackPanel>
+                        <TextBlock Text="{Binding FileSummary}" Style="{StaticResource Dim}" FontSize="11.5" Margin="0,10,0,0"/>
+                        <TextBlock Text="{Binding SelectionHint}" Foreground="{StaticResource VioletHover}" FontSize="11.5" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                        <Border Background="#1AFBBF24" BorderBrush="#55FBBF24" BorderThickness="1" CornerRadius="8" Padding="10,7" Margin="0,8,0,0"
+                                Visibility="{Binding ExternalChange, Converter={StaticResource Vis}}">
+                            <TextBlock Text="{Binding ExternalChange}" TextWrapping="Wrap" FontSize="11.5"/>
+                        </Border>
+                        <Expander Margin="0,8,0,0" Visibility="{Binding NotInGameSummary, Converter={StaticResource Vis}}">
+                            <Expander.Header>
+                                <TextBlock Text="{Binding NotInGameSummary}" Foreground="{StaticResource Warn}" TextWrapping="Wrap" FontSize="11.5" MaxWidth="330"/>
+                            </Expander.Header>
+                            <ItemsControl ItemsSource="{Binding NotInGame}" Margin="4,4,0,0">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate><TextBlock Text="{Binding}" FontFamily="Consolas" FontSize="11" Foreground="{StaticResource TextDim}" TextTrimming="CharacterEllipsis" ToolTip="{Binding}"/></DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Expander>
+                    </StackPanel>
+
+                    <StackPanel DockPanel.Dock="Bottom" Margin="12,8,12,12">
+                        <Border Background="{StaticResource Surface2}" CornerRadius="10" Padding="12,9">
+                            <ToggleButton Style="{StaticResource ToggleSwitch}" IsChecked="{Binding ManualEdit}" AutomationProperties.Name="Habilitar edición a mano">
+                                <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE70F;" Style="{StaticResource Icon}" FontSize="14" Margin="0,0,10,0"/><TextBlock Text="Habilitar edición a mano" FontSize="13.5"/></StackPanel>
+                            </ToggleButton>
+                        </Border>
+                        <Border Background="#1FFBBF24" BorderBrush="{StaticResource Warn}" BorderThickness="1" CornerRadius="10" Padding="12,9" Margin="0,8,0,0"
+                                Visibility="{Binding ManualEdit, Converter={StaticResource BoolVis}}">
+                            <DockPanel>
+                                <TextBlock Text="&#xE7BA;" Style="{StaticResource Icon}" Foreground="{StaticResource Warn}" Margin="0,0,10,0" VerticalAlignment="Top"/>
+                                <TextBlock TextWrapping="Wrap" FontSize="12" Text="Si modificas el autoexec manualmente y algo no funciona, puedes volver a la configuración administrada por EITOX desde «Restaurar»."/>
+                            </DockPanel>
+                        </Border>
+                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0" HorizontalAlignment="Right" Visibility="{Binding ManualEdit, Converter={StaticResource BoolVis}}">
+                            <Button Command="{Binding DiscardManualCommand}" Content="Descartar"/>
+                            <Button Style="{StaticResource Primary}" Command="{Binding SaveManualCommand}" Content="Guardar cambios" Margin="0"/>
+                        </StackPanel>
+                        <Grid Margin="0,8,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Button Command="{Binding CopyCommand}" HorizontalContentAlignment="Center">
+                                <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8C8;" Style="{StaticResource Icon}" FontSize="13" Margin="0,0,8,0"/><TextBlock Text="Copiar"/></StackPanel>
+                            </Button>
+                            <Button x:Name="RestoreButton" Grid.Column="1" Command="{Binding ToggleBackupsCommand}" HorizontalContentAlignment="Center">
+                                <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE777;" Style="{StaticResource Icon}" FontSize="13" Margin="0,0,8,0"/><TextBlock Text="Restaurar"/></StackPanel>
+                            </Button>
+                            <Button Grid.Column="2" Style="{StaticResource Ghost}" Command="{Binding OpenFolderCommand}" Margin="0" ToolTip="Mostrar autoexec.cfg en el Explorador" AutomationProperties.Name="Abrir carpeta">
+                                <TextBlock Text="&#xE838;" Style="{StaticResource Icon}" FontSize="14"/>
+                            </Button>
+                            <Popup IsOpen="{Binding BackupsOpen, Mode=TwoWay}" PlacementTarget="{Binding ElementName=RestoreButton}" Placement="Top" StaysOpen="False" AllowsTransparency="True">
+                                <Border Background="{StaticResource Surface3}" BorderBrush="{StaticResource Border}" BorderThickness="1" CornerRadius="10" Padding="10" Margin="0,0,0,6" Width="380">
+                                    <StackPanel>
+                                        <Button Style="{StaticResource Primary}" Command="{Binding RestoreManagedCommand}" IsEnabled="{Binding CanRestoreManaged}" HorizontalContentAlignment="Left" Margin="0,0,0,8">
+                                            <StackPanel>
+                                                <TextBlock Text="Volver a la configuración de EITOX" FontWeight="SemiBold"/>
+                                                <TextBlock Text="El último autoexec que escribió EITOX desde sus módulos." FontSize="11" Opacity="0.85"/>
+                                            </StackPanel>
+                                        </Button>
+                                        <TextBlock Text="COPIAS DE SEGURIDAD" Style="{StaticResource SectionLabel}" Margin="2,4,0,6"/>
+                                        <ScrollViewer MaxHeight="260" VerticalScrollBarVisibility="Auto">
+                                            <ItemsControl ItemsSource="{Binding BackupChoices}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate DataType="{x:Type vm:BackupChoice}">
+                                                        <Button Style="{StaticResource Ghost}" HorizontalContentAlignment="Left" Margin="0" Content="{Binding Text}" Foreground="{StaticResource Text}"
+                                                                Command="{Binding DataContext.RestoreBackupCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"/>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </ScrollViewer>
+                                        <TextBlock Text="Aún no hay copias: se crean antes de cada cambio." Style="{StaticResource Dim}" FontSize="11.5"
+                                                   Visibility="{Binding BackupChoices.Count, Converter={StaticResource Vis}, ConverterParameter=invert}"/>
+                                    </StackPanel>
+                                </Border>
+                            </Popup>
+                        </Grid>
+                    </StackPanel>
+
+                    <Grid Margin="8,0,8,0">
+                        <ListBox x:Name="LinesList" ItemsSource="{Binding Lines}" Background="#0A0F1E" BorderBrush="{StaticResource Border}" BorderThickness="1"
+                                 VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                                 Visibility="{Binding ManualEdit, Converter={StaticResource Vis}, ConverterParameter=invert}" AutomationProperties.Name="Contenido del autoexec">
+                            <ListBox.ItemContainerStyle>
+                                <Style TargetType="ListBoxItem">
+                                    <Setter Property="Focusable" Value="False"/>
+                                    <Setter Property="Template">
+                                        <Setter.Value>
+                                            <ControlTemplate TargetType="ListBoxItem">
+                                                <ContentPresenter/>
+                                            </ControlTemplate>
+                                        </Setter.Value>
+                                    </Setter>
+                                </Style>
+                            </ListBox.ItemContainerStyle>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate DataType="{x:Type vm:AutoexecLineViewModel}">
+                                    <Grid>
+                                        <Grid.Style>
+                                            <Style TargetType="Grid">
+                                                <Setter Property="Background" Value="Transparent"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsHighlighted}" Value="True">
+                                                        <Setter Property="Background" Value="#26A855F7"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Grid.Style>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="3"/>
+                                            <ColumnDefinition Width="38"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Border Background="{StaticResource Ok}" Visibility="{Binding IsChanged, Converter={StaticResource BoolVis}}" ToolTip="Cambiado por EITOX en la última escritura"/>
+                                        <TextBlock Grid.Column="1" Text="{Binding Number}" FontFamily="Consolas" FontSize="11.5" Foreground="#4A5578" TextAlignment="Right" Margin="0,0,10,0"/>
+                                        <TextBlock Grid.Column="2" FontFamily="Consolas" FontSize="12" xml:space="preserve"><Run Text="{Binding Name, Mode=OneWay}" Foreground="{Binding Tone, Converter={StaticResource LineBrush}}"/><Run Text="{Binding Rest, Mode=OneWay}" Foreground="#E3C08D"/><Run Text="{Binding Comment, Mode=OneWay}" Foreground="{Binding Tone, Converter={StaticResource LineBrush}, ConverterParameter=comment}"/></TextBlock>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <TextBox Text="{Binding ManualText, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" AcceptsTab="True" FontFamily="Consolas" FontSize="12"
+                                 VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" TextWrapping="NoWrap" VerticalContentAlignment="Top"
+                                 Visibility="{Binding ManualEdit, Converter={StaticResource BoolVis}}" AutomationProperties.Name="Editar autoexec a mano"/>
+                    </Grid>
+                </DockPanel>
+            </Border>
+        </Grid>
+
+        <!-- Import: analysis first, nothing is written until a choice is made -->
+        <Grid Grid.RowSpan="2" Margin="-28,-22,-28,-20" Background="#C0050912" Visibility="{Binding ImportOpen, Converter={StaticResource BoolVis}}">
+            <Border Style="{StaticResource Card}" Width="660" MaxHeight="640" Padding="22" HorizontalAlignment="Center" VerticalAlignment="Center" Effect="{StaticResource SoftGlow}">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+                        <TextBlock Text="{Binding ImportTitle}" Style="{StaticResource Title}" FontSize="20"/>
+                        <TextBlock Text="{Binding ImportSummary}" Style="{StaticResource Dim}" Margin="0,4,0,0"/>
+                    </StackPanel>
+                    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
+                        <Button Command="{Binding CancelImportCommand}" Content="Cancelar"/>
+                        <Button Style="{StaticResource DangerButton}" Command="{Binding ImportReplaceCommand}" Content="Reemplazar mi autoexec"/>
+                        <Button Style="{StaticResource Cta}" Command="{Binding ImportMergeCommand}" Content="Combinar con mi autoexec" Margin="0"/>
+                    </StackPanel>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel>
+                            <TextBlock Text="RECONOCIDO POR EITOX" Style="{StaticResource SectionLabel}"/>
+                            <ItemsControl ItemsSource="{Binding ImportRecognized}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type vm:ImportGroup}"><TextBlock Text="{Binding Text}" Margin="0,1"/></DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock Text="Nada que EITOX administre." Style="{StaticResource Dim}" Visibility="{Binding ImportRecognized.Count, Converter={StaticResource Vis}, ConverterParameter=invert}"/>
+
+                            <TextBlock Text="POSIBLES CONFLICTOS (AL COMBINAR GANA EL ARCHIVO IMPORTADO)" Style="{StaticResource SectionLabel}" Margin="0,14,0,8"
+                                       Visibility="{Binding ImportConflicts.Count, Converter={StaticResource Vis}}"/>
+                            <ItemsControl ItemsSource="{Binding ImportConflicts}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate><TextBlock Text="{Binding}" Foreground="{StaticResource Warn}" TextWrapping="Wrap" Margin="0,1"/></DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <TextBlock Text="COMANDOS QUE SE AÑADIRÁN TAL CUAL (EITOX NO LOS CONOCE)" Style="{StaticResource SectionLabel}" Margin="0,14,0,8"
+                                       Visibility="{Binding ImportForeign.Count, Converter={StaticResource Vis}}"/>
+                            <ItemsControl ItemsSource="{Binding ImportForeign}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate><TextBlock Text="{Binding}" FontFamily="Consolas" FontSize="11.5" Foreground="{StaticResource TextDim}" TextTrimming="CharacterEllipsis" Margin="0,1"/></DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <TextBlock Text="COMANDOS QUE LEFT 4 DEAD 2 NO RECONOCE" Style="{StaticResource SectionLabel}" Margin="0,14,0,8"
+                                       Visibility="{Binding ImportNotInGame.Count, Converter={StaticResource Vis}}"/>
+                            <ItemsControl ItemsSource="{Binding ImportNotInGame}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate><TextBlock Text="{Binding}" FontFamily="Consolas" FontSize="11.5" Foreground="{StaticResource Warn}" TextTrimming="CharacterEllipsis" Margin="0,1"/></DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

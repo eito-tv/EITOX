@@ -31,7 +31,7 @@ public sealed class OperationLock : IDisposable
             catch (IOException ex)
             {
                 throw new ModLoaderException(ErrorCode.Conflict,
-                    "Otra operación de ModLoader sigue en curso (en esta ventana, en otra o desde un acceso directo). Espera a que termine e inténtalo de nuevo.", ex);
+                    "Otra operación de EITOX sigue en curso (en esta ventana, en otra o desde un acceso directo). Espera a que termine e inténtalo de nuevo.", ex);
             }
         }
     }

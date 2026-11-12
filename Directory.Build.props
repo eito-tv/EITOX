@@ -5,10 +5,16 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <AnalysisLevel>latest-recommended</AnalysisLevel>
-    <Version>0.6.0</Version>
-    <Company>ModLoader</Company>
-    <Product>ModLoader</Product>
-    <Copyright>ModLoader contributors</Copyright>
+    <!-- The only place the version is written: the app, the CLI, the installer (build.ps1) and the file properties read it. -->
+    <Version>0.6.0-beta.1</Version>
+    <!-- Numeric form for Windows file properties (a prerelease suffix is not allowed there). -->
+    <FileVersion>0.6.0.1</FileVersion>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <Company>Eito</Company>
+    <Product>EITOX</Product>
+    <Copyright>© 2026 Eito</Copyright>
+    <!-- Beta (simplified interface for testers) or Full (every tool, for the developer). Same code, see AppEdition. -->
+    <EitoxEdition Condition="'$(EitoxEdition)' == ''">Full</EitoxEdition>
     <!-- WPF compiles XAML through a temporary "<name>_<random>_wpftmp" project: map it back so it does not leave a new folder per build. -->
     <BaseOutputPath>$(MSBuildThisFileDirectory)build\bin\$([System.Text.RegularExpressions.Regex]::Replace($(MSBuildProjectName), '_[^_]+_wpftmp$', ''))\</BaseOutputPath>
     <BaseIntermediateOutputPath>$(MSBuildThisFileDirectory)build\obj\$(MSBuildProjectName)\</BaseIntermediateOutputPath>

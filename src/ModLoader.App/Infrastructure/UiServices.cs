@@ -252,12 +252,18 @@ public static class WicImageLoader
     }
 }
 
-/// <summary>The «Texto» of the spray editor drawn as a picture: bold white letters with a dark outline on transparency.</summary>
+/// <summary>
+/// The «Texto» of the spray editor drawn as a picture: bold letters of the chosen colour with an outline that always
+/// contrasts with them (dark around light colours, light around dark ones), on transparency.
+/// </summary>
 public static class TextStamp
 {
-    public static RgbaImage Render(string text)
+    public static RgbaImage Render(string text, string colorHex = "#FFFFFF")
     {
         const double size = 96;
+        var fill = TryParseColor(colorHex, out var c) ? c : Colors.White;
+        var light = (0.299 * fill.R) + (0.587 * fill.G) + (0.114 * fill.B) > 90;
+        var outlineColor = light ? Color.FromRgb(12, 12, 16) : Color.FromRgb(245, 245, 245);
         var typeface = new Typeface(new FontFamily("Segoe UI"), FontStyles.Normal, FontWeights.Black, FontStretches.Normal);
         var formatted = new FormattedText(text, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, typeface, size, Brushes.White, 1.0);
         var outline = size / 9;
@@ -267,15 +273,28 @@ public static class TextStamp
         var visual = new DrawingVisual();
         using (var dc = visual.RenderOpen())
         {
-            var pen = new Pen(new SolidColorBrush(Color.FromRgb(12, 12, 16)), outline * 2) { LineJoin = PenLineJoin.Round };
+            var pen = new Pen(new SolidColorBrush(outlineColor), outline * 2) { LineJoin = PenLineJoin.Round };
             dc.DrawGeometry(null, pen, geometry);
-            dc.DrawGeometry(Brushes.White, null, geometry);
+            dc.DrawGeometry(new SolidColorBrush(fill), null, geometry);
         }
 
         var bitmap = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
         bitmap.Render(visual);
         bitmap.Freeze();
         return WicImageLoader.ToRgba(bitmap);
+    }
+
+    /// <summary>A colour written as #RRGGBB.</summary>
+    public static bool TryParseColor(string? hex, out Color color)
+    {
+        color = Colors.White;
+        if (hex is not { Length: 7 } || hex[0] != '#' || !int.TryParse(hex.AsSpan(1), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var v))
+        {
+            return false;
+        }
+
+        color = Color.FromRgb((byte)(v >> 16), (byte)(v >> 8), (byte)v);
+        return true;
     }
 }
 

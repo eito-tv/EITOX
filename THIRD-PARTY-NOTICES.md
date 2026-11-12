@@ -1,0 +1,38 @@
+# Avisos de terceros — EITOX 0.6.0-beta.1
+
+EITOX usa los siguientes componentes de terceros. Los textos completos de sus licencias y avisos se instalan junto a la
+aplicación, en la carpeta `licencias`.
+
+## Incluidos en el instalador (dentro de `EITOX.exe`)
+
+### .NET Runtime y Windows Desktop Runtime (WPF)
+- Microsoft .NET 10 (`Microsoft.NETCore.App` y `Microsoft.WindowsDesktop.App`): EITOX se publica con el runtime incluido
+  («self-contained»), así que no hace falta instalar .NET.
+- Licencia: MIT. Copyright (c) .NET Foundation and Contributors.
+- Archivos: `licencias/dotnet-runtime-LICENSE.txt`, `licencias/dotnet-runtime-THIRD-PARTY-NOTICES.txt`,
+  `licencias/windowsdesktop-runtime-LICENSE.txt`.
+
+### CommunityToolkit.Mvvm 8.4.0
+- https://github.com/CommunityToolkit/dotnet
+- Licencia: MIT. Copyright (c) .NET Foundation and Contributors.
+- Archivos: `licencias/CommunityToolkit.Mvvm-LICENSE.txt`, `licencias/CommunityToolkit.Mvvm-ThirdPartyNotices.txt`.
+
+### ONNX Runtime 1.31.1
+- Paquete `Microsoft.ML.OnnxRuntime` — https://github.com/microsoft/onnxruntime
+- Licencia: MIT. Copyright (c) Microsoft Corporation.
+- Uso: ejecutar en el propio PC el modelo de «Eliminar fondo» del Creador de Sprays.
+- Archivos: `licencias/onnxruntime-LICENSE.txt`, `licencias/onnxruntime-ThirdPartyNotices.txt`.
+
+## Descargado aparte, solo si lo usas (no va en el instalador)
+
+### anime-segmentation (`isnetis.onnx`)
+- Autor: SkyTNT — https://huggingface.co/skytnt/anime-seg (revisión `493cb60893f47441b26ec4fb9a306bce9e342982`) y
+  https://github.com/SkyTNT/anime-segmentation
+- Licencia: Apache-2.0.
+- EITOX lo descarga una sola vez (176 MB), con permiso del usuario, la primera vez que se pulsa «Eliminar fondo», y
+  comprueba su SHA-256 (`f15622d853e8260172812b657053460e20806f04b9e05147d49af7bed31a6e99`). Las imágenes del usuario
+  nunca se envían: el modelo se ejecuta en el propio PC.
+
+## Marcas
+Left 4 Dead 2, Steam y Valve son marcas de Valve Corporation. Left 4 Dead se creó con Turtle Rock Studios. EITOX es un
+proyecto independiente y no es un producto oficial de Valve ni de Turtle Rock Studios, ni está patrocinado por ellos.

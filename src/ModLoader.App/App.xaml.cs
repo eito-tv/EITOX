@@ -34,6 +34,20 @@ public partial class App : Application
         }
 
         _context = ModLoaderContext.Create();
+        // Data folder: where it is and, the first time, the move from %LOCALAPPDATA%\ModLoader (versions up to 0.6.0).
+        if (ModLoader.Core.AppDataPaths.LastResolution is { } data)
+        {
+            if (data.Outcome == ModLoader.Core.DataFolderMigrationOutcome.UsingLegacy)
+            {
+                _context.Log.Warn("datos", data.Describe());
+            }
+            else
+            {
+                _context.Log.Info("datos", data.Describe());
+            }
+        }
+
+        _context.Log.Info("inicio", $"{AppEdition.DisplayName} ({(AppEdition.IsBeta ? "Beta" : "Full")}) · Windows {Environment.OSVersion.Version}");
         DispatcherUnhandledException += OnUnhandled;
 
         // --activate-package is what new shortcuts use; --activate-profile keeps shortcuts made by older versions working.
@@ -43,7 +57,7 @@ public partial class App : Application
             return;
         }
 
-        _single = new Mutex(true, @"Local\ModLoader.SingleInstance", out var isNew);
+        _single = new Mutex(true, AppEdition.MutexName, out var isNew);
         if (!isNew && Arg(args, "--screenshots") is null)
         {
             Views.EitoxDialog.Show(null, Views.DialogKind.Info, "EITOX ya está abierto", "Busca la ventana de EITOX en la barra de tareas.", "Entendido", cancel: null);
@@ -72,6 +86,9 @@ public partial class App : Application
         {
             await main.InitializeAsync(); // always, even if recovery failed (H-2)
         }
+
+        // After the first scan, so the app is already visible behind the note.
+        ShowBetaWelcome();
     }
 
     protected override void OnExit(ExitEventArgs e)
@@ -79,6 +96,31 @@ public partial class App : Application
         _context?.Dispose();
         _single?.Dispose();
         base.OnExit(e);
+    }
+
+    /// <summary>Once per beta version: what a beta is and where to report, in a calm tone.</summary>
+    private void ShowBetaWelcome()
+    {
+        var settings = _context!.Settings;
+        if (!AppEdition.IsBeta || settings.BetaWelcomeVersion == AppEdition.Version)
+        {
+            return;
+        }
+
+        Views.EitoxDialog.Show(MainWindow, Views.DialogKind.Info, $"Bienvenido a {AppEdition.DisplayName}",
+            "Gracias por probar EITOX. Esta versión está en pruebas y puede contener errores.\n\n" +
+            "Antes de cambiar archivos del juego, EITOX guarda una copia, y «Juego» → «Restaurar originales» lo deja como estaba.\n\n" +
+            "Si algo falla, no se entiende o se te ocurre una mejora, cuéntalo en «Feedback» (menú de la izquierda).",
+            "Empezar", cancel: null);
+        settings.BetaWelcomeVersion = AppEdition.Version;
+        try
+        {
+            _context.SettingsStore.Save(settings);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _context.Log.Warn("inicio", $"No se pudo guardar el ajuste de bienvenida: {ex.Message}");
+        }
     }
 
     private void OfferInterruptedRecovery(DialogService dialogs)
@@ -219,6 +261,18 @@ public static class ScreenshotMode
         window.ShowActivated = false;
         window.Show();
         await main.InitializeAsync();
+
+        // Herramientas, module by module (EITOX_SCREENSHOT_TOOLS = «1», «only» or «apply»). «apply» writes the autoexec: sandbox games only.
+        if (Environment.GetEnvironmentVariable("EITOX_SCREENSHOT_TOOLS") is { Length: > 0 } toolsMode)
+        {
+            await ToolsScreenshotsAsync(window, main, dir, toolsMode == "apply");
+            if (toolsMode is "only" or "apply")
+            {
+                window.Close();
+                return;
+            }
+        }
+
         foreach (var page in main.Pages)
         {
             main.Current = page; // OnCurrentChanged already calls OnShownAsync
@@ -235,6 +289,20 @@ public static class ScreenshotMode
             await main.Sprays.RemoveBackgroundCommand.ExecuteAsync(null);
             await Task.Delay(2500);
             await CaptureAsync(window, Path.Combine(dir, "sprays-no-background.png"));
+
+            // «Fondo»: pink, black, then transparent again (only composed: the cut-out stays as it was).
+            foreach (var (bg, name) in new[] { ("#F53CA0", "pink"), ("#000000", "black"), ("", "transparent") })
+            {
+                main.Sprays.SetBackgroundCommand.Execute(bg);
+                await Task.Delay(2500);
+                await CaptureAsync(window, Path.Combine(dir, $"sprays-background-{name}.png"));
+            }
+
+            if (Environment.GetEnvironmentVariable("EITOX_SCREENSHOT_SPRAY_ONLY") == "1")
+            {
+                window.Close();
+                return;
+            }
         }
 
         // The library under each compatibility filter, so every status and its explanation can be reviewed.
@@ -335,6 +403,108 @@ public static class ScreenshotMode
 
         main.State.Context.Log.Info("screenshots", $"Capturas guardadas en {dir}");
         window.Close();
+    }
+
+    private static async Task ToolsScreenshotsAsync(Window window, MainViewModel main, string dir, bool apply)
+    {
+        var tools = main.Tools;
+        window.Width = 1720;
+        window.Height = 1000;
+        main.Current = tools;
+        await WaitIdleAsync(main);
+        await Task.Delay(1500);
+        await WaitIdleAsync(main);
+        foreach (var m in tools.Modules)
+        {
+            m.IsExpanded = false;
+        }
+
+        foreach (var m in tools.Modules)
+        {
+            tools.SelectCommand.Execute(m);
+            await CaptureAsync(window, Path.Combine(dir, $"tools-{m.Id}.png"));
+            m.IsExpanded = false;
+        }
+
+        var glows = tools.Modules.OfType<GlowsToolModule>().First();
+        tools.SelectCommand.Execute(glows);
+        glows.SelectedTab = glows.Tabs[1];
+        await CaptureAsync(window, Path.Combine(dir, "tools-glows-health.png"));
+        glows.SelectedTab = glows.Tabs[3];
+        await CaptureAsync(window, Path.Combine(dir, "tools-glows-items.png"));
+        glows.SelectedTab = glows.Tabs[0];
+        glows.Colors[0].PickCommand.Execute(Swatch.Palette[6]);
+        await CaptureAsync(window, Path.Combine(dir, "tools-glows-pending.png"));
+        glows.IsExpanded = false;
+
+        var cross = tools.Modules.OfType<CrosshairToolModule>().First();
+        tools.SelectCommand.Execute(cross);
+        cross.PickCommand.Execute(Swatch.Palette[6]);
+        await CaptureAsync(window, Path.Combine(dir, "tools-crosshair-pending.png"));
+
+        var lerp = tools.Modules.OfType<LerpToolModule>().First();
+        cross.IsExpanded = false;
+        tools.SelectCommand.Execute(lerp);
+        lerp.ChooseCommand.Execute(lerp.Choices[1]);
+        await CaptureAsync(window, Path.Combine(dir, "tools-lerp-balanced.png"));
+        lerp.ChooseCommand.Execute(lerp.Choices[3]);
+        await CaptureAsync(window, Path.Combine(dir, "tools-lerp-custom.png"));
+        lerp.IsExpanded = false;
+
+        var binds = tools.Modules.OfType<BindsToolModule>().First();
+        tools.SelectCommand.Execute(binds);
+        binds.CaptureKey("b");
+        binds.NewText = "Mis back";
+        binds.AddBindCommand.Execute(null);
+        binds.CaptureKey("mouse4");
+        binds.NewAction = BindsToolModule.Actions[2];
+        binds.AddBindCommand.Execute(null);
+        await CaptureAsync(window, Path.Combine(dir, "tools-binds-pending.png"));
+
+        if (apply)
+        {
+            await binds.ApplyCommand.ExecuteAsync(null);
+            await CaptureAsync(window, Path.Combine(dir, "tools-binds-applied.png"));
+            binds.IsExpanded = false;
+            tools.SelectCommand.Execute(glows);
+            await glows.ApplyCommand.ExecuteAsync(null);
+            await CaptureAsync(window, Path.Combine(dir, "tools-glows-applied.png"));
+            glows.IsExpanded = false;
+            tools.SelectCommand.Execute(cross);
+            await cross.ApplyCommand.ExecuteAsync(null);
+            await CaptureAsync(window, Path.Combine(dir, "tools-crosshair-applied.png"));
+            tools.RequestToggle(cross, false);
+            await WaitIdleAsync(main);
+            await CaptureAsync(window, Path.Combine(dir, "tools-crosshair-off.png"));
+            tools.RequestToggle(cross, true);
+            await WaitIdleAsync(main);
+            tools.ManualEdit = true;
+            await CaptureAsync(window, Path.Combine(dir, "tools-manual.png"));
+            tools.ManualEdit = false;
+            var sample = Path.Combine(dir, "importar-prueba.cfg");
+            await File.WriteAllTextAsync(sample, "cl_crosshair_red 10\nbind \"g\" \"say_team vamos\"\nmi_otro_comando 5\ncl_disablehtmlmotd 1\n");
+            await tools.AnalyzeImportAsync(sample);
+            await CaptureAsync(window, Path.Combine(dir, "tools-import.png"));
+            tools.CancelImportCommand.Execute(null);
+            tools.ToggleBackupsCommand.Execute(null);
+            await CaptureAsync(window, Path.Combine(dir, "tools-backups.png"));
+            tools.BackupsOpen = false;
+        }
+        else
+        {
+            foreach (var m in tools.Modules)
+            {
+                m.DiscardDraft();
+            }
+        }
+    }
+
+    private static async Task WaitIdleAsync(MainViewModel main)
+    {
+        for (var i = 0; i < 80 && main.State.RunningOperations > 0; i++)
+        {
+            await Task.Delay(250);
+        }
     }
 
     private static async Task CaptureAsync(Window window, string file)

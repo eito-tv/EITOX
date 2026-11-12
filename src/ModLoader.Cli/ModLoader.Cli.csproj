@@ -17,7 +17,8 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
-    <AssemblyName>modloader-cli</AssemblyName>
+    <AssemblyName>eitox-cli</AssemblyName>
+    <Description>EITOX CLI (uso avanzado)</Description>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
