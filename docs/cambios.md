@@ -13,6 +13,19 @@ Agente · Rama · Commits
 
 ---
 
+## 2026-11-13 — Endurecer la estable: E-9 a E-19 de la auditoría
+Claude Code (Opus 5.5) para Juan · fix/endurecer-estable · 84c2683, 70af6d9, 8a367d1, 50a3693, 77df837, 0a18b30, 8f47217, c25dfc3 y este commit
+- E-10: `eitox-estado.json` tolera `Applied: null`, JSON dañado (copia `.corrupt-<fecha>`, como #26) y errores de lectura.
+- E-11: `ConfigManager` avisa a `AutoexecService` tras escribir (`AcceptOwnWrite`): equipar un spray ya no sale como «cambió fuera de EITOX»; un cambio externo anterior se sigue avisando. Los dos sistemas siguen separados.
+- E-12: no se reproduce. `WithText` vuelve a unir el texto con el final de línea del autoexec antes de escribir; queda una prueba de regresión y el código no cambia.
+- E-13: descarga del modelo de IA con tope (tamaño + 1 MiB), 30 s sin datos = error, botón «Cancelar» en el aviso de estado y SHA-256 al cargar (si no coincide, se borra el modelo descargado).
+- E-14: pegar una imagen rechaza más de 48 Mpx antes de convertirla y muestra un error si no se puede leer.
+- E-17: `EITOX_SCREENSHOT_TOOLS=apply` solo escribe con `EITOX_DATA`/`MODLOADER_DATA` y el juego de `L4D2_DIR`; si no, se niega y lo registra.
+- E-19: comillas en la ruta de `explorer.exe` (Feedback, y las llamadas iguales de `Shell` y `GameViewModel`). Con espacios ya funcionaba; con una coma abría Documentos.
+- E-9: el CLI abre la carpeta de datos con `migrate: false` (`diagnose`, `library`, `download`, `versus`); solo la app la traslada. `detect` no la abría.
+- Validación: `dotnet test` 525/525 (7 pruebas nuevas). E-13, E-14, E-17 y E-19 están en `ModLoader.App`, que el proyecto de pruebas no referencia: se comprobaron con programas temporales (servidor HTTP local, portapapeles, tabla de variables de entorno) y con Explorer a mano. No se abrió la app para ver el botón «Cancelar».
+- Pendiente: E-8 (descarga a un servicio) y E-18 (probar en partida), fuera de este PR.
+
 ## 2026-11-13 — main en verde: pruebas del autoexec, kit de pruebas, créditos y regla de fusión
 Claude Code (Opus 5.5) para Juan · fix/main-verde · 28add27, 22636c1, b8f5637 y este commit
 - E-2 (auditoría del 2026-11-12, sin commitear): las 3 pruebas de `AutoexecTests.cs` que fallaban comparaban con `\n`, y el ejemplo sale en CRLF con `*.cs eol=crlf`. Prueba nueva `CrlfAutoexecKeepsCrlfAndOnlyTheManagedLineChanges`: con un autoexec CRLF, `AutoexecService` conserva CRLF, cambia solo la línea del módulo y apagar y encender el módulo deja el archivo idéntico. El código estaba bien; las pruebas comparan ahora con `ReplaceLineEndings`. No cambia código de producción ni `.gitattributes`.
