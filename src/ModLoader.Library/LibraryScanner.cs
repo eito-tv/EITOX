@@ -25,50 +25,66 @@ public sealed class LibraryScanner(AppDataPaths paths, IOperationLog log)
         var cache = LoadCache();
         var addonList = AddonListFile.Load(game.AddonListPath);
         var subscribed = subscribedIds is null ? [] : new HashSet<ulong>(subscribedIds);
-        var records = new List<ModRecord>();
-        // The stock paks are only opened when some mod needs a comparison (weapon scripts, maps).
+        // The stock paks are only opened when some mod needs a comparison (weapon scripts, maps). Lazy<T> is thread-safe.
         var stock = new Lazy<StockGameIndex?>(() => StockGameIndex.TryOpen(game));
         bool InGame(string path) => File.Exists(Path.Combine(game.GameDir, path)) || File.Exists(Path.Combine(game.Root, "update", path)) || stock.Value?.Contains(path) == true;
 
-        foreach (var (file, source) in EnumerateVpks(game))
+        // Every VPK is read on its own (open the tree, validate, classify, pull the preview), so the files are processed in
+        // parallel; nothing shared is written meanwhile (the cache is only read here and updated afterwards, in file order).
+        var files = EnumerateVpks(game).ToList();
+        var scanned = new (ModRecord Record, CacheEntry Entry)[files.Count];
+        var options = new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount), CancellationToken = cancellationToken };
+        try
         {
-            cancellationToken.ThrowIfCancellationRequested();
-            var fi = new FileInfo(file);
-            ulong? workshopId = WorkshopIdFromName(file, source);
-            if (!cache.TryGetValue(file, out var cached) || cached.Size != fi.Length || cached.ModifiedUtc != fi.LastWriteTimeUtc)
+            Parallel.For(0, files.Count, options, i =>
             {
-                cached = ReadMetadata(file, fi, stock, InGame);
-                cache[file] = cached;
-            }
-            else if (cached.IsValid && (cached.Versus is null || cached.Versus.Rules != VersusAssessment.RulesVersion))
-            {
-                cached = cached with { Versus = Assess(file, stock), Local = AssessLocal(file, InGame) };
-                cache[file] = cached;
-            }
-            else if (cached.IsValid && (cached.Local is null || cached.Local.Rules != LocalResourceAssessment.RulesVersion))
-            {
-                cached = cached with { Local = AssessLocal(file, InGame) };
-                cache[file] = cached;
-            }
+                var (file, source) = files[i];
+                var fi = new FileInfo(file);
+                ulong? workshopId = WorkshopIdFromName(file, source);
+                if (!cache.TryGetValue(file, out var cached) || cached.Size != fi.Length || cached.ModifiedUtc != fi.LastWriteTimeUtc)
+                {
+                    cached = ReadMetadata(file, fi, stock, InGame);
+                }
+                else if (cached.IsValid && (cached.Versus is null || cached.Versus.Rules != VersusAssessment.RulesVersion))
+                {
+                    cached = cached with { Versus = Assess(file, stock), Local = AssessLocal(file, InGame) };
+                }
+                else if (cached.IsValid && (cached.Local is null || cached.Local.Rules != LocalResourceAssessment.RulesVersion))
+                {
+                    cached = cached with { Local = AssessLocal(file, InGame) };
+                }
 
-            var record = new ModRecord
-            {
-                Id = source == ModSource.Workshop ? $"workshop/{fi.Name.ToLowerInvariant()}" : $"local/{fi.Name.ToLowerInvariant()}",
-                FileName = fi.Name,
-                FullPath = fi.FullName,
-                Source = source,
-                WorkshopId = workshopId,
-                SizeBytes = fi.Length,
-                ModifiedUtc = fi.LastWriteTimeUtc,
-                Subscribed = workshopId is { } id && subscribed.Contains(id),
-                Info = cached.Info,
-                IsValid = cached.IsValid,
-                Errors = cached.Errors,
-                Versus = cached.Versus,
-                LocalResources = cached.Local,
-                PreviewPath = FindPreview(file) ?? ExtractPreview(file, cached.Info),
-            };
-            records.Add(record with { EnabledInAddonList = addonList.Get(record.AddonListKey) });
+                var record = new ModRecord
+                {
+                    Id = source == ModSource.Workshop ? $"workshop/{fi.Name.ToLowerInvariant()}" : $"local/{fi.Name.ToLowerInvariant()}",
+                    FileName = fi.Name,
+                    FullPath = fi.FullName,
+                    Source = source,
+                    WorkshopId = workshopId,
+                    SizeBytes = fi.Length,
+                    ModifiedUtc = fi.LastWriteTimeUtc,
+                    Subscribed = workshopId is { } id && subscribed.Contains(id),
+                    Info = cached.Info,
+                    IsValid = cached.IsValid,
+                    Errors = cached.Errors,
+                    Versus = cached.Versus,
+                    LocalResources = cached.Local,
+                    PreviewPath = FindPreview(file) ?? ExtractPreview(file, cached.Info),
+                };
+                scanned[i] = (record with { EnabledInAddonList = addonList.Get(record.AddonListKey) }, cached);
+            });
+        }
+        catch (AggregateException ex) when (ex.InnerExceptions.Count > 0)
+        {
+            // Callers expect the same exceptions as before (cancellation, I/O), not the parallel loop's wrapper.
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(ex.InnerExceptions[0]).Throw();
+        }
+
+        var records = new List<ModRecord>(files.Count);
+        for (var i = 0; i < files.Count; i++)
+        {
+            cache[files[i].File] = scanned[i].Entry;
+            records.Add(scanned[i].Record);
         }
 
         foreach (var stale in cache.Keys.Where(k => !File.Exists(k)).ToList())
