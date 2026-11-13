@@ -17,7 +17,7 @@ suite de herramientas:
 
 Esta versión la desarrollé en unas 2 semanas. Para acelerar la investigación, la programación, la revisión y la
 resolución de problemas usé herramientas de IA como **ChatGPT**, **Claude** y **DeepSeek**. Las decisiones, la
-integración y las pruebas las hice yo dentro del proyecto. Gracias también a **Juan Velazco**, que me ayudó a que no se
+integración y las pruebas las hice yo dentro del proyecto. Gracias también a **Juan Manuel Velasco Duque**, que me ayudó a que no se
 rompieran cosas por el camino, revisó la seguridad del código y me dio apoyo técnico.
 
 Es una **beta**: puede tener errores. Antes de tocar archivos del juego EITOX guarda una copia, y con «Restaurar

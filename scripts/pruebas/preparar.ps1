@@ -3,8 +3,9 @@
 Prepara una sesión de pruebas manuales de EITOX contra una COPIA del juego.
 
 .DESCRIPTION
-Crea una carpeta de sesión con «datos» (MODLOADER_DATA, la carpeta de datos de EITOX para la prueba) y «fotos».
-Fija para esta ventana de PowerShell MODLOADER_DATA, L4D2_DIR (la copia del juego) y EITOX_PRUEBAS_FOTOS,
+Crea una carpeta de sesión con «datos» (EITOX_DATA, la carpeta de datos de EITOX para la prueba) y «fotos».
+Fija para esta ventana de PowerShell EITOX_DATA (y MODLOADER_DATA, igual, para versiones anteriores a 0.6.0-beta.1),
+L4D2_DIR (la copia del juego) y EITOX_PRUEBAS_FOTOS,
 toma la foto inicial y dice cómo lanzar EITOX (o lo lanza con -Lanzar). Solo lee el juego.
 
 .EXAMPLE
@@ -15,7 +16,7 @@ param(
     [Parameter(Mandatory = $true)][string]$Juego,
     # Carpeta de la sesión; por defecto %TEMP%\eitox-pruebas\<fecha>. Debe ser nueva o estar vacía.
     [string]$Sesion,
-    # ModLoader.exe a lanzar; por defecto el compilado del repo o el instalado.
+    # EITOX.exe a lanzar; por defecto el compilado del repo o el instalado.
     [string]$Exe,
     [switch]$Lanzar,
     # Permite una ruta dentro de steamapps\common (la instalación real de Steam).
@@ -42,6 +43,8 @@ New-Item -ItemType Directory -Path $datos, $fotos -Force | Out-Null
 [IO.File]::WriteAllText((Join-Path $datos $MarcaPruebas), "Carpeta de datos de prueba creada por preparar.ps1 el $(Get-Date -Format s) para $raiz`r`n")
 
 # Para esta ventana (y lo que se lance desde ella). L4D2_DIR evita que EITOX use la instalación de Steam.
+# EITOX lee EITOX_DATA antes que MODLOADER_DATA: se fijan las dos con la misma carpeta para que ninguna anterior gane.
+$env:EITOX_DATA = $datos
 $env:MODLOADER_DATA = $datos
 $env:L4D2_DIR = $raiz
 $env:EITOX_PRUEBAS_FOTOS = $fotos
@@ -51,25 +54,25 @@ $foto = Save-Foto (New-Foto $raiz) $fotos 'inicial'
 if (-not $Exe) {
     $repo = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
     $Exe = @(
-        (Join-Path $repo 'build\bin\ModLoader.App\Release\net10.0-windows\ModLoader.exe'),
-        (Join-Path $repo 'build\bin\ModLoader.App\Debug\net10.0-windows\ModLoader.exe'),
-        (Join-Path $env:LOCALAPPDATA 'Programs\ModLoader\ModLoader.exe'),
-        (Join-Path ${env:ProgramFiles} 'ModLoader\ModLoader.exe')
+        (Join-Path $repo 'build\bin\ModLoader.App\Release\net10.0-windows\EITOX.exe'),
+        (Join-Path $repo 'build\bin\ModLoader.App\Debug\net10.0-windows\EITOX.exe'),
+        (Join-Path $env:LOCALAPPDATA 'Programs\EITOX\EITOX.exe'),
+        (Join-Path ${env:ProgramFiles} 'EITOX\EITOX.exe')
     ) | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
 }
 
 Write-Host ''
 Write-Host "Juego (copia):     $raiz"
-Write-Host "MODLOADER_DATA:    $datos"
+Write-Host "EITOX_DATA:        $datos"
 Write-Host "Fotos:             $fotos"
 Write-Host "Foto inicial:      $foto"
 Write-Host ''
 Write-Host 'Variables fijadas solo en esta ventana. Lanza EITOX desde aquí para que las herede:'
-if ($Exe) { Write-Host "  & '$Exe'" } else { Write-Host '  (no encontré ModLoader.exe: compila con «dotnet build -c Release» o usa -Exe <ruta>)' }
+if ($Exe) { Write-Host "  & '$Exe'" } else { Write-Host '  (no encontré EITOX.exe: compila con «dotnet build -c Release» o usa -Exe <ruta>)' }
 Write-Host 'Cierra antes cualquier EITOX abierto: solo se permite una instancia.'
 
 if ($Lanzar) {
-    if (-not $Exe) { throw 'No hay ModLoader.exe que lanzar: usa -Exe <ruta>.' }
+    if (-not $Exe) { throw 'No hay EITOX.exe que lanzar: usa -Exe <ruta>.' }
     Start-Process -FilePath $Exe
     Write-Host 'EITOX lanzado.'
 }

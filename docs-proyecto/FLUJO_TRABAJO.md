@@ -8,6 +8,7 @@ Varias personas, cada una con su agente de IA, trabajan en EITOX a la vez. Estas
 - Con cambios locales, primero commit y después `git pull --ff-only`. Si el pull no es fast-forward, `git pull --rebase` sobre tus commits sin publicar o se pregunta; nunca se borra la carpeta para volver a clonar.
 - Sin coautoría de Claude o Anthropic en commits ni PR, y sin cambiar autor ni correo: ver «Commits y autoría» en [AGENTS.md](../AGENTS.md). Tras clonar: `git config core.hooksPath .githooks`.
 - Nada se sube directo a `main`: rama propia y PR (`gh pr create`). GitHub no permite proteger ramas en un repositorio privado del plan gratuito, así que lo hace en local el hook `.githooks/pre-push`, que rechaza cualquier push con destino `main` (se activa con el mismo `core.hooksPath`). Saltarse los hooks con `--no-verify` está prohibido salvo acuerdo de los dos.
+- Antes de cualquier `gh pr merge` hay que ejecutar `gh pr checks <N>`; si algún check no está en verde, NO se fusiona y se avisa.
 - Nada de secretos, IDs de cuentas (Steam ID, claves de la Web API) ni nombres de cuentas de prueba en git: se tapan (`ID_REDACTADO`, `User_<id de la cuenta de prueba>`). Tampoco rutas personales (`C:\Users\<nombre>`). No se reescribe el historial para quitarlos; se quitan de ahí en adelante.
 
 ## Al empezar cada sesión

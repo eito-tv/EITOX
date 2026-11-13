@@ -22,6 +22,14 @@ Claude Code (Fable 5.1) · feat/mejoras-profesionales · 80c28c6…86d2018 + cie
 - Validación: 526/526 pruebas; capturas de todas las páginas a 1440×900 y 1280×672; CLI `detect`/`diagnose`/`library` sobre la instalación real (lectura); activación de 80 mods en sandbox con el juego real intacto (SHA-256). Cifras antes/después en la sección 6 de la auditoría: arranque en frío del publicado 3,8→3,3 s; caliente y memoria sin cambio medible; activación ligada al disco (24–34 s, sin ganancia demostrable); CPU en reposo 0,05 s/8 s.
 - Entrega: `EITOX.exe` en el Escritorio (0.7.0-beta.1, 165 MB) y `Desktop\EITOX_Builds\EITOX-0.7.0-beta.1`. Guiones de medición en `scripts/medicion/`.
 - Pendiente: pruebas a mano en el juego real (crear paquete desde la app, vaciar papelera, acceso directo, recuperación), PR en github.com (gh sin sesión), E4 escalado 150 %, A16 código sin uso, E10 «Próximamente».
+## 2026-11-13 — main en verde: pruebas del autoexec, kit de pruebas, créditos y regla de fusión
+Claude Code (Opus 5.5) para Juan · fix/main-verde · 28add27, 22636c1, b8f5637 y este commit
+- E-2 (auditoría del 2026-11-12, sin commitear): las 3 pruebas de `AutoexecTests.cs` que fallaban comparaban con `\n`, y el ejemplo sale en CRLF con `*.cs eol=crlf`. Prueba nueva `CrlfAutoexecKeepsCrlfAndOnlyTheManagedLineChanges`: con un autoexec CRLF, `AutoexecService` conserva CRLF, cambia solo la línea del módulo y apagar y encender el módulo deja el archivo idéntico. El código estaba bien; las pruebas comparan ahora con `ReplaceLineEndings`. No cambia código de producción ni `.gitattributes`.
+- E-5: kit de pruebas (#35) con `EITOX.exe`, `eitox-cli.exe`, `EITOX_DATA` (la app la lee antes que `MODLOADER_DATA`; `preparar.ps1` fija las dos) y `installer/EITOX.iss`. `danar.ps1` se niega con `%LOCALAPPDATA%\EITOX` y con `%LOCALAPPDATA%\ModLoader`; la protección por archivo de marca no cambia.
+- E-16: «Juan Manuel Velasco Duque» en `CREDITOS.md`, `Branding.cs` y `docs/beta/PRESENTACION_DISCORD.md`. La licencia queda pendiente de decidir con Eito.
+- Regla nueva en `AGENTES.md`, `FLUJO_TRABAJO.md` y `CLAUDE.md`: antes de `gh pr merge`, `gh pr checks <N>`; si algo no está en verde, no se fusiona y se avisa (#45 entró con la CI en rojo).
+- Validación: `dotnet test` antes, 3 fallidas de 517; después, 518/518. `preparar.ps1` y `danar.ps1` solo se comprobaron con el analizador de PowerShell (sin errores de sintaxis): no se ejecutaron, porque no había una copia sandbox del juego.
+- Pendiente: el resto de la auditoría del 2026-11-12 (E-1 visión de infectado, E-3 licencia, E-4/E-8 alcance v0.7, E-6 #12…).
 
 ## 2026-11-08 — EITOX 0.6.0-beta.1: identidad EITOX, modo Beta, instalador y migración de datos
 Claude Code (Opus 5.5) · feat/eitox-beta · sin commit todavía

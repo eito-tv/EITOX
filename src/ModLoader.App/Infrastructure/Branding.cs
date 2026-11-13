@@ -35,7 +35,7 @@ public static class Branding
     public static readonly IReadOnlyList<string> Credits =
     [
         "Creado y desarrollado por Eito: idea, dirección, diseño, integración y pruebas.",
-        "Juan Velazco, colaborador: ayudó a evitar que partes del proyecto se rompieran durante el desarrollo, revisó la seguridad del código interno y dio apoyo técnico.",
+        "Juan Manuel Velasco Duque, colaborador: ayudó a evitar que partes del proyecto se rompieran durante el desarrollo, revisó la seguridad del código interno y dio apoyo técnico.",
         "Herramientas de IA usadas durante el desarrollo: ChatGPT, Claude y DeepSeek, para investigar, programar, revisar y resolver problemas. Las decisiones, la integración y las pruebas se hicieron dentro del proyecto.",
         "Componentes de terceros: .NET y WPF (MIT), CommunityToolkit.Mvvm (MIT), ONNX Runtime (MIT) y el modelo anime-segmentation de SkyTNT (Apache-2.0, se descarga aparte). Detalle en THIRD-PARTY-NOTICES.",
         "EITOX es un proyecto independiente: no es un producto oficial de Valve ni de Turtle Rock Studios. Left 4 Dead 2 y Steam son marcas de Valve Corporation.",
