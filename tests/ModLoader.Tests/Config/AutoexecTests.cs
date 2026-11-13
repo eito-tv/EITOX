@@ -138,7 +138,7 @@ public class AutoexecDocumentTests
         var doc = AutoexecDocument.Parse(SampleAutoexec.Text);
         doc.SetCvar("crosshair", "cl_crosshair_red", "0");
         doc.SetCvar("crosshair", "cl_crosshair_red", "10");
-        var text = doc.Serialize();
+        var text = doc.Serialize().ReplaceLineEndings("\n"); // the sample is CRLF or LF depending on the checkout
         Assert.Single(doc.FindCvar("cl_crosshair_red"));
         Assert.Contains("\ncl_crosshair_red 10\n", text, StringComparison.Ordinal);
         Assert.DoesNotContain("EITOX:crosshair", text, StringComparison.Ordinal);
@@ -147,10 +147,11 @@ public class AutoexecDocumentTests
     [Fact]
     public void OnlyTheManagedLineChanges()
     {
-        var before = AutoexecDocument.Parse(SampleAutoexec.Text).Serialize().Split('\n');
+        // The sample is CRLF or LF depending on the checkout: compare lines, not line endings.
+        var before = AutoexecDocument.Parse(SampleAutoexec.Text).Serialize().ReplaceLineEndings("\n").Split('\n');
         var doc = AutoexecDocument.Parse(SampleAutoexec.Text);
         doc.SetCvar("crosshair", "cl_crosshair_green", "0");
-        var after = doc.Serialize().Split('\n');
+        var after = doc.Serialize().ReplaceLineEndings("\n").Split('\n');
         Assert.Equal(before.Length, after.Length);
         var changed = before.Zip(after).Where(p => p.First != p.Second).ToList();
         Assert.Single(changed);
@@ -404,6 +405,34 @@ public class AutoexecServiceTests
     }
 
     [Fact]
+    public void CrlfAutoexecKeepsCrlfAndOnlyTheManagedLineChanges()
+    {
+        // CRLF on purpose, whatever line endings the checkout gave this file (autoexecs written on Windows usually have them).
+        using var f = new AutoexecFixture();
+        var before = SampleAutoexec.Text.ReplaceLineEndings("\r\n") + "\r\n";
+        File.WriteAllText(f.Game.AutoexecPath, before);
+        Assert.Equal("255", f.Service.Read().Document.GetEffective("cl_crosshair_red"));
+
+        var applied = f.Service.ApplyModule("crosshair", new Dictionary<string, string> { ["cl_crosshair_red"] = "0" });
+        Assert.Equal(ModuleState.Applied, applied.Analysis["crosshair"].State);
+        Assert.False(applied.ChangedOutsideEitox);
+
+        var after = File.ReadAllText(f.Game.AutoexecPath);
+        Assert.DoesNotContain('\n', after.Replace("\r\n", string.Empty, StringComparison.Ordinal)); // no bare LF slipped in
+        var oldLines = before.Split("\r\n");
+        var newLines = after.Split("\r\n");
+        Assert.Equal(oldLines.Length, newLines.Length);
+        var changed = Assert.Single(oldLines.Zip(newLines), p => p.First != p.Second);
+        Assert.Equal(("cl_crosshair_red 255", "cl_crosshair_red 0"), changed);
+        Assert.Equal("0", f.Service.Read().Document.GetEffective("cl_crosshair_red"));
+
+        // Switching the module off and on again gives back exactly the same CRLF file.
+        f.Service.SetModuleEnabled("crosshair", false);
+        f.Service.SetModuleEnabled("crosshair", true);
+        Assert.Equal(after, File.ReadAllText(f.Game.AutoexecPath));
+    }
+
+    [Fact]
     public void ToggleOffAndOnIsLossless()
     {
         using var f = new AutoexecFixture();
@@ -455,7 +484,8 @@ public class AutoexecServiceTests
         File.WriteAllText(f.Game.AutoexecPath, SampleAutoexec.Text);
         var import = f.Service.AnalyzeImport(f.Dir.WriteFile("nuevo.cfg", "fps_max 200\n"));
         var replaced = f.Service.ImportReplace(import);
-        Assert.StartsWith("fps_max 200\n", replaced.Text, StringComparison.Ordinal);
+        // The result follows the line endings of the current autoexec (the sample, CRLF or LF depending on the checkout).
+        Assert.StartsWith("fps_max 200\n", replaced.Text.ReplaceLineEndings("\n"), StringComparison.Ordinal);
         Assert.Contains("cl_logofile", replaced.Text, StringComparison.Ordinal);
         Assert.Throws<ModLoaderException>(() => f.Service.AnalyzeImport(f.Dir.WriteFile("x.exe", "MZ")));
     }
