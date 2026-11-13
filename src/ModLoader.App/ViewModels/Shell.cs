@@ -155,11 +155,20 @@ public abstract partial class PageViewModel(AppState state) : ObservableObject
             Context.Log.Error("ui", label, ex);
             Dialogs.ShowError("EITOX", ex.Message + RollbackNote(ex));
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or HttpRequestException)
+        catch (OperationCanceledException ex)
         {
+            // A download or a Web API call that ran out of time (HttpClient reports it as a cancellation).
+            Status = $"{label}: tardó demasiado y se ha cancelado.";
+            Context.Log.Error("ui", label, ex);
+            Dialogs.ShowError("EITOX", $"{label}: la operación tardó demasiado y se ha cancelado. Comprueba la conexión e inténtalo de nuevo.{RollbackNote(ex)}");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or HttpRequestException or InvalidDataException
+            or System.Text.Json.JsonException or NotSupportedException or System.ComponentModel.Win32Exception)
+        {
+            // Disk, permissions, network, a damaged archive or JSON, an image the codecs cannot read, a program that will not start.
             Status = ex.Message;
             Context.Log.Error("ui", label, ex);
-            Dialogs.ShowError("EITOX", $"{label}: {ex.Message}{RollbackNote(ex)}");
+            Dialogs.ShowError("EITOX", $"{label}: {Describe(ex)}{RollbackNote(ex)}");
         }
         finally
         {
@@ -185,6 +194,17 @@ public abstract partial class PageViewModel(AppState state) : ObservableObject
             Dialogs.ShowError("EITOX", ex.Message);
         }
     }
+
+    /// <summary>The technical message plus, where it helps, what the user can do about it.</summary>
+    private static string Describe(Exception ex) => ex switch
+    {
+        InvalidDataException => $"el archivo está dañado o no tiene el formato esperado. {ex.Message}",
+        System.Text.Json.JsonException => $"se recibió o leyó un dato con un formato inesperado. {ex.Message}",
+        NotSupportedException => $"el formato no es compatible. {ex.Message}",
+        HttpRequestException => $"no se pudo conectar. {ex.Message}",
+        UnauthorizedAccessException => $"sin permiso para acceder al archivo o la carpeta. {ex.Message}",
+        _ => ex.Message,
+    };
 
     /// <summary>When undoing the failed operation also failed (H-2), the error says so after the original one.</summary>
     private static string RollbackNote(Exception ex) =>
