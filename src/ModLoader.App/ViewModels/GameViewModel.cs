@@ -79,7 +79,33 @@ public sealed partial class GameViewModel(AppState state) : PageViewModel(state)
         {
             Trash.Add(t);
         }
+
+        TrashText = Trash.Count == 0 ? "La papelera está vacía."
+            : $"{Trash.Count} elemento(s) · {ModItemViewModel.FormatSize(Context.Trash.TotalBytes())} en disco";
+        PurgeAllCommand.NotifyCanExecuteChanged();
     }
+
+    /// <summary>"12 elemento(s) · 2,0 GB en disco", so a trash that grows unnoticed is visible.</summary>
+    [ObservableProperty]
+    private string _trashText = string.Empty;
+
+    private bool CanPurgeAll() => Trash.Count > 0;
+
+    [RelayCommand(CanExecute = nameof(CanPurgeAll))]
+    private Task PurgeAll() => RunAsync("Vaciando la papelera", async () =>
+    {
+        var size = ModItemViewModel.FormatSize(Context.Trash.TotalBytes());
+        if (!Dialogs.Confirm("Vaciar la papelera",
+                $"Se eliminarán definitivamente los {Trash.Count} elemento(s) de la papelera de EITOX ({size}). Esta acción no se puede deshacer.\n\nLos mods y archivos del juego no se tocan: solo lo que ya estaba en la papelera.",
+                danger: true, confirmText: "Vaciar"))
+        {
+            return;
+        }
+
+        var removed = await Task.Run(() => Context.Trash.PurgeAll(userConfirmed: true));
+        Refresh();
+        Status = $"✓ Papelera vaciada: {removed} elemento(s) eliminados, {size} liberados.";
+    });
 
     [RelayCommand]
     private Task ChangePath() => RunAsync("Cambiando carpeta", async () =>
