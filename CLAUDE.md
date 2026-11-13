@@ -8,3 +8,5 @@ Antes de trabajar lee, en este orden:
 3. Las entradas nuevas de [docs/cambios.md](docs/cambios.md).
 
 Nunca añadas coautoría de Claude o Anthropic a commits ni a PR: ver «Commits y autoría» en [AGENTS.md](AGENTS.md).
+
+Antes de cualquier `gh pr merge` hay que ejecutar `gh pr checks <N>`; si algún check no está en verde, NO se fusiona y se avisa.

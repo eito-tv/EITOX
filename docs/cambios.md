@@ -13,6 +13,15 @@ Agente · Rama · Commits
 
 ---
 
+## 2026-11-13 — main en verde: pruebas del autoexec, kit de pruebas, créditos y regla de fusión
+Claude Code (Opus 5.5) para Juan · fix/main-verde · 28add27, 22636c1, b8f5637 y este commit
+- E-2 (auditoría del 2026-11-12, sin commitear): las 3 pruebas de `AutoexecTests.cs` que fallaban comparaban con `\n`, y el ejemplo sale en CRLF con `*.cs eol=crlf`. Prueba nueva `CrlfAutoexecKeepsCrlfAndOnlyTheManagedLineChanges`: con un autoexec CRLF, `AutoexecService` conserva CRLF, cambia solo la línea del módulo y apagar y encender el módulo deja el archivo idéntico. El código estaba bien; las pruebas comparan ahora con `ReplaceLineEndings`. No cambia código de producción ni `.gitattributes`.
+- E-5: kit de pruebas (#35) con `EITOX.exe`, `eitox-cli.exe`, `EITOX_DATA` (la app la lee antes que `MODLOADER_DATA`; `preparar.ps1` fija las dos) y `installer/EITOX.iss`. `danar.ps1` se niega con `%LOCALAPPDATA%\EITOX` y con `%LOCALAPPDATA%\ModLoader`; la protección por archivo de marca no cambia.
+- E-16: «Juan Manuel Velasco Duque» en `CREDITOS.md`, `Branding.cs` y `docs/beta/PRESENTACION_DISCORD.md`. La licencia queda pendiente de decidir con Eito.
+- Regla nueva en `AGENTES.md`, `FLUJO_TRABAJO.md` y `CLAUDE.md`: antes de `gh pr merge`, `gh pr checks <N>`; si algo no está en verde, no se fusiona y se avisa (#45 entró con la CI en rojo).
+- Validación: `dotnet test` antes, 3 fallidas de 517; después, 518/518. `preparar.ps1` y `danar.ps1` solo se comprobaron con el analizador de PowerShell (sin errores de sintaxis): no se ejecutaron, porque no había una copia sandbox del juego.
+- Pendiente: el resto de la auditoría del 2026-11-12 (E-1 visión de infectado, E-3 licencia, E-4/E-8 alcance v0.7, E-6 #12…).
+
 ## 2026-11-08 — EITOX 0.6.0-beta.1: identidad EITOX, modo Beta, instalador y migración de datos
 Claude Code (Opus 5.5) · feat/eitox-beta · sin commit todavía
 - Identidad: `EITOX.exe` y `eitox-cli.exe`, producto EITOX, versión 0.6.0-beta.1 (propiedades de Windows 0.6.0.1), icono `assets/eitox.ico` del logo, mutex `Local\EITOX.SingleInstance`, textos de error y diagnóstico con EITOX, User-Agent sin enlace al repositorio. Se mantienen a propósito los identificadores internos ya escritos en las instalaciones de los usuarios: namespaces y proyectos `ModLoader.*`, marcador `// ModLoader` de gameinfo.txt, bloque `ModLoader:spray` del autoexec, `modloader.json` de los `.mlpack`, `ModLoader - mods incluidos.txt`. «ModLoader» sigue siendo el nombre del módulo de mods.
