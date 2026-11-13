@@ -115,7 +115,7 @@ public sealed partial class GameViewModel(AppState state) : PageViewModel(state)
     {
         if (Context.GameServices?.Game.GameDir is { } dir)
         {
-            Process.Start("explorer.exe", dir)?.Dispose();
+            Process.Start("explorer.exe", $"\"{dir}\"")?.Dispose();
         }
     }
 
