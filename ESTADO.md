@@ -3,7 +3,7 @@
 *Actualizado: 2026-11-13*
 
 ## Versión
-- En `main`: **0.6.0-beta.1** (tag `pre-mejoras`). En `feat/mejoras-profesionales`: **0.7.0-beta.1** (auditoría, correcciones, rendimiento y concha renovada; ver `docs/auditoria-2026-11-13.md` §6 y `docs/plan-mejoras-2026-11-13.md`).
+- En `main`: **0.6.0-beta.1** (tag `pre-mejoras`). En `feat/mejoras-profesionales` (PR #49): auditoría, correcciones, rendimiento y concha renovada, que entran en **0.6.0** (ver `docs/auditoria-2026-11-13.md` §6 y `docs/plan-mejoras-2026-11-13.md`).
 - Publicada (instalador entregado a usuarios): **[sin anotar — rellenar al publicar]**.
 - Ramas remotas `feat/rediseno-eitox` y `fix/activar-mods-versus` ya están integradas en `main`.
 

@@ -80,5 +80,5 @@ Estimación: tandas 1–2 cortas (código pequeño y acotado); tanda 3 media; ta
 3. **Toasts**: ¿de acuerdo con que los mensajes de éxito/información desaparezcan solos (5 s) y solo los errores se queden?
 4. **«Jugar» sin paquete** (I6): hoy está bloqueado a propósito (N-5). Propongo habilitarlo siempre que el juego esté detectado. ¿Sí?
 5. **Papelera**: ¿añadir «Vaciar papelera» (borrado permanente con confirmación) y el aviso de tamaño? Tu PC tiene 2 GB ahí.
-6. **Versión**: al cerrar, ¿`0.6.0-beta.2` (misma línea) o `0.7.0-beta.1`? Solo cambia `Directory.Build.props` y el `CHANGELOG`.
+6. **Versión**: al cerrar, ¿`0.6.0-beta.2` (misma línea) o `0.7.0-beta.1`? Solo cambia `Directory.Build.props` y el `CHANGELOG`. **Decisión final (revisión de #49):** se queda en 0.6.0, el primer lanzamiento público.
 7. **Tag `pre-mejoras`**: hoy es local. ¿Lo subo a `origin` para que el equipo también pueda volver a él?

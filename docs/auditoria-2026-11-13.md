@@ -201,7 +201,7 @@ Rama `feat/mejoras-profesionales` (desde el tag `pre-mejoras` = `main` en `4c696
 
 | Métrica | Antes (línea base) | Después (cierre) | Lectura |
 |---|---|---|---|
-| Pruebas | 514/517 (3 con error por finales de línea) | **526/526** | +9 pruebas; las 3 corregidas (C1) |
+| Pruebas | 514/517 (3 con error por finales de línea) | **527/527** en la rama; **534/534** tras unir #47 y #48 | las 3 corregidas (C1) |
 | Compilación | 34 s · 0 advertencias | 0 advertencias | igual |
 | Ejecutable publicado | 160 MB (sin ReadyToRun) | 165 MB (ReadyToRun) | +5 MB a cambio del arranque en frío |
 | Arranque publicado, frío (ventana / biblioteca) | 3,8 s / 5,0 s | **3,3 s / 3,7–4,0 s** (2 mediciones) | mejora del arranque en frío |
