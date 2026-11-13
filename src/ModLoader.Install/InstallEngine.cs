@@ -239,7 +239,7 @@ public sealed class InstallEngine(
 
         EnsureGameClosed();
         var sourceHash = AtomicFile.Sha256(plan.SourcePath);
-        using var tx = journal.Begin($"Instalar {Path.GetFileName(plan.TargetPath)}", [game.AddonListPath], baseline: true);
+        using var tx = Begin($"Instalar {Path.GetFileName(plan.TargetPath)}", [game.AddonListPath], baseline: true);
         tx.TrackCreated(plan.TargetPath);
         tx.Step("copiar VPK", () =>
         {
@@ -277,7 +277,7 @@ public sealed class InstallEngine(
         }
 
         EnsureGameClosed();
-        using var tx = journal.Begin(label, [game.AddonListPath], baseline: true);
+        using var tx = Begin(label, [game.AddonListPath], baseline: true);
         tx.Step("actualizar addonlist.txt", () => UpdateAddonList(a =>
         {
             foreach (var m in disable)
@@ -303,7 +303,7 @@ public sealed class InstallEngine(
         ArgumentNullException.ThrowIfNull(library);
         EnsureGameClosed();
         var wantedKeys = wanted.Select(m => m.AddonListKey).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        using var tx = journal.Begin(label, [game.AddonListPath], baseline: true);
+        using var tx = Begin(label, [game.AddonListPath], baseline: true);
         tx.Step("actualizar addonlist.txt", () => UpdateAddonList(a =>
         {
             foreach (var m in library.Where(m => !wantedKeys.Contains(m.AddonListKey) && a.Get(m.AddonListKey) == true))
@@ -334,7 +334,7 @@ public sealed class InstallEngine(
         }
 
         EnsureGameClosed();
-        using var tx = journal.Begin($"Restaurar respaldo «{set.Label}»", set.Entries.Select(e => e.OriginalPath));
+        using var tx = Begin($"Restaurar respaldo «{set.Label}»", set.Entries.Select(e => e.OriginalPath));
         tx.Step("restaurar archivos", () => backups.Restore(set));
         tx.Commit();
         log.Info("restore", $"Respaldo restaurado: {set.Label} ({set.CreatedAt:g}).");
@@ -359,7 +359,7 @@ public sealed class InstallEngine(
 
         PathGuard.EnsureWithin(game.AddonsDir, mod.FullPath);
         EnsureGameClosed();
-        using var tx = journal.Begin($"Desinstalar {mod.FileName}", [game.AddonListPath]);
+        using var tx = Begin($"Desinstalar {mod.FileName}", [game.AddonListPath]);
         tx.Step("actualizar addonlist.txt", () => UpdateAddonList(a => a.Remove(mod.AddonListKey)));
         tx.Step("mover a la papelera", () => trash.Move(mod.FullPath, $"desinstalación de {mod.DisplayTitle}"));
         ownership.Unregister(mod.FullPath);
@@ -423,7 +423,7 @@ public sealed class InstallEngine(
         var previewTarget = Path.ChangeExtension(target, ".jpg");
         var copyPreview = File.Exists(preview) && !File.Exists(previewTarget);
         bool? sourceWasEnabled = null;
-        using var tx = journal.Begin($"Instalar como local {mod.DisplayTitle}", [game.AddonListPath], baseline: true);
+        using var tx = Begin($"Instalar como local {mod.DisplayTitle}", [game.AddonListPath], baseline: true);
         tx.TrackCreated(target);
         tx.Step("copiar VPK", () =>
         {
@@ -485,7 +485,7 @@ public sealed class InstallEngine(
 
         var local = PathGuard.EnsureWithin(game.AddonsDir, record.LocalPath);
         var preview = Path.ChangeExtension(local, ".jpg");
-        using var tx = journal.Begin($"Quitar copia local {Path.GetFileName(local)}", [game.AddonListPath]);
+        using var tx = Begin($"Quitar copia local {Path.GetFileName(local)}", [game.AddonListPath]);
         tx.Step("actualizar addonlist.txt", () => UpdateAddonList(a =>
         {
             a.Remove(record.LocalKey);
@@ -584,7 +584,7 @@ public sealed class InstallEngine(
         }
 
         EnsureGameClosed();
-        using var tx = journal.Begin("Restaurar marcas del paquete Versus", [game.GameInfoPath]);
+        using var tx = Begin("Restaurar marcas del paquete Versus", [game.GameInfoPath]);
         tx.Step("escribir marcador", () => AtomicFile.WriteAllText(Path.Combine(MountDir, MountMarkerName), JsonSerializer.Serialize(marker)));
         tx.Step("marcar línea de gameinfo.txt", () => WriteMountLine());
         tx.Commit();
@@ -635,7 +635,7 @@ public sealed class InstallEngine(
         }
 
         EnsureGameClosed();
-        using var tx = journal.Begin("Limpiar restos de versiones anteriores de ModLoader", [game.GameInfoPath], baseline: true);
+        using var tx = Begin("Limpiar restos de versiones anteriores de ModLoader", [game.GameInfoPath], baseline: true);
         if (audit.Obsolete.Count > 0)
         {
             tx.Step("editar gameinfo.txt", () =>
@@ -747,7 +747,7 @@ public sealed class InstallEngine(
         // into the backup store (a multi-GB copy per remount would fill the disk). Its marker and note are, so a rollback puts
         // them back; the pak itself replaces the live one as the very last step (H-1), so any failure before leaves the old
         // pak under its old marker, and a failing replace leaves nothing changed after the rollback.
-        using var tx = journal.Begin("Montar ruta de carga", [game.GameInfoPath, game.AddonListPath, markerPath, contentsPath], baseline: true);
+        using var tx = Begin("Montar ruta de carga", [game.GameInfoPath, game.AddonListPath, markerPath, contentsPath], baseline: true);
         tx.Step("limpiar temporales huérfanos", CleanOrphans);
         var previous = ReadMarker();
         var foreignFolder = previous is null && Directory.Exists(MountDir);
@@ -866,7 +866,7 @@ public sealed class InstallEngine(
         }
 
         var marker = ReadMarker();
-        using var tx = journal.Begin("Desmontar ruta de carga", [game.GameInfoPath, game.AddonListPath]);
+        using var tx = Begin("Desmontar ruta de carga", [game.GameInfoPath, game.AddonListPath]);
         tx.Step("limpiar temporales huérfanos", CleanOrphans);
         tx.Step("editar gameinfo.txt", () =>
         {
@@ -990,7 +990,7 @@ public sealed class InstallEngine(
         EnsureGameClosed();
         Unmount();
         var targets = new HashSet<string>([Path.GetFullPath(game.GameInfoPath), Path.GetFullPath(game.AddonListPath)], StringComparer.OrdinalIgnoreCase);
-        using var tx = journal.Begin("Restaurar originales", targets);
+        using var tx = Begin("Restaurar originales", targets);
         tx.Step("restaurar línea base", () =>
         {
             foreach (var set in backups.List().Where(s => s.IsBaseline).OrderBy(s => s.CreatedAt))
@@ -1003,6 +1003,25 @@ public sealed class InstallEngine(
     }
 
     // ---------- helpers ----------
+
+    /// <summary>
+    /// Opens a transaction and checks the game again once the operation lock is held (H-10): a game started between the
+    /// first check and the lock is caught here, and the transaction is undone before anything was written.
+    /// </summary>
+    private Transaction Begin(string name, IEnumerable<string> filesToModify, bool baseline = false)
+    {
+        var tx = journal.Begin(name, filesToModify, baseline);
+        try
+        {
+            EnsureGameClosed();
+            return tx;
+        }
+        catch
+        {
+            tx.Dispose();
+            throw;
+        }
+    }
 
     public void EnsureGameClosed()
     {
