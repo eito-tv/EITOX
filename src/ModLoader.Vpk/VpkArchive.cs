@@ -229,16 +229,18 @@ public sealed class VpkArchive
     {
         ArgumentNullException.ThrowIfNull(entry);
         ArgumentNullException.ThrowIfNull(destination);
+        // The streams are unbuffered (bufferSize 1): CopyRange reads in large chunks itself, so a per-entry FileStream buffer
+        // would only be one more large allocation per file of the package.
         if (entry.PreloadLength > 0)
         {
-            using var dir = new FileStream(FilePath, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 16, FileOptions.SequentialScan);
+            using var dir = new FileStream(FilePath, FileMode.Open, FileAccess.Read, FileShare.Read, 1, FileOptions.SequentialScan);
             CopyRange(dir, entry.PreloadOffset, entry.PreloadLength, destination, crc);
         }
 
         if (entry.EntryLength > 0)
         {
             var archivePath = GetArchivePath(entry.ArchiveIndex);
-            using var fs = new FileStream(archivePath, FileMode.Open, FileAccess.Read, FileShare.Read, CopyBufferSize, FileOptions.SequentialScan);
+            using var fs = new FileStream(archivePath, FileMode.Open, FileAccess.Read, FileShare.Read, 1, FileOptions.SequentialScan);
             var start = entry.IsInDirFile ? DataStart + entry.EntryOffset : entry.EntryOffset;
             if (start + entry.EntryLength > fs.Length)
             {
@@ -252,19 +254,28 @@ public sealed class VpkArchive
     private static void CopyRange(FileStream source, long offset, long length, Stream destination, Crc32? crc)
     {
         source.Seek(offset, SeekOrigin.Begin);
-        var buffer = new byte[Math.Min(length, CopyBufferSize)];
-        var remaining = length;
-        while (remaining > 0)
+        // Pooled: a package has tens of thousands of entries, and a fresh large array per entry would churn the heap.
+        var size = (int)Math.Min(length, CopyBufferSize);
+        var buffer = System.Buffers.ArrayPool<byte>.Shared.Rent(size);
+        try
         {
-            var read = source.Read(buffer, 0, (int)Math.Min(buffer.Length, remaining));
-            if (read <= 0)
+            var remaining = length;
+            while (remaining > 0)
             {
-                throw new EndOfStreamException("Fin de archivo inesperado al leer un VPK.");
-            }
+                var read = source.Read(buffer, 0, (int)Math.Min(size, remaining));
+                if (read <= 0)
+                {
+                    throw new EndOfStreamException("Fin de archivo inesperado al leer un VPK.");
+                }
 
-            crc?.Append(buffer.AsSpan(0, read));
-            destination.Write(buffer, 0, read);
-            remaining -= read;
+                crc?.Append(buffer.AsSpan(0, read));
+                destination.Write(buffer, 0, read);
+                remaining -= read;
+            }
+        }
+        finally
+        {
+            System.Buffers.ArrayPool<byte>.Shared.Return(buffer);
         }
     }
 
