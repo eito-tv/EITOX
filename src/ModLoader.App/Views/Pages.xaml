@@ -11,6 +11,45 @@
     <inf:TagToneToBrushConverter x:Key="Tone"/>
     <inf:SameItemConverter x:Key="SameItem"/>
 
+    <!-- Toast: a short notice at the bottom right with the tone's colour; it slides in and closes on its own. -->
+    <DataTemplate x:Key="ToastTemplate">
+        <Border Margin="0,0,0,8" MinWidth="300" MaxWidth="420" CornerRadius="12" Background="{StaticResource Surface2}" BorderBrush="{StaticResource Border}" BorderThickness="1"
+                Padding="12,10" RenderTransformOrigin="1,1" Opacity="0">
+            <Border.RenderTransform>
+                <TranslateTransform x:Name="Slide" Y="12"/>
+            </Border.RenderTransform>
+            <Border.Triggers>
+                <EventTrigger RoutedEvent="Loaded">
+                    <BeginStoryboard>
+                        <Storyboard>
+                            <DoubleAnimation Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.2"/>
+                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)" To="0" Duration="0:0:0.2">
+                                <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
+                            </DoubleAnimation>
+                        </Storyboard>
+                    </BeginStoryboard>
+                </EventTrigger>
+            </Border.Triggers>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <Border Width="28" Height="28" CornerRadius="14" VerticalAlignment="Top" Margin="0,0,10,0"
+                        Background="{Binding Tone, Converter={StaticResource Tone}, ConverterParameter=bg}">
+                    <TextBlock Text="{Binding Tone, Converter={StaticResource Tone}, ConverterParameter=glyph}" Style="{StaticResource Icon}" FontSize="13"
+                               Foreground="{Binding Tone, Converter={StaticResource Tone}}" HorizontalAlignment="Center"/>
+                </Border>
+                <TextBlock Grid.Column="1" Text="{Binding Text}" TextWrapping="Wrap" VerticalAlignment="Center" FontSize="13" LineHeight="18"/>
+                <Button Grid.Column="2" Style="{StaticResource Ghost}" Padding="4" Margin="8,0,0,0" VerticalAlignment="Top" AutomationProperties.Name="Cerrar aviso"
+                        Command="{Binding DataContext.DismissToastCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}">
+                    <TextBlock Text="&#xE711;" Style="{StaticResource Icon}" FontSize="11"/>
+                </Button>
+            </Grid>
+        </Border>
+    </DataTemplate>
+
     <!-- ===================== Paquetes de mods ===================== -->
     <DataTemplate DataType="{x:Type vm:PackagesViewModel}">
         <Grid Margin="28,22,28,20">
@@ -456,6 +495,34 @@
                 </StackPanel>
             </DockPanel>
             <ScrollViewer Grid.Row="1" Margin="0,18,0,0" VerticalScrollBarVisibility="Auto">
+              <StackPanel>
+                <!-- State panel: analysing, all good or no game; replaces an empty list -->
+                <Border Style="{StaticResource Card}" Padding="22,20" Margin="0,0,0,10" Visibility="{Binding ShowState, Converter={StaticResource BoolVis}}">
+                    <Border.Resources>
+                        <Style x:Key="StateIcon" TargetType="TextBlock" BasedOn="{StaticResource Icon}">
+                            <Setter Property="Foreground" Value="{StaticResource TextDim}"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsHealthy}" Value="True">
+                                    <Setter Property="Foreground" Value="{StaticResource Ok}"/>
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding IsBusy}" Value="True">
+                                    <Setter Property="Foreground" Value="{StaticResource Accent}"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Resources>
+                    <StackPanel Orientation="Horizontal">
+                        <Grid Width="52" Height="52" Margin="0,0,18,0">
+                            <Border CornerRadius="26" Background="{StaticResource Surface2}" BorderBrush="{StaticResource Border}" BorderThickness="1"/>
+                            <TextBlock Text="{Binding StateGlyph}" Style="{StaticResource StateIcon}" FontSize="24" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Grid>
+                        <StackPanel VerticalAlignment="Center" MaxWidth="720">
+                            <TextBlock Text="{Binding StateText}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                            <ProgressBar Style="{StaticResource Thin}" IsIndeterminate="True" Height="4" Margin="0,10,0,0" Width="260" HorizontalAlignment="Left"
+                                         Visibility="{Binding IsBusy, Converter={StaticResource BoolVis}}"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
                 <ItemsControl ItemsSource="{Binding Issues}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
@@ -479,6 +546,7 @@
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
+              </StackPanel>
             </ScrollViewer>
         </Grid>
     </DataTemplate>

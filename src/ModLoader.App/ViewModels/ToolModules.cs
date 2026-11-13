@@ -429,8 +429,23 @@ public sealed partial class GlowsToolModule : AutoexecToolModule
         PulseSpeed = new SettingField(module.FindCvar(GlowsModule.PulseSpeed)!, "Velocidad del pulso", "Más alto = late más rápido.", Changed, 1, v => v.ToString("0", CultureInfo.InvariantCulture));
         IncludeBuffer = new SettingField(module.FindCvar(GlowsModule.IncludeBuffer)!, "Contar la vida temporal", "El color de vida incluye la vida temporal (pastillas, adrenalina).", Changed);
         SelectedTab = Tabs[0];
-        _pulseTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(33), DispatcherPriority.Render, (_, _) => Tick(), Dispatcher.CurrentDispatcher);
-        _pulseTimer.Start();
+        // Created stopped: it only runs while Herramientas is on screen (the constructor overload with a callback starts at once).
+        _pulseTimer = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(33) };
+        _pulseTimer.Tick += (_, _) => Tick();
+    }
+
+    /// <summary>The «Vida» preview pulses only while the page is visible; off screen the timer is stopped (it ran forever before).</summary>
+    public void SetAnimating(bool on)
+    {
+        if (on)
+        {
+            _pulseTimer.Start();
+        }
+        else
+        {
+            _pulseTimer.Stop();
+            PulseOpacity = 1;
+        }
     }
 
     public override string ShortName => "Glows";
@@ -583,7 +598,9 @@ public sealed partial class CrosshairToolModule : AutoexecToolModule
         Dynamic = new SettingField(module.FindCvar("cl_crosshair_dynamic")!, "Mira dinámica", "Se abre al moverte y disparar, y se cierra al apuntar quieto.", Changed);
         _color = Color.FromRgb(138, 182, 220);
         _hexInput = Swatch.Hex(_color);
-        _shot = new DispatcherTimer(TimeSpan.FromMilliseconds(16), DispatcherPriority.Render, (_, _) => ShotTick(), Dispatcher.CurrentDispatcher);
+        // Created stopped (that constructor overload starts the timer at once): «Simular disparo» starts it and ShotTick stops it.
+        _shot = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(16) };
+        _shot.Tick += (_, _) => ShotTick();
     }
 
     public override string ShortName => "Crosshair";

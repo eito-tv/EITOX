@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using ModLoader.App.Infrastructure;
 using System.Diagnostics;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -61,13 +62,13 @@ public sealed partial class GameViewModel(AppState state) : PageViewModel(state)
     private PageData Gather()
     {
         var gs = Context.GameServices;
-        var gamePath = gs is null ? "No encontrado. Indica la carpeta de Left 4 Dead 2." : gs.Game.Root;
+        var gamePath = gs is null ? "No encontrado. Indica la carpeta de Left 4 Dead 2." : PathDisplay.Exact(gs.Game.Root);
         var mountText = string.Empty;
         var backups = Context.Backups.List();
         if (gs is not null)
         {
             var m = gs.Engine.GetMountState();
-            mountText = m.IsMounted ? $"Mods en Versus activos: {m.ModIds.Count} mod(s) en {gs.Engine.MountDir}\\{InstallEngine.PakName} (línea «Game {InstallEngine.MountFolderName}» en gameinfo.txt)."
+            mountText = m.IsMounted ? $"Mods en Versus activos: {m.ModIds.Count} mod(s) en {PathDisplay.Exact(gs.Engine.MountDir)}\\{InstallEngine.PakName} (línea «Game {InstallEngine.MountFolderName}» en gameinfo.txt)."
                 : m.IsInconsistent ? "Ruta de carga incompleta: revisa Diagnóstico."
                 : "Sin mods en Versus (solo addons oficiales, que Versus no carga).";
             if (m.MarksLost)
@@ -254,11 +255,36 @@ public sealed partial class DiagnosticsViewModel(AppState state) : PageViewModel
     [ObservableProperty]
     private string _headline = "Pulsa «Analizar» para revisar la instalación.";
 
+    /// <summary>What the page shows instead of a list: analysing, all good, no game, or nothing yet.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowState))]
+    private string _stateText = "Pulsa «Analizar» para revisar la instalación.";
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowState))]
+    private string _stateGlyph = "";
+
+    [ObservableProperty]
+    private bool _isHealthy;
+
+    public bool ShowState => StateText.Length > 0;
+
     public override Task OnShownAsync() => Issues.Count == 0 ? Analyze() : Task.CompletedTask;
 
     [RelayCommand]
     private Task Analyze() => RunAsync("Analizando", async () =>
     {
+        if (!State.GameFound)
+        {
+            StateGlyph = "";
+            StateText = "No se ha encontrado Left 4 Dead 2. Indica su carpeta en «Juego» para poder analizar la instalación.";
+            Headline = "Sin juego que analizar.";
+            return;
+        }
+
+        StateGlyph = "";
+        StateText = "Analizando la instalación: archivos del juego, registros de EITOX, mods y cierres recientes…";
+        IsHealthy = false;
         // One fresh scan, shared by the library page and the diagnosis (files may have changed outside ModLoader).
         await State.ReloadLibraryAsync();
         var library = State.Mods;
@@ -269,7 +295,10 @@ public sealed partial class DiagnosticsViewModel(AppState state) : PageViewModel
             Issues.Add(i);
         }
 
+        IsHealthy = report.Healthy;
         Headline = report.Healthy ? "Todo en orden." : $"{report.Issues.Count(i => i.Severity == Severity.Error)} error(es) · {report.Issues.Count(i => i.Severity == Severity.Warning)} aviso(s) · {report.Issues.Count(i => i.Severity == Severity.Info)} información";
+        StateGlyph = "";
+        StateText = Issues.Count == 0 ? "Todo en orden: no se ha encontrado nada que reparar." : string.Empty;
     });
 
     [RelayCommand]

@@ -91,6 +91,15 @@ public partial class App : Application
 
         if (Arg(args, "--screenshots") is { } shotDir)
         {
+            window.RememberPlacement = false;
+            // EITOX_SCREENSHOT_SIZE=1280x672 renders every page at that window size (a 1080p screen at 150 %).
+            if (Environment.GetEnvironmentVariable("EITOX_SCREENSHOT_SIZE")?.Split('x') is [var w, var h]
+                && double.TryParse(w, out var width) && double.TryParse(h, out var height))
+            {
+                window.Width = width;
+                window.Height = height;
+            }
+
             await ScreenshotMode.RunAsync(window, main, shotDir);
             Shutdown(0);
             return;
@@ -321,17 +330,23 @@ public static class ScreenshotMode
         // Herramientas, module by module (EITOX_SCREENSHOT_TOOLS = «1», «only» or «apply»). «apply» writes the autoexec: sandbox games only.
         if (Environment.GetEnvironmentVariable("EITOX_SCREENSHOT_TOOLS") is { Length: > 0 } toolsMode)
         {
+            var (width, height) = (window.Width, window.Height);
             await ToolsScreenshotsAsync(window, main, dir, toolsMode == "apply");
             if (toolsMode is "only" or "apply")
             {
                 window.Close();
                 return;
             }
+
+            // The tools pass widens the window; the pages go back to the requested size.
+            window.Width = width;
+            window.Height = height;
         }
 
         foreach (var page in main.Pages)
         {
             main.Current = page; // OnCurrentChanged already calls OnShownAsync
+            await WaitIdleAsync(main);
             await CaptureAsync(window, Path.Combine(dir, $"{main.Pages.IndexOf(page) + 1}-{page.GetType().Name.Replace("ViewModel", string.Empty, StringComparison.Ordinal)}.png"));
         }
 
@@ -380,6 +395,10 @@ public static class ScreenshotMode
         }
 
         await CaptureAsync(window, Path.Combine(dir, "library-selected.png"));
+        // The detail drawer, for the first mod with a warning (more to show) or else the first one.
+        main.Library.Selected = main.Library.Items.FirstOrDefault(i => i.NeedsAttention) ?? main.Library.Items.FirstOrDefault();
+        await CaptureAsync(window, Path.Combine(dir, "library-detail.png"));
+        main.Library.Selected = null;
         main.Library.IsGridView = true;
         await CaptureAsync(window, Path.Combine(dir, "library-grid.png"));
         main.Library.IsGridView = false;
@@ -464,7 +483,7 @@ public static class ScreenshotMode
     private static async Task ToolsScreenshotsAsync(Window window, MainViewModel main, string dir, bool apply)
     {
         var tools = main.Tools;
-        window.Width = 1720;
+        window.Width = Math.Min(1720, SystemParameters.VirtualScreenWidth);
         window.Height = 1000;
         main.Current = tools;
         await WaitIdleAsync(main);
@@ -574,7 +593,8 @@ public static class ScreenshotMode
         {
             // The window background is not part of its content tree; paint it so the capture matches the screen.
             dc.DrawRectangle(window.Background, null, bounds);
-            dc.DrawRectangle(new VisualBrush(root), null, bounds);
+            // Absolute viewbox: a child drawn past the window edge must not shrink the whole capture.
+            dc.DrawRectangle(new VisualBrush(root) { Viewbox = bounds, ViewboxUnits = BrushMappingMode.Absolute, Stretch = Stretch.None, AlignmentX = AlignmentX.Left, AlignmentY = AlignmentY.Top }, null, bounds);
         }
 
         var bmp = new RenderTargetBitmap((int)bounds.Width, (int)bounds.Height, 96, 96, PixelFormats.Pbgra32);

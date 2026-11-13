@@ -7,6 +7,7 @@ using ModLoader.App.Infrastructure;
 using ModLoader.Core;
 using ModLoader.Install;
 using ModLoader.Library;
+using ModLoader.Logging;
 using ModLoader.Modpacks;
 using ModLoader.Services;
 using ModLoader.Vpk;
@@ -29,7 +30,9 @@ public sealed partial class ModItemViewModel(ModRecord mod, LibraryStore store, 
     public string Location => Mod.FullPath;
 
     public string InstallState => Mod.Mounted ? "En el paquete" : Mod.EnabledInAddonList == true ? "Se carga por separado" : "Sin usar";
-    public Tone InstallTone => Mod.Mounted ? Tone.Good : Mod.EnabledInAddonList == true ? Tone.Info : Tone.Warn;
+
+    /// <summary>Green in the package, blue loading on its own; «sin usar» is the normal state, so it stays quiet (grey).</summary>
+    public Tone InstallTone => Mod.Mounted ? Tone.Good : Mod.EnabledInAddonList == true ? Tone.Info : Tone.Muted;
     public string InstallStateText => ModPresentation.InstallState(Mod)
         + (!Mod.Mounted && Mod.EnabledInAddonList == true && CanSelect ? " Si lo añades al paquete, dejará de cargarse por separado (el archivo no se mueve)." : string.Empty);
 
@@ -81,12 +84,20 @@ public sealed partial class ModItemViewModel(ModRecord mod, LibraryStore store, 
     public IReadOnlyList<CompatPoint> Problems => ModPresentation.Problems(Mod, ConflictsWith, DuplicateNote);
     public string Recommendation => ModPresentation.Recommendation(Status);
 
-    /// <summary>Status chip first, then what makes the mod special (map, VScript, conflict, repeated).</summary>
+    /// <summary>
+    /// What makes the mod special (a warning, a map, VScript, a conflict, a repeated copy). Plain «compatible» is the normal
+    /// case for most of the library, so it gets no chip: the detail panel still says it in full.
+    /// </summary>
     public IReadOnlyList<TagChip> Tags
     {
         get
         {
-            var chips = new List<TagChip> { new(StatusShort, StatusTone, Headline) };
+            var chips = new List<TagChip>();
+            if (Status != CompatStatus.Compatible)
+            {
+                chips.Add(new(StatusShort, StatusTone, Headline));
+            }
+
             foreach (var f in Mod.Versus?.Findings ?? [])
             {
                 var chip = f.Tag switch
@@ -289,6 +300,11 @@ public sealed partial class LibraryViewModel : PageViewModel
             {
                 RefreshActions();
             }
+            else if (e.PropertyName == nameof(AppState.IsCompact))
+            {
+                // A narrow window folds the filters on its own; widening it opens them again.
+                FiltersCollapsed = State.IsCompact;
+            }
         };
         CategoryFilters =
         [
@@ -381,7 +397,21 @@ public sealed partial class LibraryViewModel : PageViewModel
     private string _workshopInput = string.Empty;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasSelection))]
     private ModItemViewModel? _selected;
+
+    /// <summary>The detail drawer is open: it only takes room while a mod is highlighted.</summary>
+    public bool HasSelection => Selected is not null;
+
+    [RelayCommand]
+    private void CloseDetail() => Selected = null;
+
+    /// <summary>The filter panel folded to a rail of icons (by the user, or automatically on a narrow window).</summary>
+    [ObservableProperty]
+    private bool _filtersCollapsed;
+
+    [RelayCommand]
+    private void ToggleFilters() => FiltersCollapsed = !FiltersCollapsed;
 
     [ObservableProperty]
     private string _conflictText = string.Empty;

@@ -42,16 +42,79 @@ public sealed partial class AppState : ObservableObject
 
     /// <summary>A Versus package is installed (some mod of the last scan is in it).</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CanLaunch), nameof(LaunchHint))]
-    [NotifyCanExecuteChangedFor(nameof(LaunchGameCommand))]
+    [NotifyPropertyChangedFor(nameof(LaunchHint))]
     private bool _hasPackage;
 
-    public bool CanLaunch => GameFound && HasPackage && !GameRunning;
+    /// <summary>«Jugar» works whenever the game is found and closed; with no package it simply starts the game as it is (N-5).</summary>
+    public bool CanLaunch => GameFound && !GameRunning;
 
     public string LaunchHint => !GameFound ? "No se ha encontrado Left 4 Dead 2."
         : GameRunning ? "Left 4 Dead 2 ya está abierto."
-        : !HasPackage ? "Crea primero tu paquete en EITOX."
+        : !HasPackage ? "Inicia Left 4 Dead 2 a través de Steam (sin paquete Versus: el juego carga sus addons normales)."
         : "Inicia Left 4 Dead 2 a través de Steam";
+
+    // ---------- Sidebar game card ----------
+
+    /// <summary>«Steam · build 23990068», «carpeta elegida», «L4D2_DIR»…</summary>
+    [ObservableProperty]
+    private string _gameSourceText = string.Empty;
+
+    /// <summary>«Listo para jugar», «Abierto: no se puede instalar», «No encontrado».</summary>
+    [ObservableProperty]
+    private string _gameStateText = "Buscando Left 4 Dead 2…";
+
+    [ObservableProperty]
+    private Tone _gameStateTone = Tone.Muted;
+
+    /// <summary>«70 mods en Versus · 1,67 GB» or «Sin paquete Versus».</summary>
+    [ObservableProperty]
+    private string _packageSummary = string.Empty;
+
+    private void RefreshGameState()
+    {
+        GameStateText = !GameFound ? "No encontrado" : GameRunning ? "Abierto: no se puede instalar" : "Listo para jugar";
+        GameStateTone = !GameFound ? Tone.Bad : GameRunning ? Tone.Warn : Tone.Good;
+    }
+
+    partial void OnGameRunningChanged(bool value) => RefreshGameState();
+
+    partial void OnGameFoundChanged(bool value) => RefreshGameState();
+
+    // ---------- Window ----------
+
+    /// <summary>Narrow window: the navigation rail shows icons only and the library folds its filters.</summary>
+    [ObservableProperty]
+    private bool _isCompact;
+
+    // ---------- Toasts ----------
+
+    /// <summary>Short notices at the bottom right: success and information close on their own; at most three at once.</summary>
+    public ObservableCollection<ToastItem> Toasts { get; } = [];
+
+    public void Notify(string text, ToastKind kind)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return;
+        }
+
+        while (Toasts.Count >= 3)
+        {
+            Toasts.RemoveAt(0);
+        }
+
+        var toast = new ToastItem(text, kind, this);
+        Toasts.Add(toast);
+        _ = DismissLaterAsync(toast);
+    }
+
+    private async Task DismissLaterAsync(ToastItem toast)
+    {
+        await Task.Delay(toast.Kind == ToastKind.Success ? 5000 : 7000);
+        Toasts.Remove(toast);
+    }
+
+    public void Dismiss(ToastItem toast) => Toasts.Remove(toast);
 
     [RelayCommand(CanExecute = nameof(CanLaunch))]
     private void LaunchGame()
@@ -98,15 +161,60 @@ public sealed partial class AppState : ObservableObject
 
     public event Action? LibraryReloaded;
 
+    /// <summary>
+    /// Scans the library and shows it at once; the Workshop titles and dates arrive in a second pass (at most 15 s, the
+    /// network never holds the list back), after which the pages are told again.
+    /// </summary>
     public async Task ReloadLibraryAsync()
     {
         var game = Context.GameServices?.Game;
         GameFound = game is not null;
         GameStatus = game is null ? "Juego no encontrado" : $"Left 4 Dead 2 · {game.Source switch { GameSource.Custom => "ruta personalizada", GameSource.Environment => "L4D2_DIR", _ => "Steam" }}";
-        Mods = game is null ? [] : await Context.LoadLibraryAsync();
-        HasPackage = Mods.Any(m => m.Mounted);
+        GameSourceText = game is null ? "Indica su carpeta en «Juego»"
+            : (game.Source switch { GameSource.Custom => "Carpeta elegida", GameSource.Environment => "L4D2_DIR", _ => "Steam" }) + (game.BuildId is { } b ? $" · build {b}" : string.Empty);
+        var local = game is null ? [] : await Context.ScanLibraryAsync();
+        Publish(local);
+        if (game is null || local.Count == 0)
+        {
+            return;
+        }
+
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        var enriched = await Context.EnrichWithWorkshopAsync(local, timeout.Token);
+        if (!ReferenceEquals(enriched, local) && ReferenceEquals(Mods, local))
+        {
+            Publish(enriched);
+        }
+    }
+
+    private void Publish(IReadOnlyList<ModRecord> mods)
+    {
+        Mods = mods;
+        var packaged = mods.Where(m => m.Mounted).ToList();
+        HasPackage = packaged.Count > 0;
+        PackageSummary = !GameFound ? string.Empty
+            : packaged.Count == 0 ? "Sin paquete Versus"
+            : $"{packaged.Count} mods en Versus · {ModItemViewModel.FormatSize(packaged.Sum(m => m.SizeBytes))}";
+        RefreshGameState();
         LibraryReloaded?.Invoke();
     }
+}
+
+public enum ToastKind
+{
+    Success,
+    Info,
+    Warning,
+}
+
+/// <summary>One notice of the toast stack.</summary>
+public sealed class ToastItem(string text, ToastKind kind, AppState owner)
+{
+    public string Text { get; } = text;
+    public ToastKind Kind { get; } = kind;
+    public Tone Tone => Kind switch { ToastKind.Success => Tone.Good, ToastKind.Warning => Tone.Warn, _ => Tone.Info };
+
+    public void Dismiss() => owner.Dismiss(this);
 }
 
 public abstract partial class PageViewModel(AppState state) : ObservableObject
@@ -145,20 +253,51 @@ public abstract partial class PageViewModel(AppState state) : ObservableObject
         Status = $"{working}: {phase} {p.Done / 1024d / 1024 / 1024:0.0} de {p.Total / 1024d / 1024 / 1024:0.0} GB · {p.Fraction * 100:0} %";
     });
 
+    /// <summary>Called when another page takes the screen: a page stops its animations here.</summary>
+    public virtual void OnHidden()
+    {
+    }
+
+    /// <summary>A message set outside an operation («✓ 3 mod(s) marcados») is a toast; while busy, the pill shows it.</summary>
+    partial void OnStatusChanged(string value)
+    {
+        if (!IsBusy && !_inRun)
+        {
+            Toast(value);
+        }
+    }
+
+    private bool _inRun;
+
+    private void Toast(string text)
+    {
+        if (text.Length == 0)
+        {
+            return;
+        }
+
+        State.Notify(text.TrimStart('✓', ' '), text.StartsWith('✓') ? ToastKind.Success : ToastKind.Info);
+    }
+
     /// <summary>Runs an operation, keeps the UI responsive and turns ModLoader errors into readable messages.</summary>
     protected async Task RunAsync(string label, Func<Task> action)
     {
         IsBusy = true;
+        _inRun = true;
         State.RunningOperations++;
         var working = label + "…";
         Status = working;
         try
         {
             await action();
-            // A result message set by the action stays visible (silent notification); only the "working…" text is cleared.
+            // A result message set by the action becomes a toast; the "working…" text just goes away.
             if (Status == working)
             {
                 Status = string.Empty;
+            }
+            else if (!Status.StartsWith("Cancelado", StringComparison.Ordinal))
+            {
+                Toast(Status);
             }
         }
         catch (ModLoaderException ex) when (ex.Code == ErrorCode.Cancelled)
@@ -191,6 +330,7 @@ public abstract partial class PageViewModel(AppState state) : ObservableObject
             State.RunningOperations--;
             IsBusy = State.RunningOperations > 0;
             Progress = null;
+            _inRun = false;
         }
     }
 
@@ -248,6 +388,13 @@ public sealed partial class MainViewModel : ObservableObject
             : [Home, Library, Packages, Sprays, Tools, Game, Diagnostics, new ActivityViewModel(state), Feedback];
         Pages = [.. NavPages, Eito];
         _current = Home;
+        State.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(AppState.IsCompact))
+            {
+                OnPropertyChanged(nameof(IsRailNarrow));
+            }
+        };
     }
 
     public AppState State { get; }
@@ -285,8 +432,24 @@ public sealed partial class MainViewModel : ObservableObject
 
     async partial void OnCurrentChanged(PageViewModel value) => await value.OnShownAsync();
 
+    partial void OnCurrentChanged(PageViewModel? oldValue, PageViewModel newValue) => oldValue?.OnHidden();
+
     [RelayCommand]
     private void Navigate(PageViewModel page) => Current = page;
+
+    /// <summary>The user's own choice for the rail; a narrow window folds it anyway (<see cref="AppState.IsCompact"/>).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsRailNarrow))]
+    private bool _railCollapsed;
+
+    /// <summary>Icons only on the navigation rail.</summary>
+    public bool IsRailNarrow => RailCollapsed || State.IsCompact;
+
+    [RelayCommand]
+    private void ToggleRail() => RailCollapsed = !RailCollapsed;
+
+    [RelayCommand]
+    private void DismissToast(ToastItem toast) => toast?.Dismiss();
 
     /// <summary>Opens Herramientas on a module («crosshair», «glows»…); null keeps the last one.</summary>
     public void OpenTools(string? moduleId)
