@@ -45,6 +45,26 @@ public class DiagnosticsTests
         svc.Repair(issue, userConfirmed: true);
         Assert.True(File.Exists(Path.Combine(dir, "infected.raw")));
         Assert.DoesNotContain(svc.Run().Issues, i => i.Id == "vision:disabled");
+        // The repair goes through the journal like every other change to the game folder (A8): a backup set proves it.
+        Assert.Contains(f.Backups.List(), s => s.Label.Contains("visión de infectado", StringComparison.OrdinalIgnoreCase));
+        Assert.Empty(f.Journal.FindInterrupted());
+    }
+
+    [Fact]
+    public void OnlyRecentCrashDumpsAreReported()
+    {
+        using var f = new EngineFixture();
+        var old = Path.Combine(f.Game.Root, "left4dead2_crash_old.mdmp");
+        var recent = Path.Combine(f.Game.Root, "left4dead2_crash_new.mdmp");
+        File.WriteAllText(old, "x");
+        File.WriteAllText(recent, "x");
+        var now = new DateTime(2026, 11, 13, 12, 0, 0, DateTimeKind.Utc);
+        File.SetLastWriteTimeUtc(old, now - TimeSpan.FromDays(60));
+        File.SetLastWriteTimeUtc(recent, now - TimeSpan.FromDays(2));
+
+        var issues = CrashAnalyzer.Analyze(f.Game, nowUtc: now);
+        Assert.Single(issues, i => i.Id == "crash:dump:left4dead2_crash_new.mdmp");
+        Assert.DoesNotContain(issues, i => i.Id == "crash:dump:left4dead2_crash_old.mdmp");
     }
 
     [Fact]
