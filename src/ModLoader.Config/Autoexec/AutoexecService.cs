@@ -186,6 +186,20 @@ public sealed class AutoexecService
         return Read();
     }
 
+    /// <summary>
+    /// Another part of EITOX (the spray block, through ConfigManager) just wrote the autoexec. If the file was as Herramientas
+    /// left it (<paramref name="shaBefore"/>), the new content counts as EITOX's too; an earlier outside edit stays reported.
+    /// </summary>
+    public void AcceptOwnWrite(string? shaBefore)
+    {
+        var state = LoadState();
+        if (state.LastWrittenSha is not null && state.LastWrittenSha == shaBefore && File.Exists(AutoexecPath))
+        {
+            state.LastWrittenSha = AtomicFile.Sha256(AutoexecPath);
+            SaveState(state);
+        }
+    }
+
     // ------------------------------------------------------------------ import
 
     public ImportAnalysis AnalyzeImport(string path)
@@ -335,11 +349,17 @@ public sealed class AutoexecService
         {
             if (File.Exists(StateFile) && JsonSerializer.Deserialize<EitoxState>(File.ReadAllText(StateFile), Json) is { } s)
             {
-                s.Applied = new Dictionary<string, Dictionary<string, string>>(s.Applied, StringComparer.OrdinalIgnoreCase);
+                s.Applied = new Dictionary<string, Dictionary<string, string>>(s.Applied ?? [], StringComparer.OrdinalIgnoreCase);
                 return s;
             }
         }
         catch (JsonException ex)
+        {
+            // Same as #26: keep the damaged file aside before the next save replaces it.
+            var copy = AtomicFile.KeepDamagedCopy(StateFile);
+            _log.Error("autoexec", $"Estado de Herramientas ilegible; se empieza de cero. Copia del archivo dañado en {copy}.", ex);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             _log.Error("autoexec", "Estado de Herramientas ilegible; se empieza de cero.", ex);
         }

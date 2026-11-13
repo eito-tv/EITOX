@@ -1,4 +1,5 @@
 using ModLoader.Backup;
+using ModLoader.Config.Autoexec;
 using ModLoader.Core;
 using ModLoader.Logging;
 
@@ -10,7 +11,8 @@ public sealed record KeyConflict(string Key, string ExistingCommand, string File
 /// Writes ModLoader blocks into cfg/autoexec.cfg through journaled transactions (backup first, atomic write),
 /// and manages user autoexec presets stored outside the game.
 /// </summary>
-public sealed class ConfigManager(GameInstallation game, AppDataPaths paths, TransactionJournal journal, IOperationLog log)
+/// <remarks><paramref name="autoexec"/> is told about each write so Herramientas does not report it as a change made outside EITOX (E-11).</remarks>
+public sealed class ConfigManager(GameInstallation game, AppDataPaths paths, TransactionJournal journal, IOperationLog log, AutoexecService? autoexec = null)
 {
     public const string SectionPreset = "preset";
     public const string SectionCrosshair = "crosshair";
@@ -122,14 +124,19 @@ public sealed class ConfigManager(GameInstallation game, AppDataPaths paths, Tra
 
     private void Write(string label, Action<CfgDocument> change)
     {
-        using var tx = journal.Begin(label, [game.AutoexecPath], baseline: true);
-        tx.Step("escribir autoexec.cfg", () =>
+        var before = File.Exists(game.AutoexecPath) ? AtomicFile.Sha256(game.AutoexecPath) : null;
+        using (var tx = journal.Begin(label, [game.AutoexecPath], baseline: true))
         {
-            var doc = LoadAutoexec();
-            change(doc);
-            AtomicFile.WriteAllText(game.AutoexecPath, doc.Serialize());
-        });
-        tx.Commit();
+            tx.Step("escribir autoexec.cfg", () =>
+            {
+                var doc = LoadAutoexec();
+                change(doc);
+                AtomicFile.WriteAllText(game.AutoexecPath, doc.Serialize());
+            });
+            tx.Commit();
+        }
+
+        autoexec?.AcceptOwnWrite(before);
         log.Info("config", label);
     }
 }

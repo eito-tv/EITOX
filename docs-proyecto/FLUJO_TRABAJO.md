@@ -38,7 +38,7 @@ Varias personas, cada una con su agente de IA, trabajan en EITOX a la vez. Estas
 - Nunca borrar definitivamente archivos del usuario ni del juego: papelera o confirmación.
 - Nunca tocar líneas ajenas de `gameinfo.txt` ni saltarse `TransactionJournal` para escribir en el juego.
 - Nunca subir a git VPK de terceros, respaldos del juego, `build/` ni registros con rutas o cuentas personales.
-- Nunca añadir funciones que den ventaja sobre otros jugadores.
+- Nunca añadir funciones que den ventaja sobre otros jugadores, salvo las que permite el [ADR 0004](../docs/adr/0004-vision-de-infectado-y-null-movement.md).
 - Nunca publicar (release, instalador, versión nueva) sin avisar.
 
 ## Entre sesiones de agentes

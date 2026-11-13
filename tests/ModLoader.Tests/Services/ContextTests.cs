@@ -95,4 +95,24 @@ public class ContextTests
 
         Assert.Equal("C:\\juego", new SettingsStore(paths).Load().CustomGamePath);
     }
+
+    [Fact]
+    public void SprayBlockWrittenByEitoxIsNotAnExternalChange()
+    {
+        // E-11: equipping a spray writes autoexec.cfg through ConfigManager; Herramientas must not call that «fuera de EITOX».
+        using var t = new TempDir();
+        var custom = FakeSteam.CreateGame(t.Combine("juego"), withManifest: false);
+        using var ctx = ModLoaderContext.Create(new AppDataPaths(t.Combine("app")), new FakeSteam.FakeRegistry(null), new NotRunning());
+        ctx.SetCustomGamePath(custom);
+        var gs = ctx.RequireGame();
+
+        gs.Autoexec.ApplyModule("fps", new Dictionary<string, string> { ["fps_max"] = "240" });
+        gs.Config.ApplyBlock("spray", ["cl_logofile \"materials/vgui/logos/custom/foto.vtf\""]);
+        Assert.False(gs.Autoexec.Read().ChangedOutsideEitox);
+
+        // A real outside edit is still reported, even if EITOX writes the spray block afterwards.
+        File.AppendAllText(gs.Game.AutoexecPath, "echo hola\n");
+        gs.Config.ApplyBlock("spray", ["cl_logofile \"materials/vgui/logos/custom/otra.vtf\""]);
+        Assert.True(gs.Autoexec.Read().ChangedOutsideEitox);
+    }
 }

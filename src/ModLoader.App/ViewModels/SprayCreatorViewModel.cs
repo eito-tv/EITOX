@@ -9,6 +9,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ModLoader.App.Infrastructure;
 using ModLoader.Core;
+using ModLoader.Logging;
 using ModLoader.Services;
 using ModLoader.Sprays;
 
@@ -781,6 +782,15 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
                 return LoadingAsync("Pegando imagen", () => ApplyLoadedAsync(new LoadedImage(LimitSize([image]), null), null));
             }
         }
+        catch (Exception ex) when (ex is ModLoaderException or FormatException or NotSupportedException or ArgumentException)
+        {
+            // Too big, or the copied data is not a picture WPF can decode: say so instead of failing silently (E-14).
+            var message = ex is ModLoaderException ? ex.Message : $"No se pudo leer la imagen del portapapeles ({ex.Message}).";
+            Status = message;
+            Context.Log.Error("sprays", "Pegar imagen", ex);
+            Dialogs.ShowError("Pegar imagen", message);
+            return Task.CompletedTask;
+        }
         catch (Exception ex) when (ex is System.Runtime.InteropServices.ExternalException or InvalidOperationException)
         {
             // The clipboard is busy with another program: nothing to paste this time.
@@ -790,16 +800,34 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         return Task.CompletedTask;
     }
 
-    /// <summary>The PNG copy keeps transparency (browsers and editors provide it); otherwise the plain bitmap.</summary>
+    /// <summary>
+    /// The PNG copy keeps transparency (browsers and editors provide it); otherwise the plain bitmap. Pictures over
+    /// <see cref="GifPixelBudget"/> pixels are refused before they are converted, like big GIFs from a file.
+    /// </summary>
     private static RgbaImage? ReadClipboardImage()
     {
+        BitmapSource? source = null;
         if (Clipboard.GetData("PNG") is MemoryStream png)
         {
-            var decoder = BitmapDecoder.Create(png, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad);
-            return WicImageLoader.ToRgba(decoder.Frames[0]);
+            source = BitmapDecoder.Create(png, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnDemand).Frames[0];
+        }
+        else if (Clipboard.ContainsImage())
+        {
+            source = Clipboard.GetImage();
         }
 
-        return Clipboard.ContainsImage() && Clipboard.GetImage() is { } bitmap ? WicImageLoader.ToRgba(bitmap) : null;
+        if (source is null)
+        {
+            return null;
+        }
+
+        if ((long)source.PixelWidth * source.PixelHeight > GifPixelBudget)
+        {
+            throw new ModLoaderException(ErrorCode.Unsupported,
+                $"La imagen pegada es demasiado grande ({source.PixelWidth} × {source.PixelHeight} px). El máximo es {GifPixelBudget / 1_000_000} megapíxeles: redúcela antes de pegarla.");
+        }
+
+        return WicImageLoader.ToRgba(source);
     }
 
     private static List<BitmapSource> MakeThumbs(IReadOnlyList<RgbaImage> frames) =>
@@ -1653,6 +1681,15 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
     /// <summary>The user said no to the download (or it failed) this session: do not ask again until EITOX restarts.</summary>
     private static bool s_modelDeclined;
 
+    /// <summary>The model is being downloaded: the status bar shows «Cancelar» (the page itself is disabled meanwhile).</summary>
+    [ObservableProperty]
+    private bool _isDownloadingModel;
+
+    private CancellationTokenSource? _modelDownload;
+
+    [RelayCommand]
+    private void CancelModelDownload() => _modelDownload?.Cancel();
+
     /// <summary>
     /// The segmentation network, ready to use: loaded from disk, or downloaded once with the user's permission (only the
     /// model travels; pictures never leave the PC). Null when it is not available: the colour method is used then.
@@ -1682,17 +1719,30 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
                 return null;
             }
 
+            using var cancel = new CancellationTokenSource();
+            _modelDownload = cancel;
+            IsDownloadingModel = true;
             try
             {
                 Status = "Descargando el modelo de IA… 0 %";
                 var progress = new Progress<double>(p => Status = $"Descargando el modelo de IA… {p * 100:0} %");
-                await SubjectSegmenter.DownloadAsync(paths, progress);
+                await SubjectSegmenter.DownloadAsync(paths, progress, cancel.Token);
             }
-            catch (Exception ex) when (ex is System.Net.Http.HttpRequestException or IOException or UnauthorizedAccessException or TaskCanceledException or ModLoaderException)
+            catch (OperationCanceledException) when (cancel.IsCancellationRequested)
+            {
+                Status = "Descarga cancelada: se usa el método por colores.";
+                return null;
+            }
+            catch (Exception ex) when (ex is System.Net.Http.HttpRequestException or IOException or UnauthorizedAccessException or TimeoutException or ModLoaderException)
             {
                 s_modelDeclined = true;
                 Dialogs.Info("Eliminar fondo", $"No se pudo descargar el modelo de IA ({ex.Message}). Por ahora se usa el método por colores; puedes volver a intentarlo al reiniciar EITOX.");
                 return null;
+            }
+            finally
+            {
+                IsDownloadingModel = false;
+                _modelDownload = null;
             }
         }
 
@@ -1701,7 +1751,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
             Status = "Cargando el modelo de IA…";
             s_segmenter = await Task.Run(() => SubjectSegmenter.Open(SubjectSegmenter.ModelPath(paths)));
         }
-        catch (Exception ex) when (ex is Microsoft.ML.OnnxRuntime.OnnxRuntimeException or IOException or DllNotFoundException)
+        catch (Exception ex) when (ex is Microsoft.ML.OnnxRuntime.OnnxRuntimeException or IOException or UnauthorizedAccessException or DllNotFoundException or ModLoaderException)
         {
             s_modelDeclined = true;
             Status = $"No se pudo cargar el modelo de IA ({ex.Message}); se usa el método por colores.";

@@ -82,8 +82,8 @@ public sealed class GameServices
         Engine = new InstallEngine(game, ctx.Journal, ctx.Backups, ctx.Trash, ctx.Ownership, ctx.Monitor, ctx.Log);
         Activator = new ProfileActivator(Engine, ctx.Paths, ctx.Log);
         Packages = new ModPackageService(ctx.Profiles, Engine, ctx.Paths, ctx.Log);
-        Config = new ConfigManager(game, ctx.Paths, ctx.Journal, ctx.Log);
         Autoexec = new ModLoader.Config.Autoexec.AutoexecService(game, ctx.Paths, ctx.Journal, ctx.Backups, ctx.Log);
+        Config = new ConfigManager(game, ctx.Paths, ctx.Journal, ctx.Log, Autoexec);
         InfectedVision = new InfectedVisionManager(game, ctx.Journal, ctx.Log);
         Sprays = new SprayInstaller(game, ctx.Paths, ctx.Journal, ctx.Trash, ctx.Log);
         Diagnostics = new DiagnosticsService(game, Engine, ctx.Journal, ctx.Backups, ctx.Scanner, ctx.Monitor, ctx.Log, ctx.LibraryStore);

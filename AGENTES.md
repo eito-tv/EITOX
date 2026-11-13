@@ -27,7 +27,7 @@ Vienen de [docs/adr/](docs/adr/) y de los principios de seguridad del README:
 - Solo `Install`, `Config` y `Sprays` escriben en la carpeta del juego, siempre a través de `TransactionJournal`.
 - Copia verificada (SHA-256) antes de modificar un archivo del juego; nada se borra sin papelera o confirmación.
 - Solo se tocan las líneas de `gameinfo.txt` marcadas por ModLoader.
-- Nada que dé ventaja sobre otros jugadores.
+- Nada que dé ventaja sobre otros jugadores, salvo lo que permite el [ADR 0004](docs/adr/0004-vision-de-infectado-y-null-movement.md).
 
 ## Documentos del proyecto
 | Archivo | Para qué |

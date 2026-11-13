@@ -14,11 +14,12 @@ public sealed class AppDataPaths
 
     /// <summary>
     /// %LOCALAPPDATA%\EITOX, or EITOX_DATA (MODLOADER_DATA is still honoured) when set, for isolated test runs. The data of
-    /// earlier versions (%LOCALAPPDATA%\ModLoader) is moved here once; see <see cref="DataFolderMigration"/>.
+    /// earlier versions (%LOCALAPPDATA%\ModLoader) is moved here once; see <see cref="DataFolderMigration"/>. With
+    /// <paramref name="migrate"/> false (the CLI) the old folder is used as it is and only the app moves it.
     /// </summary>
-    public static AppDataPaths Default()
+    public static AppDataPaths Default(bool migrate = true)
     {
-        var result = DataFolderMigration.Resolve(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Environment.GetEnvironmentVariable);
+        var result = DataFolderMigration.Resolve(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Environment.GetEnvironmentVariable, migrate);
         LastResolution = result;
         return new AppDataPaths(result.Root);
     }

@@ -490,7 +490,7 @@
                         <StackPanel>
                             <TextBlock Text="Null movement" FontWeight="SemiBold" FontSize="14"/>
                             <TextBlock Style="{StaticResource Dim}" Margin="0,4,0,8"
-                                       Text="Si pulsas dos direcciones opuestas a la vez (A y D), normalmente se anulan y te quedas quieto. Con null movement manda la última tecla que pulsaste, y al soltarla sigues hacia la otra."/>
+                                       Text="Si pulsas dos direcciones opuestas a la vez (A y D), normalmente se anulan y te quedas quieto. Con null movement manda la última tecla que pulsaste, y al soltarla sigues hacia la otra. Algunos servidores o ligas pueden no permitirlo."/>
                             <StackPanel Orientation="Horizontal">
                                 <Border CornerRadius="6" BorderBrush="{StaticResource Border}" BorderThickness="1" Padding="9,4"><TextBlock Text="A" FontWeight="SemiBold"/></Border>
                                 <TextBlock Text=" + " Foreground="{StaticResource TextDim}" VerticalAlignment="Center" Margin="6,0"/>
@@ -566,7 +566,7 @@
             <StackPanel>
                 <TextBlock Text="{Binding Detail}" TextWrapping="Wrap"/>
                 <TextBlock Style="{StaticResource Dim}" FontSize="11.5" Margin="0,6,0,10"
-                           Text="No forma parte del autoexec: el filtro son tablas de color del juego. EITOX las renombra (no borra nada) y guarda una copia antes de cada cambio. Solo cambia lo que ves tú."/>
+                           Text="No forma parte del autoexec: el filtro son tablas de color del juego. EITOX las renombra (no borra nada) y guarda una copia antes de cada cambio. Solo cambia lo que ves tú. Algunos servidores o ligas pueden no permitirlo."/>
                 <TextBlock Text="ARCHIVOS AFECTADOS" Style="{StaticResource SectionLabel}"/>
                 <ItemsControl ItemsSource="{Binding Files}">
                     <ItemsControl.ItemTemplate>

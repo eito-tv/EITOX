@@ -22,6 +22,12 @@ public sealed class SubjectSegmenter : IDisposable
     /// <summary>The model at a fixed commit of its repository (a later change there never reaches EITOX unchecked).</summary>
     public static readonly Uri Source = new("https://huggingface.co/skytnt/anime-seg/resolve/493cb60893f47441b26ec4fb9a306bce9e342982/isnetis.onnx");
 
+    /// <summary>Largest download accepted (the model plus 1 MiB): a server that sends more is cut off while reading.</summary>
+    public const long MaxDownloadBytes = FileSize + (1 << 20);
+
+    /// <summary>The download stops when no data arrives for this long (the whole file can take minutes on a slow line).</summary>
+    public static readonly TimeSpan StallTimeout = TimeSpan.FromSeconds(30);
+
     /// <summary>The network looks at the picture at 1024 × 1024 (the longer side, the rest padded).</summary>
     private const int InputSide = 1024;
 
@@ -37,43 +43,74 @@ public sealed class SubjectSegmenter : IDisposable
 
     public static string ModelPath(AppDataPaths paths) => Path.Combine(paths.Storage, "models", FileName);
 
-    /// <summary>The model is on disk, complete (it was checked by its hash when it was downloaded).</summary>
+    /// <summary>The model is on disk with the right size. <see cref="Open"/> also checks its SHA-256 before loading it.</summary>
     public static bool IsInstalled(AppDataPaths paths) => new FileInfo(ModelPath(paths)) is { Exists: true, Length: FileSize };
 
+    /// <summary>The file is exactly the pinned model.</summary>
+    public static bool HasExpectedHash(string path)
+    {
+        using var stream = File.OpenRead(path);
+        return Convert.ToHexStringLower(SHA256.HashData(stream)) == Sha256;
+    }
+
+    /// <summary>Loads the model after checking its SHA-256. A damaged or different file (it is only a download) is deleted, so it can be downloaded again.</summary>
     public static SubjectSegmenter Open(string path)
     {
+        if (!HasExpectedHash(path))
+        {
+            File.Delete(path);
+            throw new ModLoaderException(ErrorCode.IntegrityMismatch, "El modelo de IA guardado está dañado o no es el original; se ha quitado. Vuelve a descargarlo.");
+        }
+
         var options = new SessionOptions { GraphOptimizationLevel = GraphOptimizationLevel.ORT_ENABLE_ALL };
         return new SubjectSegmenter(new InferenceSession(path, options));
     }
 
     /// <summary>
     /// Downloads the model to a temporary file, checks its size and SHA-256, and only then puts it in place. A broken or
-    /// different download is deleted and reported.
+    /// different download is deleted and reported. It is cut off past <see cref="MaxDownloadBytes"/>, fails with a
+    /// <see cref="TimeoutException"/> after <see cref="StallTimeout"/> without data, and <paramref name="cancel"/> stops it.
     /// </summary>
-    public static async Task DownloadAsync(AppDataPaths paths, IProgress<double>? progress, CancellationToken cancel = default)
+    public static Task DownloadAsync(AppDataPaths paths, IProgress<double>? progress, CancellationToken cancel = default) =>
+        DownloadAsync(Source, ModelPath(paths), progress, cancel);
+
+    /// <summary>Same as the public overload, from any address (lets the limits be checked against a local server).</summary>
+    internal static async Task DownloadAsync(Uri source, string target, IProgress<double>? progress, CancellationToken cancel)
     {
-        var target = ModelPath(paths);
         Directory.CreateDirectory(Path.GetDirectoryName(target)!);
         var part = target + ".part";
-        using var http = new HttpClient { Timeout = Timeout.InfiniteTimeSpan };
+        using var http = new HttpClient { Timeout = Timeout.InfiniteTimeSpan }; // the stall timer below covers headers and body
         http.DefaultRequestHeaders.UserAgent.ParseAdd("EITOX");
+        using var stall = CancellationTokenSource.CreateLinkedTokenSource(cancel);
+        stall.CancelAfter(StallTimeout);
         try
         {
-            using (var response = await http.GetAsync(Source, HttpCompletionOption.ResponseHeadersRead, cancel).ConfigureAwait(false))
+            using (var response = await http.GetAsync(source, HttpCompletionOption.ResponseHeadersRead, stall.Token).ConfigureAwait(false))
             {
                 response.EnsureSuccessStatusCode();
-                await using var input = await response.Content.ReadAsStreamAsync(cancel).ConfigureAwait(false);
+                if (response.Content.Headers.ContentLength > MaxDownloadBytes)
+                {
+                    throw new ModLoaderException(ErrorCode.InvalidFormat, "El servidor anuncia un archivo más grande que el modelo; no se descarga.");
+                }
+
+                await using var input = await response.Content.ReadAsStreamAsync(stall.Token).ConfigureAwait(false);
                 await using var output = new FileStream(part, FileMode.Create, FileAccess.Write, FileShare.None, 1 << 16, useAsync: true);
                 using var sha = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
                 var buffer = new byte[1 << 16];
                 long done = 0;
                 int read;
-                while ((read = await input.ReadAsync(buffer, cancel).ConfigureAwait(false)) > 0)
+                while ((read = await input.ReadAsync(buffer, stall.Token).ConfigureAwait(false)) > 0)
                 {
-                    await output.WriteAsync(buffer.AsMemory(0, read), cancel).ConfigureAwait(false);
-                    sha.AppendData(buffer, 0, read);
                     done += read;
+                    if (done > MaxDownloadBytes)
+                    {
+                        throw new ModLoaderException(ErrorCode.InvalidFormat, "El servidor envía más datos de los que ocupa el modelo; se corta la descarga.");
+                    }
+
+                    await output.WriteAsync(buffer.AsMemory(0, read), stall.Token).ConfigureAwait(false);
+                    sha.AppendData(buffer, 0, read);
                     progress?.Report(Math.Min(1, (double)done / FileSize));
+                    stall.CancelAfter(StallTimeout);
                 }
 
                 var hash = Convert.ToHexStringLower(sha.GetHashAndReset());
@@ -84,6 +121,10 @@ public sealed class SubjectSegmenter : IDisposable
             }
 
             File.Move(part, target, overwrite: true);
+        }
+        catch (OperationCanceledException ex) when (!cancel.IsCancellationRequested)
+        {
+            throw new TimeoutException($"No llegan datos desde hace {StallTimeout.TotalSeconds:0} s.", ex);
         }
         finally
         {
