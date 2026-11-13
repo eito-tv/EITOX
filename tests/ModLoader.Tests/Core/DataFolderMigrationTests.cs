@@ -17,6 +17,23 @@ public class DataFolderMigrationTests
     }
 
     [Fact]
+    public void WithoutMigrateTheOldFolderIsUsedAsItIsAndNothingMoves()
+    {
+        // E-9: the CLI (detect, diagnose…) reads the data but only the app renames the folder.
+        using var dir = new TempDir();
+        dir.WriteFile(@"ModLoader\config\settings.json", "{}");
+        Directory.CreateDirectory(dir.Combine("EITOX")); // empty: the app would remove it before the move
+
+        var r = DataFolderMigration.Resolve(dir.Path, NoEnv, migrate: false);
+
+        Assert.Equal(DataFolderMigrationOutcome.UsingLegacy, r.Outcome);
+        Assert.Equal(dir.Combine("ModLoader"), r.Root);
+        Assert.True(File.Exists(dir.Combine(@"ModLoader\config\settings.json")));
+        Assert.True(Directory.Exists(dir.Combine("EITOX")));
+        Assert.False(File.Exists(dir.Combine(@"ModLoader\config\" + DataFolderMigration.RecordFileName)));
+    }
+
+    [Fact]
     public void ModLoaderDataIsMovedWholeAndRecorded()
     {
         using var dir = new TempDir();

@@ -267,5 +267,5 @@ public sealed partial class ActivityViewModel : PageViewModel
     public ObservableCollection<OperationLogEntry> Entries { get; } = [];
 
     [RelayCommand]
-    private void OpenLogFolder() => System.Diagnostics.Process.Start("explorer.exe", Context.Paths.Logs)?.Dispose();
+    private void OpenLogFolder() => System.Diagnostics.Process.Start("explorer.exe", $"\"{Context.Paths.Logs}\"")?.Dispose();
 }

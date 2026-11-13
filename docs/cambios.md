@@ -13,6 +13,19 @@ Agente · Rama · Commits
 
 ---
 
+## 2026-11-13 — Endurecer la estable: E-9 a E-19 de la auditoría
+Claude Code (Opus 5.5) para Juan · fix/endurecer-estable · 84c2683, 70af6d9, 8a367d1, 50a3693, 77df837, 0a18b30, 8f47217, c25dfc3 y este commit
+- E-10: `eitox-estado.json` tolera `Applied: null`, JSON dañado (copia `.corrupt-<fecha>`, como #26) y errores de lectura.
+- E-11: `ConfigManager` avisa a `AutoexecService` tras escribir (`AcceptOwnWrite`): equipar un spray ya no sale como «cambió fuera de EITOX»; un cambio externo anterior se sigue avisando. Los dos sistemas siguen separados.
+- E-12: no se reproduce. `WithText` vuelve a unir el texto con el final de línea del autoexec antes de escribir; queda una prueba de regresión y el código no cambia.
+- E-13: descarga del modelo de IA con tope (tamaño + 1 MiB), 30 s sin datos = error, botón «Cancelar» en el aviso de estado y SHA-256 al cargar (si no coincide, se borra el modelo descargado).
+- E-14: pegar una imagen rechaza más de 48 Mpx antes de convertirla y muestra un error si no se puede leer.
+- E-17: `EITOX_SCREENSHOT_TOOLS=apply` solo escribe con `EITOX_DATA`/`MODLOADER_DATA` y el juego de `L4D2_DIR`; si no, se niega y lo registra.
+- E-19: comillas en la ruta de `explorer.exe` (Feedback, y las llamadas iguales de `Shell` y `GameViewModel`). Con espacios ya funcionaba; con una coma abría Documentos.
+- E-9: el CLI abre la carpeta de datos con `migrate: false` (`diagnose`, `library`, `download`, `versus`); solo la app la traslada. `detect` no la abría.
+- Validación: `dotnet test` 525/525 (7 pruebas nuevas). E-13, E-14, E-17 y E-19 están en `ModLoader.App`, que el proyecto de pruebas no referencia: se comprobaron con programas temporales (servidor HTTP local, portapapeles, tabla de variables de entorno) y con Explorer a mano. No se abrió la app para ver el botón «Cancelar».
+- Pendiente: E-8 (descarga a un servicio) y E-18 (probar en partida), fuera de este PR.
+
 ## 2026-11-13 — Decisiones de la v0.6.0: ADR 0004, avisos y CHANGELOG
 Claude Code (Opus 5.5) para Juan · docs/decisiones-v060 · 6f9a2d2, 5b00e0b, 800fdd9, 35dda53 y este commit
 - ADR 0004 (Juan y Eito): Visión de infectado y el script de null movement se permiten (E-1, E-7). ADR 0001 solo recibe una nota con el enlace; `README.md` (principio 5) ajustado. La regla «nada que dé ventaja» de `AGENTES.md` y de la lista de «nunca» de `FLUJO_TRABAJO.md` remite ahora al ADR 0004 (`CLAUDE.md` no la menciona).

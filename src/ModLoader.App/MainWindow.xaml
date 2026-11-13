@@ -142,6 +142,10 @@
                     <TextBlock Text="&#xE946;" Style="{StaticResource Icon}" FontSize="13" Foreground="{StaticResource Accent}" Margin="0,0,8,0"/>
                     <TextBlock Text="{Binding Current.Status}" Foreground="{StaticResource Text}" FontSize="12" MaxWidth="560" TextTrimming="CharacterEllipsis"
                                ToolTip="{Binding Current.Status}"/>
+                    <!-- Only the sprays page has it: the AI model download (E-13). -->
+                    <Button Margin="12,0,0,0" Padding="10,2" Content="Cancelar" Command="{Binding Current.CancelModelDownloadCommand, FallbackValue={x:Null}}"
+                            Visibility="{Binding Current.IsDownloadingModel, Converter={StaticResource BoolVis}, FallbackValue=Collapsed}"
+                            AutomationProperties.Name="Cancelar la descarga del modelo"/>
                 </StackPanel>
             </Border>
         </Grid>

@@ -107,7 +107,7 @@ public sealed partial class FeedbackViewModel : PageViewModel
     }
 
     [RelayCommand]
-    private void OpenLogs() => System.Diagnostics.Process.Start("explorer.exe", Context.Paths.Logs)?.Dispose();
+    private void OpenLogs() => System.Diagnostics.Process.Start("explorer.exe", $"\"{Context.Paths.Logs}\"")?.Dispose();
 
     [RelayCommand]
     private void OpenFeedbackChannel() => Branding.Open(Branding.FeedbackUrl);

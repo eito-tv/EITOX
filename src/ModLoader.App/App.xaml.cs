@@ -251,6 +251,11 @@ public static class IconRenderer
 /// <summary>Visual verification: renders every page of the real window to PNG files, then exits.</summary>
 public static class ScreenshotMode
 {
+    /// <summary>A test session (scripts/pruebas/preparar.ps1): test data folder in EITOX_DATA/MODLOADER_DATA and the game copy from L4D2_DIR.</summary>
+    internal static bool IsSandbox(GameInstallation? game) =>
+        (Environment.GetEnvironmentVariable("EITOX_DATA") ?? Environment.GetEnvironmentVariable("MODLOADER_DATA")) is { Length: > 0 }
+        && game?.Source == GameSource.Environment;
+
     public static async Task RunAsync(Window window, MainViewModel main, string dir)
     {
         ArgumentNullException.ThrowIfNull(window);
@@ -265,7 +270,16 @@ public static class ScreenshotMode
         // Herramientas, module by module (EITOX_SCREENSHOT_TOOLS = «1», «only» or «apply»). «apply» writes the autoexec: sandbox games only.
         if (Environment.GetEnvironmentVariable("EITOX_SCREENSHOT_TOOLS") is { Length: > 0 } toolsMode)
         {
-            await ToolsScreenshotsAsync(window, main, dir, toolsMode == "apply");
+            var apply = toolsMode == "apply";
+            if (apply && !IsSandbox(main.State.Context.GameServices?.Game))
+            {
+                // E-17: never write the autoexec of a game that may be the real one; the read-only captures still run.
+                main.State.Context.Log.Warn("screenshots",
+                    "EITOX_SCREENSHOT_TOOLS=apply rechazado: hace falta una carpeta de datos de prueba (EITOX_DATA o MODLOADER_DATA) y la copia del juego en L4D2_DIR. No se escribe nada.");
+                apply = false;
+            }
+
+            await ToolsScreenshotsAsync(window, main, dir, apply);
             if (toolsMode is "only" or "apply")
             {
                 window.Close();
