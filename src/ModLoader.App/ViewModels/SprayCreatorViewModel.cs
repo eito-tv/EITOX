@@ -9,6 +9,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ModLoader.App.Infrastructure;
 using ModLoader.Core;
+using ModLoader.Logging;
 using ModLoader.Services;
 using ModLoader.Sprays;
 
@@ -781,6 +782,15 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
                 return LoadingAsync("Pegando imagen", () => ApplyLoadedAsync(new LoadedImage(LimitSize([image]), null), null));
             }
         }
+        catch (Exception ex) when (ex is ModLoaderException or FormatException or NotSupportedException or ArgumentException)
+        {
+            // Too big, or the copied data is not a picture WPF can decode: say so instead of failing silently (E-14).
+            var message = ex is ModLoaderException ? ex.Message : $"No se pudo leer la imagen del portapapeles ({ex.Message}).";
+            Status = message;
+            Context.Log.Error("sprays", "Pegar imagen", ex);
+            Dialogs.ShowError("Pegar imagen", message);
+            return Task.CompletedTask;
+        }
         catch (Exception ex) when (ex is System.Runtime.InteropServices.ExternalException or InvalidOperationException)
         {
             // The clipboard is busy with another program: nothing to paste this time.
@@ -790,16 +800,34 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         return Task.CompletedTask;
     }
 
-    /// <summary>The PNG copy keeps transparency (browsers and editors provide it); otherwise the plain bitmap.</summary>
+    /// <summary>
+    /// The PNG copy keeps transparency (browsers and editors provide it); otherwise the plain bitmap. Pictures over
+    /// <see cref="GifPixelBudget"/> pixels are refused before they are converted, like big GIFs from a file.
+    /// </summary>
     private static RgbaImage? ReadClipboardImage()
     {
+        BitmapSource? source = null;
         if (Clipboard.GetData("PNG") is MemoryStream png)
         {
-            var decoder = BitmapDecoder.Create(png, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad);
-            return WicImageLoader.ToRgba(decoder.Frames[0]);
+            source = BitmapDecoder.Create(png, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnDemand).Frames[0];
+        }
+        else if (Clipboard.ContainsImage())
+        {
+            source = Clipboard.GetImage();
         }
 
-        return Clipboard.ContainsImage() && Clipboard.GetImage() is { } bitmap ? WicImageLoader.ToRgba(bitmap) : null;
+        if (source is null)
+        {
+            return null;
+        }
+
+        if ((long)source.PixelWidth * source.PixelHeight > GifPixelBudget)
+        {
+            throw new ModLoaderException(ErrorCode.Unsupported,
+                $"La imagen pegada es demasiado grande ({source.PixelWidth} × {source.PixelHeight} px). El máximo es {GifPixelBudget / 1_000_000} megapíxeles: redúcela antes de pegarla.");
+        }
+
+        return WicImageLoader.ToRgba(source);
     }
 
     private static List<BitmapSource> MakeThumbs(IReadOnlyList<RgbaImage> frames) =>
