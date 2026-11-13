@@ -208,6 +208,24 @@ public class ModPackageTests
     private static ModPackageService Service(EngineFixture f, ProfileStore store) => new(store, f.Engine, f.Paths, f.Log);
 
     [Fact]
+    public void DamagedActiveRecordMeansNoActivePackageAndIsKeptAside()
+    {
+        using var f = new EngineFixture();
+        var store = new ProfileStore(f.Paths);
+        var profile = new Profile { Name = "Roto", Mode = LoadMode.SearchPath };
+        store.Create(profile);
+        File.WriteAllText(Path.Combine(f.Paths.Config, "active-package.json"), "{ esto no es json");
+
+        var service = Service(f, store);
+        var status = service.StatusOf(profile, [], ["workshop/1.vpk"]);
+        service.StatusOf(profile, [], ["workshop/1.vpk"]);
+
+        Assert.NotEqual(PackageState.Active, status.State);
+        Assert.Single(Directory.GetFiles(f.Paths.Config, "active-package.json.corrupt-*"));
+        Assert.Single(f.Log.Entries, e => e.Operation == "package" && e.Level == ModLoader.Logging.LogLevel.Warning);
+    }
+
+    [Fact]
     public void CreateAndRenameNeverOverwriteAnotherPackage()
     {
         using var t = new TempDir();
