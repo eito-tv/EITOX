@@ -25,6 +25,7 @@ Claude Code (Opus 5.5) para Juan · fix/endurecer-estable · 84c2683, 70af6d9, 8
 - E-9: el CLI abre la carpeta de datos con `migrate: false` (`diagnose`, `library`, `download`, `versus`); solo la app la traslada. `detect` no la abría.
 - Validación: `dotnet test` 525/525 (7 pruebas nuevas). E-13, E-14, E-17 y E-19 están en `ModLoader.App`, que el proyecto de pruebas no referencia: se comprobaron con programas temporales (servidor HTTP local, portapapeles, tabla de variables de entorno) y con Explorer a mano. No se abrió la app para ver el botón «Cancelar».
 - Pendiente: E-8 (descarga a un servicio) y E-18 (probar en partida), fuera de este PR.
+
 ## 2026-11-13 — Decisiones de la v0.6.0: ADR 0004, avisos y CHANGELOG
 Claude Code (Opus 5.5) para Juan · docs/decisiones-v060 · 6f9a2d2, 5b00e0b, 800fdd9, 35dda53 y este commit
 - ADR 0004 (Juan y Eito): Visión de infectado y el script de null movement se permiten (E-1, E-7). ADR 0001 solo recibe una nota con el enlace; `README.md` (principio 5) ajustado. La regla «nada que dé ventaja» de `AGENTES.md` y de la lista de «nunca» de `FLUJO_TRABAJO.md` remite ahora al ADR 0004 (`CLAUDE.md` no la menciona).
