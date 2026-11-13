@@ -2,28 +2,6 @@
 
 Una entrada por versión, la más nueva arriba. La bitácora de cada sesión de trabajo está en `docs/cambios.md`. Solo se incluyen versiones que existen en git o como ejecutables verificados.
 
-## v0.7.0-beta.1 (Sin publicar)
-
-### Novedades
-- **Avisos que no interrumpen:** los resultados de cada acción aparecen como aviso en la esquina y los de éxito se cierran solos; los errores se quedan hasta que los cierras.
-- **Tarjeta del juego** en el lateral con origen, build y estado (listo / en marcha), y «Jugar» disponible siempre que el juego exista y no esté abierto, tengas paquete o no.
-- **Ventana que se adapta:** lateral plegable a iconos, modo compacto automático en pantallas de 1280 px (1080p al 150 %), menú con desplazamiento en ventanas bajas y la ventana recuerda tamaño y posición.
-- **ModLoader más claro:** cabecera con las cifras de tu biblioteca (cada una filtra), filtros plegables, el detalle como cajón que aparece solo al resaltar un mod, barra del paquete de una fila con progreso real al crear o actualizar, y tarjetas con «Añadir / Añadido».
-- **Diagnóstico** dice qué está haciendo (analizando / todo en orden / sin juego) y **Juego** muestra las rutas con sus mayúsculas reales y permite **vaciar la papelera** (con confirmación y tamaño).
-- Títulos en Bahnschrift y jerarquía de brillos más tranquila.
-
-### Correcciones
-- La biblioteca aparece primero con los datos locales y se completa con el Workshop después (con un límite de 15 s): sin red, la lista sigue cargando.
-- Errores inesperados al arrancar, en la interfaz o al lanzar el juego ya no cierran la app sin explicación: se muestran y se anotan en `%TEMP%\EITOX-errores.log`.
-- Un `settings.json` dañado se conserva como copia y ya no se sobrescribe.
-- No se bloquea cuando no se puede saber el espacio libre en disco; un paquete activo con registro dañado avisa una sola vez.
-- Diagnóstico repara la visión de infectado con copia de seguridad; los cierres del juego de hace más de 30 días ya no se muestran.
-- La comprobación de «juego cerrado» se repite justo antes de escribir, tras tomar el bloqueo.
-- Los temporizadores de Glows y Mira solo corren mientras Herramientas está visible.
-
-### Rendimiento
-- Ejecutable precompilado (ReadyToRun): arranque en frío del publicado de 3,8 a 3,3 s en el PC de referencia; escaneo de la biblioteca en paralelo; miniaturas en caché; progreso real al fusionar y verificar el paquete.
-
 ## v0.6.0 (Sin publicar)
 
 ### Novedades
@@ -44,6 +22,12 @@ Una entrada por versión, la más nueva arriba. La bitácora de cada sesión de 
 - **Conflictos solo cuando los pides**, con «Resolver todo automáticamente». El mod que pierde un choque ya no deja piezas sueltas (animaciones o texturas de un modelo que no se usa).
 - **Avisos de peso:** a partir de 2 GB te avisa de que puede haber fallos de sonido; solo se bloquea por encima de 4 GB, el máximo que admite el juego.
 - **Modo protegido:** con Left 4 Dead 2 abierto no se instala nada. «Jugar» solo está disponible con un paquete instalado.
+- **Avisos que no interrumpen:** los resultados de cada acción aparecen como aviso en la esquina y los de éxito se cierran solos; los errores se quedan hasta que los cierras.
+- **Tarjeta del juego** en el lateral con origen, build y estado (listo / en marcha), y «Jugar» disponible siempre que el juego exista y no esté abierto, tengas paquete o no.
+- **Ventana que se adapta:** lateral plegable a iconos, modo compacto automático en pantallas de 1280 px (1080p al 150 %), menú con desplazamiento en ventanas bajas y la ventana recuerda tamaño y posición.
+- **ModLoader más claro:** cabecera con las cifras de tu biblioteca (cada una filtra), filtros plegables, el detalle como cajón que aparece solo al resaltar un mod, barra del paquete de una fila con progreso real al crear o actualizar, y tarjetas con «Añadir / Añadido».
+- **Diagnóstico** dice qué está haciendo (analizando / todo en orden / sin juego) y **Juego** muestra las rutas con sus mayúsculas reales y permite **vaciar la papelera** (con confirmación y tamaño).
+- Títulos en Bahnschrift y jerarquía de brillos más tranquila.
 
 ### Correcciones
 - **Cambiar de paquete es más seguro:** si algo falla a mitad, el juego sigue con el paquete anterior y EITOX muestra lo que de verdad está cargado. Antes podía quedar el paquete nuevo con la información del viejo, o mods cargados dos veces.
@@ -56,6 +40,16 @@ Una entrada por versión, la más nueva arriba. La bitácora de cada sesión de 
 - **Mods dañados o con datos enormes** ya no pueden colgar o cerrar EITOX al analizar la biblioteca.
 - **Carpeta `mods` de otra herramienta:** EITOX ya no borra nada en ella.
 - **`gameinfo.txt`** conserva sus finales de línea al activar o quitar un paquete.
+- La biblioteca aparece primero con los datos locales y se completa con el Workshop después (con un límite de 15 s): sin red, la lista sigue cargando.
+- Errores inesperados al arrancar, en la interfaz o al lanzar el juego ya no cierran la app sin explicación: se muestran y se anotan en `%TEMP%\EITOX-errores.log`.
+- Un `settings.json` dañado se conserva como copia y ya no se sobrescribe.
+- No se bloquea cuando no se puede saber el espacio libre en disco; un paquete activo con registro dañado avisa una sola vez.
+- Diagnóstico repara la visión de infectado con copia de seguridad; los cierres del juego de hace más de 30 días ya no se muestran.
+- La comprobación de «juego cerrado» se repite justo antes de escribir, tras tomar el bloqueo.
+- Los temporizadores de Glows y Mira solo corren mientras Herramientas está visible.
+
+### Rendimiento
+- Ejecutable precompilado (ReadyToRun): arranque en frío del publicado de 3,8 a 3,3 s en el PC de referencia; escaneo de la biblioteca en paralelo; miniaturas en caché; progreso real al fusionar y verificar el paquete.
 
 ## v0.5.0 (2026-11-01)
 Commits `a70a22a`, `3bd4e51`, `e9e63a8`.
