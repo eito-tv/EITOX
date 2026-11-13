@@ -186,6 +186,20 @@ public sealed class AutoexecService
         return Read();
     }
 
+    /// <summary>
+    /// Another part of EITOX (the spray block, through ConfigManager) just wrote the autoexec. If the file was as Herramientas
+    /// left it (<paramref name="shaBefore"/>), the new content counts as EITOX's too; an earlier outside edit stays reported.
+    /// </summary>
+    public void AcceptOwnWrite(string? shaBefore)
+    {
+        var state = LoadState();
+        if (state.LastWrittenSha is not null && state.LastWrittenSha == shaBefore && File.Exists(AutoexecPath))
+        {
+            state.LastWrittenSha = AtomicFile.Sha256(AutoexecPath);
+            SaveState(state);
+        }
+    }
+
     // ------------------------------------------------------------------ import
 
     public ImportAnalysis AnalyzeImport(string path)
