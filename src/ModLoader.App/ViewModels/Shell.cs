@@ -127,7 +127,23 @@ public abstract partial class PageViewModel(AppState state) : ObservableObject
     [ObservableProperty]
     private string _status = string.Empty;
 
+    /// <summary>0–1 while an operation can say how far it is; null shows the indeterminate bar.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasProgress), nameof(ProgressPercent))]
+    private double? _progress;
+
+    public bool HasProgress => Progress is not null;
+    public double ProgressPercent => (Progress ?? 0) * 100;
+
     public virtual Task OnShownAsync() => Task.CompletedTask;
+
+    /// <summary>Shows a mount's progress in the status text and the bar («Creando el paquete: 1,2 de 1,9 GB · 63 %»).</summary>
+    protected IProgress<ModLoader.Install.MountProgress> MountProgressTo(string working) => new Progress<ModLoader.Install.MountProgress>(p =>
+    {
+        Progress = p.Fraction;
+        var phase = p.Phase == "verificando" ? "verificando" : "combinando";
+        Status = $"{working}: {phase} {p.Done / 1024d / 1024 / 1024:0.0} de {p.Total / 1024d / 1024 / 1024:0.0} GB · {p.Fraction * 100:0} %";
+    });
 
     /// <summary>Runs an operation, keeps the UI responsive and turns ModLoader errors into readable messages.</summary>
     protected async Task RunAsync(string label, Func<Task> action)
@@ -174,6 +190,7 @@ public abstract partial class PageViewModel(AppState state) : ObservableObject
         {
             State.RunningOperations--;
             IsBusy = State.RunningOperations > 0;
+            Progress = null;
         }
     }
 

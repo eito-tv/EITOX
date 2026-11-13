@@ -52,6 +52,12 @@ public sealed record MountState(bool LinePresent, bool FolderPresent, bool Folde
 
 public sealed record MountResult(VpkMergeResult Merge, string PakPath);
 
+/// <summary>Where a mount is: <see cref="Done"/> of <see cref="Total"/> bytes in the current <see cref="Phase"/> («combinando», «verificando»).</summary>
+public sealed record MountProgress(string Phase, long Done, long Total)
+{
+    public double Fraction => Total <= 0 ? 0 : Math.Clamp((double)Done / Total, 0, 1);
+}
+
 /// <summary>
 /// What gameinfo.txt's SearchPaths contain, split by owner. Only <see cref="Obsolete"/> lines and the legacy folder belong
 /// to ModLoader and are cleaned automatically; foreign lines are the user's or other tools' and are only reported.
@@ -707,11 +713,13 @@ public sealed class InstallEngine(
     /// <param name="addonListOn">Mods switched on in addonlist.txt in the same transaction (campaign-only mods).</param>
     /// <param name="addonListOff">Mods switched off in addonlist.txt in the same transaction (mods being deactivated).</param>
     /// <param name="leftovers">Mod id → files of that mod kept out of the package (<see cref="VersusPlan.Leftovers"/>).</param>
+    /// <param name="progress">Bytes merged and then verified, so the interface can show a real bar instead of a spinner.</param>
     public MountResult Mount(
         IReadOnlyList<ModRecord> modsByPriority,
         IReadOnlyCollection<ModRecord>? addonListOn = null,
         IReadOnlyCollection<ModRecord>? addonListOff = null,
-        IReadOnlyDictionary<string, IReadOnlySet<string>>? leftovers = null)
+        IReadOnlyDictionary<string, IReadOnlySet<string>>? leftovers = null,
+        IProgress<MountProgress>? progress = null)
     {
         ArgumentNullException.ThrowIfNull(modsByPriority);
         ownership.EnsureWritable(); // a damaged record blocks every operation that would write it (#26)
@@ -761,8 +769,13 @@ public sealed class InstallEngine(
                 Directory.CreateDirectory(MountDir);
                 // Built next to the live pak and swapped in only once everything else is written: a failure never leaves
                 // a half package, or a new one, where the game would load it.
-                merged = VpkMerger.Merge([.. modsByPriority.Select(m => m.FullPath)], building, leftOut);
-                var v = VpkValidator.Validate(building, verifyCrc: true);
+                var total = plan.TotalBytes;
+                merged = VpkMerger.Merge([.. modsByPriority.Select(m => m.FullPath)], building, leftOut,
+                    progress is null ? null : new Progress<long>(done => progress.Report(new MountProgress("combinando", done, total))));
+                progress?.Report(new MountProgress("verificando", 0, total));
+                var v = VpkValidator.Validate(building, verifyCrc: true,
+                    progress: progress is null ? null : new Progress<long>(done => progress.Report(new MountProgress("verificando", done, total))));
+                progress?.Report(new MountProgress("verificando", total, total));
                 var count = v.IsValid ? VpkArchive.Open(building).Entries.Count : -1;
                 if (!v.IsValid || count != merged.FileCount)
                 {
@@ -944,7 +957,8 @@ public sealed class InstallEngine(
     /// "Game mods", or removes the load path when nothing is left. Excluded mods are never packaged and their addonlist.txt
     /// state is left as the user had it; mods being deactivated are switched off there too.
     /// </summary>
-    public VersusActivation ApplyVersusPlan(VersusPlan plan)
+    /// <param name="progress">Bytes merged and verified while the package is built (nothing is reported on the fast paths).</param>
+    public VersusActivation ApplyVersusPlan(VersusPlan plan, IProgress<MountProgress>? progress = null)
     {
         ArgumentNullException.ThrowIfNull(plan);
         ownership.EnsureWritable(); // a damaged record blocks every operation that would write it (#26)
@@ -967,7 +981,7 @@ public sealed class InstallEngine(
             return new VersusActivation(plan.Included, plan.Excluded, null, pak);
         }
 
-        var result = Mount(plan.Included, null, plan.Disable, plan.Leftovers);
+        var result = Mount(plan.Included, null, plan.Disable, plan.Leftovers, progress);
         log.Info("versus", $"Paquete Versus: {plan.Included.Count} mod(s) en {pak}; excluidos: {plan.Excluded.Count}; conflictos: {plan.Conflicts.Count}.");
         return new VersusActivation(plan.Included, plan.Excluded, result.Merge, result.PakPath);
     }

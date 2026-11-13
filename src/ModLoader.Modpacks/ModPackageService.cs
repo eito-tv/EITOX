@@ -97,7 +97,7 @@ public sealed class ModPackageService(ProfileStore store, InstallEngine engine, 
         return engine.PlanVersus(present, [], library, [.. present.Select(m => m.Id)], null, release);
     }
 
-    public VersusActivation Activate(Profile profile, VersusPlan plan)
+    public VersusActivation Activate(Profile profile, VersusPlan plan, IProgress<MountProgress>? progress = null)
     {
         ArgumentNullException.ThrowIfNull(profile);
         ArgumentNullException.ThrowIfNull(plan);
@@ -106,7 +106,7 @@ public sealed class ModPackageService(ProfileStore store, InstallEngine engine, 
             throw new ModLoaderException(ErrorCode.NotFound, $"«{profile.Name}» no tiene mods que se puedan instalar en el paquete Versus.");
         }
 
-        var result = engine.ApplyVersusPlan(plan);
+        var result = engine.ApplyVersusPlan(plan, progress);
         WriteActive(profile.Name, [.. result.Mounted.Select(m => m.Id)]);
         log.Info("package", $"Paquete de mods activado: {profile.Name} ({result.Mounted.Count} mod(s)).");
         return result;
