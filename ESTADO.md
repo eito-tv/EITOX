@@ -1,14 +1,15 @@
 # Estado de EITOX
 
-*Actualizado: 2026-11-03*
+*Actualizado: 2026-11-13*
 
 ## Versión
-- En `main`: **0.5.0** («ModLoader adaptado a la referencia visual»).
+- En `main`: **0.6.0-beta.1** (tag `pre-mejoras`). En `feat/mejoras-profesionales`: **0.7.0-beta.1** (auditoría, correcciones, rendimiento y concha renovada; ver `docs/auditoria-2026-11-13.md` §6 y `docs/plan-mejoras-2026-11-13.md`).
 - Publicada (instalador entregado a usuarios): **[sin anotar — rellenar al publicar]**.
 - Ramas remotas `feat/rediseno-eitox` y `fix/activar-mods-versus` ya están integradas en `main`.
 
 ## Pendientes
 - Fallos y parciales de la auditoría: [docs/auditoria-2026-11-01.md](docs/auditoria-2026-11-01.md).
+- Pendientes de la auditoría del 2026-11-13 (pruebas a mano en el juego real, escalado 150 %, código sin uso): [docs/auditoria-2026-11-13.md §6.3](docs/auditoria-2026-11-13.md).
 - Desconocidos técnicos que requieren partida en línea (D1/D2, D3, D5, D6): [docs/hallazgos.md](docs/hallazgos.md).
 - Funciones 🟡 y ⏸ frente a la referencia: [docs/paridad.md](docs/paridad.md).
 - Decisiones del equipo: [DUDAS.md](DUDAS.md).
@@ -29,7 +30,7 @@ Registrados, sin corregir salvo los marcados como «Corregido». Detalle en [doc
 | H-8 | Papelera sin límite | `TrashBin.cs` |
 | H-9 | Restos `.part` y caché de vistas previas | `WorkshopDownloader.cs`, `WorkshopClient.cs` |
 | H-10 | TOCTOU: juego cerrado se comprueba antes del `OperationLock` | `src/ModLoader.Install/InstallEngine.cs` |
-| H-11 | «Guardar VTF» sobrescribe el `.vmt` vecino sin preguntar | `ToolsViewModel.cs` |
+| H-11 | **Obsoleto** (2026-11-13): «Guardar VTF» ya no existe en el código | `ToolsViewModel.cs` |
 | H-12 | **Corregido** (`fix/nombres-seguros`): `ToSafeFileName` no evitaba nombres reservados de Windows | `ToSafeFileName` |
 | H-13 | **Corregido** (`chore/version-0.6.0`): User-Agent con marcador sin rellenar | `ModLoaderContext.cs` |
 | H-14 | Marca mezclada EITOX / ModLoader | instalador, `AppId`, mutex, `Product`, README |

@@ -183,7 +183,77 @@ Prioridad: **Alta** = afecta a usuarios o a la fiabilidad del proyecto hoy; **Me
 
 ## 5. Reproducir las mediciones
 
+Los guiones quedaron en `scripts/medicion/` (`medir-arranque.ps1`, `activar-en-sandbox.ps1`, con su README).
+
 Scripts usados hoy (quedan en la carpeta de trabajo de la sesión y se copiarán a `scripts/medicion/` en la Fase 3 para repetirlos en la Fase 5):
 - `measure-startup.ps1 -Exe <EITOX.exe> -Data <carpeta de datos> -Label <nombre>`: tiempo hasta la ventana, hasta «Biblioteca escaneada» (por el registro JSONL), memoria y CPU tras 8 s.
 - `sandbox-activate.ps1 -Cli <eitox-cli.exe> -Sandbox <carpeta> -Data <carpeta>`: sandbox con enlaces duros a los VPK reales y cronometraje de `versus --activate-compatible` / `--deactivate`; comprueba SHA-256 del juego real antes y después.
 - `EITOX.exe --screenshots <carpeta>` con `MODLOADER_DATA` apuntando a una copia ligera de los datos reales.
+
+
+---
+
+## 6. Cierre (2026-11-13): qué cambió y qué se midió después
+
+Rama `feat/mejoras-profesionales` (desde el tag `pre-mejoras` = `main` en `4c696ae`). Para volver atrás: `git checkout pre-mejoras` o `git revert` de los commits de la rama; no hay migración de datos ni cambios de formato en disco.
+
+### 6.1 Antes / después (mismo PC, mismos datos copiados, mismo sandbox)
+
+| Métrica | Antes (línea base) | Después (cierre) | Lectura |
+|---|---|---|---|
+| Pruebas | 514/517 (3 con error por finales de línea) | **526/526** | +9 pruebas; las 3 corregidas (C1) |
+| Compilación | 34 s · 0 advertencias | 0 advertencias | igual |
+| Ejecutable publicado | 160 MB (sin ReadyToRun) | 165 MB (ReadyToRun) | +5 MB a cambio del arranque en frío |
+| Arranque publicado, frío (ventana / biblioteca) | 3,8 s / 5,0 s | **3,3 s / 3,7–4,0 s** (2 mediciones) | mejora del arranque en frío |
+| Arranque publicado, caliente | 1,95 s / 2,29 s | 1,80 s / 2,15 s (mediana de 3: 1,82 / 2,17) | dentro del ruido (±0,4 s): no concluyente |
+| Memoria tras el arranque (working set) | 192 MB | 199–201 MB | igual (±10 MB) |
+| CPU en reposo real (8 s, tras 10 s de asentamiento) | 0,06 s (medido hoy con la base) | 0,05 s | igual: la app está quieta en reposo |
+| CPU en los 8 s siguientes a la biblioteca | 2,9–4,3 s | 2,9–4,3 s | igual: son las miniaturas y la consulta al Workshop, no temporizadores |
+| Caché de escaneo tras paralelizar (O2) | 85 entradas | 85 entradas, bytes idénticos | sin cambio de resultado |
+| Activar 80 mods (1 924 MB) en sandbox | 24,4 s | 23,7 · 24,2 · 27,6 · 26,0 · 33,6 s (5 ejecuciones) | ligado al disco; sin ganancia ni regresión demostrable (la primera versión del cambio O6 sí la tenía: 28,8 s, corregida con el búfer compartido) |
+| Pak fusionado | 2 012 857 139 bytes, SHA-256 `ef4f6767…` | mismos bytes y hash | fusión idéntica |
+| Reactivar el mismo conjunto / desactivar | 2,6 s / 4,5 s | 2,9 s / 4,8 s | igual |
+| Juego real durante todas las pruebas | — | SHA-256 de `gameinfo.txt`, `addonlist.txt` y `mods\pak01_dir.vpk` iguales antes y después | intacto |
+
+Lo que no se pudo medir: la mejora de los temporizadores de Herramientas (antes la mira animaba a 60 Hz y los glows a 30 Hz desde que se visitaba la página y para siempre); el guion de arranque no visita esa página. Se verificó en el código (`DispatcherTimer` creados parados y `OnHidden` los detiene) y en que los módulos no arrancan temporizador alguno en el arranque.
+
+### 6.2 Inventario probado al cierre
+
+Leyenda: ✅ ejecutado hoy y funciona · 🟡 comprobado por capturas (`--screenshots`) o pruebas automáticas, sin uso manual · ⏸ no se pudo probar (requiere acción del usuario, red o escribir en el juego real).
+
+| Función | Resultado | Cómo |
+|---|---|---|
+| Detección del juego | ✅ | `eitox-cli detect` sobre la instalación real (solo lectura): Steam, biblioteca y L4D2 encontrados, 117 suscripciones |
+| Migración `ModLoader` → `EITOX` | 🟡 | pruebas automáticas |
+| Recuperación de operación interrumpida | ⏸ | no probado (requiere dañar un diario) |
+| Una sola instancia | ⏸ | no probado a mano |
+| Escaneo de la biblioteca | ✅ | app (85 mods, caché idéntica) y `eitox-cli library`; sandbox en frío 1,9–2,5 s |
+| Metadatos del Workshop | 🟡 | la fase 2 de la carga se ejecuta y no bloquea la lista; no se verificó hoy la respuesta de la Web API |
+| Búsqueda, filtros, orden, vistas, favoritos | 🟡 | capturas `2-Library`, `library-*.png` a 1440×900 y 1280×672 |
+| Detalle del mod (cajón) | 🟡 | captura `library-detail.png` (nueva) en los dos tamaños |
+| Marcar/desmarcar, «Seleccionar todos», oferta Vanilla, peso | 🟡 | capturas `library-selected`, `library-vanilla-offer`; pruebas `CleanPackageTests` |
+| Planificar el paquete (exclusiones, conflictos) | ✅ | sandbox: 80 mods, 0 excluidos, 5 grupos; pruebas |
+| Resumen y ventana de conflictos | 🟡 | capturas `conflicts-window`, `package-vanilla` |
+| Crear/actualizar el paquete Versus | ✅ | sandbox (CLI): pak verificado, juego real intacto; la barra de progreso de la app no se probó a mano |
+| Dejar Vanilla / desactivar | ✅ | sandbox (CLI) |
+| Acceso directo de escritorio | ⏸ | no probado |
+| Paquetes de mods (crear, editar, exportar…) | 🟡 | pruebas `ModpackTests`; captura `package-editor` |
+| Instalar como local / quitar | 🟡 | pruebas; captura `notice.png` |
+| Instalar un VPK propio / desinstalar | 🟡 | pruebas |
+| Descargar del Workshop | ⏸ | requiere red y un elemento con `file_url` |
+| Página Juego (ruta, rutas de carga, copias, papelera, «Vaciar papelera») | 🟡 | captura `6-Game` (rutas con mayúsculas reales); pruebas de papelera (`PurgeAll`) |
+| Copias de seguridad y restaurar | 🟡 | pruebas |
+| Diagnóstico | ✅ | `eitox-cli diagnose` sobre la instalación real (4 hallazgos, solo lectura); captura `7-Diagnostics` con estado y lista |
+| Herramientas (autoexec por módulos) | 🟡 | 31 pruebas (las 3 que fallaban, corregidas); capturas `tools-*.png`; `apply` en sandbox no ejecutado hoy |
+| Visión de infectado | 🟡 | pruebas; la reparación desde Diagnóstico con diario (C6) tiene prueba |
+| Sprays | 🟡 | pruebas (78); captura `4-SprayCreator` |
+| Feedback / Actividad | 🟡 | capturas `9-Feedback`, `8-Activity` |
+| CLI | ✅ | `detect`, `library`, `diagnose`, `versus` (sandbox) ejecutados hoy |
+| Avisos (toasts), lateral plegable, ventana recordada, modo compacto | 🟡 | capturas a 1280×672; el guardado de la posición no se probó a mano |
+
+### 6.3 Pendientes que quedan abiertos
+
+- Probar a mano en el juego real: crear/actualizar un paquete desde la app con la barra de progreso, «Vaciar papelera» (2,0 GB en el PC del dueño), el acceso directo y la recuperación de operaciones interrumpidas.
+- E4 (escalado al 150 %): el modo compacto cubre 1280×672, pero los textos de 11–12 px siguen pequeños al 100 %.
+- A16: `GetPreviewAsync` y `DependencyResolver` siguen sin uso en la app.
+- C1 (tamaño de `SprayCreatorViewModel`) y las «Próximamente» de Inicio (E10) se dejaron fuera a propósito.
