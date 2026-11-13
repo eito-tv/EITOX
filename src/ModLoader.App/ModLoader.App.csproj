@@ -33,6 +33,16 @@
     <ProjectReference Include="..\ModLoader.Services\ModLoader.Services.csproj" />
   </ItemGroup>
 
+  <!-- app.manifest does not carry the version by hand (H-15): a copy in obj gets FileVersion from Directory.Build.props. -->
+  <Target Name="EitoxStampManifest" BeforeTargets="_SetEmbeddedWin32ManifestProperties">
+    <Copy SourceFiles="app.manifest" DestinationFolder="$(IntermediateOutputPath)" />
+    <XmlPoke XmlInputPath="$(IntermediateOutputPath)app.manifest" Query="/a:assembly/a:assemblyIdentity/@version" Value="$(FileVersion)"
+             Namespaces="&lt;Namespace Prefix='a' Uri='urn:schemas-microsoft-com:asm.v1' /&gt;" />
+    <PropertyGroup>
+      <ApplicationManifest>$(IntermediateOutputPath)app.manifest</ApplicationManifest>
+    </PropertyGroup>
+  </Target>
+
   <!-- `dotnet build -c Release -p:EitoxCopyBuild=true` leaves the ready-to-use app in Desktop\EITOX_Builds\EITOX-<version> (replaced on every build).
        Opt-in (build.ps1 passes the flag to its test step); publishes (with a runtime identifier) are left to build.ps1. -->
   <PropertyGroup>
