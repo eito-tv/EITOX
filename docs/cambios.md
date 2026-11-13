@@ -13,6 +13,15 @@ Agente · Rama · Commits
 
 ---
 
+## 2026-11-13 — Decisiones de la v0.6.0: ADR 0004, avisos y CHANGELOG
+Claude Code (Opus 5.5) para Juan · docs/decisiones-v060 · 6f9a2d2, 5b00e0b, 800fdd9, 35dda53 y este commit
+- ADR 0004 (Juan y Eito): Visión de infectado y el script de null movement se permiten (E-1, E-7). ADR 0001 solo recibe una nota con el enlace; `README.md` (principio 5) ajustado. La regla «nada que dé ventaja» de `AGENTES.md` y de la lista de «nunca» de `FLUJO_TRABAJO.md` remite ahora al ADR 0004 (`CLAUDE.md` no la menciona).
+- Herramientas: «Algunos servidores o ligas pueden no permitirlo.» en la descripción de Visión de infectado y de null movement. Solo texto.
+- E-15: CHANGELOG 0.6.0 con autoexec, capas e IA de sprays, Visión de infectado, migración de datos e instalador; sin «Brillo Neón». `app.manifest` toma la versión de `FileVersion` (`Directory.Build.props`) con el target `EitoxStampManifest`. D3 de `hallazgos.md`: 510 KB.
+- GitHub: #17 y #18 al milestone v0.6.0 y al checklist #15; #12 cerrado (carpeta de datos y AppId nuevos aprobados) y marcado en #15.
+- Validación: `dotnet build` de la app sin errores; la versión del manifest incrustado en `EITOX.exe` sale 0.6.0.1, y 9.8.7.6 al compilar con `-p:FileVersion=9.8.7.6`. No se abrió la app para ver los textos.
+- Pendiente: E-3 (licencia) sin tocar; `docs-proyecto/LEEME.md` sigue nombrando `modloader-cli` y `ModLoader.iss` (resto de E-15); `docs-proyecto/MENSAJE_EQUIPO.md` sigue diciendo «funciones con ventaja» sin la excepción.
+
 ## 2026-11-13 — main en verde: pruebas del autoexec, kit de pruebas, créditos y regla de fusión
 Claude Code (Opus 5.5) para Juan · fix/main-verde · 28add27, 22636c1, b8f5637 y este commit
 - E-2 (auditoría del 2026-11-12, sin commitear): las 3 pruebas de `AutoexecTests.cs` que fallaban comparaban con `\n`, y el ejemplo sale en CRLF con `*.cs eol=crlf`. Prueba nueva `CrlfAutoexecKeepsCrlfAndOnlyTheManagedLineChanges`: con un autoexec CRLF, `AutoexecService` conserva CRLF, cambia solo la línea del módulo y apagar y encender el módulo deja el archivo idéntico. El código estaba bien; las pruebas comparan ahora con `ReplaceLineEndings`. No cambia código de producción ni `.gitattributes`.

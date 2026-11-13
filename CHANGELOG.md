@@ -9,8 +9,14 @@ Una entrada por versión, la más nueva arriba. La bitácora de cada sesión de 
   - sprays estáticos, animados (GIF o los primeros 10 segundos de un vídeo .mp4/.webm) y lenticulares (una imagen de cerca y otra de lejos);
   - quitar el fondo, recortar, mover y escalar con guías, deshacer y rehacer (Ctrl+Z / Ctrl+Y) y pegar una imagen con Ctrl+V;
   - ves la calidad final mientras editas, y el tamaño se ajusta solo para no pasar del límite del juego;
-  - «Brillo Neón»: el spray se ve igual de brillante en todo el mapa, o apagado para que tome la luz del sitio donde lo pintas;
+  - capas de imagen, marco y texto, y un fondo plano (transparente, blanco, negro o un color) detrás de la imagen;
+  - «Eliminar fondo» con IA local para personajes: el modelo se descarga la primera vez, con tu permiso, y las imágenes nunca salen del PC. Sin él se usa el método por colores;
+  - el spray toma la luz del sitio donde lo pintas, como los del juego, y no pasa de 510 KB;
   - «Mis Sprays»: abrir, editar, equipar en el juego y quitar (a la papelera).
+- **Herramientas: constructor del autoexec.** Glows, mira, LERP y red, binds, FPS, controles (con null movement), imagen y audio en módulos con vista previa. Solo se tocan las líneas de cada módulo, se conserva el resto del `autoexec.cfg` y hay copia antes de cada cambio. También importa un `.cfg` con análisis previo.
+- **Visión de infectado** (en Herramientas): quita el filtro naranja y azul al jugar como infectado o fantasma; se puede restaurar. Algunos servidores o ligas pueden no permitirla, igual que el null movement (ADR 0004).
+- **Nuevo nombre: EITOX.** Los datos pasan de `%LOCALAPPDATA%\ModLoader` a `%LOCALAPPDATA%\EITOX` la primera vez que abres la app, sin copiar ni borrar nada; si ya hay datos de EITOX no se toca la carpeta antigua.
+- **Instalador nuevo:** quita la instalación «ModLoader» anterior conservando tus datos, crea accesos en el Escritorio y el Menú Inicio y al desinstalar pregunta si borrar los datos.
 - **Un solo botón para tu paquete** en la biblioteca: «Crear paquete», «Actualizar paquete» o «Dejar Vanilla», según lo que tengas marcado. Las tarjetas tienen «Agregar al paquete» y la cuadrícula se adapta al ancho de la ventana.
 - **Paquete estricto:** lo que marcas es exactamente lo que se carga en Versus. Lo que sacas vuelve a funcionar como antes. Los mapas, los mods locales y los que solo sirven en campaña quedan bloqueados, y se explica por qué.
 - **Conflictos solo cuando los pides**, con «Resolver todo automáticamente». El mod que pierde un choque ya no deja piezas sueltas (animaciones o texturas de un modelo que no se usa).

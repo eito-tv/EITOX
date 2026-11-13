@@ -18,7 +18,7 @@ Gestor de mods para **Left 4 Dead 2** en Windows. Es una implementación indepen
 2. Cada operación es una transacción con diario. Si algo falla o se corta, se revierte.
 3. ModLoader solo modifica lo que creó (registro de propiedad). Las líneas ajenas de `gameinfo.txt` no se tocan sin confirmación.
 4. Nada se borra definitivamente sin confirmación.
-5. No incluye funciones que den ventaja sobre otros jugadores.
+5. No incluye funciones que den ventaja sobre otros jugadores. Excepción decidida por el equipo: Visión de infectado y el null movement se permiten, con un aviso de que algunos servidores o ligas pueden no permitirlos ([ADR 0004](docs/adr/0004-vision-de-infectado-y-null-movement.md)).
 
 ## Estructura
 ```

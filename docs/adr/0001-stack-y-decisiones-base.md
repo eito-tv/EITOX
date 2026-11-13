@@ -14,6 +14,8 @@ ModLoader es una implementación independiente de un gestor de mods para Left 4 
 | C | Workshop solo por canales oficiales: suscripción en el cliente Steam o el `file_url` de la Web API cuando exista, verificando tamaño y estructura | Sin intermediarios externos ni HTTP sin cifrar |
 | D | Excluidas: quitar la visión de infectado, telemetría, descargas por intermediarios, captura de sprays ajenos y cierre forzado del juego. Aplazado: "dark fix" (efecto desconocido) | Juego limpio, privacidad y seguridad |
 
+> **Nota (2026-11-13):** la exclusión de «quitar la visión de infectado» (D) fue reemplazada por [ADR 0004](0004-vision-de-infectado-y-null-movement.md).
+
 ## Principios de seguridad
 1. **Propiedad:** solo se modifica o elimina lo que ModLoader creó, identificado por marcador y hash.
 2. **Transacciones:** plan → respaldo → pasos con diario escrito antes de cada paso → confirmación. Al arrancar se detectan operaciones interrumpidas.
