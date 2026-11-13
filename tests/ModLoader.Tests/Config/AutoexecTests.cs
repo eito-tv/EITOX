@@ -490,6 +490,23 @@ public class AutoexecServiceTests
         Assert.Throws<ModLoaderException>(() => f.Service.AnalyzeImport(f.Dir.WriteFile("x.exe", "MZ")));
     }
 
+    [Theory]
+    [InlineData("\r\n", "\n")]
+    [InlineData("\n", "\r\n")]
+    public void ImportReplaceUsesTheLineEndingsTheAutoexecAlreadyHas(string current, string imported)
+    {
+        // E-12: the imported text and the kept spray block are joined, and the file keeps a single kind of line ending: the one it had.
+        using var f = new AutoexecFixture();
+        File.WriteAllText(f.Game.AutoexecPath, SampleAutoexec.Text.ReplaceLineEndings(current) + current);
+        var import = f.Service.AnalyzeImport(f.Dir.WriteFile("nuevo.cfg", string.Join(imported, "fps_max 200", "cl_showfps 1", string.Empty)));
+
+        f.Service.ImportReplace(import);
+
+        var after = File.ReadAllText(f.Game.AutoexecPath);
+        Assert.Contains("cl_logofile", after, StringComparison.Ordinal);
+        Assert.Equal(after.ReplaceLineEndings(current), after);
+    }
+
     [Fact]
     public void RejectsInvalidSettings()
     {
