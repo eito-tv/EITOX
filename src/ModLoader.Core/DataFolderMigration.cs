@@ -43,7 +43,8 @@ public static class DataFolderMigration
 
     private static readonly JsonSerializerOptions Indented = new() { WriteIndented = true };
 
-    public static DataFolderMigrationResult Resolve(string localAppData, Func<string, string?> environment)
+    /// <param name="migrate">False for tools that only read (the CLI): the old folder is used as it is and nothing is renamed or removed; only the app migrates.</param>
+    public static DataFolderMigrationResult Resolve(string localAppData, Func<string, string?> environment, bool migrate = true)
     {
         ArgumentNullException.ThrowIfNull(environment);
         if ((environment("EITOX_DATA") ?? environment("MODLOADER_DATA")) is { Length: > 0 } custom)
@@ -65,7 +66,15 @@ public static class DataFolderMigration
                 return new(DataFolderMigrationOutcome.BothExist, current, legacy);
             }
 
-            Directory.Delete(current); // empty: left by a failed start, safe to replace
+            if (migrate)
+            {
+                Directory.Delete(current); // empty: left by a failed start, safe to replace
+            }
+        }
+
+        if (!migrate)
+        {
+            return new(DataFolderMigrationOutcome.UsingLegacy, legacy, legacy, "solo la aplicación EITOX traslada la carpeta de datos");
         }
 
         try

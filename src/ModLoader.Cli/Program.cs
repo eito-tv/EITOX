@@ -31,6 +31,9 @@ internal static class Program
         }
     }
 
+    /// <summary>The CLI never moves the data folder of ModLoader to EITOX: only the app does (E-9).</summary>
+    private static Services.ModLoaderContext OpenContext() => Services.ModLoaderContext.Create(AppDataPaths.Default(migrate: false));
+
     private static int Usage()
     {
         Console.WriteLine("EITOX CLI (uso avanzado; la aplicación normal es EITOX.exe)");
@@ -48,7 +51,7 @@ internal static class Program
 
     private static int Versus(bool activateEnabled, bool deactivate, bool activateCompatible)
     {
-        using var ctx = Services.ModLoaderContext.Create();
+        using var ctx = OpenContext();
         var engine = ctx.RequireGame().Engine;
         var mods = ctx.LoadLibraryAsync().GetAwaiter().GetResult();
         if (deactivate)
@@ -94,7 +97,7 @@ internal static class Program
             return 1;
         }
 
-        using var ctx = Services.ModLoaderContext.Create();
+        using var ctx = OpenContext();
         var found = ctx.Workshop.GetDetailsAsync([id]).GetAwaiter().GetResult();
         if (found.Count == 0)
         {
@@ -112,7 +115,7 @@ internal static class Program
 
     private static int Diagnose()
     {
-        using var ctx = Services.ModLoaderContext.Create();
+        using var ctx = OpenContext();
         var report = ctx.RequireGame().Diagnostics.Run();
         foreach (var issue in report.Issues.OrderByDescending(i => i.Severity))
         {
@@ -130,7 +133,7 @@ internal static class Program
 
     private static int Library()
     {
-        using var ctx = Services.ModLoaderContext.Create();
+        using var ctx = OpenContext();
         var mods = ctx.LoadLibraryAsync().GetAwaiter().GetResult();
         foreach (var m in mods.OrderBy(m => m.DisplayTitle, StringComparer.CurrentCultureIgnoreCase))
         {
