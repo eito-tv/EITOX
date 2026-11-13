@@ -1653,6 +1653,15 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
     /// <summary>The user said no to the download (or it failed) this session: do not ask again until EITOX restarts.</summary>
     private static bool s_modelDeclined;
 
+    /// <summary>The model is being downloaded: the status bar shows «Cancelar» (the page itself is disabled meanwhile).</summary>
+    [ObservableProperty]
+    private bool _isDownloadingModel;
+
+    private CancellationTokenSource? _modelDownload;
+
+    [RelayCommand]
+    private void CancelModelDownload() => _modelDownload?.Cancel();
+
     /// <summary>
     /// The segmentation network, ready to use: loaded from disk, or downloaded once with the user's permission (only the
     /// model travels; pictures never leave the PC). Null when it is not available: the colour method is used then.
@@ -1682,17 +1691,30 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
                 return null;
             }
 
+            using var cancel = new CancellationTokenSource();
+            _modelDownload = cancel;
+            IsDownloadingModel = true;
             try
             {
                 Status = "Descargando el modelo de IA… 0 %";
                 var progress = new Progress<double>(p => Status = $"Descargando el modelo de IA… {p * 100:0} %");
-                await SubjectSegmenter.DownloadAsync(paths, progress);
+                await SubjectSegmenter.DownloadAsync(paths, progress, cancel.Token);
             }
-            catch (Exception ex) when (ex is System.Net.Http.HttpRequestException or IOException or UnauthorizedAccessException or TaskCanceledException or ModLoaderException)
+            catch (OperationCanceledException) when (cancel.IsCancellationRequested)
+            {
+                Status = "Descarga cancelada: se usa el método por colores.";
+                return null;
+            }
+            catch (Exception ex) when (ex is System.Net.Http.HttpRequestException or IOException or UnauthorizedAccessException or TimeoutException or ModLoaderException)
             {
                 s_modelDeclined = true;
                 Dialogs.Info("Eliminar fondo", $"No se pudo descargar el modelo de IA ({ex.Message}). Por ahora se usa el método por colores; puedes volver a intentarlo al reiniciar EITOX.");
                 return null;
+            }
+            finally
+            {
+                IsDownloadingModel = false;
+                _modelDownload = null;
             }
         }
 
@@ -1701,7 +1723,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
             Status = "Cargando el modelo de IA…";
             s_segmenter = await Task.Run(() => SubjectSegmenter.Open(SubjectSegmenter.ModelPath(paths)));
         }
-        catch (Exception ex) when (ex is Microsoft.ML.OnnxRuntime.OnnxRuntimeException or IOException or DllNotFoundException)
+        catch (Exception ex) when (ex is Microsoft.ML.OnnxRuntime.OnnxRuntimeException or IOException or UnauthorizedAccessException or DllNotFoundException or ModLoaderException)
         {
             s_modelDeclined = true;
             Status = $"No se pudo cargar el modelo de IA ({ex.Message}); se usa el método por colores.";
