@@ -335,11 +335,17 @@ public sealed class AutoexecService
         {
             if (File.Exists(StateFile) && JsonSerializer.Deserialize<EitoxState>(File.ReadAllText(StateFile), Json) is { } s)
             {
-                s.Applied = new Dictionary<string, Dictionary<string, string>>(s.Applied, StringComparer.OrdinalIgnoreCase);
+                s.Applied = new Dictionary<string, Dictionary<string, string>>(s.Applied ?? [], StringComparer.OrdinalIgnoreCase);
                 return s;
             }
         }
         catch (JsonException ex)
+        {
+            // Same as #26: keep the damaged file aside before the next save replaces it.
+            var copy = AtomicFile.KeepDamagedCopy(StateFile);
+            _log.Error("autoexec", $"Estado de Herramientas ilegible; se empieza de cero. Copia del archivo dañado en {copy}.", ex);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             _log.Error("autoexec", "Estado de Herramientas ilegible; se empieza de cero.", ex);
         }

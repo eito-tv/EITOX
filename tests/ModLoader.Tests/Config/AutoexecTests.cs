@@ -499,6 +499,60 @@ public class AutoexecServiceTests
     }
 }
 
+public class AutoexecStateFileTests
+{
+    private static string StateFile(AutoexecFixture f)
+    {
+        var dir = Path.Combine(f.Paths.Config, "autoexec");
+        Directory.CreateDirectory(dir);
+        return Path.Combine(dir, "eitox-estado.json");
+    }
+
+    [Fact]
+    public void NullAppliedIsTreatedAsEmpty()
+    {
+        using var f = new AutoexecFixture();
+        File.WriteAllText(f.Game.AutoexecPath, SampleAutoexec.Text);
+        File.WriteAllText(StateFile(f), """{ "LastWrittenSha": null, "Applied": null }""");
+
+        Assert.Equal(ModuleState.Configured, f.Service.Read().Analysis["crosshair"].State);
+        var applied = f.Service.ApplyModule("crosshair", new Dictionary<string, string> { ["cl_crosshair_red"] = "0" });
+        Assert.Equal(ModuleState.Applied, applied.Analysis["crosshair"].State);
+    }
+
+    [Fact]
+    public void DamagedStateKeepsACopyAndStartsOver()
+    {
+        using var f = new AutoexecFixture();
+        File.WriteAllText(f.Game.AutoexecPath, SampleAutoexec.Text);
+        var state = StateFile(f);
+        File.WriteAllText(state, "{ esto no es json");
+
+        Assert.False(f.Service.Read().ChangedOutsideEitox);
+        var copy = Assert.Single(Directory.GetFiles(Path.GetDirectoryName(state)!, "eitox-estado.json.corrupt-*"));
+        Assert.Equal("{ esto no es json", File.ReadAllText(copy));
+        Assert.Contains(f.Log.Entries, e => e.Level == LogLevel.Error && e.Message.Contains("Estado de Herramientas", StringComparison.Ordinal));
+
+        f.Service.ApplyModule("fps", new Dictionary<string, string> { ["fps_max"] = "240" });
+        Assert.Equal(ModuleState.Applied, f.Service.Read().Analysis["fps"].State);
+    }
+
+    [Fact]
+    public void UnreadableStateDoesNotBreakReading()
+    {
+        using var f = new AutoexecFixture();
+        File.WriteAllText(f.Game.AutoexecPath, SampleAutoexec.Text);
+        var state = StateFile(f);
+        File.WriteAllText(state, "{}");
+        using (new FileStream(state, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+        {
+            Assert.Equal(ModuleState.Configured, f.Service.Read().Analysis["crosshair"].State);
+        }
+
+        Assert.Contains(f.Log.Entries, e => e.Level == LogLevel.Error && e.Message.Contains("Estado de Herramientas", StringComparison.Ordinal));
+    }
+}
+
 public class InfectedVisionTests
 {
     [Fact]
