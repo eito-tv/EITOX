@@ -476,6 +476,7 @@ public sealed class TagToneToBrushConverter : IValueConverter
             ModLoader.Services.Tone.Warn => "Warn",
             ModLoader.Services.Tone.Campaign => "Orange",
             ModLoader.Services.Tone.Bad => "Danger",
+            ModLoader.Services.Tone.Muted => "TextDim",
             _ => "Blue",
         };
         var brush = (SolidColorBrush)Application.Current.Resources[key];

@@ -11,13 +11,13 @@ public sealed class GameLocator(SteamLocator steam, Func<string, string?>? envir
     {
         if (GameInstallation.IsValidRoot(customRoot))
         {
-            return new GameInstallation(Path.GetFullPath(customRoot!), GameSource.Custom, IsSteamInstall(customRoot!));
+            return new GameInstallation(Path.GetFullPath(customRoot!), GameSource.Custom, IsSteamInstall(customRoot!)) { BuildId = ManifestFor(customRoot!)?.BuildId };
         }
 
         var envRoot = _env("L4D2_DIR");
         if (GameInstallation.IsValidRoot(envRoot))
         {
-            return new GameInstallation(Path.GetFullPath(envRoot!), GameSource.Environment, IsSteamInstall(envRoot!));
+            return new GameInstallation(Path.GetFullPath(envRoot!), GameSource.Environment, IsSteamInstall(envRoot!)) { BuildId = ManifestFor(envRoot!)?.BuildId };
         }
 
         var all = LocateAllInSteam();
@@ -42,7 +42,7 @@ public sealed class GameLocator(SteamLocator steam, Func<string, string?>? envir
             var root = Path.Combine(steamapps, "common", installDir);
             if (GameInstallation.IsValidRoot(root))
             {
-                found.Add(new GameInstallation(Path.GetFullPath(root), GameSource.SteamLibrary, IsSteam: manifest is not null));
+                found.Add(new GameInstallation(Path.GetFullPath(root), GameSource.SteamLibrary, IsSteam: manifest is not null) { BuildId = manifest?.BuildId });
             }
         }
 
@@ -50,13 +50,18 @@ public sealed class GameLocator(SteamLocator steam, Func<string, string?>? envir
     }
 
     /// <summary>True when the root sits at &lt;library&gt;/steamapps/common/&lt;dir&gt; next to an appmanifest_550.acf.</summary>
-    public static bool IsSteamInstall(string root)
+    public static bool IsSteamInstall(string root) => ManifestPathFor(root) is { } manifest && File.Exists(manifest);
+
+    /// <summary>The game's Steam manifest when the root is inside a Steam library, or null.</summary>
+    public static AppManifest? ManifestFor(string root) => ManifestPathFor(root) is { } manifest ? AppManifest.TryLoad(manifest) : null;
+
+    private static string? ManifestPathFor(string root)
     {
         var full = Path.TrimEndingDirectorySeparator(Path.GetFullPath(root));
         var common = Path.GetDirectoryName(full);
         var steamapps = common is null ? null : Path.GetDirectoryName(common);
-        return common is not null && steamapps is not null
-            && Path.GetFileName(common).Equals("common", StringComparison.OrdinalIgnoreCase)
-            && File.Exists(Path.Combine(steamapps, $"appmanifest_{GameInstallation.AppId}.acf"));
+        return common is not null && steamapps is not null && Path.GetFileName(common).Equals("common", StringComparison.OrdinalIgnoreCase)
+            ? Path.Combine(steamapps, $"appmanifest_{GameInstallation.AppId}.acf")
+            : null;
     }
 }

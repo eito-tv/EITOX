@@ -12,6 +12,9 @@ using ModLoader.Steam;
 
 namespace ModLoader.Services;
 
+/// <summary>Where the main window was last closed, so it comes back there (only if that place is still on a screen).</summary>
+public sealed record WindowPlacement(double Left, double Top, double Width, double Height, bool Maximized);
+
 public sealed class AppSettings
 {
     public string? CustomGamePath { get; set; }
@@ -20,6 +23,8 @@ public sealed class AppSettings
 
     /// <summary>Beta version whose welcome note was already shown (it appears once per beta version).</summary>
     public string? BetaWelcomeVersion { get; set; }
+
+    public WindowPlacement? Window { get; set; }
 }
 
 public sealed class SettingsStore(AppDataPaths paths, IOperationLog? log = null)
@@ -186,8 +191,24 @@ public sealed class ModLoaderContext : IDisposable
     /// <summary>Scans the library and, when allowed, enriches Workshop items with official metadata (best effort).</summary>
     public async Task<IReadOnlyList<ModRecord>> LoadLibraryAsync(CancellationToken cancellationToken = default)
     {
+        var mods = await ScanLibraryAsync(cancellationToken).ConfigureAwait(false);
+        return await EnrichWithWorkshopAsync(mods, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>The local part only: files, VPK contents, classification and package state. No network.</summary>
+    public async Task<IReadOnlyList<ModRecord>> ScanLibraryAsync(CancellationToken cancellationToken = default)
+    {
         var services = RequireGame();
-        var mods = await Task.Run(() => MarkMounted(services, Scanner.Scan(services.Game, SubscribedIds(), cancellationToken)), cancellationToken).ConfigureAwait(false);
+        return await Task.Run(() => MarkMounted(services, Scanner.Scan(services.Game, SubscribedIds(), cancellationToken)), cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Adds the official Workshop titles, descriptions and dates (best effort: without network, or past the time limit, the
+    /// same records come back unchanged). The interface shows the local scan first and calls this afterwards (A10).
+    /// </summary>
+    public async Task<IReadOnlyList<ModRecord>> EnrichWithWorkshopAsync(IReadOnlyList<ModRecord> mods, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(mods);
         if (!Settings.FetchWorkshopDetails)
         {
             return mods;
@@ -204,13 +225,14 @@ public sealed class ModLoaderContext : IDisposable
             var details = (await Workshop.GetDetailsAsync(ids, cancellationToken).ConfigureAwait(false)).ToDictionary(d => d.Id);
             return [.. mods.Select(m => m.WorkshopId is { } id && details.TryGetValue(id, out var d) ? m with { Workshop = d } : m)];
         }
-        catch (HttpRequestException ex)
+        catch (Exception ex) when (ex is HttpRequestException or JsonException or ModLoaderException)
         {
-            Log.Warn("workshop", $"Sin conexión con la Web API de Steam; se usan solo datos locales. {ex.Message}");
+            Log.Warn("workshop", $"Sin datos de la Web API de Steam; se usan solo datos locales. {ex.Message}");
             return mods;
         }
-        catch (TaskCanceledException)
+        catch (OperationCanceledException)
         {
+            Log.Warn("workshop", "La Web API de Steam tardó demasiado; se usan solo datos locales.");
             return mods;
         }
     }

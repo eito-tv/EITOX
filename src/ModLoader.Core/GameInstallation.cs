@@ -11,6 +11,9 @@ public enum GameSource
 public sealed record GameInstallation(string Root, GameSource Source, bool IsSteam)
 {
     public const int AppId = 550;
+
+    /// <summary>Steam's build number of the installed game (from appmanifest_550.acf), or null when unknown.</summary>
+    public string? BuildId { get; init; }
     public const string GameFolderName = "left4dead2";
 
     public string GameDir => Path.Combine(Root, GameFolderName);
