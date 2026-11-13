@@ -524,8 +524,16 @@ public sealed partial class LibraryViewModel : PageViewModel
         }
     }
 
+    /// <summary>While the list is being rebuilt the ticks come from <see cref="_checked"/>, not from the user: no per-item work.</summary>
+    private bool _rebuilding;
+
     private void OnItemSelectionChanged(ModItemViewModel item)
     {
+        if (_rebuilding)
+        {
+            return;
+        }
+
         var changed = item.IsSelected ? _checked.Add(item.Mod.Id) : _checked.Remove(item.Mod.Id);
         if (changed)
         {
@@ -601,26 +609,44 @@ public sealed partial class LibraryViewModel : PageViewModel
         return on.Count == 0 ? section[0].Label : on.Count <= 2 ? string.Join(", ", on) : $"{on.Count} seleccionadas";
     }
 
+    /// <summary>Item view models by mod id, reused between rebuilds while the record is the same (keeps the loaded file list).</summary>
+    private readonly Dictionary<string, ModItemViewModel> _itemCache = new(StringComparer.Ordinal);
+
+    private static readonly bool PerfLog = Environment.GetEnvironmentVariable("EITOX_PERF") == "1";
+
     private void Rebuild()
     {
+        var watch = PerfLog ? System.Diagnostics.Stopwatch.StartNew() : null;
         var store = Context.LibraryStore;
         var mods = State.Mods;
         var query = new LibraryQuery(Query, null, FavoritesOnly, EnabledOnly ? true : null, (LibrarySort)SortIndex);
         var selectedId = Selected?.Mod.Id;
-        Items.Clear();
-        foreach (var m in store.Query(mods, query))
+        _rebuilding = true;
+        try
         {
-            if (!MatchesFilters(m) || (SelectedOnly && !_checked.Contains(m.Id)))
+            Items.Clear();
+            foreach (var m in store.Query(mods, query))
             {
-                continue;
-            }
+                if (!MatchesFilters(m) || (SelectedOnly && !_checked.Contains(m.Id)))
+                {
+                    continue;
+                }
 
-            Items.Add(new ModItemViewModel(m, store, OnFavoriteToggled, OnItemSelectionChanged)
-            {
-                ConflictsWith = _conflicts.GetValueOrDefault(m.Id),
-                DuplicateNote = _duplicates.GetValueOrDefault(m.Id),
-                IsSelected = _checked.Contains(m.Id) && ModPresentation.CanPackage(m),
-            });
+                if (!_itemCache.TryGetValue(m.Id, out var item) || !ReferenceEquals(item.Mod, m))
+                {
+                    item = new ModItemViewModel(m, store, OnFavoriteToggled, OnItemSelectionChanged);
+                    _itemCache[m.Id] = item;
+                }
+
+                item.ConflictsWith = _conflicts.GetValueOrDefault(m.Id);
+                item.DuplicateNote = _duplicates.GetValueOrDefault(m.Id);
+                item.IsSelected = _checked.Contains(m.Id) && ModPresentation.CanPackage(m);
+                Items.Add(item);
+            }
+        }
+        finally
+        {
+            _rebuilding = false;
         }
 
         Selected = Items.FirstOrDefault(i => i.Mod.Id == selectedId);
@@ -653,6 +679,10 @@ public sealed partial class LibraryViewModel : PageViewModel
             : "Ningún mod coincide con la búsqueda o los filtros.";
         UpdatePackage();
         UpdateSelection();
+        if (watch is not null)
+        {
+            Context.Log.Write(new Logging.OperationLogEntry(DateTimeOffset.Now, Logging.LogLevel.Debug, "perf", $"Rebuild de la biblioteca: {Items.Count} elementos en {watch.ElapsedMilliseconds} ms"));
+        }
     }
 
     private void UpdateSelection()
@@ -685,6 +715,20 @@ public sealed partial class LibraryViewModel : PageViewModel
     /// </summary>
     private async void OnLibraryReloaded()
     {
+        try
+        {
+            await OnLibraryReloadedAsync();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ModLoaderException)
+        {
+            // An event handler cannot be awaited: a failure here is reported instead of reaching the global handler (A9).
+            Status = ex.Message;
+            Context.Log.Error("library", "No se pudo preparar la lista de mods", ex);
+        }
+    }
+
+    private async Task OnLibraryReloadedAsync()
+    {
         var before = _checked.ToHashSet(StringComparer.Ordinal);
         _checked.IntersectWith(State.Mods.Where(ModPresentation.CanPackage).Select(m => m.Id));
         _checked.UnionWith(State.Mods.Where(m => m.Mounted && ModPresentation.CanPackage(m)).Select(m => m.Id));
@@ -695,22 +739,25 @@ public sealed partial class LibraryViewModel : PageViewModel
         }
 
         _conflicts = [];
-        Rebuild();
+        _itemCache.Clear();
         var mods = State.Mods;
+        var game = Context.GameServices?.Game;
         try
         {
-            var duplicates = await Task.Run(() => ConflictDetector.FindDuplicates(mods));
+            // Duplicates (hashes) and the odd files of addons/ are read off the UI thread, then the list is built once.
+            var (duplicates, odd) = await Task.Run(() => (ConflictDetector.FindDuplicates(mods), game is null ? [] : LibraryScanner.FindUnsupported(game)));
             _duplicates = PackageGuide.DescribeDuplicates(mods, duplicates);
+            UnsupportedText = odd.Count == 0 ? string.Empty
+                : $"{odd.Count} elemento(s) de tu carpeta addons no son mods que el juego cargue: " +
+                  string.Join("; ", odd.Take(4).Select(o => $"{Path.GetFileName(o.Path)} ({o.Reason})")) + (odd.Count > 4 ? "…" : string.Empty);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             _duplicates = new Dictionary<string, string>();
+            UnsupportedText = string.Empty;
+            Context.Log.Warn("library", $"No se pudieron revisar las copias repetidas: {ex.Message}");
         }
 
-        var odd = Context.GameServices is { } gs ? LibraryScanner.FindUnsupported(gs.Game) : [];
-        UnsupportedText = odd.Count == 0 ? string.Empty
-            : $"{odd.Count} elemento(s) de tu carpeta addons no son mods que el juego cargue: " +
-              string.Join("; ", odd.Take(4).Select(o => $"{Path.GetFileName(o.Path)} ({o.Reason})")) + (odd.Count > 4 ? "…" : string.Empty);
         Rebuild();
     }
 
@@ -797,7 +844,8 @@ public sealed partial class LibraryViewModel : PageViewModel
         }
 
         Status = $"{working}: {plan.Included.Count} mod(s)…";
-        var result = await Task.Run(() => engine.ApplyVersusPlan(plan));
+        var progress = MountProgressTo(working);
+        var result = await Task.Run(() => engine.ApplyVersusPlan(plan, progress));
         _checked.Clear();
         _chosenPriority = null;
         _chosenRemoved = null;
