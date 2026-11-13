@@ -380,8 +380,13 @@ public sealed partial class DiagnosticsService(
                 "Ejecuta EITOX con una cuenta que pueda modificar la carpeta de Steam, o revisa los permisos de la carpeta."));
         }
 
-        var free = new DriveInfo(Path.GetPathRoot(Path.GetFullPath(game.Root))!).AvailableFreeSpace;
-        if (free < 2L * 1024 * 1024 * 1024)
+        var free = DiskSpace.AvailableFreeBytes(game.Root);
+        if (free is null)
+        {
+            issues.Add(new DiagnosticIssue("env:space-unknown", Severity.Info, "Espacio libre desconocido",
+                "No se pudo consultar el espacio libre del disco del juego (ruta de red o unidad no disponible). Comprueba a mano que queden al menos 2 GB."));
+        }
+        else if (free < 2L * 1024 * 1024 * 1024)
         {
             issues.Add(new DiagnosticIssue("env:space", Severity.Warning, "Poco espacio libre", $"Quedan {free / (1024 * 1024)} MB en el disco del juego."));
         }

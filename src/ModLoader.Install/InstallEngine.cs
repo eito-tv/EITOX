@@ -1019,15 +1019,6 @@ public sealed class InstallEngine(
         list.Save(game.AddonListPath);
     }
 
-    private long FreeBytes()
-    {
-        try
-        {
-            return new DriveInfo(Path.GetPathRoot(Path.GetFullPath(game.Root))!).AvailableFreeSpace;
-        }
-        catch (ArgumentException)
-        {
-            return long.MaxValue;
-        }
-    }
+    /// <summary>Free space on the game's disk; unknown (a network path, a disconnected drive) never blocks an operation.</summary>
+    private long FreeBytes() => DiskSpace.AvailableFreeBytes(game.Root) ?? long.MaxValue;
 }
