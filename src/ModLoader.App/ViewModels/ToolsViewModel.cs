@@ -479,7 +479,7 @@ public sealed partial class ToolsViewModel : PageViewModel
     {
         if (Context.GameServices is { } gs)
         {
-            System.Diagnostics.Process.Start("explorer.exe", $"/select,\"{gs.Autoexec.AutoexecPath}\"")?.Dispose();
+            Guard(() => Infrastructure.ExternalApps.ShowInExplorer(gs.Autoexec.AutoexecPath));
         }
     }
 

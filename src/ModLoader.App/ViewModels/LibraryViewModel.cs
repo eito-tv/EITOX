@@ -3,6 +3,7 @@ using System.Globalization;
 using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using ModLoader.App.Infrastructure;
 using ModLoader.Core;
 using ModLoader.Install;
 using ModLoader.Library;
@@ -984,7 +985,7 @@ public sealed partial class LibraryViewModel : PageViewModel
         if (details.FileUrl is null)
         {
             Dialogs.Info("Workshop", $"«{details.Title}» no ofrece descarga directa oficial. Se abrirá su página para que te suscribas desde Steam.");
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo($"steam://url/CommunityFilePage/{id}") { UseShellExecute = true })?.Dispose();
+            ExternalApps.OpenWorkshopPage(id);
             return;
         }
 
@@ -1161,7 +1162,7 @@ public sealed partial class LibraryViewModel : PageViewModel
     {
         if (Selected?.Mod.WorkshopId is { } id)
         {
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo($"steam://url/CommunityFilePage/{id}") { UseShellExecute = true })?.Dispose();
+            Guard(() => ExternalApps.OpenWorkshopPage(id));
         }
     }
 
@@ -1170,7 +1171,7 @@ public sealed partial class LibraryViewModel : PageViewModel
     {
         if (Selected?.Mod.FullPath is { } path && File.Exists(path))
         {
-            System.Diagnostics.Process.Start("explorer.exe", $"/select,\"{path}\"")?.Dispose();
+            Guard(() => ExternalApps.ShowInExplorer(path));
         }
     }
 

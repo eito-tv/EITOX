@@ -54,16 +54,37 @@ public sealed partial class AppState : ObservableObject
         : "Inicia Left 4 Dead 2 a través de Steam";
 
     [RelayCommand(CanExecute = nameof(CanLaunch))]
-    private void LaunchGame() =>
-        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("steam://rungameid/550") { UseShellExecute = true })?.Dispose();
+    private void LaunchGame()
+    {
+        try
+        {
+            ExternalApps.LaunchGame();
+        }
+        catch (ModLoaderException ex)
+        {
+            Context.Log.Error("ui", ex.Message, ex);
+            Dialogs.ShowError("EITOX", ex.Message);
+        }
+    }
 
-    /// <summary>Keeps <see cref="GameRunning"/> current while EITOX is open (started once, on the UI thread).</summary>
+    /// <summary>
+    /// Keeps <see cref="GameRunning"/> current while EITOX is open (started once, on the UI thread). A failed poll is logged
+    /// and the next one goes on (N-4): the engine checks again on its own before writing anything.
+    /// </summary>
     public async Task WatchGameAsync()
     {
         using var timer = new PeriodicTimer(TimeSpan.FromSeconds(2));
         do
         {
-            GameRunning = await Task.Run(Context.Monitor.IsGameRunning);
+            try
+            {
+                GameRunning = await Task.Run(Context.Monitor.IsGameRunning);
+            }
+            catch (Exception ex)
+            {
+                // Whatever the process query throws, the watcher must survive; the error is only informative here.
+                Context.Log.Warn("juego", $"No se pudo comprobar si Left 4 Dead 2 está abierto: {ex.Message}");
+            }
         }
         while (await timer.WaitForNextTickAsync());
     }
@@ -148,6 +169,22 @@ public abstract partial class PageViewModel(AppState state) : ObservableObject
     }
 
     protected Task RunAsync(string label, Action action) => RunAsync(label, () => Task.Run(action));
+
+    /// <summary>Runs a quick action on the UI thread (open Steam, the Explorer…) and turns its failure into a readable notice.</summary>
+    protected void Guard(Action action)
+    {
+        ArgumentNullException.ThrowIfNull(action);
+        try
+        {
+            action();
+        }
+        catch (ModLoaderException ex)
+        {
+            Status = ex.Message;
+            Context.Log.Error("ui", ex.Message, ex);
+            Dialogs.ShowError("EITOX", ex.Message);
+        }
+    }
 
     /// <summary>When undoing the failed operation also failed (H-2), the error says so after the original one.</summary>
     private static string RollbackNote(Exception ex) =>
@@ -267,5 +304,5 @@ public sealed partial class ActivityViewModel : PageViewModel
     public ObservableCollection<OperationLogEntry> Entries { get; } = [];
 
     [RelayCommand]
-    private void OpenLogFolder() => System.Diagnostics.Process.Start("explorer.exe", Context.Paths.Logs)?.Dispose();
+    private void OpenLogFolder() => Guard(() => ExternalApps.OpenFolder(Context.Paths.Logs));
 }

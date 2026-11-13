@@ -22,24 +22,50 @@ public sealed class AppSettings
     public string? BetaWelcomeVersion { get; set; }
 }
 
-public sealed class SettingsStore(AppDataPaths paths)
+public sealed class SettingsStore(AppDataPaths paths, IOperationLog? log = null)
 {
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
+    private bool _unreadable;
+
     private string File_ => Path.Combine(paths.Config, "settings.json");
 
+    /// <summary>Copy kept aside when settings.json was damaged (the settings started from scratch), or null.</summary>
+    public string? DamagedCopy { get; private set; }
+
+    /// <summary>
+    /// The saved settings, or the defaults when there are none. A damaged file is kept aside and reported (the custom game
+    /// path is the setting that matters); a file that cannot be read right now (locked, no permission) gives the defaults
+    /// for this run and blocks <see cref="Save"/>, so the real file is never replaced by defaults.
+    /// </summary>
     public AppSettings Load()
     {
         try
         {
             return File.Exists(File_) ? JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(File_), Json) ?? new AppSettings() : new AppSettings();
         }
-        catch (JsonException)
+        catch (JsonException ex)
         {
+            DamagedCopy = AtomicFile.KeepDamagedCopy(File_);
+            log?.Warn("ajustes", $"settings.json está dañado: se empieza con los ajustes por defecto (si tenías una carpeta del juego personalizada, vuelve a elegirla). Copia en {DamagedCopy}. {ex.Message}");
+            return new AppSettings();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _unreadable = true;
+            log?.Warn("ajustes", $"No se pudo leer settings.json ({ex.Message}): se usan los ajustes por defecto esta vez y no se guardará nada encima.");
             return new AppSettings();
         }
     }
 
-    public void Save(AppSettings settings) => AtomicFile.WriteAllText(File_, JsonSerializer.Serialize(settings, Json));
+    public void Save(AppSettings settings)
+    {
+        if (_unreadable)
+        {
+            throw new ModLoaderException(ErrorCode.Unknown, "Los ajustes no se pudieron leer al abrir EITOX, así que no se guardan para no perder los anteriores. Cierra y vuelve a abrir EITOX.");
+        }
+
+        AtomicFile.WriteAllText(File_, JsonSerializer.Serialize(settings, Json));
+    }
 }
 
 /// <summary>Services that only exist once a game installation is known.</summary>
@@ -89,7 +115,7 @@ public sealed class ModLoaderContext : IDisposable
         Paths = paths;
         Memory = new MemoryOperationLog();
         Log = new CompositeOperationLog(new JsonlOperationLog(paths.Logs), Memory);
-        SettingsStore = new SettingsStore(paths);
+        SettingsStore = new SettingsStore(paths, Log);
         Settings = SettingsStore.Load();
         Steam = new SteamLocator(registry);
         Monitor = monitor;
