@@ -3,8 +3,9 @@
 Daña a propósito un archivo de la carpeta de datos de PRUEBA, para las pruebas de robustez. Cierra EITOX antes.
 
 .DESCRIPTION
-Solo actúa dentro de MODLOADER_DATA, y solo si preparar.ps1 la marcó como carpeta de prueba. Antes de dañar,
-guarda una copia en <MODLOADER_DATA>\_copias-pruebas\.
+Solo actúa dentro de la carpeta de datos de la sesión (EITOX_DATA, o MODLOADER_DATA si no está fijada: el mismo orden
+que usa EITOX), y solo si preparar.ps1 la marcó como carpeta de prueba. Antes de dañar, guarda una copia en
+<carpeta de datos>\_copias-pruebas\.
   ownership  config\ownership.json con JSON roto (#26)
   library    library\library.json con JSON roto (#26)
   paquete    profiles\<paquete>.json con JSON roto (H-6); -Paquete elige cuál, si no el primero
@@ -23,11 +24,14 @@ param(
 
 . (Join-Path $PSScriptRoot 'comun.ps1')
 
-$datos = $env:MODLOADER_DATA
-if (-not $datos) { throw 'MODLOADER_DATA no está fijada: ejecuta antes preparar.ps1 en esta ventana.' }
+# La misma carpeta que abrirá EITOX: EITOX_DATA gana sobre MODLOADER_DATA (DataFolderMigration.Resolve).
+$datos = if ($env:EITOX_DATA) { $env:EITOX_DATA } else { $env:MODLOADER_DATA }
+if (-not $datos) { throw 'EITOX_DATA no está fijada: ejecuta antes preparar.ps1 en esta ventana.' }
 $datos = [IO.Path]::GetFullPath($datos).TrimEnd('\')
-$real = Join-Path $env:LOCALAPPDATA 'ModLoader'
-if ($datos -ieq [IO.Path]::GetFullPath($real).TrimEnd('\')) { throw "MODLOADER_DATA apunta a los datos reales de EITOX ('$real'). No se toca." }
+# Datos reales: %LOCALAPPDATA%\EITOX y la carpeta de antes de 0.6.0-beta.1, %LOCALAPPDATA%\ModLoader.
+foreach ($real in (Join-Path $env:LOCALAPPDATA 'EITOX'), (Join-Path $env:LOCALAPPDATA 'ModLoader')) {
+    if ($datos -ieq [IO.Path]::GetFullPath($real).TrimEnd('\')) { throw "La carpeta de datos de la sesión apunta a los datos reales de EITOX ('$real'). No se toca." }
+}
 if (-not (Test-Path -LiteralPath (Join-Path $datos $MarcaPruebas) -PathType Leaf)) {
     throw "'$datos' no es una carpeta de datos de prueba (falta $MarcaPruebas, que crea preparar.ps1). No se toca."
 }
@@ -36,7 +40,7 @@ $copias = Join-Path $datos '_copias-pruebas'
 $sello = (Get-Date).ToString('yyyyMMdd-HHmmss')
 
 function Assert-Dentro([string]$Ruta) {
-    if (-not (Test-Dentro $Ruta $datos)) { throw "'$Ruta' está fuera de MODLOADER_DATA. No se toca." }
+    if (-not (Test-Dentro $Ruta $datos)) { throw "'$Ruta' está fuera de la carpeta de datos de la sesión. No se toca." }
 }
 
 function Set-JsonRoto([string]$Archivo) {

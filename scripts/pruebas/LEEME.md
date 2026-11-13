@@ -2,14 +2,14 @@
 
 Scripts de PowerShell para las pruebas manuales antes del release. Funcionan en Windows PowerShell 5.1 y en PowerShell 7.
 
-**Regla de oro: nunca sobre la instalación real.** Se trabaja con una **copia** de la carpeta del juego y con una carpeta de datos de EITOX nueva. Los scripts solo **leen** el juego. Solo escriben en la carpeta de la sesión: `datos` (`MODLOADER_DATA`) y `fotos`.
+**Regla de oro: nunca sobre la instalación real.** Se trabaja con una **copia** de la carpeta del juego y con una carpeta de datos de EITOX nueva. Los scripts solo **leen** el juego. Solo escriben en la carpeta de la sesión: `datos` (`EITOX_DATA`) y `fotos`.
 
 | Script | Qué hace |
 |---|---|
-| `preparar.ps1 -Juego <copia>` | Crea la sesión, fija `MODLOADER_DATA`, `L4D2_DIR` y `EITOX_PRUEBAS_FOTOS` **en esa ventana**, toma la foto inicial y dice cómo lanzar EITOX (`-Lanzar` lo lanza). Se niega a seguir con una ruta dentro de `steamapps\common`, salvo con `-AceptoRiesgo`. |
+| `preparar.ps1 -Juego <copia>` | Crea la sesión, fija `EITOX_DATA` (y `MODLOADER_DATA` con la misma carpeta), `L4D2_DIR` y `EITOX_PRUEBAS_FOTOS` **en esa ventana**, toma la foto inicial y dice cómo lanzar EITOX (`-Lanzar` lo lanza). Se niega a seguir con una ruta dentro de `steamapps\common`, salvo con `-AceptoRiesgo`. |
 | `foto.ps1 [-Nombre tras-montar]` | Nueva foto: SHA-256 y tamaño de `gameinfo.txt`, `addonlist.txt`, `cfg\autoexec.cfg` y de todo `mods\` (en la raíz del juego, junto a `left4dead2`: ahí monta EITOX el pak), `modloader_mount\` (la carpeta antigua que EITOX limpia), `sprays\`, `materials\vgui\logos\` y `materials\correction\`. De `addons\` y `addons\workshop\`, solo el primer nivel y sin SHA-256 (tamaño y fecha), porque son VPK grandes. Escribe la ruta de la foto. |
 | `comparar.ps1 -Antes <foto> -Despues <foto>` | Tabla de archivos creados, cambiados y desaparecidos. Sale con código 0 si no hay diferencias y 1 si las hay. |
-| `danar.ps1 -Que ownership\|library\|paquete\|interrumpida\|respaldo` | Daña a propósito un archivo de la carpeta de datos **de prueba** y antes guarda una copia en `datos\_copias-pruebas\`. Solo funciona en una carpeta que haya marcado `preparar.ps1`, nunca en `%LOCALAPPDATA%\ModLoader`. |
+| `danar.ps1 -Que ownership\|library\|paquete\|interrumpida\|respaldo` | Daña a propósito un archivo de la carpeta de datos **de prueba** y antes guarda una copia en `datos\_copias-pruebas\`. Solo funciona en una carpeta que haya marcado `preparar.ps1`, nunca en `%LOCALAPPDATA%\EITOX` ni en la carpeta antigua `%LOCALAPPDATA%\ModLoader`. |
 
 ## Antes de empezar
 1. Cierra Steam y L4D2, y copia la carpeta `Left 4 Dead 2` entera (la que contiene `left4dead2`) a otro sitio, por ejemplo `D:\L4D2-copia`.
@@ -42,15 +42,15 @@ Para entrar en partida con la copia hay que lanzar el juego desde la copia (`lef
 - Carpeta `mods` de otra herramienta (DCE): pon sus archivos en `mods` de la raíz de la copia **antes** de `preparar.ps1`. Tras montar, `comparar` no debe mostrar ninguno como «Desaparecido».
 
 ### Paquetes y accesos directos
-- Sin script. Los paquetes guardados quedan en `$env:MODLOADER_DATA\profiles\`. El acceso directo hay que abrirlo con las variables de la sesión, porque desde el Escritorio usaría los datos reales.
+- Sin script. Los paquetes guardados quedan en `$env:EITOX_DATA\profiles\`. El acceso directo hay que abrirlo con las variables de la sesión, porque desde el Escritorio usaría los datos reales.
 
 ### Robustez
-Cierra EITOX antes de usar `danar.ps1` y vuelve a abrirlo después (`& '<ModLoader.exe>'` desde la misma ventana).
+Cierra EITOX antes de usar `danar.ps1` y vuelve a abrirlo después (`& '<EITOX.exe>'` desde la misma ventana).
 - **JSON de un paquete dañado:** `danar.ps1 -Que paquete` (o `-Paquete <nombre>`). Paquetes debe cargar los demás.
 - **ownership.json dañado:** `danar.ps1 -Que ownership`. La app arranca, bloquea las operaciones, y Diagnóstico ofrece «Reconstruir registro» con confirmación. Con «Cancelar» no cambia nada, y la copia `.corrupt-<fecha>` aparece en `datos\config\`.
 - **library.json dañado:** `danar.ps1 -Que library`.
-- **CLI con ownership dañado:** desde la misma ventana, `build\bin\ModLoader.Cli\Release\net10.0\modloader-cli.exe versus --deactivate` (sale con código 2, `echo $LASTEXITCODE`) y `… detect`.
-- **Matar a mitad de un montaje:** con un paquete grande, pulsa montar y `Stop-Process -Name ModLoader -Force` antes de que termine. Al reabrir, «Operación interrumpida» debe revertir.
+- **CLI con ownership dañado:** desde la misma ventana, `build\bin\ModLoader.Cli\Release\net10.0\eitox-cli.exe versus --deactivate` (sale con código 2, `echo $LASTEXITCODE`) y `… detect`.
+- **Matar a mitad de un montaje:** con un paquete grande, pulsa montar y `Stop-Process -Name EITOX -Force` antes de que termine. Al reabrir, «Operación interrumpida» debe revertir.
 - **Operación interrumpida sin matar el proceso:** monta el paquete, cierra EITOX y `danar.ps1 -Que interrumpida`. Deja la **última** operación terminada como `Pending` (guarda antes una copia del registro en `_copias-pruebas`). Al reabrir, «Operación interrumpida» debe ofrecer revertirla, y tras aceptar, `comparar.ps1` contra la foto de antes del montaje debe dar **0**. Esto **simula** el corte, no lo reproduce: la operación terminó entera y su respaldo está completo, así que prueba el diálogo y la reversión, no un archivo a medio escribir. Para eso sigue haciendo falta el caso de arriba.
 - **Borrar el respaldo de una operación interrumpida:** deja una operación `Pending` (matando el montaje o con `-Que interrumpida`) **sin** reabrir, luego `danar.ps1 -Que respaldo` (aparta `datos\backups\<id>` de las operaciones `Pending`) y reabre. Diagnóstico debe mostrar «No se pudo revertir».
 - Para deshacer un daño, copia el archivo de vuelta desde `datos\_copias-pruebas\`.
@@ -60,22 +60,22 @@ Cierra EITOX antes de usar `danar.ps1` y vuelve a abrirlo después (`& '<ModLoad
 
 ### Final
 - **Restaurar originales:** `comparar.ps1` entre la foto inicial y una foto tras «Restaurar originales». `gameinfo.txt` y `addonlist.txt` no deben salir como cambiados.
-- **Desinstalar:** se prueba con el instalador, fuera del kit. Mira qué queda en `%LOCALAPPDATA%\ModLoader` y en el juego.
+- **Desinstalar:** se prueba con el instalador, fuera del kit. Mira qué queda en `%LOCALAPPDATA%\EITOX` y en el juego (si existía `%LOCALAPPDATA%\ModLoader` de una versión anterior, EITOX la renombra a `EITOX` al arrancar).
 
 ## Generar el instalador
 `build.ps1` hace, en orden: pruebas, `dotnet publish` de la app y de la CLI (autocontenidas, `win-x64`, un solo archivo) e instalador con Inno Setup.
 
 Necesita:
 - **.NET SDK 10.0.403** o una versión posterior de la misma banda (`global.json`, `rollForward: latestFeature`).
-- **Inno Setup 6.3 o posterior.** `installer/ModLoader.iss` usa `ArchitecturesAllowed=x64compatible`, que llegó en la 6.3, y el idioma `Spanish.isl`, que viene con la instalación normal.
-- `ISCC.exe` en una de estas dos rutas (`build.ps1:26` no busca en otras ni en el `PATH`):
+- **Inno Setup 6.5 o posterior.** Lo pide `installer/EITOX.iss` (probado con la 6.7), que usa el idioma `Spanish.isl`, que viene con la instalación normal.
+- `ISCC.exe` en una de estas rutas (`build.ps1:40` no busca en otras ni en el `PATH`):
   - `%LOCALAPPDATA%\Programs\Inno Setup 6\ISCC.exe` (instalación solo para el usuario)
-  - `C:\Program Files (x86)\Inno Setup 6\ISCC.exe` (para todos los usuarios)
+  - `C:\Program Files (x86)\Inno Setup 6\ISCC.exe` o `C:\Program Files\Inno Setup 6\ISCC.exe` (para todos los usuarios)
 
 Cómo ejecutarlo:
 ```powershell
-powershell -ExecutionPolicy Bypass -File build.ps1            # o -SkipTests
+powershell -ExecutionPolicy Bypass -File build.ps1            # o -SkipTests, -Edition Full
 ```
-- Las pruebas se ejecutan con `-p:EitoxCopyBuild=true`, así que dejan también una copia en `Escritorio\EITOX_Builds`.
-- La versión sale de `<Version>` en `Directory.Build.props` y se pasa con `/DAppVersion`.
-- Resultado: `build\installer\ModLoader-Setup-<versión>.exe`. Al final escribe su tamaño y su SHA-256.
+- Por defecto genera la edición Beta; `-Edition Full` genera la completa.
+- La versión sale de `<Version>` y `<FileVersion>` en `Directory.Build.props` y se pasa con `/DAppVersion` y `/DFileVersion`.
+- Resultado: `build\installer\EITOX-Setup-<versión>.exe`. Al final escribe su tamaño y su SHA-256.
