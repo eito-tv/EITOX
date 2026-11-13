@@ -4,7 +4,7 @@
 **Eito** — idea, dirección del proyecto, diseño, desarrollo, integración y pruebas.
 
 ## Colaborador
-**Juan Velazco** — ayudó a evitar que partes del proyecto se rompieran durante el desarrollo, revisó la seguridad del
+**Juan Manuel Velasco Duque** — ayudó a evitar que partes del proyecto se rompieran durante el desarrollo, revisó la seguridad del
 código interno y dio apoyo técnico.
 
 ## Herramientas de IA

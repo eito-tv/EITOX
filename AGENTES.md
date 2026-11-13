@@ -8,6 +8,7 @@
 > 5. Nada de secretos, IDs de cuentas ni rutas personales en git (`ID_REDACTADO`).
 > 6. Al cerrar: entrada arriba en `docs/cambios.md`, `pull --ff-only`, `push` e informe en 4 secciones.
 > 7. Antes de tocar un sistema grande, avisar al equipo; no cambiar lo de otro sin preguntar.
+> 8. Antes de cualquier `gh pr merge` hay que ejecutar `gh pr checks <N>`; si algún check no está en verde, NO se fusiona y se avisa.
 
 ## Qué es
 EITOX es un gestor de mods para **Left 4 Dead 2** en Windows (C# / .NET 10, WPF). Versión actual en `Directory.Build.props`. Resumen funcional y cómo compilar: [README.md](README.md). Mapa del proyecto: [docs-proyecto/LEEME.md](docs-proyecto/LEEME.md).
