@@ -21,7 +21,7 @@ Una entrada por versión, la más nueva arriba. La bitácora de cada sesión de 
 - **Paquete estricto:** lo que marcas es exactamente lo que se carga en Versus. Lo que sacas vuelve a funcionar como antes. Los mapas, los mods locales y los que solo sirven en campaña quedan bloqueados, y se explica por qué.
 - **Conflictos solo cuando los pides**, con «Resolver todo automáticamente». El mod que pierde un choque ya no deja piezas sueltas (animaciones o texturas de un modelo que no se usa).
 - **Avisos de peso:** a partir de 2 GB te avisa de que puede haber fallos de sonido; solo se bloquea por encima de 4 GB, el máximo que admite el juego.
-- **Modo protegido:** con Left 4 Dead 2 abierto no se instala nada. «Jugar» solo está disponible con un paquete instalado.
+- **Modo protegido:** con Left 4 Dead 2 abierto no se instala nada ni se puede volver a lanzar.
 - **Avisos que no interrumpen:** los resultados de cada acción aparecen como aviso en la esquina y los de éxito se cierran solos; los errores se quedan hasta que los cierras.
 - **Tarjeta del juego** en el lateral con origen, build y estado (listo / en marcha), y «Jugar» disponible siempre que el juego exista y no esté abierto, tengas paquete o no.
 - **Ventana que se adapta:** lateral plegable a iconos, modo compacto automático en pantallas de 1280 px (1080p al 150 %), menú con desplazamiento en ventanas bajas y la ventana recuerda tamaño y posición.
