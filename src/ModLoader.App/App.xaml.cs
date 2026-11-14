@@ -25,6 +25,11 @@ public partial class App : Application
         base.OnStartup(e);
         var args = e.Args;
 
+        // Error handlers first: from here on anything that fails is logged and explained, never a silent close (A2, A3).
+        DispatcherUnhandledException += OnUnhandled;
+        AppDomain.CurrentDomain.UnhandledException += OnDomainUnhandled;
+        TaskScheduler.UnobservedTaskException += OnUnobservedTask;
+
         // Only alone: a crafted package name must not be able to smuggle it into a shortcut's arguments (H-3).
         if (args is ["--render-icon", var icoPath])
         {
@@ -33,7 +38,22 @@ public partial class App : Application
             return;
         }
 
-        _context = ModLoaderContext.Create();
+        try
+        {
+            _context = ModLoaderContext.Create();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ModLoaderException or System.Text.Json.JsonException)
+        {
+            // The data folder could not be prepared (permissions, a locked file, a disk problem): say so and stop.
+            WriteFallbackLog("No se pudo preparar la carpeta de datos de EITOX.", ex);
+            Views.EitoxDialog.Show(null, Views.DialogKind.Error, "EITOX no puede empezar",
+                $"No se pudo preparar la carpeta de datos de EITOX.\n\n{ex.Message}\n\n" +
+                "Comprueba que la carpeta %LOCALAPPDATA%\\EITOX (o la indicada en EITOX_DATA) exista y se pueda escribir, y vuelve a abrir EITOX.",
+                "Cerrar", cancel: null);
+            Shutdown(3);
+            return;
+        }
+
         // Data folder: where it is and, the first time, the move from %LOCALAPPDATA%\ModLoader (versions up to 0.6.0).
         if (ModLoader.Core.AppDataPaths.LastResolution is { } data)
         {
@@ -48,7 +68,6 @@ public partial class App : Application
         }
 
         _context.Log.Info("inicio", $"{AppEdition.DisplayName} ({(AppEdition.IsBeta ? "Beta" : "Full")}) · Windows {Environment.OSVersion.Version}");
-        DispatcherUnhandledException += OnUnhandled;
 
         // --activate-package is what new shortcuts use; --activate-profile keeps shortcuts made by older versions working.
         if ((Arg(args, "--activate-package") ?? Arg(args, "--activate-profile")) is { } profileName)
@@ -72,6 +91,15 @@ public partial class App : Application
 
         if (Arg(args, "--screenshots") is { } shotDir)
         {
+            window.RememberPlacement = false;
+            // EITOX_SCREENSHOT_SIZE=1280x672 renders every page at that window size (a 1080p screen at 150 %).
+            if (Environment.GetEnvironmentVariable("EITOX_SCREENSHOT_SIZE")?.Split('x') is [var w, var h]
+                && double.TryParse(w, out var width) && double.TryParse(h, out var height))
+            {
+                window.Width = width;
+                window.Height = height;
+            }
+
             await ScreenshotMode.RunAsync(window, main, shotDir);
             Shutdown(0);
             return;
@@ -117,7 +145,7 @@ public partial class App : Application
         {
             _context.SettingsStore.Save(settings);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ModLoaderException)
         {
             _context.Log.Warn("inicio", $"No se pudo guardar el ajuste de bienvenida: {ex.Message}");
         }
@@ -154,7 +182,7 @@ public partial class App : Application
                 await Task.Run(() => gs.Packages.Activate(profile, versus));
                 if (launch)
                 {
-                    Process.Start(new ProcessStartInfo("steam://rungameid/550") { UseShellExecute = true })?.Dispose();
+                    ExternalApps.LaunchGame();
                 }
 
                 return 0;
@@ -169,12 +197,12 @@ public partial class App : Application
             await Task.Run(() => gs.Activator.Activate(plan));
             if (launch)
             {
-                Process.Start(new ProcessStartInfo("steam://rungameid/550") { UseShellExecute = true })?.Dispose();
+                ExternalApps.LaunchGame();
             }
 
             return 0;
         }
-        catch (ModLoaderException ex)
+        catch (Exception ex) when (ex is ModLoaderException or IOException or UnauthorizedAccessException)
         {
             _context!.Log.Error("headless", ex.Message, ex);
             Views.EitoxDialog.Show(null, Views.DialogKind.Warning, "No se pudo activar el paquete", ex.Message, "Entendido", cancel: null);
@@ -184,10 +212,47 @@ public partial class App : Application
 
     private void OnUnhandled(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
-        _context?.Log.Error("crash", "Excepción no controlada en la interfaz", e.Exception);
+        Record("Excepción no controlada en la interfaz", e.Exception);
         e.Handled = true;
         Views.EitoxDialog.Show(MainWindow, Views.DialogKind.Error, "Algo ha fallado",
             $"El error se ha guardado en los registros de EITOX.\n\n{e.Exception.Message}", "Entendido", cancel: null);
+    }
+
+    /// <summary>A crash on a worker thread: the process is about to end, so the only useful thing is to leave a trace (A3).</summary>
+    private void OnDomainUnhandled(object sender, UnhandledExceptionEventArgs e) =>
+        Record("Excepción no controlada fuera de la interfaz" + (e.IsTerminating ? " (EITOX se cierra)" : string.Empty), e.ExceptionObject as Exception);
+
+    /// <summary>A faulted task nobody awaited: logged and marked observed, so the finalizer never takes EITOX down.</summary>
+    private void OnUnobservedTask(object? sender, UnobservedTaskExceptionEventArgs e)
+    {
+        Record("Tarea en segundo plano con error no observado", e.Exception);
+        e.SetObserved();
+    }
+
+    private void Record(string message, Exception? exception)
+    {
+        if (_context is not null)
+        {
+            _context.Log.Error("crash", message, exception);
+        }
+        else
+        {
+            WriteFallbackLog(message, exception);
+        }
+    }
+
+    /// <summary>Last resort when the context (and its log) does not exist yet: a plain text file in %TEMP%.</summary>
+    private static void WriteFallbackLog(string message, Exception? exception)
+    {
+        try
+        {
+            var line = $"{DateTimeOffset.Now:yyyy-MM-dd HH:mm:ss} {AppEdition.DisplayName}: {message}{Environment.NewLine}{exception}{Environment.NewLine}{Environment.NewLine}";
+            File.AppendAllText(Path.Combine(Path.GetTempPath(), "EITOX-errores.log"), line);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Nowhere left to write: the dialog (when there is one) still tells the user.
+        }
     }
 
     private static string? Arg(string[] args, string name)
@@ -270,6 +335,7 @@ public static class ScreenshotMode
         // Herramientas, module by module (EITOX_SCREENSHOT_TOOLS = «1», «only» or «apply»). «apply» writes the autoexec: sandbox games only.
         if (Environment.GetEnvironmentVariable("EITOX_SCREENSHOT_TOOLS") is { Length: > 0 } toolsMode)
         {
+            var (width, height) = (window.Width, window.Height);
             var apply = toolsMode == "apply";
             if (apply && !IsSandbox(main.State.Context.GameServices?.Game))
             {
@@ -285,11 +351,16 @@ public static class ScreenshotMode
                 window.Close();
                 return;
             }
+
+            // The tools pass widens the window; the pages go back to the requested size.
+            window.Width = width;
+            window.Height = height;
         }
 
         foreach (var page in main.Pages)
         {
             main.Current = page; // OnCurrentChanged already calls OnShownAsync
+            await WaitIdleAsync(main);
             await CaptureAsync(window, Path.Combine(dir, $"{main.Pages.IndexOf(page) + 1}-{page.GetType().Name.Replace("ViewModel", string.Empty, StringComparison.Ordinal)}.png"));
         }
 
@@ -338,6 +409,10 @@ public static class ScreenshotMode
         }
 
         await CaptureAsync(window, Path.Combine(dir, "library-selected.png"));
+        // The detail drawer, for the first mod with a warning (more to show) or else the first one.
+        main.Library.Selected = main.Library.Items.FirstOrDefault(i => i.NeedsAttention) ?? main.Library.Items.FirstOrDefault();
+        await CaptureAsync(window, Path.Combine(dir, "library-detail.png"));
+        main.Library.Selected = null;
         main.Library.IsGridView = true;
         await CaptureAsync(window, Path.Combine(dir, "library-grid.png"));
         main.Library.IsGridView = false;
@@ -422,7 +497,7 @@ public static class ScreenshotMode
     private static async Task ToolsScreenshotsAsync(Window window, MainViewModel main, string dir, bool apply)
     {
         var tools = main.Tools;
-        window.Width = 1720;
+        window.Width = Math.Min(1720, SystemParameters.VirtualScreenWidth);
         window.Height = 1000;
         main.Current = tools;
         await WaitIdleAsync(main);
@@ -532,7 +607,8 @@ public static class ScreenshotMode
         {
             // The window background is not part of its content tree; paint it so the capture matches the screen.
             dc.DrawRectangle(window.Background, null, bounds);
-            dc.DrawRectangle(new VisualBrush(root), null, bounds);
+            // Absolute viewbox: a child drawn past the window edge must not shrink the whole capture.
+            dc.DrawRectangle(new VisualBrush(root) { Viewbox = bounds, ViewboxUnits = BrushMappingMode.Absolute, Stretch = Stretch.None, AlignmentX = AlignmentX.Left, AlignmentY = AlignmentY.Top }, null, bounds);
         }
 
         var bmp = new RenderTargetBitmap((int)bounds.Width, (int)bounds.Height, 96, 96, PixelFormats.Pbgra32);

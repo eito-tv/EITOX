@@ -194,8 +194,11 @@ public sealed partial class ToolsViewModel : PageViewModel
 
     // ================================================================== lifecycle
 
+    public override void OnHidden() => Modules.OfType<GlowsToolModule>().First().SetAnimating(false);
+
     public override async Task OnShownAsync()
     {
+        Modules.OfType<GlowsToolModule>().First().SetAnimating(true);
         HasGame = Context.GameServices is not null;
         if (!HasGame)
         {
@@ -479,7 +482,7 @@ public sealed partial class ToolsViewModel : PageViewModel
     {
         if (Context.GameServices is { } gs)
         {
-            System.Diagnostics.Process.Start("explorer.exe", $"/select,\"{gs.Autoexec.AutoexecPath}\"")?.Dispose();
+            Guard(() => Infrastructure.ExternalApps.ShowInExplorer(gs.Autoexec.AutoexecPath));
         }
     }
 

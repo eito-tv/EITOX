@@ -60,7 +60,7 @@ public sealed class WorkshopDownloader(HttpClient http, AppDataPaths paths, IOpe
             throw new ModLoaderException(ErrorCode.IntegrityMismatch, $"Tamaño descargado {actual} distinto del declarado {details.FileSize}.");
         }
 
-        var validation = VpkValidator.Validate(part, verifyCrc: true, cancellationToken);
+        var validation = VpkValidator.Validate(part, verifyCrc: true, cancellationToken: cancellationToken);
         if (!validation.IsValid)
         {
             File.Delete(part);

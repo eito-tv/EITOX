@@ -260,7 +260,8 @@ public sealed partial class PackagesViewModel : PageViewModel
             return;
         }
 
-        var result = await Task.Run(() => gs.Packages.Activate(card.Profile, plan));
+        var progress = MountProgressTo($"Activando «{card.Name}»");
+        var result = await Task.Run(() => gs.Packages.Activate(card.Profile, plan, progress));
         await State.ReloadLibraryAsync();
         Status = $"✓ «{card.Name}» activado con {result.Mounted.Count} mod(s)" + (result.Excluded.Count > 0 ? $" · {result.Excluded.Count} no incluido(s)" : string.Empty) + ". Reinicia el juego para verlo.";
     });

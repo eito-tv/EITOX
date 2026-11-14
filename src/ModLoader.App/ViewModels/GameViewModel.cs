@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using ModLoader.App.Infrastructure;
 using System.Diagnostics;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -28,58 +29,96 @@ public sealed partial class GameViewModel(AppState state) : PageViewModel(state)
     [ObservableProperty]
     private BackupSet? _selectedBackup;
 
-    public override Task OnShownAsync()
-    {
-        Refresh();
-        return Task.CompletedTask;
-    }
+    public override Task OnShownAsync() => RefreshAsync();
+
+    /// <summary>What the page shows, gathered off the UI thread (gameinfo.txt, respaldos and the papelera are all disk reads).</summary>
+    private sealed record PageData(string GamePath, string MountText, IReadOnlyList<BackupSet> Backups, IReadOnlyList<TrashItem> Trash, long TrashBytes);
 
     [RelayCommand]
-    private void Refresh()
+    private Task Refresh() => RefreshAsync();
+
+    private async Task RefreshAsync()
     {
-        var gs = Context.GameServices;
-        GamePath = gs is null ? "No encontrado. Indica la carpeta de Left 4 Dead 2." : gs.Game.Root;
-        if (gs is not null)
-        {
-            var m = gs.Engine.GetMountState();
-            MountText = m.IsMounted ? $"Mods en Versus activos: {m.ModIds.Count} mod(s) en {gs.Engine.MountDir}\\{InstallEngine.PakName} (línea «Game {InstallEngine.MountFolderName}» en gameinfo.txt)."
-                : m.IsInconsistent ? "Ruta de carga incompleta: revisa Diagnóstico."
-                : "Sin mods en Versus (solo addons oficiales, que Versus no carga).";
-            if (m.MarksLost)
-            {
-                MountText += "\n⚠ Algo ajeno a EITOX quitó sus marcas; se restauran al volver a activar (o en Diagnóstico).";
-            }
-
-            var audit = gs.Engine.AuditGameInfo();
-            MountText += $"\ngameinfo.txt: {audit.Valve.Count} rutas de Valve · {(audit.Current is null ? "sin" : "1")} línea de EITOX";
-            if (audit.Foreign.Count > 0)
-            {
-                MountText += $" · tuyas o de otros programas (no se tocan): {string.Join(", ", audit.Foreign.Select(f => f.Line.Value + (f.FolderExists ? string.Empty : " ✖ no existe")))}";
-            }
-
-            if (audit.HasModLoaderLeftovers)
-            {
-                MountText += "\n⚠ Hay restos de una versión anterior de EITOX: se limpian al activar o desde Diagnóstico.";
-            }
-
-            if (Context.Backups.List().FirstOrDefault(b => b.IsBaseline && b.Entries.Any(e => e.OriginalPath.EndsWith("gameinfo.txt", StringComparison.OrdinalIgnoreCase))) is { } original)
-            {
-                MountText += $"\nCopia del gameinfo.txt original: guardada el {original.CreatedAt:g} («Restaurar originales» la devuelve).";
-            }
-        }
-
+        var data = await Task.Run(Gather);
+        GamePath = data.GamePath;
+        MountText = data.MountText;
         Backups.Clear();
-        foreach (var b in Context.Backups.List().Take(50))
+        foreach (var b in data.Backups)
         {
             Backups.Add(b);
         }
 
         Trash.Clear();
-        foreach (var t in Context.Trash.List())
+        foreach (var t in data.Trash)
         {
             Trash.Add(t);
         }
+
+        TrashText = Trash.Count == 0 ? "La papelera está vacía."
+            : $"{Trash.Count} elemento(s) · {ModItemViewModel.FormatSize(data.TrashBytes)} en disco";
+        PurgeAllCommand.NotifyCanExecuteChanged();
     }
+
+    private PageData Gather()
+    {
+        var gs = Context.GameServices;
+        var gamePath = gs is null ? "No encontrado. Indica la carpeta de Left 4 Dead 2." : PathDisplay.Exact(gs.Game.Root);
+        var mountText = string.Empty;
+        var backups = Context.Backups.List();
+        if (gs is not null)
+        {
+            var m = gs.Engine.GetMountState();
+            mountText = m.IsMounted ? $"Mods en Versus activos: {m.ModIds.Count} mod(s) en {PathDisplay.Exact(gs.Engine.MountDir)}\\{InstallEngine.PakName} (línea «Game {InstallEngine.MountFolderName}» en gameinfo.txt)."
+                : m.IsInconsistent ? "Ruta de carga incompleta: revisa Diagnóstico."
+                : "Sin mods en Versus (solo addons oficiales, que Versus no carga).";
+            if (m.MarksLost)
+            {
+                mountText += "\n⚠ Algo ajeno a EITOX quitó sus marcas; se restauran al volver a activar (o en Diagnóstico).";
+            }
+
+            var audit = gs.Engine.AuditGameInfo();
+            mountText += $"\ngameinfo.txt: {audit.Valve.Count} rutas de Valve · {(audit.Current is null ? "sin" : "1")} línea de EITOX";
+            if (audit.Foreign.Count > 0)
+            {
+                mountText += $" · tuyas o de otros programas (no se tocan): {string.Join(", ", audit.Foreign.Select(f => f.Line.Value + (f.FolderExists ? string.Empty : " ✖ no existe")))}";
+            }
+
+            if (audit.HasModLoaderLeftovers)
+            {
+                mountText += "\n⚠ Hay restos de una versión anterior de EITOX: se limpian al activar o desde Diagnóstico.";
+            }
+
+            if (backups.FirstOrDefault(b => b.IsBaseline && b.Entries.Any(e => e.OriginalPath.EndsWith("gameinfo.txt", StringComparison.OrdinalIgnoreCase))) is { } original)
+            {
+                mountText += $"\nCopia del gameinfo.txt original: guardada el {original.CreatedAt:g} («Restaurar originales» la devuelve).";
+            }
+        }
+
+        var trash = Context.Trash.List();
+        return new PageData(gamePath, mountText, [.. backups.Take(50)], trash, trash.Count == 0 ? 0 : Context.Trash.TotalBytes());
+    }
+
+    /// <summary>"12 elemento(s) · 2,0 GB en disco", so a trash that grows unnoticed is visible.</summary>
+    [ObservableProperty]
+    private string _trashText = string.Empty;
+
+    private bool CanPurgeAll() => Trash.Count > 0;
+
+    [RelayCommand(CanExecute = nameof(CanPurgeAll))]
+    private Task PurgeAll() => RunAsync("Vaciando la papelera", async () =>
+    {
+        var size = ModItemViewModel.FormatSize(Context.Trash.TotalBytes());
+        if (!Dialogs.Confirm("Vaciar la papelera",
+                $"Se eliminarán definitivamente los {Trash.Count} elemento(s) de la papelera de EITOX ({size}). Esta acción no se puede deshacer.\n\nLos mods y archivos del juego no se tocan: solo lo que ya estaba en la papelera.",
+                danger: true, confirmText: "Vaciar"))
+        {
+            return;
+        }
+
+        var removed = await Task.Run(() => Context.Trash.PurgeAll(userConfirmed: true));
+        await RefreshAsync();
+        Status = $"✓ Papelera vaciada: {removed} elemento(s) eliminados, {size} liberados.";
+    });
 
     [RelayCommand]
     private Task ChangePath() => RunAsync("Cambiando carpeta", async () =>
@@ -93,7 +132,7 @@ public sealed partial class GameViewModel(AppState state) : PageViewModel(state)
 
         Context.SetCustomGamePath(folder);
         await State.ReloadLibraryAsync();
-        Refresh();
+        await RefreshAsync();
     });
 
     [RelayCommand]
@@ -107,7 +146,7 @@ public sealed partial class GameViewModel(AppState state) : PageViewModel(state)
 
         Context.SetCustomGamePath(null);
         await State.ReloadLibraryAsync();
-        Refresh();
+        await RefreshAsync();
     });
 
     [RelayCommand]
@@ -115,7 +154,7 @@ public sealed partial class GameViewModel(AppState state) : PageViewModel(state)
     {
         if (Context.GameServices?.Game.GameDir is { } dir)
         {
-            Process.Start("explorer.exe", $"\"{dir}\"")?.Dispose();
+            Guard(() => Infrastructure.ExternalApps.OpenFolder(dir));
         }
     }
 
@@ -139,7 +178,7 @@ public sealed partial class GameViewModel(AppState state) : PageViewModel(state)
         // As «Dejar Vanilla»: no saved package stays marked active, and the library, its button and Paquetes catch up.
         Context.RequireGame().Packages.ClearActive();
         await State.ReloadLibraryAsync();
-        Refresh();
+        await RefreshAsync();
         Status = "✓ Paquete Versus quitado: el juego vuelve a como estaba.";
     });
 
@@ -154,7 +193,7 @@ public sealed partial class GameViewModel(AppState state) : PageViewModel(state)
 
         await Task.Run(() => Context.RequireGame().Engine.RestoreOriginals(userConfirmed: true));
         await State.ReloadLibraryAsync();
-        Refresh();
+        await RefreshAsync();
     });
 
     [RelayCommand]
@@ -175,7 +214,7 @@ public sealed partial class GameViewModel(AppState state) : PageViewModel(state)
 
         await Task.Run(() => Context.RequireGame().Engine.RestoreBackup(set, userConfirmed: true));
         await State.ReloadLibraryAsync();
-        Refresh();
+        await RefreshAsync();
     });
 
     [RelayCommand]
@@ -189,20 +228,20 @@ public sealed partial class GameViewModel(AppState state) : PageViewModel(state)
         var item = SelectedTrash;
         await Task.Run(() => Context.Trash.RestoreItem(item));
         await State.ReloadLibraryAsync();
-        Refresh();
+        await RefreshAsync();
     });
 
     [RelayCommand]
-    private Task PurgeTrash() => RunAsync("Eliminando", () =>
+    private Task PurgeTrash() => RunAsync("Eliminando", async () =>
     {
         if (SelectedTrash is null || !Dialogs.Confirm("Eliminar definitivamente", $"'{SelectedTrash.OriginalPath}' se eliminará para siempre. Esta acción no se puede deshacer.", danger: true))
         {
-            return Task.CompletedTask;
+            return;
         }
 
-        Context.Trash.PurgeItem(SelectedTrash);
-        Refresh();
-        return Task.CompletedTask;
+        var item = SelectedTrash;
+        await Task.Run(() => Context.Trash.PurgeItem(item));
+        await RefreshAsync();
     });
 }
 
@@ -216,11 +255,36 @@ public sealed partial class DiagnosticsViewModel(AppState state) : PageViewModel
     [ObservableProperty]
     private string _headline = "Pulsa «Analizar» para revisar la instalación.";
 
+    /// <summary>What the page shows instead of a list: analysing, all good, no game, or nothing yet.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowState))]
+    private string _stateText = "Pulsa «Analizar» para revisar la instalación.";
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowState))]
+    private string _stateGlyph = "";
+
+    [ObservableProperty]
+    private bool _isHealthy;
+
+    public bool ShowState => StateText.Length > 0;
+
     public override Task OnShownAsync() => Issues.Count == 0 ? Analyze() : Task.CompletedTask;
 
     [RelayCommand]
     private Task Analyze() => RunAsync("Analizando", async () =>
     {
+        if (!State.GameFound)
+        {
+            StateGlyph = "";
+            StateText = "No se ha encontrado Left 4 Dead 2. Indica su carpeta en «Juego» para poder analizar la instalación.";
+            Headline = "Sin juego que analizar.";
+            return;
+        }
+
+        StateGlyph = "";
+        StateText = "Analizando la instalación: archivos del juego, registros de EITOX, mods y cierres recientes…";
+        IsHealthy = false;
         // One fresh scan, shared by the library page and the diagnosis (files may have changed outside ModLoader).
         await State.ReloadLibraryAsync();
         var library = State.Mods;
@@ -231,7 +295,10 @@ public sealed partial class DiagnosticsViewModel(AppState state) : PageViewModel
             Issues.Add(i);
         }
 
+        IsHealthy = report.Healthy;
         Headline = report.Healthy ? "Todo en orden." : $"{report.Issues.Count(i => i.Severity == Severity.Error)} error(es) · {report.Issues.Count(i => i.Severity == Severity.Warning)} aviso(s) · {report.Issues.Count(i => i.Severity == Severity.Info)} información";
+        StateGlyph = "";
+        StateText = Issues.Count == 0 ? "Todo en orden: no se ha encontrado nada que reparar." : string.Empty;
     });
 
     [RelayCommand]

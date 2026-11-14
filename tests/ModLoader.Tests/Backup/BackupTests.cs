@@ -87,6 +87,24 @@ public class BackupStoreTests
 public class TrashBinTests
 {
     [Fact]
+    public void ReportsItsSizeAndEmptiesOnlyWithConfirmation()
+    {
+        using var t = new TempDir();
+        var trash = new TrashBin(new AppDataPaths(t.Combine("app")), new MemoryOperationLog());
+        Assert.Equal(0, trash.TotalBytes());
+        trash.Move(t.WriteFile("juego/a.vpk", new byte[1000]), "prueba");
+        trash.Move(t.WriteFile("juego/b.vpk", new byte[500]), "prueba");
+        Assert.True(trash.TotalBytes() >= 1500);
+        Assert.Equal(2, trash.List().Count);
+
+        Assert.Throws<ModLoaderException>(() => trash.PurgeAll(userConfirmed: false));
+        Assert.Equal(2, trash.List().Count);
+        Assert.Equal(2, trash.PurgeAll(userConfirmed: true));
+        Assert.Empty(trash.List());
+        Assert.True(trash.TotalBytes() < 1500);
+    }
+
+    [Fact]
     public void MoveAndRestoreFileAndDirectory()
     {
         using var f = new BackupFixture();

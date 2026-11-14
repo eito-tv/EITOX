@@ -476,6 +476,7 @@ public sealed class TagToneToBrushConverter : IValueConverter
             ModLoader.Services.Tone.Warn => "Warn",
             ModLoader.Services.Tone.Campaign => "Orange",
             ModLoader.Services.Tone.Bad => "Danger",
+            ModLoader.Services.Tone.Muted => "TextDim",
             _ => "Blue",
         };
         var brush = (SolidColorBrush)Application.Current.Resources[key];
@@ -534,14 +535,31 @@ public sealed class CardWidthConverter : IValueConverter
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => throw new NotSupportedException();
 }
 
-/// <summary>Loads an image file without locking it; returns null on any decode failure.</summary>
+/// <summary>
+/// Loads an image file without locking it; returns null on any decode failure. Decoded images are kept (frozen, so they
+/// can be shared) keyed by path, width and write time: rebuilding the list after a search no longer re-reads every preview.
+/// </summary>
 public sealed class PathToImageConverter : IValueConverter
 {
+    private const int MaxCached = 400;
+    private static readonly Dictionary<(string Path, int Width, long Stamp), BitmapImage> Cache = new();
+    private static readonly Lock Gate = new();
+
     public object? Convert(object value, Type targetType, object parameter, CultureInfo culture)
     {
         if (value is not string path || !File.Exists(path))
         {
             return null;
+        }
+
+        var width = parameter is string w && int.TryParse(w, out var px) ? px : 320;
+        var key = (path, width, File.GetLastWriteTimeUtc(path).Ticks);
+        lock (Gate)
+        {
+            if (Cache.TryGetValue(key, out var hit))
+            {
+                return hit;
+            }
         }
 
         try
@@ -550,10 +568,20 @@ public sealed class PathToImageConverter : IValueConverter
             img.BeginInit();
             img.CacheOption = BitmapCacheOption.OnLoad;
             img.CreateOptions = BitmapCreateOptions.IgnoreColorProfile;
-            img.DecodePixelWidth = parameter is string w && int.TryParse(w, out var px) ? px : 320;
+            img.DecodePixelWidth = width;
             img.UriSource = new Uri(path);
             img.EndInit();
             img.Freeze();
+            lock (Gate)
+            {
+                if (Cache.Count >= MaxCached)
+                {
+                    Cache.Clear(); // simple and bounded: a library bigger than the cache just decodes again
+                }
+
+                Cache[key] = img;
+            }
+
             return img;
         }
         catch (Exception ex) when (ex is NotSupportedException or IOException or FileFormatException or ArgumentException)

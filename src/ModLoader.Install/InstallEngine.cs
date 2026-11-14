@@ -52,6 +52,12 @@ public sealed record MountState(bool LinePresent, bool FolderPresent, bool Folde
 
 public sealed record MountResult(VpkMergeResult Merge, string PakPath);
 
+/// <summary>Where a mount is: <see cref="Done"/> of <see cref="Total"/> bytes in the current <see cref="Phase"/> («combinando», «verificando»).</summary>
+public sealed record MountProgress(string Phase, long Done, long Total)
+{
+    public double Fraction => Total <= 0 ? 0 : Math.Clamp((double)Done / Total, 0, 1);
+}
+
 /// <summary>
 /// What gameinfo.txt's SearchPaths contain, split by owner. Only <see cref="Obsolete"/> lines and the legacy folder belong
 /// to ModLoader and are cleaned automatically; foreign lines are the user's or other tools' and are only reported.
@@ -239,7 +245,7 @@ public sealed class InstallEngine(
 
         EnsureGameClosed();
         var sourceHash = AtomicFile.Sha256(plan.SourcePath);
-        using var tx = journal.Begin($"Instalar {Path.GetFileName(plan.TargetPath)}", [game.AddonListPath], baseline: true);
+        using var tx = Begin($"Instalar {Path.GetFileName(plan.TargetPath)}", [game.AddonListPath], baseline: true);
         tx.TrackCreated(plan.TargetPath);
         tx.Step("copiar VPK", () =>
         {
@@ -277,7 +283,7 @@ public sealed class InstallEngine(
         }
 
         EnsureGameClosed();
-        using var tx = journal.Begin(label, [game.AddonListPath], baseline: true);
+        using var tx = Begin(label, [game.AddonListPath], baseline: true);
         tx.Step("actualizar addonlist.txt", () => UpdateAddonList(a =>
         {
             foreach (var m in disable)
@@ -303,7 +309,7 @@ public sealed class InstallEngine(
         ArgumentNullException.ThrowIfNull(library);
         EnsureGameClosed();
         var wantedKeys = wanted.Select(m => m.AddonListKey).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        using var tx = journal.Begin(label, [game.AddonListPath], baseline: true);
+        using var tx = Begin(label, [game.AddonListPath], baseline: true);
         tx.Step("actualizar addonlist.txt", () => UpdateAddonList(a =>
         {
             foreach (var m in library.Where(m => !wantedKeys.Contains(m.AddonListKey) && a.Get(m.AddonListKey) == true))
@@ -334,7 +340,7 @@ public sealed class InstallEngine(
         }
 
         EnsureGameClosed();
-        using var tx = journal.Begin($"Restaurar respaldo «{set.Label}»", set.Entries.Select(e => e.OriginalPath));
+        using var tx = Begin($"Restaurar respaldo «{set.Label}»", set.Entries.Select(e => e.OriginalPath));
         tx.Step("restaurar archivos", () => backups.Restore(set));
         tx.Commit();
         log.Info("restore", $"Respaldo restaurado: {set.Label} ({set.CreatedAt:g}).");
@@ -359,7 +365,7 @@ public sealed class InstallEngine(
 
         PathGuard.EnsureWithin(game.AddonsDir, mod.FullPath);
         EnsureGameClosed();
-        using var tx = journal.Begin($"Desinstalar {mod.FileName}", [game.AddonListPath]);
+        using var tx = Begin($"Desinstalar {mod.FileName}", [game.AddonListPath]);
         tx.Step("actualizar addonlist.txt", () => UpdateAddonList(a => a.Remove(mod.AddonListKey)));
         tx.Step("mover a la papelera", () => trash.Move(mod.FullPath, $"desinstalación de {mod.DisplayTitle}"));
         ownership.Unregister(mod.FullPath);
@@ -423,7 +429,7 @@ public sealed class InstallEngine(
         var previewTarget = Path.ChangeExtension(target, ".jpg");
         var copyPreview = File.Exists(preview) && !File.Exists(previewTarget);
         bool? sourceWasEnabled = null;
-        using var tx = journal.Begin($"Instalar como local {mod.DisplayTitle}", [game.AddonListPath], baseline: true);
+        using var tx = Begin($"Instalar como local {mod.DisplayTitle}", [game.AddonListPath], baseline: true);
         tx.TrackCreated(target);
         tx.Step("copiar VPK", () =>
         {
@@ -485,7 +491,7 @@ public sealed class InstallEngine(
 
         var local = PathGuard.EnsureWithin(game.AddonsDir, record.LocalPath);
         var preview = Path.ChangeExtension(local, ".jpg");
-        using var tx = journal.Begin($"Quitar copia local {Path.GetFileName(local)}", [game.AddonListPath]);
+        using var tx = Begin($"Quitar copia local {Path.GetFileName(local)}", [game.AddonListPath]);
         tx.Step("actualizar addonlist.txt", () => UpdateAddonList(a =>
         {
             a.Remove(record.LocalKey);
@@ -584,7 +590,7 @@ public sealed class InstallEngine(
         }
 
         EnsureGameClosed();
-        using var tx = journal.Begin("Restaurar marcas del paquete Versus", [game.GameInfoPath]);
+        using var tx = Begin("Restaurar marcas del paquete Versus", [game.GameInfoPath]);
         tx.Step("escribir marcador", () => AtomicFile.WriteAllText(Path.Combine(MountDir, MountMarkerName), JsonSerializer.Serialize(marker)));
         tx.Step("marcar línea de gameinfo.txt", () => WriteMountLine());
         tx.Commit();
@@ -635,7 +641,7 @@ public sealed class InstallEngine(
         }
 
         EnsureGameClosed();
-        using var tx = journal.Begin("Limpiar restos de versiones anteriores de ModLoader", [game.GameInfoPath], baseline: true);
+        using var tx = Begin("Limpiar restos de versiones anteriores de ModLoader", [game.GameInfoPath], baseline: true);
         if (audit.Obsolete.Count > 0)
         {
             tx.Step("editar gameinfo.txt", () =>
@@ -707,11 +713,13 @@ public sealed class InstallEngine(
     /// <param name="addonListOn">Mods switched on in addonlist.txt in the same transaction (campaign-only mods).</param>
     /// <param name="addonListOff">Mods switched off in addonlist.txt in the same transaction (mods being deactivated).</param>
     /// <param name="leftovers">Mod id → files of that mod kept out of the package (<see cref="VersusPlan.Leftovers"/>).</param>
+    /// <param name="progress">Bytes merged and then verified, so the interface can show a real bar instead of a spinner.</param>
     public MountResult Mount(
         IReadOnlyList<ModRecord> modsByPriority,
         IReadOnlyCollection<ModRecord>? addonListOn = null,
         IReadOnlyCollection<ModRecord>? addonListOff = null,
-        IReadOnlyDictionary<string, IReadOnlySet<string>>? leftovers = null)
+        IReadOnlyDictionary<string, IReadOnlySet<string>>? leftovers = null,
+        IProgress<MountProgress>? progress = null)
     {
         ArgumentNullException.ThrowIfNull(modsByPriority);
         ownership.EnsureWritable(); // a damaged record blocks every operation that would write it (#26)
@@ -747,7 +755,7 @@ public sealed class InstallEngine(
         // into the backup store (a multi-GB copy per remount would fill the disk). Its marker and note are, so a rollback puts
         // them back; the pak itself replaces the live one as the very last step (H-1), so any failure before leaves the old
         // pak under its old marker, and a failing replace leaves nothing changed after the rollback.
-        using var tx = journal.Begin("Montar ruta de carga", [game.GameInfoPath, game.AddonListPath, markerPath, contentsPath], baseline: true);
+        using var tx = Begin("Montar ruta de carga", [game.GameInfoPath, game.AddonListPath, markerPath, contentsPath], baseline: true);
         tx.Step("limpiar temporales huérfanos", CleanOrphans);
         var previous = ReadMarker();
         var foreignFolder = previous is null && Directory.Exists(MountDir);
@@ -761,8 +769,13 @@ public sealed class InstallEngine(
                 Directory.CreateDirectory(MountDir);
                 // Built next to the live pak and swapped in only once everything else is written: a failure never leaves
                 // a half package, or a new one, where the game would load it.
-                merged = VpkMerger.Merge([.. modsByPriority.Select(m => m.FullPath)], building, leftOut);
-                var v = VpkValidator.Validate(building, verifyCrc: true);
+                var total = plan.TotalBytes;
+                merged = VpkMerger.Merge([.. modsByPriority.Select(m => m.FullPath)], building, leftOut,
+                    progress is null ? null : new Progress<long>(done => progress.Report(new MountProgress("combinando", done, total))));
+                progress?.Report(new MountProgress("verificando", 0, total));
+                var v = VpkValidator.Validate(building, verifyCrc: true,
+                    progress: progress is null ? null : new Progress<long>(done => progress.Report(new MountProgress("verificando", done, total))));
+                progress?.Report(new MountProgress("verificando", total, total));
                 var count = v.IsValid ? VpkArchive.Open(building).Entries.Count : -1;
                 if (!v.IsValid || count != merged.FileCount)
                 {
@@ -866,7 +879,7 @@ public sealed class InstallEngine(
         }
 
         var marker = ReadMarker();
-        using var tx = journal.Begin("Desmontar ruta de carga", [game.GameInfoPath, game.AddonListPath]);
+        using var tx = Begin("Desmontar ruta de carga", [game.GameInfoPath, game.AddonListPath]);
         tx.Step("limpiar temporales huérfanos", CleanOrphans);
         tx.Step("editar gameinfo.txt", () =>
         {
@@ -944,7 +957,8 @@ public sealed class InstallEngine(
     /// "Game mods", or removes the load path when nothing is left. Excluded mods are never packaged and their addonlist.txt
     /// state is left as the user had it; mods being deactivated are switched off there too.
     /// </summary>
-    public VersusActivation ApplyVersusPlan(VersusPlan plan)
+    /// <param name="progress">Bytes merged and verified while the package is built (nothing is reported on the fast paths).</param>
+    public VersusActivation ApplyVersusPlan(VersusPlan plan, IProgress<MountProgress>? progress = null)
     {
         ArgumentNullException.ThrowIfNull(plan);
         ownership.EnsureWritable(); // a damaged record blocks every operation that would write it (#26)
@@ -967,7 +981,7 @@ public sealed class InstallEngine(
             return new VersusActivation(plan.Included, plan.Excluded, null, pak);
         }
 
-        var result = Mount(plan.Included, null, plan.Disable, plan.Leftovers);
+        var result = Mount(plan.Included, null, plan.Disable, plan.Leftovers, progress);
         log.Info("versus", $"Paquete Versus: {plan.Included.Count} mod(s) en {pak}; excluidos: {plan.Excluded.Count}; conflictos: {plan.Conflicts.Count}.");
         return new VersusActivation(plan.Included, plan.Excluded, result.Merge, result.PakPath);
     }
@@ -990,7 +1004,7 @@ public sealed class InstallEngine(
         EnsureGameClosed();
         Unmount();
         var targets = new HashSet<string>([Path.GetFullPath(game.GameInfoPath), Path.GetFullPath(game.AddonListPath)], StringComparer.OrdinalIgnoreCase);
-        using var tx = journal.Begin("Restaurar originales", targets);
+        using var tx = Begin("Restaurar originales", targets);
         tx.Step("restaurar línea base", () =>
         {
             foreach (var set in backups.List().Where(s => s.IsBaseline).OrderBy(s => s.CreatedAt))
@@ -1003,6 +1017,25 @@ public sealed class InstallEngine(
     }
 
     // ---------- helpers ----------
+
+    /// <summary>
+    /// Opens a transaction and checks the game again once the operation lock is held (H-10): a game started between the
+    /// first check and the lock is caught here, and the transaction is undone before anything was written.
+    /// </summary>
+    private Transaction Begin(string name, IEnumerable<string> filesToModify, bool baseline = false)
+    {
+        var tx = journal.Begin(name, filesToModify, baseline);
+        try
+        {
+            EnsureGameClosed();
+            return tx;
+        }
+        catch
+        {
+            tx.Dispose();
+            throw;
+        }
+    }
 
     public void EnsureGameClosed()
     {
@@ -1019,15 +1052,6 @@ public sealed class InstallEngine(
         list.Save(game.AddonListPath);
     }
 
-    private long FreeBytes()
-    {
-        try
-        {
-            return new DriveInfo(Path.GetPathRoot(Path.GetFullPath(game.Root))!).AvailableFreeSpace;
-        }
-        catch (ArgumentException)
-        {
-            return long.MaxValue;
-        }
-    }
+    /// <summary>Free space on the game's disk; unknown (a network path, a disconnected drive) never blocks an operation.</summary>
+    private long FreeBytes() => DiskSpace.AvailableFreeBytes(game.Root) ?? long.MaxValue;
 }

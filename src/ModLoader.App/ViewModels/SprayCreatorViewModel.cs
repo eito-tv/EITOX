@@ -3465,7 +3465,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
     {
         if (Context.GameServices?.Sprays.SpraysDir is { } dir && Directory.Exists(dir))
         {
-            System.Diagnostics.Process.Start("explorer.exe", $"\"{dir}\"")?.Dispose();
+            Guard(() => Infrastructure.ExternalApps.OpenFolder(dir));
         }
     }
 
@@ -3482,7 +3482,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         var file = name is null ? null : Path.Combine(dir, name + ".vtf");
         if (file is not null && System.IO.File.Exists(file))
         {
-            System.Diagnostics.Process.Start("explorer.exe", $"/select,\"{file}\"")?.Dispose();
+            Guard(() => Infrastructure.ExternalApps.ShowInExplorer(file));
         }
         else
         {

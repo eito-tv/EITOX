@@ -8,10 +8,16 @@ using ModLoader.Tests.TestSupport;
 
 namespace ModLoader.Tests.Config;
 
-/// <summary>A trimmed copy of a real, hand-written autoexec: comments, aligned notes, unquoted values, scripts, a spray block.</summary>
+/// <summary>
+/// A trimmed copy of a real, hand-written autoexec: comments, aligned notes, unquoted values, scripts, a spray block.
+/// The line endings are normalised to LF whatever git checked this file out with (.gitattributes forces CRLF on *.cs),
+/// so the assertions below, which expect "\n", hold on every clone.
+/// </summary>
 internal static class SampleAutoexec
 {
-    public const string Text = """
+    public static readonly string Text = Raw.ReplaceLineEndings("\n");
+
+    private const string Raw = """
         //=============================================
         // Competitive Pack v2
         //=============================================

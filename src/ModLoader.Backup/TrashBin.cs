@@ -88,6 +88,38 @@ public sealed class TrashBin
         _log.Warn("trash", $"Eliminado definitivamente: {item.OriginalPath}");
     }
 
+    /// <summary>Bytes the trash holds on disk (every slot, readable or not).</summary>
+    public long TotalBytes()
+    {
+        try
+        {
+            return new DirectoryInfo(_root).EnumerateFiles("*", SearchOption.AllDirectories).Sum(f => f.Length);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return 0;
+        }
+    }
+
+    /// <summary>«Vaciar papelera»: deletes every item for good. Only after explicit user confirmation.</summary>
+    /// <returns>How many items were removed.</returns>
+    public int PurgeAll(bool userConfirmed)
+    {
+        if (!userConfirmed)
+        {
+            throw new ModLoaderException(ErrorCode.Cancelled, "Vaciar la papelera requiere confirmación del usuario.");
+        }
+
+        var items = List();
+        foreach (var item in items)
+        {
+            PurgeItem(item);
+        }
+
+        _log.Warn("trash", $"Papelera vaciada: {items.Count} elemento(s) eliminados definitivamente.");
+        return items.Count;
+    }
+
     private static void MoveAcrossVolumes(string source, string target, bool isDir)
     {
         if (isDir)

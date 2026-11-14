@@ -18,7 +18,7 @@ public enum CompatStatus
     InstalledLocal,
 }
 
-/// <summary>Colour family: Good green, Info blue, Warn amber, Campaign orange, Bad red.</summary>
+/// <summary>Colour family: Good green, Info blue, Warn amber, Campaign orange, Bad red, Muted grey (nothing to point out).</summary>
 public enum Tone
 {
     Good,
@@ -26,6 +26,7 @@ public enum Tone
     Warn,
     Campaign,
     Bad,
+    Muted,
 }
 
 public sealed record CompatPoint(Tone Tone, string Text, string? File = null);

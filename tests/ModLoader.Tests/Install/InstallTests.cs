@@ -79,6 +79,33 @@ public class GameInfoEditorTests
         Assert.Throws<ModLoaderException>(() => GameInfoEditor.Parse("\"GameInfo\" { }"));
 }
 
+public class GameRaceTests
+{
+    /// <summary>Closed at the first check, open by the time the operation lock is held (the H-10 window).</summary>
+    private sealed class StartsDuringOperation : IGameProcessMonitor
+    {
+        private int _calls;
+
+        public bool IsGameRunning() => _calls++ > 0;
+    }
+
+    [Fact]
+    public void GameStartedBetweenCheckAndLockIsCaughtBeforeWriting()
+    {
+        using var f = new EngineFixture();
+        f.AddInstalled("a.vpk", b => b.AddText("models/a.mdl", "a"));
+        var mods = f.Scan();
+        var engine = new InstallEngine(f.Game, f.Journal, f.Backups, f.Trash, f.Ownership, new StartsDuringOperation(), f.Log);
+        var before = File.ReadAllText(f.Game.GameInfoPath);
+
+        var ex = Assert.Throws<ModLoaderException>(() => engine.ApplyVersusSet(mods, [], mods));
+        Assert.Equal(ErrorCode.GameRunning, ex.Code);
+        Assert.Equal(before, File.ReadAllText(f.Game.GameInfoPath));
+        Assert.False(File.Exists(Path.Combine(engine.MountDir, InstallEngine.PakName)));
+        Assert.Empty(f.Journal.FindInterrupted());
+    }
+}
+
 public sealed class EngineFixture : IDisposable
 {
     public EngineFixture()

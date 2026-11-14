@@ -9,6 +9,8 @@
     <Color x:Key="BorderColor">#24325A</Color>
     <Color x:Key="TextColor">#EAF0FF</Color>
     <Color x:Key="TextDimColor">#95A3C7</Color>
+    <!-- Faint text (version, counters): 4,5:1 against the base, so 12 px stays readable. -->
+    <Color x:Key="TextFaintColor">#7D8BB2</Color>
     <Color x:Key="AccentColor">#22D3EE</Color>
     <Color x:Key="AccentHoverColor">#67E8F9</Color>
     <Color x:Key="AccentSoftColor">#0D3247</Color>
@@ -29,6 +31,7 @@
     <SolidColorBrush x:Key="Border" Color="{StaticResource BorderColor}"/>
     <SolidColorBrush x:Key="Text" Color="{StaticResource TextColor}"/>
     <SolidColorBrush x:Key="TextDim" Color="{StaticResource TextDimColor}"/>
+    <SolidColorBrush x:Key="TextFaint" Color="{StaticResource TextFaintColor}"/>
     <SolidColorBrush x:Key="Accent" Color="{StaticResource AccentColor}"/>
     <SolidColorBrush x:Key="AccentHover" Color="{StaticResource AccentHoverColor}"/>
     <SolidColorBrush x:Key="AccentSoft" Color="{StaticResource AccentSoftColor}"/>
@@ -64,7 +67,8 @@
     <DropShadowEffect x:Key="SoftGlow" Color="#A855F7" BlurRadius="14" ShadowDepth="0" Opacity="0.4"/>
 
     <FontFamily x:Key="UiFont">Segoe UI Variable Text, Segoe UI</FontFamily>
-    <FontFamily x:Key="DisplayFont">Segoe UI Variable Display, Segoe UI Semibold</FontFamily>
+    <!-- Titles and figures: Bahnschrift ships with Windows 10/11 (DIN-style, condensed); Segoe stays as the fallback. -->
+    <FontFamily x:Key="DisplayFont">Bahnschrift, Segoe UI Variable Display, Segoe UI Semibold</FontFamily>
     <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
 
     <!-- Crosshair outline (no reliable font glyph for it). -->
@@ -102,7 +106,7 @@
         <Setter Property="VerticalAlignment" Value="Center"/>
     </Style>
     <Style TargetType="TextBlock" x:Key="SectionLabel">
-        <Setter Property="FontSize" Value="11"/>
+        <Setter Property="FontSize" Value="12"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="Foreground" Value="{StaticResource TextDim}"/>
         <Setter Property="Margin" Value="0,0,0,8"/>
@@ -276,7 +280,6 @@
                         <Trigger Property="IsChecked" Value="True">
                             <Setter TargetName="Bd" Property="Background" Value="{StaticResource NeonGradient}"/>
                             <Setter TargetName="Bd" Property="BorderBrush" Value="#D8B4FE"/>
-                            <Setter TargetName="Bd" Property="Effect" Value="{StaticResource SoftGlow}"/>
                             <Setter Property="Foreground" Value="White"/>
                             <Setter Property="FontWeight" Value="SemiBold"/>
                         </Trigger>
@@ -497,7 +500,7 @@
         </Setter>
     </Style>
 
-    <!-- Library rows and cards: ticked ones glow a neutral cyan (warnings keep their chip inside); the highlighted one is violet. -->
+    <!-- Library rows and cards: ticked ones get a cyan outline and tint (no blur effects: dozens of them cost CPU); the highlighted one is violet. -->
     <Style TargetType="ListBoxItem" x:Key="ModRow">
         <Setter Property="Foreground" Value="{StaticResource Text}"/>
         <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
@@ -505,7 +508,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ListBoxItem">
-                    <Border x:Name="Bd" Background="{StaticResource Surface}" BorderBrush="{StaticResource Border}" BorderThickness="1" CornerRadius="10" Padding="10,8" Margin="3,3,6,5">
+                    <Border x:Name="Bd" Background="{StaticResource Surface}" BorderBrush="{StaticResource Border}" BorderThickness="1.5" CornerRadius="10" Padding="10,8" Margin="3,3,6,5">
                         <ContentPresenter/>
                     </Border>
                     <ControlTemplate.Triggers>
@@ -513,15 +516,9 @@
                             <Setter TargetName="Bd" Property="Background" Value="{StaticResource Surface2}"/>
                         </Trigger>
                         <DataTrigger Binding="{Binding IsSelected}" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="#10202E"/>
+                            <Setter TargetName="Bd" Property="Background" Value="#0F2230"/>
                             <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Accent}"/>
-                            <Setter TargetName="Bd" Property="Effect">
-                                <Setter.Value><DropShadowEffect Color="#22D3EE" BlurRadius="14" ShadowDepth="0" Opacity="0.35"/></Setter.Value>
-                            </Setter>
                         </DataTrigger>
-                        <Trigger Property="IsSelected" Value="True">
-                            <Setter TargetName="Bd" Property="BorderThickness" Value="1.5"/>
-                        </Trigger>
                         <MultiDataTrigger>
                             <MultiDataTrigger.Conditions>
                                 <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource Self}}" Value="True"/>

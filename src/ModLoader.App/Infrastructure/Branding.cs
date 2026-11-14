@@ -51,7 +51,7 @@ public static class Branding
     {
         if (PublicLink.IsUsable(url))
         {
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(new Uri(url!).AbsoluteUri) { UseShellExecute = true })?.Dispose();
+            ExternalApps.OpenUrl(new Uri(url!));
         }
     }
 }

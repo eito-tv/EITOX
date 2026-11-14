@@ -97,7 +97,7 @@ public sealed class ModPackageService(ProfileStore store, InstallEngine engine, 
         return engine.PlanVersus(present, [], library, [.. present.Select(m => m.Id)], null, release);
     }
 
-    public VersusActivation Activate(Profile profile, VersusPlan plan)
+    public VersusActivation Activate(Profile profile, VersusPlan plan, IProgress<MountProgress>? progress = null)
     {
         ArgumentNullException.ThrowIfNull(profile);
         ArgumentNullException.ThrowIfNull(plan);
@@ -106,7 +106,7 @@ public sealed class ModPackageService(ProfileStore store, InstallEngine engine, 
             throw new ModLoaderException(ErrorCode.NotFound, $"«{profile.Name}» no tiene mods que se puedan instalar en el paquete Versus.");
         }
 
-        var result = engine.ApplyVersusPlan(plan);
+        var result = engine.ApplyVersusPlan(plan, progress);
         WriteActive(profile.Name, [.. result.Mounted.Select(m => m.Id)]);
         log.Info("package", $"Paquete de mods activado: {profile.Name} ({result.Mounted.Count} mod(s)).");
         return result;
@@ -182,14 +182,24 @@ public sealed class ModPackageService(ProfileStore store, InstallEngine engine, 
 
     private void WriteActive(string name, List<string> ids) => AtomicFile.WriteAllText(ActiveFile, JsonSerializer.Serialize(new ActiveRecord(name, ids)));
 
+    private bool _damagedReported;
+
+    /// <summary>A damaged record means "no package is active"; it is kept aside and reported once (never silently overwritten, #26).</summary>
     private ActiveRecord? ReadActive()
     {
         try
         {
             return File.Exists(ActiveFile) ? JsonSerializer.Deserialize<ActiveRecord>(File.ReadAllText(ActiveFile)) : null;
         }
-        catch (JsonException)
+        catch (JsonException ex)
         {
+            if (!_damagedReported)
+            {
+                _damagedReported = true;
+                var copy = AtomicFile.KeepDamagedCopy(ActiveFile);
+                log.Warn("package", $"active-package.json está dañado: ningún paquete guardado se muestra como activo. Copia en {copy}. {ex.Message}");
+            }
+
             return null;
         }
     }

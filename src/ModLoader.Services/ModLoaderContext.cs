@@ -12,6 +12,9 @@ using ModLoader.Steam;
 
 namespace ModLoader.Services;
 
+/// <summary>Where the main window was last closed, so it comes back there (only if that place is still on a screen).</summary>
+public sealed record WindowPlacement(double Left, double Top, double Width, double Height, bool Maximized);
+
 public sealed class AppSettings
 {
     public string? CustomGamePath { get; set; }
@@ -20,26 +23,54 @@ public sealed class AppSettings
 
     /// <summary>Beta version whose welcome note was already shown (it appears once per beta version).</summary>
     public string? BetaWelcomeVersion { get; set; }
+
+    public WindowPlacement? Window { get; set; }
 }
 
-public sealed class SettingsStore(AppDataPaths paths)
+public sealed class SettingsStore(AppDataPaths paths, IOperationLog? log = null)
 {
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
+    private bool _unreadable;
+
     private string File_ => Path.Combine(paths.Config, "settings.json");
 
+    /// <summary>Copy kept aside when settings.json was damaged (the settings started from scratch), or null.</summary>
+    public string? DamagedCopy { get; private set; }
+
+    /// <summary>
+    /// The saved settings, or the defaults when there are none. A damaged file is kept aside and reported (the custom game
+    /// path is the setting that matters); a file that cannot be read right now (locked, no permission) gives the defaults
+    /// for this run and blocks <see cref="Save"/>, so the real file is never replaced by defaults.
+    /// </summary>
     public AppSettings Load()
     {
         try
         {
             return File.Exists(File_) ? JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(File_), Json) ?? new AppSettings() : new AppSettings();
         }
-        catch (JsonException)
+        catch (JsonException ex)
         {
+            DamagedCopy = AtomicFile.KeepDamagedCopy(File_);
+            log?.Warn("ajustes", $"settings.json está dañado: se empieza con los ajustes por defecto (si tenías una carpeta del juego personalizada, vuelve a elegirla). Copia en {DamagedCopy}. {ex.Message}");
+            return new AppSettings();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _unreadable = true;
+            log?.Warn("ajustes", $"No se pudo leer settings.json ({ex.Message}): se usan los ajustes por defecto esta vez y no se guardará nada encima.");
             return new AppSettings();
         }
     }
 
-    public void Save(AppSettings settings) => AtomicFile.WriteAllText(File_, JsonSerializer.Serialize(settings, Json));
+    public void Save(AppSettings settings)
+    {
+        if (_unreadable)
+        {
+            throw new ModLoaderException(ErrorCode.Unknown, "Los ajustes no se pudieron leer al abrir EITOX, así que no se guardan para no perder los anteriores. Cierra y vuelve a abrir EITOX.");
+        }
+
+        AtomicFile.WriteAllText(File_, JsonSerializer.Serialize(settings, Json));
+    }
 }
 
 /// <summary>Services that only exist once a game installation is known.</summary>
@@ -89,7 +120,7 @@ public sealed class ModLoaderContext : IDisposable
         Paths = paths;
         Memory = new MemoryOperationLog();
         Log = new CompositeOperationLog(new JsonlOperationLog(paths.Logs), Memory);
-        SettingsStore = new SettingsStore(paths);
+        SettingsStore = new SettingsStore(paths, Log);
         Settings = SettingsStore.Load();
         Steam = new SteamLocator(registry);
         Monitor = monitor;
@@ -160,8 +191,24 @@ public sealed class ModLoaderContext : IDisposable
     /// <summary>Scans the library and, when allowed, enriches Workshop items with official metadata (best effort).</summary>
     public async Task<IReadOnlyList<ModRecord>> LoadLibraryAsync(CancellationToken cancellationToken = default)
     {
+        var mods = await ScanLibraryAsync(cancellationToken).ConfigureAwait(false);
+        return await EnrichWithWorkshopAsync(mods, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>The local part only: files, VPK contents, classification and package state. No network.</summary>
+    public async Task<IReadOnlyList<ModRecord>> ScanLibraryAsync(CancellationToken cancellationToken = default)
+    {
         var services = RequireGame();
-        var mods = await Task.Run(() => MarkMounted(services, Scanner.Scan(services.Game, SubscribedIds(), cancellationToken)), cancellationToken).ConfigureAwait(false);
+        return await Task.Run(() => MarkMounted(services, Scanner.Scan(services.Game, SubscribedIds(), cancellationToken)), cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Adds the official Workshop titles, descriptions and dates (best effort: without network, or past the time limit, the
+    /// same records come back unchanged). The interface shows the local scan first and calls this afterwards (A10).
+    /// </summary>
+    public async Task<IReadOnlyList<ModRecord>> EnrichWithWorkshopAsync(IReadOnlyList<ModRecord> mods, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(mods);
         if (!Settings.FetchWorkshopDetails)
         {
             return mods;
@@ -178,13 +225,14 @@ public sealed class ModLoaderContext : IDisposable
             var details = (await Workshop.GetDetailsAsync(ids, cancellationToken).ConfigureAwait(false)).ToDictionary(d => d.Id);
             return [.. mods.Select(m => m.WorkshopId is { } id && details.TryGetValue(id, out var d) ? m with { Workshop = d } : m)];
         }
-        catch (HttpRequestException ex)
+        catch (Exception ex) when (ex is HttpRequestException or JsonException or ModLoaderException)
         {
-            Log.Warn("workshop", $"Sin conexión con la Web API de Steam; se usan solo datos locales. {ex.Message}");
+            Log.Warn("workshop", $"Sin datos de la Web API de Steam; se usan solo datos locales. {ex.Message}");
             return mods;
         }
-        catch (TaskCanceledException)
+        catch (OperationCanceledException)
         {
+            Log.Warn("workshop", "La Web API de Steam tardó demasiado; se usan solo datos locales.");
             return mods;
         }
     }

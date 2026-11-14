@@ -290,17 +290,9 @@ public sealed partial class DiagnosticsService(
             "Se gestiona en Herramientas → Visión de infectado; aquí puedes devolver los originales.",
             "Restaurar archivos originales", () =>
             {
+                // Same journaled operation as Herramientas → Visión de infectado: verified copy first, reversible (A8).
                 engine.EnsureGameClosed();
-                foreach (var (table, moved) in renamed)
-                {
-                    var target = Path.Combine(dir, table);
-                    if (!File.Exists(target))
-                    {
-                        File.Move(moved!, target);
-                    }
-                }
-
-                log.Info("diagnostics", $"Visión de infectado restaurada ({renamed.Count} archivo(s)).");
+                new ModLoader.Config.InfectedVisionManager(game, journal, log).Restore();
             }));
     }
 
@@ -380,8 +372,13 @@ public sealed partial class DiagnosticsService(
                 "Ejecuta EITOX con una cuenta que pueda modificar la carpeta de Steam, o revisa los permisos de la carpeta."));
         }
 
-        var free = new DriveInfo(Path.GetPathRoot(Path.GetFullPath(game.Root))!).AvailableFreeSpace;
-        if (free < 2L * 1024 * 1024 * 1024)
+        var free = DiskSpace.AvailableFreeBytes(game.Root);
+        if (free is null)
+        {
+            issues.Add(new DiagnosticIssue("env:space-unknown", Severity.Info, "Espacio libre desconocido",
+                "No se pudo consultar el espacio libre del disco del juego (ruta de red o unidad no disponible). Comprueba a mano que queden al menos 2 GB."));
+        }
+        else if (free < 2L * 1024 * 1024 * 1024)
         {
             issues.Add(new DiagnosticIssue("env:space", Severity.Warning, "Poco espacio libre", $"Quedan {free / (1024 * 1024)} MB en el disco del juego."));
         }
@@ -399,9 +396,13 @@ public static partial class CrashAnalyzer
         (MissingModel(), "Modelo o material ausente: algún mod depende de otro que no está instalado."),
     ];
 
-    public static IReadOnlyList<DiagnosticIssue> Analyze(GameInstallation game, int maxLines = 20000)
+    /// <summary>Crash dumps older than this are history, not a current problem: they are not reported.</summary>
+    public static readonly TimeSpan DumpAge = TimeSpan.FromDays(30);
+
+    public static IReadOnlyList<DiagnosticIssue> Analyze(GameInstallation game, int maxLines = 20000, DateTime? nowUtc = null)
     {
         ArgumentNullException.ThrowIfNull(game);
+        var since = (nowUtc ?? DateTime.UtcNow) - DumpAge;
         var issues = new List<DiagnosticIssue>();
         if (File.Exists(game.ConsoleLogPath))
         {
@@ -416,10 +417,10 @@ public static partial class CrashAnalyzer
             }
         }
 
-        foreach (var dump in new DirectoryInfo(game.Root).EnumerateFiles("*.mdmp").OrderByDescending(f => f.LastWriteTime).Take(3))
+        foreach (var dump in new DirectoryInfo(game.Root).EnumerateFiles("*.mdmp").Where(f => f.LastWriteTimeUtc >= since).OrderByDescending(f => f.LastWriteTime).Take(3))
         {
-            issues.Add(new DiagnosticIssue($"crash:dump:{dump.Name}", Severity.Warning, "Cierre inesperado del juego registrado",
-                $"Volcado {dump.Name} del {dump.LastWriteTime:g}"));
+            issues.Add(new DiagnosticIssue($"crash:dump:{dump.Name}", Severity.Warning, "Cierre inesperado del juego reciente",
+                $"Volcado {dump.Name} del {dump.LastWriteTime:g}. Los volcados de más de {DumpAge.Days} días no se muestran."));
         }
 
         return issues;

@@ -31,10 +31,12 @@ public sealed record VpkSourceFile(string Path, long Length, Action<Stream, Crc3
 /// </summary>
 public static class VpkWriter
 {
-    public static void Write(string outputPath, IReadOnlyCollection<VpkSourceFile> files) =>
-        AtomicFile.Write(outputPath, stream => Write(stream, files));
+    /// <param name="progress">Bytes of file data written so far (the total is the sum of the sources' lengths).</param>
+    public static void Write(string outputPath, IReadOnlyCollection<VpkSourceFile> files, IProgress<long>? progress = null) =>
+        AtomicFile.Write(outputPath, stream => Write(stream, files, progress));
 
-    public static void Write(Stream output, IReadOnlyCollection<VpkSourceFile> files)
+    /// <param name="progress">Bytes of file data written so far (the total is the sum of the sources' lengths).</param>
+    public static void Write(Stream output, IReadOnlyCollection<VpkSourceFile> files, IProgress<long>? progress = null)
     {
         ArgumentNullException.ThrowIfNull(output);
         ArgumentNullException.ThrowIfNull(files);
@@ -117,6 +119,7 @@ public static class VpkWriter
         output.Write(treeBytes);
 
         // Pass 2: stream data, hashing as we go, and verify each source produced exactly its declared length.
+        long written = 0;
         for (var i = 0; i < ordered.Count; i++)
         {
             var before = output.Position;
@@ -128,6 +131,8 @@ public static class VpkWriter
             }
 
             BinaryPrimitives.WriteUInt32LittleEndian(treeBytes.AsSpan((int)crcPositions[i]), crc.Value);
+            written += ordered[i].File.Length;
+            progress?.Report(written);
         }
 
         var end = output.Position;

@@ -148,7 +148,29 @@ public sealed class OwnershipRegistry
 
     public bool IsOwned(string path) => _items.ContainsKey(System.IO.Path.GetFullPath(path));
 
-    public PackageRecord? Package => Read<PackageRecord>(PackageFile);
+    // The two side records are read many times per action (every mount-state query); each is parsed again only when the
+    // file changed on disk (its write time or length), so a CLI or a shortcut writing it from another process is still seen.
+    private (DateTime Stamp, long Length, PackageRecord? Value)? _package;
+    private (DateTime Stamp, long Length, IReadOnlyList<LocalCopyRecord> Value)? _localCopies;
+
+    private static (DateTime, long) Stamp(string file) =>
+        File.Exists(file) ? (File.GetLastWriteTimeUtc(file), new FileInfo(file).Length) : (DateTime.MinValue, -1);
+
+    public PackageRecord? Package
+    {
+        get
+        {
+            var (stamp, length) = Stamp(PackageFile);
+            if (_package is { } cached && cached.Stamp == stamp && cached.Length == length)
+            {
+                return cached.Value;
+            }
+
+            var value = Read<PackageRecord>(PackageFile);
+            _package = (stamp, length, value);
+            return value;
+        }
+    }
 
     public void SetPackage(PackageRecord? record)
     {
@@ -166,7 +188,21 @@ public sealed class OwnershipRegistry
         AtomicFile.WriteAllText(PackageFile, JsonSerializer.Serialize(record with { PakPath = System.IO.Path.GetFullPath(record.PakPath) }, Json));
     }
 
-    public IReadOnlyList<LocalCopyRecord> LocalCopies => Read<List<LocalCopyRecord>>(LocalCopiesFile) ?? [];
+    public IReadOnlyList<LocalCopyRecord> LocalCopies
+    {
+        get
+        {
+            var (stamp, length) = Stamp(LocalCopiesFile);
+            if (_localCopies is { } cached && cached.Stamp == stamp && cached.Length == length)
+            {
+                return cached.Value;
+            }
+
+            IReadOnlyList<LocalCopyRecord> value = Read<List<LocalCopyRecord>>(LocalCopiesFile) ?? [];
+            _localCopies = (stamp, length, value);
+            return value;
+        }
+    }
 
     public void AddLocalCopy(LocalCopyRecord record)
     {

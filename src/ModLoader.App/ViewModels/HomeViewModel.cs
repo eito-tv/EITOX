@@ -107,10 +107,10 @@ public sealed partial class HomeViewModel : PageViewModel
     private Task Open(HomeCard card) => card?.Action?.Invoke() ?? Task.CompletedTask;
 
     [RelayCommand]
-    private void OpenSocial(SocialLink link) => Branding.Open(link?.Url);
+    private void OpenSocial(SocialLink link) => Guard(() => Branding.Open(link?.Url));
 
     [RelayCommand]
-    private void Donate() => Branding.Open(Branding.DonationUrl);
+    private void Donate() => Guard(() => Branding.Open(Branding.DonationUrl));
 
     [RelayCommand]
     private void ShowEito() => _shell.Current = _shell.Eito;
@@ -150,8 +150,8 @@ public sealed partial class EitoViewModel(AppState state) : PageViewModel(state)
     };
 
     [RelayCommand]
-    private void OpenSocial(SocialLink link) => Branding.Open(link?.Url);
+    private void OpenSocial(SocialLink link) => Guard(() => Branding.Open(link?.Url));
 
     [RelayCommand]
-    private void Donate() => Branding.Open(Branding.DonationUrl);
+    private void Donate() => Guard(() => Branding.Open(Branding.DonationUrl));
 }

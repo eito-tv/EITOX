@@ -56,6 +56,47 @@ public class ContextTests
     }
 
     [Fact]
+    public void DamagedSettingsStartFromDefaultsAndAreKeptAside()
+    {
+        using var t = new TempDir();
+        var paths = new AppDataPaths(t.Combine("app"));
+        var file = Path.Combine(paths.Config, "settings.json");
+        File.WriteAllText(file, "{ \"CustomGamePath\": ");
+        var log = new ModLoader.Logging.MemoryOperationLog();
+        var store = new SettingsStore(paths, log);
+
+        var settings = store.Load();
+        Assert.Null(settings.CustomGamePath);
+        Assert.NotNull(store.DamagedCopy);
+        Assert.True(File.Exists(store.DamagedCopy));
+        Assert.Contains(log.Entries, e => e.Operation == "ajustes" && e.Level == ModLoader.Logging.LogLevel.Warning);
+
+        // Saving again is allowed: the damaged copy is what keeps the old content.
+        settings.CustomGamePath = t.Combine("juego");
+        store.Save(settings);
+        Assert.Equal(t.Combine("juego"), new SettingsStore(paths).Load().CustomGamePath);
+    }
+
+    [Fact]
+    public void UnreadableSettingsAreNeverOverwrittenWithDefaults()
+    {
+        using var t = new TempDir();
+        var paths = new AppDataPaths(t.Combine("app"));
+        var file = Path.Combine(paths.Config, "settings.json");
+        File.WriteAllText(file, "{ \"CustomGamePath\": \"C:\\\\juego\" }");
+        using (File.Open(file, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+        {
+            var store = new SettingsStore(paths, new ModLoader.Logging.MemoryOperationLog());
+            var settings = store.Load();
+            Assert.Null(settings.CustomGamePath);
+            Assert.Null(store.DamagedCopy);
+            Assert.Throws<ModLoaderException>(() => store.Save(settings));
+        }
+
+        Assert.Equal("C:\\juego", new SettingsStore(paths).Load().CustomGamePath);
+    }
+
+    [Fact]
     public void SprayBlockWrittenByEitoxIsNotAnExternalChange()
     {
         // E-11: equipping a spray writes autoexec.cfg through ConfigManager; Herramientas must not call that «fuera de EITOX».

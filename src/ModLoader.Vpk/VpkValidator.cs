@@ -11,8 +11,10 @@ public sealed record VpkValidationResult(bool IsValid, int EntryCount, IReadOnly
 public static class VpkValidator
 {
     /// <param name="verifyCrc">Reads every byte and compares CRC-32; slower but detects silent corruption.</param>
-    public static VpkValidationResult Validate(string path, bool verifyCrc = false, CancellationToken cancellationToken = default)
+    /// <param name="progress">With <paramref name="verifyCrc"/>: bytes checked so far.</param>
+    public static VpkValidationResult Validate(string path, bool verifyCrc = false, IProgress<long>? progress = null, CancellationToken cancellationToken = default)
     {
+        long checkedBytes = 0;
         VpkArchive archive;
         try
         {
@@ -60,6 +62,9 @@ public static class VpkValidator
                 {
                     errors.Add($"CRC incorrecto en '{entry.Path}'.");
                 }
+
+                checkedBytes += entry.TotalLength;
+                progress?.Report(checkedBytes);
             }
 
             if (errors.Count >= 50)

@@ -17,10 +17,11 @@ public static class VpkMerger
         Build(inputsByPriority, leftOut, out _);
 
     /// <param name="leftOut">Input VPK path → internal paths of that input that must not reach the merged VPK.</param>
-    public static VpkMergeResult Merge(IReadOnlyList<string> inputsByPriority, string outputPath, IReadOnlyDictionary<string, IReadOnlySet<string>>? leftOut = null)
+    /// <param name="progress">Bytes written so far, out of <see cref="VpkMergeResult.TotalBytes"/>.</param>
+    public static VpkMergeResult Merge(IReadOnlyList<string> inputsByPriority, string outputPath, IReadOnlyDictionary<string, IReadOnlySet<string>>? leftOut = null, IProgress<long>? progress = null)
     {
         var result = Build(inputsByPriority, leftOut, out var sources);
-        VpkWriter.Write(outputPath, sources);
+        VpkWriter.Write(outputPath, sources, progress);
         return result;
     }
 

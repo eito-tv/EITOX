@@ -4,6 +4,24 @@ using ModLoader.Tests.TestSupport;
 
 namespace ModLoader.Tests.Core;
 
+public class DiskSpaceTests
+{
+    [Fact]
+    public void KnownDiskReportsFreeBytes()
+    {
+        using var t = new TempDir();
+        var free = DiskSpace.AvailableFreeBytes(t.Path);
+        Assert.NotNull(free);
+        Assert.True(free > 0);
+    }
+
+    [Theory]
+    [InlineData(@"\\localhost\carpeta-que-no-existe\juego")]
+    [InlineData(@"Q:\unidad-que-no-existe\juego")]
+    public void UnreachablePathIsUnknownNotAnError(string path) =>
+        Assert.Null(DiskSpace.AvailableFreeBytes(path));
+}
+
 public class PathGuardTests
 {
     [Theory]
