@@ -13,6 +13,15 @@ Agente · Rama · Commits
 
 ---
 
+## 2026-11-22 — Skill de principios de ingeniería y producto en el repositorio
+Claude Code (Opus 5.5) · docs/skill-principios-eitox · 38c2dd9 + esta entrada
+- Se añade `.claude/skills/eitox-engineering-product-principles/SKILL.md` (contenido sin cambios). Hasta ahora solo existía como `.skill` suelto en Descargas (9-nov) y ninguna sesión la cargaba. Forma parte de la consolidación del PC: nada de código ni de documentación del proyecto fuera del repositorio.
+- En el mismo mantenimiento, fuera de git: se borraron las ramas locales `feat/sprays-editor-3-columnas` y `feat/sprays-motor-calidad` (fusionadas por #40 y #43; recuperables con `git fetch origin pull/40/head` y `pull/43/head`).
+- Validación: `dotnet build` sin advertencias; `dotnet test` 534/534. Sin código tocado.
+- Pendiente: decidir si las ramas remotas ya contenidas en `main` (`feat/eitox-beta`, `feat/mejoras-profesionales`, `feat/rediseno-eitox`, `fix/activar-mods-versus`, `feat/herramientas-autoexec`, `feat/sprays-capas-marcos`) se archivan como etiquetas `archivo/<rama>` y se borran.
+
+---
+
 ## 2026-11-13 — Auditoría, correcciones, rendimiento y concha renovada (entra en 0.6.0)
 Claude Code (Fable 5.1) · feat/mejoras-profesionales · 80c28c6…86d2018 + cierre (tag de respaldo `pre-mejoras` = `main` 4c696ae, en origin)
 - Fase 0/1: `docs/auditoria-2026-11-13.md` (inventario de 28 funciones, línea base medida, auditoría A1–A16/B/C/D/E) y `docs/plan-mejoras-2026-11-13.md` (plan aprobado con 7 decisiones).
