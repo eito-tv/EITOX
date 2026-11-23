@@ -19,7 +19,7 @@ Checklist en el issue #15 (sus casillas de H-1, H-2, H-3, H-6, H-7 y #12 están 
 
 **Decisiones de Eito** (comentario del issue #15):
 - #11 (N-1): límite del paquete Versus, aviso a 2,5 GB o bloqueo; hoy solo se bloquea a 4 GB.
-- `l4d2-banner.jpg`: origen y licencia; si es arte de Valve, reemplazarlo antes de hacer público el repositorio.
+- ~~`l4d2-banner.jpg`~~: resuelto en #52 (pendiente de revisión de Juan). Banner propio en pixel art (`banner-eitox.png`, propuesta C «Muro EITOX»). El JPG sigue en el historial (#13).
 - URL de donación y redes sociales para `Branding.cs` (los botones están ocultos sin ellas).
 - Paquetes › «Cambiar modo de carga…» (#16 fila 13): mantener el modo Addons o quitarlo.
 - Herramientas › Mira y Cámara (#16 filas 15 y 16): verificarlas en el juego u ocultarlas en la v0.6.0.
