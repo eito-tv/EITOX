@@ -28,6 +28,7 @@ Una entrada por versión, la más nueva arriba. La bitácora de cada sesión de 
 - **ModLoader más claro:** cabecera con las cifras de tu biblioteca (cada una filtra), filtros plegables, el detalle como cajón que aparece solo al resaltar un mod, barra del paquete de una fila con progreso real al crear o actualizar, y tarjetas con «Añadir / Añadido».
 - **Diagnóstico** dice qué está haciendo (analizando / todo en orden / sin juego) y **Juego** muestra las rutas con sus mayúsculas reales y permite **vaciar la papelera** (con confirmación y tamaño).
 - Títulos en Bahnschrift y jerarquía de brillos más tranquila.
+- **Banner de Inicio propio** en pixel art de EITO (sustituye a una imagen que parecía arte de Valve), nítido a 100, 150 y 200 % de escala. Sin hueco vacío donde irá «Apoyar proyecto» mientras las donaciones estén en pausa.
 
 ### Correcciones
 - **Cambiar de paquete es más seguro:** si algo falla a mitad, el juego sigue con el paquete anterior y EITOX muestra lo que de verdad está cargado. Antes podía quedar el paquete nuevo con la información del viejo, o mods cargados dos veces.

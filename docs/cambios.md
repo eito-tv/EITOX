@@ -13,6 +13,18 @@ Agente · Rama · Commits
 
 ---
 
+## 2026-11-23 — Banner de Inicio en pixel art propio (adiós a l4d2-banner.jpg)
+Claude Code (Opus 5.5) para Eito · feat/banner-pixel-art · commits de esta rama
+- `l4d2-banner.jpg` (parecía arte de Valve) se sustituye por `Assets/banner-eitox.png`: pixel art original de EITO, propuesta C («Muro EITOX») de las tres de `docs/banner-propuestas/`, generada con `scripts/arte/banner_eitox.py` sobre el kit de escenarios de la biblioteca de pixel art de EITO (importado, no copiado).
+- Inicio pinta el banner a su tamaño natural (192 ppp = 232 DIP de alto), alineado a la derecha y con vecino más cercano, en lugar de `UniformToFill` con interpolación. No hace falta versión @2x.
+- Inicio: la columna de «Apoyar proyecto» ya no reserva su ancho (4*) cuando no hay URL de donación: sin hueco en la tarjeta «¿Qué es EITOX?».
+- Créditos: sección «Arte» en `CREDITOS.md` y Press Start 2P (OFL 1.1, verificada en google/fonts y en el propio archivo de la fuente) en `THIRD-PARTY-NOTICES.md`.
+- Revisión de imágenes: las que están en git (`assets/`, `installer/assets/`, `src/ModLoader.App/Assets/`) son todas de marca EITO. Fuera de git (ignoradas): `reference/DCE/...` (icono con el logo de Left 4 Dead 2 y un fondo de anime de terceros) y `_archive/`. `l4d2-banner.jpg` sigue en el historial (issue aparte, #13).
+- Validación: `dotnet build` sin advertencias; `dotnet test` 534/534; capturas de Inicio al 100 % (modo `--screenshots`) y al 125 % (app real): bloques de 2×2 exactos al 100 %, 2/3 px alternos y sin suavizado al 125 %.
+- Pendiente: probar a 150 % y 200 % en una pantalla real; marcar en `ESTADO.md` la decisión del banner como resuelta cuando se fusione.
+
+---
+
 ## 2026-11-22 — Skill de principios de ingeniería y producto en el repositorio
 Claude Code (Opus 5.5) · docs/skill-principios-eitox · 38c2dd9 + esta entrada
 - Se añade `.claude/skills/eitox-engineering-product-principles/SKILL.md` (contenido sin cambios). Hasta ahora solo existía como `.skill` suelto en Descargas (9-nov) y ninguna sesión la cargaba. Forma parte de la consolidación del PC: nada de código ni de documentación del proyecto fuera del repositorio.
