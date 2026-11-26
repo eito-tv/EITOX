@@ -40,7 +40,7 @@ Checklist en el issue #15 (estado arriba).
 - Bug #38: Diagnóstico no avisa de un paquete montado con mods que ya no están en la biblioteca.
 - E4 (escalado al 150 %), A16 (`GetPreviewAsync` y `DependencyResolver` sin uso), C1 (tamaño de `SprayCreatorViewModel`), E10 («Próximamente» de Inicio): [auditoría §6.3](docs/auditorias/auditoria-2026-11-13.md).
 - E-8 (descarga del modelo a un servicio) y E-18 (probar en partida), de #48.
-- Detección de mods locales (antes en `CONTEXTO_PARA_CLAUDE.md` §5.4): las carpetas dentro de `addons\` y los VPK renombrados (`.vpk.disabled`) no entran en la biblioteca, solo salen como aviso, y `LocalResourceClassifier` es estricto a propósito. Ampliarlo requiere evidencia de que el juego los carga.
+- Detección de mods locales (§5.4 del `CONTEXTO_PARA_CLAUDE.md` ya archivado): las carpetas dentro de `addons\` y los VPK renombrados (`.vpk.disabled`) no entran en la biblioteca, solo salen como aviso, y `LocalResourceClassifier` es estricto a propósito. Ampliarlo requiere evidencia de que el juego los carga.
 - Mejoras abiertas: #19 perfiles de juego, #21 guardado manual de paquetes, #22 disposición de Herramientas.
 - Fallos y parciales de la auditoría: [docs/auditorias/auditoria-2026-11-01.md](docs/auditorias/auditoria-2026-11-01.md).
 - Desconocidos técnicos que requieren partida en línea (D1/D2, D3, D5, D6): [docs/hallazgos.md](docs/hallazgos.md).

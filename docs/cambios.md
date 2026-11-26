@@ -15,6 +15,19 @@ Aquí quedan las dos últimas semanas. Las entradas anteriores están, sin cambi
 
 ---
 
+## 2026-11-26 — Reorganización de la carpeta: un solo contexto, docs/ agrupado y buzón del chat
+Claude Code (Opus 5.5) para Eito · docs/reorganizar-carpeta · commits de esta rama
+- Contexto único: `AGENTES.md` (recibe «Commits y autoría», la regla del chat de planeación y la prohibición de `git clean`); `CLAUDE.md` (importa `@AGENTES.md`) y `AGENTS.md` quedan como entradas cortas. Se archivan fuera del repo `CONTEXTO_PARA_CLAUDE.md`, `docs/EITOX_HANDOFF.md` y `docs/EITOX_REPORT.md` (0.5.0, 298 pruebas); su mapa de la interfaz pasa a `docs-proyecto/LEEME.md`. `docs/WORKFLOW.md` se fusiona en `FLUJO_TRABAJO.md` («Carpetas y versiones», al día con `EITOX.iss` y `EITOX_DATA`).
+- `docs/` por tipo: `auditorias/`, `planes/`, `referencia/` (con `git mv`). `hallazgos.md`, `paridad.md`, `herramientas-autoexec.md` y `beta/` no se mueven porque los citan `src/` y el instalador.
+- Bitácora: aquí quedan las dos últimas semanas; lo anterior, sin cambios, en `docs/cambios/2026-11.md` (también `merge=union`).
+- `ESTADO.md`: 62 líneas, con «Última sesión» y el estado del issue #15; los 14 hallazgos corregidos u obsoletos pasan a `docs/auditorias/hallazgos-corregidos.md`.
+- Chat de planeación: `docs-proyecto/chat/entrantes/` y `hechos/`, guía `docs-proyecto/PARA_CHAT_FLUJO.md`. El hook `Stop` ya no avisa por los encargos sin tomar (probado: calla con solo un encargo nuevo y avisa con cualquier otro cambio).
+- Fuera de git: `_archive/` pasa a `..\_archive-ModLoader\` (80 archivos, bytes comprobados; registro en `docs/MOVES_LOG.md`). `CLAUDE.local.md` entra en `.gitignore`.
+- Validación: 0 enlaces Markdown rotos; búsqueda de rutas entre comillas a archivos que ya no existen (solo quedan en la bitácora y en auditorías antiguas, como historia); `dotnet build` sin advertencias y `dotnet test` 534/534.
+- Pendiente: revisión de Juan; actualizar sobre `main` el PR que entre después (#52 o este).
+
+---
+
 ## 2026-11-23 — ESTADO.md al día tras #49 y #50
 Claude Code (Opus 5.5) para Eito · docs/estado-2026-11-23 · este commit
 - `ESTADO.md` decía que #49 estaba pendiente (fecha 13-nov). Ahora refleja `main`: 0.6.0-beta.1 con #47–#50, ramas remotas ya contenidas, una sección «Siguiente paso: cerrar la v0.6.0» (pruebas a mano de #35, decisiones de Eito del issue #15, F-6 y P-3/P-4/P-6/P-7/P-8 de la revisión de #49) y otra de pendientes fuera de la v0.6.0 (#38, E4, A16, C1, E10, E-8, E-18, #19, #21, #22).

@@ -1,6 +1,24 @@
 # Registro de movimientos
 
-Reorganización de la carpeta de trabajo (opción A: el código no se mueve). Las rutas personales se escriben como `%USERPROFILE%`; `<repo>` es la carpeta del repositorio.
+Movimientos de carpetas y archivos del proyecto, el más reciente arriba. Las rutas personales se escriben como `%USERPROFILE%`; `<repo>` es la carpeta del repositorio y `<archivo>` es `<repo>\..\_archive-ModLoader` (fuera del repositorio desde el 2026-11-26).
+
+## 2026-11-26 — Documentación agrupada y `_archive` fuera del repositorio
+
+**Antes de mover:** rama `docs/reorganizar-carpeta` desde `main` (`d726a27`), limpia. Dentro de git todo se movió con `git mv` (historial conservado) o se archivó tras copiar el archivo y comprobar su SHA-256.
+
+| # | Origen | Destino | Motivo |
+|---|---|---|---|
+| 1 | `<repo>\_archive\` (4 carpetas: 75 archivos, 1.027.892.002 bytes; incluye un `.git` viejo en `2026-11-02_copias-paralelas`) | `<archivo>\` | Que ningún agente lea copias ni documentos viejos dentro del repo. Mismo disco: renombrado, sin copia |
+| 2 | `CONTEXTO_PARA_CLAUDE.md`, `docs/EITOX_HANDOFF.md`, `docs/EITOX_REPORT.md`, `docs/WORKFLOW.md` | `<archivo>\2026-11-26_reorganizacion\` (y fuera de git) | Contextos de la 0.5.0 duplicados; `WORKFLOW.md` se fusionó en `docs-proyecto/FLUJO_TRABAJO.md` |
+| 3 | `CLAUDE.local.md` (copia de respaldo; el original sigue en `<repo>`) | `<archivo>\2026-11-26_reorganizacion\CLAUDE.local.md.respaldo` | Respaldo antes de editarlo |
+| 4 | `docs/auditoria-*.md` (4) | `docs/auditorias/` | Agrupar por tipo |
+| 5 | `docs/plan-mejoras-2026-11-13.md` | `docs/planes/` | Ídem |
+| 6 | `docs/EITOX_BEHAVIOR.md`, `docs/EITOX_REVERSE_ENGINEERING.md` | `docs/referencia/` | Ídem |
+| 7 | Entradas de `docs/cambios.md` del 1 al 11 de noviembre (42) | `docs/cambios/2026-11.md` | La bitácora guarda solo las dos últimas semanas |
+
+**Verificación:** `<archivo>` tiene después 80 archivos y 1.027.937.490 bytes (75 + los 5 de la reorganización, mismos bytes). Las 48 entradas de la bitácora están una sola vez entre los dos archivos. Enlaces Markdown: 0 rotos.
+
+**Cómo deshacerlo:** `Move-Item <archivo> <repo>\_archive` y revertir los commits de la rama (o el merge del PR).
 
 ## 2026-11-02 — Opción A
 
