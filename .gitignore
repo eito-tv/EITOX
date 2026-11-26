@@ -5,7 +5,11 @@ logs/*
 .vs/
 TestResults/
 
-# Local only (docs/WORKFLOW.md): archived versions, pre-move backups and third-party reverse-engineering material.
+# Local only (docs-proyecto/FLUJO_TRABAJO.md, «Carpetas y versiones»): pre-move backups and third-party reverse-engineering
+# material. Archived versions live outside the repo (..\_archive-ModLoader\); _archive/ stays ignored in case something lands here.
 _archive/
 _backup_*/
 reference/
+
+# Personal Claude Code notes (each person keeps their own).
+CLAUDE.local.md
