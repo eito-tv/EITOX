@@ -32,7 +32,7 @@ build/      Compilaciones, publicación e instalador
 ```
 
 ## Después de clonar
-Activa el hook que rechaza commits con coautoría de Claude o Anthropic (regla en `AGENTS.md`, «Commits y autoría»):
+Activa el hook que rechaza commits con coautoría de Claude o Anthropic (regla en `AGENTES.md`, «Commits y autoría»):
 ```
 git config core.hooksPath .githooks
 ```
