@@ -1,5 +1,7 @@
 # EITOX — Trazabilidad de la ingeniería inversa (DCE Mods Loader)
 
+> Referencia escrita para la 0.5.0. Lo que cambió después está en [CHANGELOG.md](../../CHANGELOG.md); el estado actual, en [ESTADO.md](../../ESTADO.md).
+
 De dónde salió cada decisión de EITOX, qué se obtuvo del programa de referencia, cómo se implementó y en qué se parece o se diferencia.
 
 **Regla de origen (ADR 0001):** EITOX es una implementación independiente. No reutiliza código, recursos ni textos del original. El original solo se estudió para entender qué hace y qué archivos del juego toca.

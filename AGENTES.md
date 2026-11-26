@@ -19,7 +19,7 @@ Todo el código está en este repositorio (`src/`, `tests/`). No hay fuente exte
 ## Cómo comprobar un cambio
 - Rápido: `dotnet test` en la raíz.
 - Completo (pruebas + publicación + instalador): `powershell -ExecutionPolicy Bypass -File build.ps1`.
-- Contra datos: variable `MODLOADER_DATA` apuntando a una carpeta de pruebas y una copia (sandbox) de `gameinfo.txt`, `addonlist.txt` y addons. Ver el método de [docs/auditoria-2026-11-01.md](docs/auditoria-2026-11-01.md).
+- Contra datos: variable `MODLOADER_DATA` apuntando a una carpeta de pruebas y una copia (sandbox) de `gameinfo.txt`, `addonlist.txt` y addons. Ver el método de [docs/auditorias/auditoria-2026-11-01.md](docs/auditorias/auditoria-2026-11-01.md).
 
 ## Reglas de diseño que no se rompen
 Vienen de [docs/adr/](docs/adr/) y de los principios de seguridad del README:

@@ -3,7 +3,7 @@
 *Actualizado: 2026-11-23*
 
 ## Versión
-- En `main`: **0.6.0-beta.1**, con la auditoría, las correcciones, el rendimiento y la concha renovada ya integrados (#49, #48, #47, #50). Respaldo previo a esa tanda: tag `pre-mejoras` (= `4c696ae`). Detalle en [docs/auditoria-2026-11-13.md §6](docs/auditoria-2026-11-13.md) y [docs/plan-mejoras-2026-11-13.md](docs/plan-mejoras-2026-11-13.md).
+- En `main`: **0.6.0-beta.1**, con la auditoría, las correcciones, el rendimiento y la concha renovada ya integrados (#49, #48, #47, #50). Respaldo previo a esa tanda: tag `pre-mejoras` (= `4c696ae`). Detalle en [docs/auditorias/auditoria-2026-11-13.md §6](docs/auditorias/auditoria-2026-11-13.md) y [docs/planes/plan-mejoras-2026-11-13.md](docs/planes/plan-mejoras-2026-11-13.md).
 - `dotnet test`: 534/534 (2026-11-22).
 - Publicada (instalador entregado a usuarios): **[sin anotar — rellenar al publicar]**.
 - Ramas remotas ya contenidas en `main`: `feat/eitox-beta`, `feat/mejoras-profesionales`, `feat/rediseno-eitox`, `fix/activar-mods-versus`, `feat/herramientas-autoexec`, `feat/sprays-capas-marcos`. Pendiente decidir si se archivan como etiquetas `archivo/<rama>` y se borran.
@@ -11,7 +11,7 @@
 ## Siguiente paso: cerrar la v0.6.0
 Checklist en el issue #15 (sus casillas de H-1, H-2, H-3, H-6, H-7 y #12 están sin marcar aunque ya están corregidas).
 
-**Pruebas a mano en el juego real** (#35, [auditoría §6.3](docs/auditoria-2026-11-13.md)):
+**Pruebas a mano en el juego real** (#35, [auditoría §6.3](docs/auditorias/auditoria-2026-11-13.md)):
 - Crear y actualizar un paquete desde la app, con la barra de progreso.
 - «Vaciar papelera» (2,0 GB en el PC de Eito).
 - Acceso directo de escritorio de un paquete.
@@ -30,16 +30,16 @@ Checklist en el issue #15 (sus casillas de H-1, H-2, H-3, H-6, H-7 y #12 están 
 
 ## Pendientes fuera de la v0.6.0
 - Bug #38: Diagnóstico no avisa de un paquete montado con mods que ya no están en la biblioteca.
-- E4 (escalado al 150 %), A16 (`GetPreviewAsync` y `DependencyResolver` sin uso), C1 (tamaño de `SprayCreatorViewModel`), E10 («Próximamente» de Inicio): [auditoría §6.3](docs/auditoria-2026-11-13.md).
+- E4 (escalado al 150 %), A16 (`GetPreviewAsync` y `DependencyResolver` sin uso), C1 (tamaño de `SprayCreatorViewModel`), E10 («Próximamente» de Inicio): [auditoría §6.3](docs/auditorias/auditoria-2026-11-13.md).
 - E-8 (descarga del modelo a un servicio) y E-18 (probar en partida), de #48.
 - Mejoras abiertas: #19 perfiles de juego, #21 guardado manual de paquetes, #22 disposición de Herramientas.
-- Fallos y parciales de la auditoría: [docs/auditoria-2026-11-01.md](docs/auditoria-2026-11-01.md).
+- Fallos y parciales de la auditoría: [docs/auditorias/auditoria-2026-11-01.md](docs/auditorias/auditoria-2026-11-01.md).
 - Desconocidos técnicos que requieren partida en línea (D1/D2, D3, D5, D6): [docs/hallazgos.md](docs/hallazgos.md).
 - Funciones 🟡 y ⏸ frente a la referencia: [docs/paridad.md](docs/paridad.md).
 - Decisiones del equipo: [DUDAS.md](DUDAS.md).
 
 ## Hallazgos abiertos
-Registrados, sin corregir salvo los marcados como «Corregido». Detalle en [docs/auditoria-2026-11-01-b.md](docs/auditoria-2026-11-01-b.md) (H-*) y [docs/auditoria-2026-11-03.md](docs/auditoria-2026-11-03.md) (N-*).
+Registrados, sin corregir salvo los marcados como «Corregido». Detalle en [docs/auditorias/auditoria-2026-11-01-b.md](docs/auditorias/auditoria-2026-11-01-b.md) (H-*) y [docs/auditorias/auditoria-2026-11-03.md](docs/auditorias/auditoria-2026-11-03.md) (N-*).
 
 | Id | Hallazgo | Archivo |
 |---|---|---|

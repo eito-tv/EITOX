@@ -46,7 +46,7 @@ Varias personas, cada una con su agente de IA, trabajan en EITOX a la vez. Estas
 - Si una sesión no ha hecho commit, se le pide al terminar su tanda, sin interrumpirla.
 
 ## Cambios grandes (migraciones o sistemas nuevos)
-1. Auditoría de solo lectura con plan (como [docs/auditoria-2026-11-01.md](../docs/auditoria-2026-11-01.md)).
+1. Auditoría de solo lectura con plan (como [docs/auditorias/auditoria-2026-11-01.md](../docs/auditorias/auditoria-2026-11-01.md)).
 2. Implementación por tandas; cada tanda cierra con informe y espera autorización.
 3. Respaldo antes de cada tanda (commit o rama; para datos del juego, la copia verificada).
 4. Reutilizar funciones en vez de reconstruirlas y conservar lo viejo mientras dure la migración.

@@ -2,7 +2,7 @@
 
 Documento autocontenido. Si solo lees uno, lee este. Versión del código: **0.5.0** (`main` en `github.com/eito-tv/EITOX`). Está escrito para trabajar en la interfaz y en la lógica sin romper nada.
 
-Más detalle en: `docs/EITOX_HANDOFF.md`, `docs/EITOX_BEHAVIOR.md` y `docs/EITOX_REVERSE_ENGINEERING.md`. Reglas del equipo en `AGENTES.md` y `docs-proyecto/FLUJO_TRABAJO.md` (obligatorias).
+Más detalle en: `docs/EITOX_HANDOFF.md`, `docs/referencia/EITOX_BEHAVIOR.md` y `docs/referencia/EITOX_REVERSE_ENGINEERING.md`. Reglas del equipo en `AGENTES.md` y `docs-proyecto/FLUJO_TRABAJO.md` (obligatorias).
 
 ---
 

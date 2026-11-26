@@ -83,7 +83,7 @@ Después de mover: `dotnet build` sin errores y 298/298 pruebas.
 2. **Material de terceros:** `reference/` contiene binarios y código extraído de DCE, además de un token de webhook del original dentro de `inventario/telemetry.*`. Está fuera de git; no debe subirse ni compartirse.
 3. **Datos personales:** `reference/pruebas-juego/` contiene tu `config.cfg`, `gameinfo.txt`, `addonlist.txt` y opciones de lanzamiento de Steam. También está fuera de git.
 4. **Marca incoherente:** el ejecutable, el instalador y los metadatos se llaman «ModLoader»; la interfaz, «EITOX».
-5. **Documentación desfasada:** `docs/paridad.md` (filas anteriores a la 0.5.0) y `docs/auditoria-2026-11-01.md`.
+5. **Documentación desfasada:** `docs/paridad.md` (filas anteriores a la 0.5.0) y `docs/auditorias/auditoria-2026-11-01.md`.
 6. **Sin comprobar en el juego:** D1/D2, D3, D5 y D6, y el comportamiento de H14 en partidas seguras.
 
 ## 7. Recomendaciones (por prioridad)

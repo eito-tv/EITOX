@@ -1,6 +1,6 @@
 # EITOX — Handoff para otro asistente
 
-Leer primero: este archivo, `AGENTES.md` (reglas del equipo) y `docs-proyecto/FLUJO_TRABAJO.md`. Después, según la tarea: `docs/EITOX_BEHAVIOR.md` (qué hace y qué toca) y `docs/EITOX_REVERSE_ENGINEERING.md` (de dónde sale cada decisión).
+Leer primero: este archivo, `AGENTES.md` (reglas del equipo) y `docs-proyecto/FLUJO_TRABAJO.md`. Después, según la tarea: `docs/referencia/EITOX_BEHAVIOR.md` (qué hace y qué toca) y `docs/referencia/EITOX_REVERSE_ENGINEERING.md` (de dónde sale cada decisión).
 
 ## 1. Resumen ejecutivo
 **EITOX** es una suite de escritorio para Left 4 Dead 2, de la marca personal Eito. Está hecha en C# con .NET 10 y WPF, sobre un motor independiente de la interfaz.
@@ -149,8 +149,8 @@ Regla: la interfaz nunca escribe archivos del juego. Si hace falta una operació
 Pegar en este orden (todo está en git, sin rutas personales ni secretos):
 1. `docs/EITOX_HANDOFF.md` (este archivo).
 2. `AGENTES.md` y `docs-proyecto/FLUJO_TRABAJO.md`: reglas del equipo.
-3. `docs/EITOX_BEHAVIOR.md`: qué hace y qué archivos toca.
-4. `docs/EITOX_REVERSE_ENGINEERING.md`: de dónde sale cada decisión.
+3. `docs/referencia/EITOX_BEHAVIOR.md`: qué hace y qué archivos toca.
+4. `docs/referencia/EITOX_REVERSE_ENGINEERING.md`: de dónde sale cada decisión.
 5. `docs/WORKFLOW.md` y `CHANGELOG.md`.
 6. Ejemplos: `docs/examples/gameinfo.original.txt`, `gameinfo.con-paquete-versus.txt`, `autoexec.cfg`, `ejemplo.mlpack.modloader.json` (y el ZIP `ejemplo.mlpack` si se puede adjuntar).
 7. Capturas de `docs/screenshots/` cuando existan (ver su `LEEME.md`).
@@ -171,4 +171,4 @@ Pegar en este orden (todo está en git, sin rutas personales ni secretos):
 - **`docs/paridad.md`** conserva filas de antes de la 0.5.0 (accesos directos con `--activate-profile`, «Perfiles»).
 - **Capas:** el CLI referencia el motor directamente y algunos ViewModels usan tipos del motor.
 - **Decisiones del equipo abiertas:** DU1–DU4 (`DUDAS.md`).
-- **Auditoría del 1/11:** algunos puntos se corrigieron después, sin comprobación específica (`docs/auditoria-2026-11-01.md`).
+- **Auditoría del 1/11:** algunos puntos se corrigieron después, sin comprobación específica (`docs/auditorias/auditoria-2026-11-01.md`).
