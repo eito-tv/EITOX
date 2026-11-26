@@ -11,6 +11,7 @@
 
 # La bitácora se une sola: dos ramas que añaden entradas arriba no chocan (ver FLUJO_TRABAJO.md).
 docs/cambios.md merge=union
+docs/cambios/*.md merge=union
 
 *.png binary
 *.ico binary
