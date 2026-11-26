@@ -3,7 +3,7 @@
 *Actualizado: 2026-11-26*
 
 ## Última sesión
-- **2026-11-26 · Reorganización de la carpeta** (rama `docs/reorganizar-carpeta`, PR pendiente de número): un solo documento de contexto ([AGENTES.md](AGENTES.md)) con `CLAUDE.md` y `AGENTS.md` como entradas cortas; `docs/` agrupado en `auditorias/`, `planes/` y `referencia/`; bitácora dividida por mes ([docs/cambios/](docs/cambios/)); buzón del chat de planeación en `docs-proyecto/chat/` con su [guía](docs-proyecto/PARA_CHAT_FLUJO.md); `_archive` fuera del repositorio (`..\_archive-ModLoader\`). Sin cambios de código.
+- **2026-11-26 · Reorganización de la carpeta** (#53, rama `docs/reorganizar-carpeta`): un solo documento de contexto ([AGENTES.md](AGENTES.md)) con `CLAUDE.md` y `AGENTS.md` como entradas cortas; `docs/` agrupado en `auditorias/`, `planes/` y `referencia/`; bitácora dividida por mes ([docs/cambios/](docs/cambios/)); buzón del chat de planeación en `docs-proyecto/chat/` con su [guía](docs-proyecto/PARA_CHAT_FLUJO.md); `_archive` fuera del repositorio (`..\_archive-ModLoader\`). Sin cambios de código.
 - **Falta:** revisión de Juan a este PR y a #52 (banner en pixel art). El que entre después se rebasa sobre `main`.
 
 ## Versión
