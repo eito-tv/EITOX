@@ -292,7 +292,7 @@ public sealed partial class BackgroundsViewModel(AppState state) : PageViewModel
                 "El menú de Left 4 Dead 2 usa videos Bink. Para convertir tu imagen, EITOX usa RAD Video Tools, el programa gratuito " +
                 "de Epic Games que los crea.\n\n" +
                 "Se descarga una sola vez (unos 1,3 MB) de radgametools.com, EITOX comprueba su firma digital y lo instala en su carpeta " +
-                "de datos. Windows lo mostrará en «Aplicaciones» y abrirá los archivos .bik con él.",
+                "de datos, sin pedir permisos de administrador.",
                 confirmText: "Descargar e instalar"))
         {
             Status = "Sin RAD Video Tools no se puede convertir la imagen.";
