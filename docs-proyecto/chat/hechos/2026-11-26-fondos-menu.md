@@ -50,3 +50,5 @@ Alto: escribe archivos del juego. Se reduce con respaldo de los originales, escr
 - PR 2: lo mismo con un MP4. Un video de más de 60 s o de más de 100 MB se recorta o se comprime, con aviso.
 - El peso de los .bik de prueba (imagen y video) queda anotado en el PR.
 - `dotnet test` en verde, EITOX actualizado en el Escritorio, `ESTADO.md` y `CHANGELOG.md` al día, y este archivo movido a `hechos/` con el resultado.
+
+Resultado: #57 (PR 1, imagenes) y PR 2 (videos) pendiente de abrir. RAD se instala desde RADTools.exe firmado por Epic Games (no hay 7z ni SHA1) y se usa /Bink1Old.
