@@ -40,4 +40,4 @@ Medio: no cambia cómo se escribe en el juego, solo el .bik que se genera.
 - El menú lateral dice «Menú principal», con las pestañas «Fondo» e «Íconos» (Íconos puede quedar vacía hasta su encargo).
 - `dotnet test` en verde, PR abierto, ESTADO y CHANGELOG al día, y este archivo movido a `hechos/`.
 
-Resultado: rama `feat/menu-principal-editor` (PR pendiente de abrir). Falta la confirmacion de Eito en el juego con los .bik de prueba (franja y brillo).
+Resultado: #60. Falta la confirmacion de Eito en el juego con los .bik de prueba (franja y brillo).
