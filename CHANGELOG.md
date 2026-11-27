@@ -5,7 +5,10 @@ Una entrada por versión, la más nueva arriba. La bitácora de cada sesión de 
 ## v0.6.0 (Sin publicar)
 
 ### Novedades
-- **Fondos del menú** (Eito), en su propia página «Fondos», debajo de Sprays: arrastra una imagen o un video y EITOX lo pone de fondo en el menú principal y en la selección de partida de Left 4 Dead 2.
+- **Menú principal** (Eito), en su propia página debajo de Sprays, con las pestañas «Fondo» e «Íconos». En «Fondo», arrastra una imagen o un video y EITOX lo pone de fondo en el menú principal y en la selección de partida de Left 4 Dead 2.
+  - Editor con vista previa como en el juego (un esquema del menú encima, que se puede ocultar): zoom y posición arrastrando, brillo, contraste, saturación, «Oscurecer» (el lado izquierdo, donde están las opciones) y desenfoque, con «Restablecer». Los ajustes del último fondo se guardan para retocarlo. En los videos: encuadre, brillo, saturación y subir el contraste.
+  - Sin la franja verde y morada de abajo: el video sale con lados múltiplos de 16 (1080p sale a 1920x1088).
+  - También se puede aplicar un `.bik` ya convertido.
   - Se usa la parte central en 16:9, con vista previa; sale como un video Bink 1 sin sonido (el menú tiene su música). Una foto de 4000x3000 queda en unos 2 MB.
   - Videos (MP4, MOV, M4V, WMV o AVI): como mucho 1920x1080, 30 fps y 60 s. Si es más largo se usan los primeros 60 s, y si pasaría de 100 MB se comprime más; en los dos casos te avisa. Un minuto de video queda en unos 70 MB.
   - El programa que convierte la imagen (RAD Video Tools, gratuito, de Epic Games) se descarga la primera vez, con tu permiso, y se comprueba su firma digital.

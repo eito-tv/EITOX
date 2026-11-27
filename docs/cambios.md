@@ -13,6 +13,17 @@ Agente · Rama · Commits
 
 ---
 
+## 2026-11-27 — Menú principal: editor del fondo y sin franja verde
+Claude Code (Opus 5.5) para Eito · feat/menu-principal-editor · commits de esta rama
+- Encargo `2026-11-27-menu-principal-editor.md`. «Fondos» pasa a «Menú principal» (debajo de Sprays) con pestañas «Fondo» e «Íconos» (vacía hasta su encargo).
+- Franja verde: los fondos del juego son 1280x720 (720 = 45 × 16) y el nuestro era 1920x1080 (1080 no es múltiplo de 16); Eito vio unos 8 px de basura verde y morada, justo lo que falta hasta 1088. `StillPlan` saca ahora lados múltiplos de 16 (1080p → 1920x1088, encuadre con esa forma; 0,7 % más alto, que el estiramiento a la pantalla no deja ver). Sin confirmar en el juego: van tres .bik de prueba (1080, 1088 y 720) en `Escritorio\EITOX_Builds\pruebas-menu-principal\`.
+- Brillo: medido con ffmpeg, la conversión no aclara (medias RGB 169,4/131,7/161,3 frente a 169,7/130,5/161,7; carta de 16 grises con ±1 nivel). La diferencia sale del juego al mostrarlo; la carta de grises de la prueba sirve para medirla con una captura de Eito y corregir la conversión.
+- Editor: `BackgroundEdits` (zoom 1–4 y posición del encuadre con la forma de la salida, brillo, contraste y saturación de `ImageEdits` de Sprays, oscurecer el lado izquierdo y desenfoque de caja en tres pasadas) y `BackgroundRenderer`, que dibuja la vista previa y el archivo final con el mismo código. Imagen: se dibuja a la salida, se guarda como BMP y RAD solo la comprime. Video: encuadre con `/Crop` y `/Scale`, brillo y saturación con `/Brightness` y `/Saturation`, y subir el contraste con `/Contrast` (RAD no baja el contraste ni oscurece por zonas ni desenfoca). Vista previa con un esquema genérico del menú (formas y palabras propias). Los ajustes del último fondo se guardan en `config\menu-background-editor.json`. Se puede aplicar un `.bik` ya hecho (lo valida y lo aplica tal cual).
+- Validación: `dotnet test` (pruebas nuevas del encuadre, zoom, posición, brillo/contraste/saturación iguales a Sprays, oscurecer, desenfoque, filtros de video y BMP); prueba en la app con UI Automation en un sandbox: foto con zoom 1,6, brillo 25 y oscurecer 70 → `.bik` «BIKi» 1920x1088 de 2,08 MB con los ajustes visibles; restaurar con hashes idénticos.
+- Pendiente: confirmación de Eito en el juego (franja y brillo) y, si la captura muestra que el juego aclara, la corrección en la conversión.
+
+---
+
 ## 2026-11-26 — Fondos del menú, PR 2: videos
 Claude Code (Opus 5.5) para Eito · feat/fondos-menu-video · commits de esta rama
 - RAD Video Tools lee MP4 (y MOV, M4V, WMV, AVI) por Media Foundation: no hace falta ffmpeg. `VideoPlan`: el mismo recorte 16:9 central y máximo 1920x1080 que una imagen, `/Include(s-t60)` si dura más de 60 s, `/AdjustFrameRate30`, `/NoSound` y `/DataRate` = mín(1 250 000 B/s, 90 % de 100 MB entre la duración). Si el resultado pasa de 100 MB se vuelve a comprimir con la velocidad escalada y, si aun así se pasa, se detiene sin tocar el juego.

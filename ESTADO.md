@@ -1,8 +1,13 @@
 # Estado de EITOX
 
-*Actualizado: 2026-11-26*
+*Actualizado: 2026-11-27*
 
-## Fondos del menú (en curso)
+## Menú principal (en curso)
+- Imagen (#57) y video (#58) fusionados en `main`; Eito los probó en el juego el 2026-11-27.
+- Editor (rama `feat/menu-principal-editor`): sección renombrada a «Menú principal» con pestañas «Fondo» e «Íconos»; editor con vista previa y esquema del menú; salida a lados múltiplos de 16 contra la franja verde. **Falta que Eito confirme en el juego** con `Escritorio\EITOX_Builds\pruebas-menu-principal\` (sin franja con 1920x1088, y el brillo de la carta de grises).
+- Siguientes: recorte por tiempo, calidad y hasta 5 fondos; íconos de los modos.
+
+## Fondos del menú (historial)
 - PR 1 (imágenes), rama `feat/fondos-menu-imagen`: sección «Fondos» debajo de Sprays; imagen → Bink 1 (`/Bink1Old`, «BIKi», el formato de los fondos del juego) con RAD Video Tools, aplicar con copia única de los originales, detectar si Steam los devolvió y «Volver al fondo original». Probado en sandbox con los fondos reales del juego copiados; **falta la prueba de Eito en el juego** (menú principal y selección de partida).
 - PR 2 (videos), rama `feat/fondos-menu-video` (sobre el PR 1): MP4, MOV, M4V, WMV y AVI directamente con RAD (sin ffmpeg); 16:9 central, máximo 1920x1080 y 30 fps, primeros 60 s con aviso, sin sonido y una velocidad de datos que lo deja bajo 100 MB (recompresión con aviso si se pasa). **Falta la prueba de Eito en el juego.**
 
