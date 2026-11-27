@@ -15,6 +15,15 @@ Aquí quedan las dos últimas semanas. Las entradas anteriores están, sin cambi
 
 ---
 
+## 2026-11-26 — Plan del rediseño «El Refugio» (0.7), sin implementar
+Claude Code (Opus 5.5) para Eito · docs/plan-refugio-0.7 · commits de esta rama
+- Encargo del chat de planeación `2026-11-26-plan-rediseno-refugio.md`: nuevo `docs/planes/rediseno-refugio-0.7.md` con los 10 puntos (cuándo, estilo, colores, paneles, íconos, propiedad intelectual, menú de 6, casuales, animaciones y reglas técnicas) y el enlace al lienzo; DU5 a DU10 en `DUDAS.md`; `ESTADO.md` lo cita en «Pendientes fuera de la v0.6.0».
+- Comprobado: licencias de Silkscreen y Rubik (OFL) y Permanent Marker (Apache 2.0, no OFL) en el repositorio de Google Fonts; contraste WCAG de la paleta: todo el texto pasa 4,5:1 sobre los fondos oscuros, y en los botones de color el texto debe ir oscuro.
+- Validación: solo documentación; sin código tocado.
+- Pendiente: decidir en la 0.7 si la pintada del banner (#52, Press Start 2P) se rehace con las fuentes del plan.
+
+---
+
 ## 2026-11-26 — Reorganización de la carpeta: un solo contexto, docs/ agrupado y buzón del chat
 Claude Code (Opus 5.5) para Eito · docs/reorganizar-carpeta · commits de esta rama
 - Contexto único: `AGENTES.md` (recibe «Commits y autoría», la regla del chat de planeación y la prohibición de `git clean`); `CLAUDE.md` (importa `@AGENTES.md`) y `AGENTS.md` quedan como entradas cortas. Se archivan fuera del repo `CONTEXTO_PARA_CLAUDE.md`, `docs/EITOX_HANDOFF.md` y `docs/EITOX_REPORT.md` (0.5.0, 298 pruebas); su mapa de la interfaz pasa a `docs-proyecto/LEEME.md`. `docs/WORKFLOW.md` se fusiona en `FLUJO_TRABAJO.md` («Carpetas y versiones», al día con `EITOX.iss` y `EITOX_DATA`).
