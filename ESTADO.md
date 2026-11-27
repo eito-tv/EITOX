@@ -3,6 +3,7 @@
 *Actualizado: 2026-11-26*
 
 ## Última sesión
+- **2026-11-26 · Decisiones del issue #15** (rama `feat/decisiones-issue-15`, sobre #54): DU11 a DU15 cerradas y DU16 abierta (Juan) en [DUDAS.md](DUDAS.md); redes de Eito en `Branding.cs` y donaciones en pausa; «Cambiar modo de carga…» oculto en los paquetes Versus; nota en el ADR 0001. El hueco de la columna de donaciones lo quita #52.
 - **2026-11-26 · Plan del rediseño «El Refugio» (0.7)** (rama `docs/plan-refugio-0.7`, sobre #53): decisiones de diseño de la 0.7 en [docs/planes/rediseno-refugio-0.7.md](docs/planes/rediseno-refugio-0.7.md) y DU5 a DU10 en [DUDAS.md](DUDAS.md). Licencias de las fuentes y contraste de la paleta comprobados. Solo documentos. #52 ya no tiene conflictos (merge de `main`, `66bf26d`).
 - **2026-11-26 · Reorganización de la carpeta** (#53, rama `docs/reorganizar-carpeta`): un solo documento de contexto ([AGENTES.md](AGENTES.md)) con `CLAUDE.md` y `AGENTS.md` como entradas cortas; `docs/` agrupado en `auditorias/`, `planes/` y `referencia/`; bitácora dividida por mes ([docs/cambios/](docs/cambios/)); buzón del chat de planeación en `docs-proyecto/chat/` con su [guía](docs-proyecto/PARA_CHAT_FLUJO.md); `_archive` fuera del repositorio (`..\_archive-ModLoader\`). Sin cambios de código.
 - **Falta:** revisión de Juan a este PR y a #52 (banner en pixel art). El que entre después se rebasa sobre `main`.
@@ -28,10 +29,11 @@ Checklist en el issue #15 (estado arriba).
 
 **Decisiones de Eito** (comentario del issue #15):
 - #11 (N-1): límite del paquete Versus, aviso a 2,5 GB o bloqueo; hoy solo se bloquea a 4 GB.
-- ~~`l4d2-banner.jpg`~~: resuelto en #52 (pendiente de revisión de Juan). Banner propio en pixel art (`banner-eitox.png`, propuesta C «Muro EITOX»). El JPG sigue en el historial (#13).
-- URL de donación y redes sociales para `Branding.cs` (los botones están ocultos sin ellas).
-- Paquetes › «Cambiar modo de carga…» (#16 fila 13): mantener el modo Addons o quitarlo.
-- Herramientas › Mira y Cámara (#16 filas 15 y 16): verificarlas en el juego u ocultarlas en la v0.6.0.
+- ~~`l4d2-banner.jpg`~~: resuelto en #52 (DU11, pendiente de revisión de Juan). Banner propio en pixel art (`banner-eitox.png`, propuesta C «Muro EITOX»). El JPG sigue en el historial (#13).
+- ~~Redes sociales y donación~~: redes en `Branding.cs` y donaciones en pausa (DU12 y DU13).
+- ~~Paquetes › «Cambiar modo de carga…»~~ (#16 fila 13): oculta en los paquetes Versus (DU14).
+- ~~Herramientas › Mira y Cámara~~ (#16 filas 15 y 16): se muestran; comprobación en servidor oficial en #35 (DU15).
+- Revisión en dos niveles (DU16): abierta, la responde Juan.
 
 **Publicación:**
 - #13 (F-6): rutas personales y secretos en el historial antes de hacer público el repositorio.

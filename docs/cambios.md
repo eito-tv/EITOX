@@ -15,6 +15,18 @@ Aquí quedan las dos últimas semanas. Las entradas anteriores están, sin cambi
 
 ---
 
+## 2026-11-26 — Decisiones del issue #15 en DUDAS.md y en la interfaz
+Claude Code (Opus 5.5) para Eito · feat/decisiones-issue-15 · commits de esta rama
+- Encargo del chat `2026-11-26-decisiones-issue-15.md`: DU11 (banner), DU12 (redes), DU13 (donaciones en pausa), DU14 (modo Addons oculto) y DU15 (Mira y Cámara visibles) en «Cerradas»; DU16 (revisión en dos niveles) en «Abiertas», responsable Juan. Las DU empiezan en 11 porque #54 ocupa DU5 a DU10.
+- `Branding.cs`: las cinco redes de Eito con su https; `DonationUrl` sigue en null. Que la columna de donaciones no deje hueco ya lo hace #52 (`f93218a`).
+- Paquetes: «Cambiar modo de carga…» se oculta en los paquetes Versus y sigue en los clásicos (addons), para que un paquete antiguo en modo clásico pueda volver a Versus. Sin tocar `ToggleMode`.
+- ADR 0001: nota fechada en la decisión B (el modo principal es el paquete Versus).
+- Mira (módulo de la mira) y Cámara (campo de visión y brazos, en Imagen) ya se mostraban: sin cambios de código.
+- Validación: ver el PR.
+- Pendiente: la comprobación de Mira y Cámara en servidor oficial (D5) en #35; respuesta de Juan a DU16.
+
+---
+
 ## 2026-11-26 — Plan del rediseño «El Refugio» (0.7), sin implementar
 Claude Code (Opus 5.5) para Eito · docs/plan-refugio-0.7 · commits de esta rama
 - Encargo del chat de planeación `2026-11-26-plan-rediseno-refugio.md`: nuevo `docs/planes/rediseno-refugio-0.7.md` con los 10 puntos (cuándo, estilo, colores, paneles, íconos, propiedad intelectual, menú de 6, casuales, animaciones y reglas técnicas) y el enlace al lienzo; DU5 a DU10 en `DUDAS.md`; `ESTADO.md` lo cita en «Pendientes fuera de la v0.6.0».
