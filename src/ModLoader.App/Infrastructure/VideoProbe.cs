@@ -16,6 +16,62 @@ public static class VideoProbe
 
     public static bool IsVideo(string path) => Extensions.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>
+    /// <paramref name="count"/> small pictures spread over the video, for the time line (on the UI thread, like
+    /// <see cref="ProbeAsync"/>). Empty when the video cannot be read.
+    /// </summary>
+    public static async Task<IReadOnlyList<BitmapSource>> ThumbnailsAsync(string path, double seconds, int count, int height = 54)
+    {
+        var player = new MediaPlayer { ScrubbingEnabled = true, IsMuted = true, Volume = 0 };
+        var opened = new TaskCompletionSource();
+        player.MediaOpened += (_, _) => opened.TrySetResult();
+        player.MediaFailed += (_, _) => opened.TrySetResult();
+        var thumbs = new List<BitmapSource>();
+        try
+        {
+            player.Open(new Uri(Path.GetFullPath(path)));
+            if (await Task.WhenAny(opened.Task, Task.Delay(TimeSpan.FromSeconds(20))) != opened.Task)
+            {
+                return thumbs;
+            }
+
+            player.Play();
+            for (var i = 0; i < 40 && player.NaturalVideoWidth == 0; i++)
+            {
+                await Task.Delay(50);
+            }
+
+            player.Pause();
+            if (player.NaturalVideoWidth == 0)
+            {
+                return thumbs;
+            }
+
+            var w = Math.Max(1, (int)(player.NaturalVideoWidth * height / (double)player.NaturalVideoHeight));
+            for (var i = 0; i < count; i++)
+            {
+                player.Position = TimeSpan.FromSeconds(seconds * (i + 0.5) / count);
+                await Task.Delay(i == 0 ? 250 : 120);
+                var visual = new DrawingVisual();
+                using (var dc = visual.RenderOpen())
+                {
+                    dc.DrawVideo(player, new Rect(0, 0, w, height));
+                }
+
+                var bmp = new RenderTargetBitmap(w, height, 96, 96, PixelFormats.Pbgra32);
+                bmp.Render(visual);
+                bmp.Freeze();
+                thumbs.Add(bmp);
+            }
+
+            return thumbs;
+        }
+        finally
+        {
+            player.Close();
+        }
+    }
+
     /// <summary>Opens <paramref name="path"/> on the UI thread (the player needs it) and grabs the frame at about one second.</summary>
     public static async Task<VideoInfo> ProbeAsync(string path, int maxEdge = 960)
     {
