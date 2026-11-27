@@ -13,6 +13,16 @@ Agente · Rama · Commits
 
 ---
 
+## 2026-11-26 — Fondos del menú, PR 1: imágenes
+Claude Code (Opus 5.5) para Eito · feat/fondos-menu-imagen · commits de esta rama
+- Encargo del chat `2026-11-26-fondos-menu.md`. Proyecto nuevo `ModLoader.Backgrounds`: `MenuBackgroundService` (aplicar, estado, volver a aplicar, restaurar), `BinkEncoder` + `StillPlan` (recorte 16:9 central, máximo 1920x1080 sin agrandar, 4 s a 24 fps, sin sonido, recompresión si pasa de 10 MB) y `RadVideoTools` (descarga, firma y instalación de RAD Video Tools). Página «Fondos» debajo de Sprays y aviso al iniciar si Steam devolvió los fondos.
+- Hallazgos que cambian el encargo: RAD ya no publica un 7z con contraseña y SHA1, sino `RADTools.exe` (instalador NSIS firmado por Epic Games, sin hash): se verifica la firma Authenticode y se instala con `/S /D=`. El compresor hace Bink 2 por defecto y `/Bink1` escribe «BIKk»; el juego trae binkw32 1.99r y sus fondos son «BIKi», así que se usa `/Bink1Old`. Los fondos del juego son 1280x720, 24 fps, 15 s, unos 9,7 MB cada uno y sin audio.
+- Respaldo: los 5 originales van una sola vez a un respaldo base de `BackupStore`, y solo si parecen los del juego (5 videos distintos): un fondo de EITOX o un mismo video con los 5 nombres (otro mod) no se guarda como original. Escritura: copia `.eitox-new` junto a cada archivo, cambio con `.eitox-prev` y vuelta atrás si algo falla; un cambio cortado se deshace antes del siguiente.
+- Validación: `dotnet build` sin advertencias; pruebas nuevas (recorte 16:9, respaldo único, otro mod, juego abierto, Steam restaura y se ofrece volver a aplicar, cambio cortado, cabeceras Bink); prueba de punta a punta con RAD real y los 5 fondos reales copiados a un sandbox: aplicar y restaurar con hashes idénticos. Foto de 4000x3000: 1,85 MB en 18 s.
+- Pendiente: prueba de Eito en el juego; PR 2 (videos).
+
+---
+
 ## 2026-11-23 — Banner de Inicio en pixel art propio (adiós a l4d2-banner.jpg)
 Claude Code (Opus 5.5) para Eito · feat/banner-pixel-art · commits de esta rama
 - `l4d2-banner.jpg` (parecía arte de Valve) se sustituye por `Assets/banner-eitox.png`: pixel art original de EITO, propuesta C («Muro EITOX») de las tres de `docs/banner-propuestas/`, generada con `scripts/arte/banner_eitox.py` sobre el kit de escenarios de la biblioteca de pixel art de EITO (importado, no copiado).

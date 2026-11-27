@@ -33,6 +33,16 @@ aplicación, en la carpeta `licencias`.
   comprueba su SHA-256 (`f15622d853e8260172812b657053460e20806f04b9e05147d49af7bed31a6e99`). Las imágenes del usuario
   nunca se envían: el modelo se ejecuta en el propio PC.
 
+### RAD Video Tools (compresor Bink)
+- Autor: Epic Games, Inc. (RAD Game Tools) — https://www.radgametools.com/bnkdown.htm
+- Licencia: la de RAD Video Tools, gratuita. No da permiso claro para redistribuirlo, así que EITOX no lo incluye.
+- EITOX descarga el instalador oficial (`RADTools.exe`, unos 1,3 MB) una sola vez, con permiso del usuario, la primera
+  vez que se aplica un fondo en «Fondos». RAD no publica un hash y el archivo cambia con cada versión, así que EITOX
+  comprueba su firma Authenticode con Windows (cadena válida y firmante «Epic Games Inc.» o «RAD Game Tools, Inc.»)
+  antes de ejecutarlo. Se instala en silencio en la carpeta de datos de EITOX (`tools\RADVideo`); el instalador lo
+  registra en «Aplicaciones» de Windows y asocia los archivos `.bik`, `.bk2` y `.smk`.
+- Las imágenes del usuario no salen del PC: la conversión es local.
+
 ## Usado para crear recursos (no va en el instalador)
 
 ### Press Start 2P (fuente)

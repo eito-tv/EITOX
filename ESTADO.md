@@ -1,6 +1,10 @@
 # Estado de EITOX
 
-*Actualizado: 2026-11-23*
+*Actualizado: 2026-11-26*
+
+## Fondos del menú (en curso)
+- PR 1 (imágenes), rama `feat/fondos-menu-imagen`: sección «Fondos» debajo de Sprays; imagen → Bink 1 (`/Bink1Old`, «BIKi», el formato de los fondos del juego) con RAD Video Tools, aplicar con copia única de los originales, detectar si Steam los devolvió y «Volver al fondo original». Probado en sandbox con los fondos reales del juego copiados; **falta la prueba de Eito en el juego** (menú principal y selección de partida).
+- PR 2 (videos): pendiente.
 
 ## Versión
 - En `main`: **0.6.0-beta.1**, con la auditoría, las correcciones, el rendimiento y la concha renovada ya integrados (#49, #48, #47, #50). Respaldo previo a esa tanda: tag `pre-mejoras` (= `4c696ae`). Detalle en [docs/auditoria-2026-11-13.md §6](docs/auditoria-2026-11-13.md) y [docs/plan-mejoras-2026-11-13.md](docs/plan-mejoras-2026-11-13.md).
