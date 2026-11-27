@@ -33,4 +33,4 @@ Bajo: solo documentación.
 - DUDAS.md tiene las decisiones del rediseño y ESTADO.md menciona el plan en «Pendientes fuera de la v0.6.0».
 - PR abierto y este archivo movido a `hechos/`.
 
-Resultado: rama `docs/plan-refugio-0.7` (PR pendiente de abrir).
+Resultado: #54 (rama `docs/plan-refugio-0.7`).
