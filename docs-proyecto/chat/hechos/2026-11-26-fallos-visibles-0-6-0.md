@@ -28,4 +28,4 @@ Bajo: interfaz y una cuenta compartida. La investigación del punto 4 es solo de
 - La causa del punto 4 está explicada en el PR y anotada en ESTADO.md.
 - `dotnet test` en verde, PR abierto y este archivo movido a `hechos/`.
 
-Resultado: rama `fix/fallos-visibles-0-6-0` (PR pendiente de abrir). El punto 1 (indicador FPS) no es de EITOX: es la capa de la NVIDIA App.
+Resultado: #56 (rama `fix/fallos-visibles-0-6-0`). El punto 1 (indicador FPS) no es de EITOX: es la capa de la NVIDIA App.
