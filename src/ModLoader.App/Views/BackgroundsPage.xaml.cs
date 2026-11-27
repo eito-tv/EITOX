@@ -4,7 +4,7 @@ using ModLoader.App.ViewModels;
 
 namespace ModLoader.App.Views;
 
-/// <summary>«Fondos». The code-behind only turns a dropped file into a call on the view model.</summary>
+/// <summary>«Fondos». The code-behind only turns a dropped picture or video into a call on the view model.</summary>
 public partial class BackgroundsPage : UserControl
 {
     public BackgroundsPage() => InitializeComponent();
@@ -12,7 +12,7 @@ public partial class BackgroundsPage : UserControl
     private BackgroundsViewModel? Vm => DataContext as BackgroundsViewModel;
 
     private static string? DroppedImage(DragEventArgs e) =>
-        e.Data.GetData(DataFormats.FileDrop) is string[] { Length: > 0 } files && BackgroundsViewModel.IsSupportedImage(files[0]) ? files[0] : null;
+        e.Data.GetData(DataFormats.FileDrop) is string[] { Length: > 0 } files && BackgroundsViewModel.IsSupported(files[0]) ? files[0] : null;
 
     private void OnDragOver(object sender, DragEventArgs e)
     {
