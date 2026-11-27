@@ -40,4 +40,4 @@ Alto: escribe en el juego y toca `addonlist.txt`. Se reduce tocando solo la entr
 - Las texturas nuevas tienen el mismo tamaño y formato que las originales (prueba).
 - `dotnet test` en verde, PR abierto, ESTADO y CHANGELOG al día, y este archivo movido a `hechos/`.
 
-Resultado: rama `feat/menu-principal-iconos` (PR pendiente de abrir). Falta que Eito lo vea en el juego.
+Resultado: #62. Falta que Eito lo vea en el juego.
