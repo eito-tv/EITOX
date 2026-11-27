@@ -68,6 +68,87 @@ public sealed partial class BackgroundSlotViewModel : ObservableObject
     public int SourceHeight { get; private set; }
     public double VideoSeconds { get; private set; }
 
+    /// <summary>Position among the five backgrounds (0–4).</summary>
+    public int Index { get; init; }
+
+    public string Label => string.Create(CultureInfo.CurrentCulture, $"Fondo {Index + 1}");
+
+    /// <summary>Start of the part of the video that becomes the background, in seconds.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TrimText))]
+    private double _trimStart;
+
+    /// <summary>End of that part, in seconds.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TrimText))]
+    private double _trimEnd;
+
+    /// <summary>The quality level chosen on the page (the same for every background).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TrimText), nameof(MaxPartSeconds))]
+    private VideoQuality _quality = VideoQuality.Balanced;
+
+    [ObservableProperty]
+    private IReadOnlyList<BitmapSource> _thumbnails = [];
+
+    /// <summary>The longest part the chosen level takes.</summary>
+    public double MaxPartSeconds => VideoQualityLevel.Of(Quality).MaxSeconds;
+
+    /// <summary>«Del 0:20 al 0:35 · 15 s · unos 37 MB», updated while the handles move.</summary>
+    public string TrimText
+    {
+        get
+        {
+            if (!IsVideo || VideoSeconds <= 0)
+            {
+                return string.Empty;
+            }
+
+            var plan = PlanVideo(crossfade: false);
+            return string.Create(CultureInfo.CurrentCulture,
+                $"Del {FormatDuration(plan.Start)} al {FormatDuration(plan.End)} · {plan.Seconds:0.#} s · unos {plan.EstimatedBytes / 1024d / 1024:0} MB");
+        }
+    }
+
+    /// <summary>What RAD will be asked for: frame, colour, the chosen part and the page's quality level.</summary>
+    public VideoPlan PlanVideo(bool crossfade) =>
+        VideoPlan.For(SourceWidth, SourceHeight, VideoSeconds, Edits, TrimStart, TrimEnd, Quality, crossfade);
+
+    partial void OnQualityChanged(VideoQuality value)
+    {
+        // A part longer than the new level allows is shortened from its start.
+        if (IsVideo && TrimEnd - TrimStart > MaxPartSeconds)
+        {
+            TrimEnd = TrimStart + MaxPartSeconds;
+        }
+    }
+
+    /// <summary>Moves one end of the part, keeping it at least 1 s long and within the level's longest part.</summary>
+    public void SetTrim(double start, double end, bool movingStart)
+    {
+        if (!IsVideo)
+        {
+            return;
+        }
+
+        start = Math.Clamp(start, 0, Math.Max(0, VideoSeconds - VideoPlan.MinSeconds));
+        end = Math.Clamp(end, Math.Min(VideoSeconds, start + VideoPlan.MinSeconds), VideoSeconds);
+        if (end - start > MaxPartSeconds)
+        {
+            if (movingStart)
+            {
+                end = start + MaxPartSeconds;
+            }
+            else
+            {
+                start = end - MaxPartSeconds;
+            }
+        }
+
+        TrimStart = start;
+        TrimEnd = end;
+    }
+
     public bool HasSource => SourcePath is not null;
     public bool IsPicture => HasSource && !IsVideo && !IsBink;
 
@@ -97,8 +178,9 @@ public sealed partial class BackgroundSlotViewModel : ObservableObject
     public static bool IsSupported(string path) => IsSupportedImage(path) || VideoProbe.IsVideo(path) || IsReadyBink(path);
 
     /// <summary>Opens a picture, video or .bik; throws a ModLoaderException with a readable message when it cannot.</summary>
-    public async Task LoadAsync(string file, BackgroundEdits? edits = null)
+    public async Task LoadAsync(string file, BackgroundEdits? edits = null, double? trimStart = null, double? trimEnd = null)
     {
+        Thumbnails = [];
         if (IsReadyBink(file))
         {
             MenuBackgroundService.ValidateBink(file);
@@ -113,6 +195,10 @@ public sealed partial class BackgroundSlotViewModel : ObservableObject
             var video = await VideoProbe.ProbeAsync(file, PreviewWidth);
             _ = VideoPlan.For(video.Width, video.Height, video.Seconds);
             SetSource(file, video: true, bink: false, video.Width, video.Height, video.Seconds, WicImageLoader.ToRgba(video.Frame), edits);
+            // By default the first seconds that fit the quality level, never a part picked at random.
+            var start = trimStart ?? 0;
+            SetTrim(start, trimEnd ?? start + MaxPartSeconds, movingStart: true);
+            Thumbnails = await VideoProbe.ThumbnailsAsync(file, video.Seconds, 10);
             return;
         }
 
@@ -153,6 +239,8 @@ public sealed partial class BackgroundSlotViewModel : ObservableObject
         IsVideo = IsBink = false;
         Preview = null;
         Info = string.Empty;
+        Thumbnails = [];
+        TrimStart = TrimEnd = 0;
         ApplyEdits(BackgroundEdits.None);
     }
 

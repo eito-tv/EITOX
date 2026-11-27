@@ -54,37 +54,106 @@ public sealed record StillPlan(int CropX, int CropY, int CropWidth, int CropHeig
     public static StillPlan Rendered(int width, int height) => new(0, 0, width, height, width, height);
 }
 
+public enum VideoQuality
+{
+    Light,
+    Balanced,
+    Maximum,
+}
+
 /// <summary>
-/// How a video becomes a menu background: the same 16:9 centre crop and 1920x1080 limit as a picture (<see cref="StillPlan"/>),
-/// at most <see cref="MaxSeconds"/> (longer ones are cut, with a warning), 30 frames per second at most and no sound (the menu has
-/// its own music). The data rate is chosen so the file stays under <see cref="MaxBytes"/>.
+/// A quality level for a video background: the size it may reach (<see cref="MaxBytes"/>), the data rate above which Bink 1
+/// gets no visibly better (<see cref="MaxRate"/>) and the lowest rate still worth showing (<see cref="MinRate"/>). The longest
+/// part of a video a level takes, <see cref="MaxSeconds"/>, is the one that still gets <see cref="MinRate"/>: the size is
+/// rate × length, so a shorter part gets more quality for the same megabytes.
 /// </summary>
-public sealed record VideoPlan(StillPlan Frame, double Seconds, bool Trimmed, int DataRate)
+public sealed record VideoQualityLevel(VideoQuality Quality, string Name, long MaxBytes, int MaxRate, int MinRate)
+{
+    /// <summary>No background is ever larger: L4D2 is a 32-bit game, and .bik files of about 350 MB are reported to crash it.</summary>
+    public const long HardCapBytes = 250L * 1024 * 1024;
+
+    /// <summary>Margin under <see cref="MaxBytes"/>: the data rate is an average, the file can come out a little larger.</summary>
+    public const double Margin = 0.9;
+
+    public double MaxSeconds => MaxBytes * Margin / MinRate;
+
+    public static IReadOnlyList<VideoQualityLevel> All { get; } =
+    [
+        new(VideoQuality.Light, "Ligero", 40L * 1024 * 1024, MaxRate: LightMaxRate, MinRate: LightMinRate),
+        new(VideoQuality.Balanced, "Equilibrado", 100L * 1024 * 1024, MaxRate: BalancedMaxRate, MinRate: BalancedMinRate),
+        new(VideoQuality.Maximum, "Máxima", 200L * 1024 * 1024, MaxRate: MaximumMaxRate, MinRate: MaximumMinRate),
+    ];
+
+    public static VideoQualityLevel Of(VideoQuality quality) => All.First(l => l.Quality == quality);
+
+    // Bytes per second at 1920x1088 and 30 fps, measured on L4D2 gameplay (the hard case: fast movement and noise), 4 s
+    // decoded with ffmpeg against the same frames (SSIM / PSNR): 0,625 MB/s 0,868 / 31,2 dB; 1,25 MB/s 0,906 / 33,3;
+    // 2,5 MB/s 0,941 / 36,3; 5 MB/s 0,969 / 40,5; 10 MB/s 0,989 / 46,5. An edited video with calmer pictures is above
+    // 0,99 from 0,6 MB/s. The minimum (1,25 MB/s, SSIM 0,91) sets each level's longest part: 30 s, 75 s and 75 s.
+    internal const int LightMaxRate = 2_500_000;
+    internal const int LightMinRate = 1_250_000;
+    internal const int BalancedMaxRate = 5_000_000;
+    internal const int BalancedMinRate = 1_250_000;
+    internal const int MaximumMaxRate = 10_000_000;
+    internal const int MaximumMinRate = 2_500_000;
+}
+
+/// <summary>
+/// How a video becomes a menu background: the same frame and 16:9 output as a picture (<see cref="StillPlan"/>), the part from
+/// <see cref="Start"/> to <see cref="End"/> (the player's choice, at most <see cref="VideoQualityLevel.MaxSeconds"/> of the
+/// level), always 30 fps and no sound (the menu has its own music). With <see cref="Crossfade"/>, the loop fades to black at the
+/// end and back at the start, so the jump does not show.
+/// </summary>
+public sealed record VideoPlan(StillPlan Frame, double SourceSeconds, double Start, double End, bool Trimmed, int DataRate, VideoQualityLevel Level)
 {
     /// <summary>RAD filters for the player's light and colour adjustments (see <see cref="BackgroundEdits.VideoFilters"/>).</summary>
     public IReadOnlyList<string> Filters { get; init; } = [];
 
-    public const int MaxSeconds = 60;
-    public const long MaxBytes = 100L * 1024 * 1024;
+    public bool Crossfade { get; init; }
 
-    /// <summary>
-    /// Bytes per second for a 1080p background: about twice the game's own 720p ones (9,7 MB for 15 s), which keeps a video
-    /// sharp and a 60 s one near 75 MB.
-    /// </summary>
-    public const int DefaultDataRate = 1_250_000;
+    /// <summary>Length of each half of the fade in the loop.</summary>
+    public const double FadeSeconds = 0.25;
 
-    public static VideoPlan For(int width, int height, double seconds, BackgroundEdits? edits = null)
+    /// <summary>Shortest part of a video that makes a background.</summary>
+    public const double MinSeconds = 1;
+
+    public double Seconds => End - Start;
+
+    /// <summary>What the file should weigh: the data rate times the length.</summary>
+    public long EstimatedBytes => (long)(DataRate * Seconds);
+
+    /// <summary>The whole video is used (RAD gets no /Include).</summary>
+    public bool IsWhole => Start <= 0.01 && End >= SourceSeconds - 0.05;
+
+    public static VideoPlan For(
+        int width,
+        int height,
+        double seconds,
+        BackgroundEdits? edits = null,
+        double? start = null,
+        double? end = null,
+        VideoQuality quality = VideoQuality.Balanced,
+        bool crossfade = true)
     {
         if (seconds <= 0)
         {
             throw new ModLoaderException(ErrorCode.InvalidFormat, "No se pudo leer la duración del video.");
         }
 
-        var used = Math.Min(seconds, MaxSeconds);
-        var budget = (int)(MaxBytes * 0.9 / used);
-        return new VideoPlan(StillPlan.For(width, height, edits), used, seconds > MaxSeconds, Math.Min(DefaultDataRate, budget))
+        var level = VideoQualityLevel.Of(quality);
+        var from = Math.Clamp(start ?? 0, 0, Math.Max(0, seconds - MinSeconds));
+        var to = Math.Clamp(end ?? seconds, from + Math.Min(MinSeconds, seconds), seconds);
+        var trimmed = to - from > level.MaxSeconds;
+        if (trimmed)
+        {
+            to = from + level.MaxSeconds;
+        }
+
+        var rate = (int)Math.Min(level.MaxRate, level.MaxBytes * VideoQualityLevel.Margin / (to - from));
+        return new VideoPlan(StillPlan.For(width, height, edits), seconds, from, to, trimmed, rate, level)
         {
             Filters = (edits ?? BackgroundEdits.None).VideoFilters(),
+            Crossfade = crossfade,
         };
     }
 }
@@ -144,7 +213,7 @@ public sealed class BinkEncoder(string radVideoPath, IOperationLog log)
 
     /// <summary>
     /// Converts a video (MP4, MOV, M4V, WMV or AVI: RAD reads them through Windows) into <paramref name="outputPath"/>.
-    /// Returns the size and whether it had to be compressed again to stay under <see cref="VideoPlan.MaxBytes"/>.
+    /// Returns the size and whether it had to be compressed again to stay under the level's size.
     /// </summary>
     public async Task<(long Size, bool Recompressed)> EncodeVideoAsync(string videoPath, VideoPlan plan, string outputPath, CancellationToken cancel = default)
     {
@@ -152,10 +221,10 @@ public sealed class BinkEncoder(string radVideoPath, IOperationLog log)
         await RunAsync(VideoArguments(videoPath, outputPath, plan, plan.DataRate), cancel, VideoTimeout).ConfigureAwait(false);
         var size = new FileInfo(outputPath).Length;
         var recompressed = false;
-        if (size > VideoPlan.MaxBytes)
+        if (size > plan.Level.MaxBytes)
         {
             // The data rate is a target, not a ceiling: scale it by how far the first pass overshot, with a margin.
-            var rate = (int)(plan.DataRate * (VideoPlan.MaxBytes * 0.85 / size));
+            var rate = (int)(plan.DataRate * (plan.Level.MaxBytes * 0.85 / size));
             log.Warn("menu-background", $"El video pesa {size} bytes; se vuelve a comprimir a {rate} bytes/s.");
             await RunAsync(VideoArguments(videoPath, outputPath, plan, rate), cancel, VideoTimeout).ConfigureAwait(false);
             size = new FileInfo(outputPath).Length;
@@ -163,10 +232,10 @@ public sealed class BinkEncoder(string radVideoPath, IOperationLog log)
         }
 
         MenuBackgroundService.ValidateBink(outputPath);
-        if (size > VideoPlan.MaxBytes)
+        if (size > VideoQualityLevel.HardCapBytes)
         {
             throw new ModLoaderException(ErrorCode.InsufficientSpace,
-                "El video sigue pesando más de 100 MB después de comprimirlo de nuevo. Prueba con un video más corto.");
+                "El video sigue pesando más de 250 MB después de comprimirlo de nuevo. Elige un tramo más corto o un nivel más ligero.");
         }
 
         return (size, recompressed);
@@ -186,9 +255,9 @@ public sealed class BinkEncoder(string radVideoPath, IOperationLog log)
             outputPath,
             "/Bink1Old",
         };
-        if (plan.Trimmed)
+        if (!plan.IsWhole)
         {
-            args.Add(string.Create(CultureInfo.InvariantCulture, $"/Include(s-t{VideoPlan.MaxSeconds})"));
+            args.Add(string.Create(CultureInfo.InvariantCulture, $"/Include(t{plan.Start:0.###}-t{plan.End:0.###})"));
         }
 
         args.AddRange(
@@ -197,12 +266,31 @@ public sealed class BinkEncoder(string radVideoPath, IOperationLog log)
             string.Create(CultureInfo.InvariantCulture, $"/Crop{frame.CropX},{frame.CropY},{frame.CropWidth},{frame.CropHeight}"),
             string.Create(CultureInfo.InvariantCulture, $"/Scale{frame.OutputWidth},{frame.OutputHeight}"),
             .. plan.Filters,
+            .. FadeArguments(plan),
             string.Create(CultureInfo.InvariantCulture, $"/DataRate{dataRate}"),
             "/NoSound",
             "/O",
             "/#",
         ]);
         return args;
+    }
+
+    /// <summary>
+    /// «Fundido en el bucle»: RAD cannot mix the end with the start without another program, so the loop dips to black instead,
+    /// a quarter of a second each way (frame ranges are times of the input, before /Include).
+    /// </summary>
+    internal static IReadOnlyList<string> FadeArguments(VideoPlan plan)
+    {
+        if (!plan.Crossfade || plan.Seconds < 4 * VideoPlan.FadeSeconds)
+        {
+            return [];
+        }
+
+        return
+        [
+            string.Create(CultureInfo.InvariantCulture, $"/Brightness0,1(t{plan.Start:0.###}-t{plan.Start + VideoPlan.FadeSeconds:0.###})"),
+            string.Create(CultureInfo.InvariantCulture, $"/Brightness1,0(t{plan.End - VideoPlan.FadeSeconds:0.###}-t{plan.End:0.###})"),
+        ];
     }
 
     /// <summary>
@@ -252,6 +340,15 @@ public sealed class BinkEncoder(string radVideoPath, IOperationLog log)
         }
 
         using var process = Process.Start(info) ?? throw new ModLoaderException(ErrorCode.NotFound, "No se pudo iniciar RAD Video Tools.");
+        try
+        {
+            // A long video keeps every core busy for minutes: below normal, the PC stays usable meanwhile.
+            process.PriorityClass = ProcessPriorityClass.BelowNormal;
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception)
+        {
+            // It already finished, or Windows did not allow it: the conversion runs at normal priority.
+        }
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancel);
         timeout.CancelAfter(limit ?? Timeout);
         try

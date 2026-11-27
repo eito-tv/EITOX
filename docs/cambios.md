@@ -13,6 +13,18 @@ Agente · Rama · Commits
 
 ---
 
+## 2026-11-27 — Menú principal: varios fondos, tramo de video y calidad medida
+Claude Code (Opus 5.5) para Eito · feat/menu-principal-videos (sobre #60) · commits de esta rama
+- Encargo `2026-11-27-menu-principal-videos-y-varios-fondos.md`.
+- Servicio: `Apply` recibe de 1 a 5 fondos y el archivo `i` lleva el fondo `i mod n` (con 2: A B A B A), así el juego solo muestra los del jugador. El registro guarda cada fondo (hash, tamaño, copia `applied-N.bik`) y qué lleva cada archivo; un registro del formato anterior (un solo hash y `applied.bik`) se sigue entendiendo. `Reapply` y `Restore` manejan varias copias; al aplicar menos fondos se borran las copias sobrantes.
+- Video: `VideoPlan` con el tramo elegido (`/Include(tA-tB)`, solo ese tramo va a RAD), siempre 30 fps (`/AdjustFrameRate30`, un video de 60 o 120 fps costaría el doble), niveles de calidad y «Fundido en el bucle» (RAD no mezcla dos tramos sin otro programa: el final funde a negro y el inicio vuelve desde negro, ¼ s cada uno, con `/Brightness0,1(…)` y `/Brightness1,0(…)`). RAD corre con prioridad baja.
+- Medición (gameplay de L4D2 de Eito y el video del aniversario, 4 s con los mismos cuadros para RAD y para la referencia, SSIM/PSNR con ffmpeg): gameplay a 1920x1088 — 0,625 MB/s 0,868; 1,25 MB/s 0,906; 2,5 MB/s 0,941; 5 MB/s 0,969; 10 MB/s 0,989. Niveles: Ligero 40 MB (hasta 2,5 MB/s, tramo de hasta 30 s), Equilibrado 100 MB (hasta 5 MB/s, 75 s), Máxima 200 MB (hasta 10 MB/s, 75 s); tope absoluto 250 MB. Un primer intento midió mal (el MP4 se leía desde cuadros distintos en RAD y en ffmpeg) y a plena carga; el equipo de Eito se apagó durante esa medición.
+- Interfaz: 5 casillas, línea de tiempo con 10 miniaturas y dos asas, «Reproducir el tramo» en bucle, duración y peso estimado a la vista, selector de calidad con aviso en «Máxima», «Fundido en el bucle», «Aplicar (n de 5)» con progreso por fondo y «Cancelar». Los ajustes, tramos, calidad y fundido de las 5 casillas se guardan (también lee el archivo del editor anterior).
+- Validación: `dotnet test` en verde (pruebas nuevas del reparto, varios fondos con restaurar y volver a aplicar, copias sobrantes, más de 5 fondos, registro antiguo, tramo exacto, niveles bajo su tope y 250 MB, 30 fps, fundido); prueba en la app con UI Automation (ver el PR).
+- Pendiente: prueba de Eito en el juego.
+
+---
+
 ## 2026-11-27 — Menú principal: editor del fondo y sin franja verde
 Claude Code (Opus 5.5) para Eito · feat/menu-principal-editor · commits de esta rama
 - Encargo `2026-11-27-menu-principal-editor.md`. «Fondos» pasa a «Menú principal» (debajo de Sprays) con pestañas «Fondo» e «Íconos» (vacía hasta su encargo).
