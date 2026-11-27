@@ -219,10 +219,12 @@
                             <!-- Time line: which part of the video becomes the background -->
                             <StackPanel Margin="0,14,0,0" Visibility="{Binding Slot.IsVideo, Converter={StaticResource BoolVis}}">
                                 <DockPanel Margin="0,0,0,6">
-                                    <ToggleButton x:Name="PlayButton" DockPanel.Dock="Right" Padding="10,4" Checked="OnPlayChecked" Unchecked="OnPlayUnchecked"
-                                                  AutomationProperties.Name="Reproducir el tramo">
-                                        <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE768;" Style="{StaticResource Icon}" FontSize="11" Margin="0,0,6,0"/><TextBlock Text="Reproducir el tramo"/></StackPanel>
-                                    </ToggleButton>
+                                    <Button x:Name="PlayButton" DockPanel.Dock="Right" Padding="10,4" Click="OnPlayClick" AutomationProperties.Name="Reproducir el tramo">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock x:Name="PlayGlyph" Text="&#xE768;" Style="{StaticResource Icon}" FontSize="11" Margin="0,0,6,0"/>
+                                            <TextBlock x:Name="PlayText" Text="Reproducir el tramo"/>
+                                        </StackPanel>
+                                    </Button>
                                     <TextBlock Text="TRAMO DEL VIDEO" Style="{StaticResource SectionLabel}" VerticalAlignment="Center"/>
                                 </DockPanel>
                                 <Grid x:Name="Timeline" Height="56" SizeChanged="OnTimelineSizeChanged" ClipToBounds="True">

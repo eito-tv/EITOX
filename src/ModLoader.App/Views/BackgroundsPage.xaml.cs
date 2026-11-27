@@ -130,22 +130,27 @@ public partial class BackgroundsPage : UserControl
 
     // ---- Playing the chosen part in a loop ----
 
-    private void OnPlayChecked(object sender, RoutedEventArgs e)
+    private void OnPlayClick(object sender, RoutedEventArgs e)
     {
+        if (_loop.IsEnabled)
+        {
+            StopPlayback();
+            return;
+        }
+
         if (_watchedSlot is not { IsVideo: true, SourcePath: { } path })
         {
-            PlayButton.IsChecked = false;
             return;
         }
 
         Player.Source = new Uri(path);
         Player.Visibility = Visibility.Visible;
         Player.Play();
-        SeekToStart();
         _loop.Start();
+        SeekToStart();
+        PlayText.Text = "Detener";
+        PlayGlyph.Text = "";
     }
-
-    private void OnPlayUnchecked(object sender, RoutedEventArgs e) => StopPlayback();
 
     private void SeekToStart()
     {
@@ -169,10 +174,8 @@ public partial class BackgroundsPage : UserControl
         Player.Stop();
         Player.Source = null;
         Player.Visibility = Visibility.Collapsed;
-        if (PlayButton.IsChecked == true)
-        {
-            PlayButton.IsChecked = false;
-        }
+        PlayText.Text = "Reproducir el tramo";
+        PlayGlyph.Text = "";
     }
 
     // ---- Files and the preview ----
