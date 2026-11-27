@@ -86,13 +86,16 @@ public sealed record VideoQualityLevel(VideoQuality Quality, string Name, long M
 
     public static VideoQualityLevel Of(VideoQuality quality) => All.First(l => l.Quality == quality);
 
-    // Bytes per second at 1920x1088 and 30 fps, from the measurements in the PR (SSIM against the source with ffmpeg).
-    internal const int LightMaxRate = 1_000_000;
-    internal const int LightMinRate = 500_000;
-    internal const int BalancedMaxRate = 2_500_000;
-    internal const int BalancedMinRate = 1_000_000;
-    internal const int MaximumMaxRate = 5_000_000;
-    internal const int MaximumMinRate = 2_000_000;
+    // Bytes per second at 1920x1088 and 30 fps, measured on L4D2 gameplay (the hard case: fast movement and noise), 4 s
+    // decoded with ffmpeg against the same frames (SSIM / PSNR): 0,625 MB/s 0,868 / 31,2 dB; 1,25 MB/s 0,906 / 33,3;
+    // 2,5 MB/s 0,941 / 36,3; 5 MB/s 0,969 / 40,5; 10 MB/s 0,989 / 46,5. An edited video with calmer pictures is above
+    // 0,99 from 0,6 MB/s. The minimum (1,25 MB/s, SSIM 0,91) sets each level's longest part: 30 s, 75 s and 75 s.
+    internal const int LightMaxRate = 2_500_000;
+    internal const int LightMinRate = 1_250_000;
+    internal const int BalancedMaxRate = 5_000_000;
+    internal const int BalancedMinRate = 1_250_000;
+    internal const int MaximumMaxRate = 10_000_000;
+    internal const int MaximumMinRate = 2_500_000;
 }
 
 /// <summary>
@@ -337,6 +340,15 @@ public sealed class BinkEncoder(string radVideoPath, IOperationLog log)
         }
 
         using var process = Process.Start(info) ?? throw new ModLoaderException(ErrorCode.NotFound, "No se pudo iniciar RAD Video Tools.");
+        try
+        {
+            // A long video keeps every core busy for minutes: below normal, the PC stays usable meanwhile.
+            process.PriorityClass = ProcessPriorityClass.BelowNormal;
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception)
+        {
+            // It already finished, or Windows did not allow it: the conversion runs at normal priority.
+        }
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancel);
         timeout.CancelAfter(limit ?? Timeout);
         try

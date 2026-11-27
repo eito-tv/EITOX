@@ -147,3 +147,44 @@ public class BackgroundEditsTests
         Assert.Equal(60, bytes[54]);
     }
 }
+
+public class BackgroundEditorStoreTests
+{
+    [Fact]
+    public void TheFiveSlotsTheirPartsAndTheQualityComeBack()
+    {
+        using var dir = new TempDir();
+        var store = new BackgroundEditorStore(new ModLoader.Core.AppDataPaths(dir.Path), new ModLoader.Logging.MemoryOperationLog());
+        var saved = new SavedBackgroundEditor
+        {
+            Quality = VideoQuality.Maximum,
+            Crossfade = false,
+            Slots = [new SavedBackground("a.mp4", BackgroundEdits.None with { Brightness = 10 }, 20, 35), null, new SavedBackground("b.png", BackgroundEdits.None)],
+        };
+
+        store.Save(saved);
+        var back = store.Load();
+
+        Assert.Equal(VideoQuality.Maximum, back.Quality);
+        Assert.False(back.Crossfade);
+        Assert.Equal(3, back.Slots.Count);
+        Assert.Equal((20.0, 35.0), (back.Slots[0]!.TrimStart!.Value, back.Slots[0]!.TrimEnd!.Value));
+        Assert.Equal(10, back.Slots[0]!.Edits.Brightness);
+        Assert.Null(back.Slots[1]);
+    }
+
+    [Fact]
+    public void TheFirstEditorsPlainListIsStillRead()
+    {
+        using var dir = new TempDir();
+        var paths = new ModLoader.Core.AppDataPaths(dir.Path);
+        File.WriteAllText(Path.Combine(paths.Config, "menu-background-editor.json"),
+            """[ { "SourcePath": "foto.png", "Edits": { "Zoom": 1.5, "Darken": 30 } } ]""");
+
+        var back = new BackgroundEditorStore(paths, new ModLoader.Logging.MemoryOperationLog()).Load();
+
+        Assert.Equal(VideoQuality.Balanced, back.Quality);
+        Assert.Equal("foto.png", Assert.Single(back.Slots)!.SourcePath);
+        Assert.Equal(1.5, back.Slots[0]!.Edits.Zoom);
+    }
+}
