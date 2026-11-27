@@ -32,4 +32,4 @@ Bajo: configuración y documentos.
 - AGENTES.md y FLUJO_TRABAJO.md dicen en pocas líneas qué modelo usar para qué, la regla de calidad del punto 1 y cómo cambiar de modelo (`/model opusplan`, `/model opus`).
 - `2026-11-27-modelos-por-tarea.md` ya no está en `entrantes/`, hay PR abierto y este archivo está movido a `hechos/`.
 
-Resultado: rama `docs/modelos-por-tarea` (PR pendiente de abrir). Falta comprobar en el CLI que Explore corre en Haiku (sesión de Claude Code sin iniciar en esta máquina).
+Resultado: #59. Falta comprobar en el CLI que Explore corre en Haiku (sesión de Claude Code sin iniciar en esta máquina).
