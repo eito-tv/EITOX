@@ -11,7 +11,7 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="28,22,28,20" MaxWidth="1100" HorizontalAlignment="Left">
             <TextBlock Text="Fondos" Style="{StaticResource Title}"/>
-            <TextBlock Text="Pon una imagen tuya de fondo en el menú de Left 4 Dead 2: el menú principal y la selección de partida."
+            <TextBlock Text="Pon una imagen o un video tuyo de fondo en el menú de Left 4 Dead 2: el menú principal y la selección de partida."
                        Style="{StaticResource Dim}" Margin="0,2,0,18"/>
 
             <!-- What the menu shows now -->
@@ -45,8 +45,8 @@
                     <!-- 16:9 preview; also the drop zone and, while empty, the «choose» button -->
                     <Viewbox Stretch="Uniform" VerticalAlignment="Top">
                         <Button Width="640" Height="360" Padding="0" Command="{Binding PickPictureCommand}" Cursor="Hand"
-                                AllowDrop="True" DragOver="OnDragOver" Drop="OnDrop" AutomationProperties.Name="Elegir o arrastrar una imagen"
-                                ToolTip="Arrastra una imagen aquí o haz clic para elegirla">
+                                AllowDrop="True" DragOver="OnDragOver" Drop="OnDrop" AutomationProperties.Name="Elegir o arrastrar una imagen o un video"
+                                ToolTip="Arrastra una imagen o un video aquí, o haz clic para elegirlo">
                             <Button.Template>
                                 <ControlTemplate TargetType="Button">
                                     <Border x:Name="Box" CornerRadius="10" BorderThickness="2" BorderBrush="{StaticResource Border}" Background="#0B0F19" ClipToBounds="True">
@@ -64,8 +64,8 @@
                                 <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center"
                                             Visibility="{Binding HasPicture, Converter={StaticResource Vis}, ConverterParameter=invert}">
                                     <TextBlock Text="&#xEB9F;" Style="{StaticResource Icon}" FontSize="44" Foreground="{StaticResource TextDim}" HorizontalAlignment="Center"/>
-                                    <TextBlock Text="Arrastra una imagen aquí" FontSize="20" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,12,0,4"/>
-                                    <TextBlock Text="o haz clic para elegirla (PNG, JPG o BMP)" Foreground="{StaticResource TextDim}" FontSize="15" HorizontalAlignment="Center"/>
+                                    <TextBlock Text="Arrastra una imagen o un video aquí" FontSize="20" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,12,0,4"/>
+                                    <TextBlock Text="o haz clic para elegirlo (PNG, JPG o MP4)" Foreground="{StaticResource TextDim}" FontSize="15" HorizontalAlignment="Center"/>
                                 </StackPanel>
                             </Grid>
                         </Button>
@@ -75,11 +75,11 @@
                         <TextBlock Text="Así se verá" Style="{StaticResource Subtitle}"/>
                         <TextBlock Text="{Binding PictureText}" Style="{StaticResource Dim}" Margin="0,4,0,0" Visibility="{Binding HasPicture, Converter={StaticResource Vis}}"/>
                         <TextBlock Style="{StaticResource Dim}" FontSize="12" Margin="0,10,0,0"
-                                   Text="El menú es panorámico (16:9): si tu imagen tiene otra forma, se usa su parte central, como en la vista previa. El juego la ajusta a tu pantalla."/>
+                                   Text="El menú es panorámico (16:9): si tu imagen o tu video tiene otra forma, se usa su parte central, como en la vista previa. Los videos van sin sonido (el menú tiene su música) y como mucho 60 s; convertirlos puede tardar unos minutos."/>
                         <Button Style="{StaticResource Cta}" Command="{Binding ApplyCommand}" HorizontalAlignment="Left" Margin="0,16,0,0" Padding="20,10">
                             <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE73E;" Style="{StaticResource Icon}" FontSize="13" Margin="0,0,8,0"/><TextBlock Text="Aplicar fondo"/></StackPanel>
                         </Button>
-                        <Button Content="Elegir otra imagen…" Command="{Binding PickPictureCommand}" HorizontalAlignment="Left" Margin="0,8,0,0"
+                        <Button Content="Elegir otro archivo…" Command="{Binding PickPictureCommand}" HorizontalAlignment="Left" Margin="0,8,0,0"
                                 Visibility="{Binding HasPicture, Converter={StaticResource Vis}}"/>
                         <StackPanel Margin="0,14,0,0" Visibility="{Binding IsBusy, Converter={StaticResource BoolVis}}">
                             <!-- Indeterminate while converting (RAD reports no progress); a real bar while writing the files. -->

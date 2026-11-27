@@ -13,6 +13,16 @@ Agente · Rama · Commits
 
 ---
 
+## 2026-11-26 — Fondos del menú, PR 2: videos
+Claude Code (Opus 5.5) para Eito · feat/fondos-menu-video · commits de esta rama
+- RAD Video Tools lee MP4 (y MOV, M4V, WMV, AVI) por Media Foundation: no hace falta ffmpeg. `VideoPlan`: el mismo recorte 16:9 central y máximo 1920x1080 que una imagen, `/Include(s-t60)` si dura más de 60 s, `/AdjustFrameRate30`, `/NoSound` y `/DataRate` = mín(1 250 000 B/s, 90 % de 100 MB entre la duración). Si el resultado pasa de 100 MB se vuelve a comprimir con la velocidad escalada y, si aun así se pasa, se detiene sin tocar el juego.
+- La página acepta videos: tamaño, duración y un cuadro de vista previa con el reproductor de Windows (`VideoProbe`), y avisa al aplicar si se recortó o se comprimió.
+- Medido: con la velocidad automática un video sintético de 70 s a 1440p60 (407 MB) quedaba en 133,5 MB; con la fija queda en 71,5 MB (60 s, 1920x1080, 30 fps) en 209 s. Uno de 10 s a 1080p: 11,9 MB en 23 s.
+- Validación: pruebas nuevas de `VideoPlan` y de los argumentos; conversión real de los dos videos; prueba en la app con UI Automation en un sandbox (ver el PR).
+- Pendiente: prueba de Eito en el juego.
+
+---
+
 ## 2026-11-26 — Fondos del menú, PR 1: imágenes
 Claude Code (Opus 5.5) para Eito · feat/fondos-menu-imagen · commits de esta rama
 - Encargo del chat `2026-11-26-fondos-menu.md`. Proyecto nuevo `ModLoader.Backgrounds`: `MenuBackgroundService` (aplicar, estado, volver a aplicar, restaurar), `BinkEncoder` + `StillPlan` (recorte 16:9 central, máximo 1920x1080 sin agrandar, 4 s a 24 fps, sin sonido, recompresión si pasa de 10 MB) y `RadVideoTools` (descarga, firma y instalación de RAD Video Tools). Página «Fondos» debajo de Sprays y aviso al iniciar si Steam devolvió los fondos.

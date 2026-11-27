@@ -201,3 +201,51 @@ public class StillPlanTests
         Assert.DoesNotContain(args, a => a.StartsWith("/Bink2", StringComparison.Ordinal) || a == "/Bink1");
     }
 }
+
+public class VideoPlanTests
+{
+    [Fact]
+    public void AShortVideoKeepsItsLengthAndTheDefaultRate()
+    {
+        var plan = VideoPlan.For(1920, 1080, 10);
+
+        Assert.False(plan.Trimmed);
+        Assert.Equal(10, plan.Seconds);
+        Assert.Equal(VideoPlan.DefaultDataRate, plan.DataRate);
+        Assert.Equal(new StillPlan(0, 0, 1920, 1080, 1920, 1080), plan.Frame);
+    }
+
+    [Fact]
+    public void ALongVideoIsCutTo60SecondsAndItsRateFitsUnder100MB()
+    {
+        var plan = VideoPlan.For(3840, 2160, 300);
+
+        Assert.True(plan.Trimmed);
+        Assert.Equal(VideoPlan.MaxSeconds, plan.Seconds);
+        Assert.True(plan.DataRate * (double)VideoPlan.MaxSeconds < VideoPlan.MaxBytes);
+        Assert.Equal(1920, plan.Frame.OutputWidth);
+    }
+
+    [Fact]
+    public void TheCompressorTakesOnlyTheFirstMinuteWithoutSoundAtMost30Fps()
+    {
+        var plan = VideoPlan.For(2560, 1440, 70);
+
+        var args = BinkEncoder.VideoArguments("video.mp4", "out.bik", plan, plan.DataRate);
+
+        Assert.Equal(["Bink", "video.mp4", "out.bik", "/Bink1Old"], args.Take(4));
+        Assert.Contains("/Include(s-t60)", args);
+        Assert.Contains("/AdjustFrameRate30", args);
+        Assert.Contains("/NoSound", args);
+        Assert.Contains("/Scale1920,1080", args);
+        Assert.Contains($"/DataRate{plan.DataRate}", args);
+    }
+
+    [Fact]
+    public void AVideoWithinTheLimitIsNotCut() =>
+        Assert.DoesNotContain(BinkEncoder.VideoArguments("v.mp4", "o.bik", VideoPlan.For(1280, 720, 59), 1000), a => a.StartsWith("/Include", StringComparison.Ordinal));
+
+    [Fact]
+    public void AVideoWithoutALengthIsRefused() =>
+        Assert.Equal(ErrorCode.InvalidFormat, Assert.Throws<ModLoaderException>(() => VideoPlan.For(1920, 1080, 0)).Code);
+}

@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using ModLoader.App.Infrastructure;
 using ModLoader.Backgrounds;
 using ModLoader.Core;
 using ModLoader.Services;
@@ -11,13 +12,15 @@ using ModLoader.Services;
 namespace ModLoader.App.ViewModels;
 
 /// <summary>
-/// «Fondos»: a picture of the player's choice as the background of L4D2's menus (main menu and match selection). The picture
-/// is cropped to 16:9 from its centre, turned into a short Bink loop with RAD Video Tools and written over the game's five
-/// background videos; «Volver al fondo original» puts the game's own back.
+/// «Fondos»: a picture or a video of the player's choice as the background of L4D2's menus (main menu and match selection).
+/// It is cropped to 16:9 from its centre, turned into a Bink 1 video with RAD Video Tools (a picture becomes a short loop, a
+/// video keeps its first 60 s, without sound) and written over the game's five background videos; «Volver al fondo original»
+/// puts the game's own back.
 /// </summary>
 public sealed partial class BackgroundsViewModel(AppState state) : PageViewModel(state)
 {
-    public const string ImageFilter = "Imágenes|*.png;*.jpg;*.jpeg;*.bmp";
+    public const string MediaFilter =
+        "Imágenes y videos|*.png;*.jpg;*.jpeg;*.bmp;*.mp4;*.m4v;*.mov;*.wmv;*.avi|Imágenes|*.png;*.jpg;*.jpeg;*.bmp|Videos|*.mp4;*.m4v;*.mov;*.wmv;*.avi";
 
     public override string Title => "Fondos";
     public override string Glyph => ""; // TV monitor (Segoe Fluent / MDL2)
@@ -56,10 +59,15 @@ public sealed partial class BackgroundsViewModel(AppState state) : PageViewModel
 
     private StillPlan? _plan;
 
+    /// <summary>Set when the chosen file is a video (null for a picture).</summary>
+    private VideoPlan? _videoPlan;
+
     public bool HasPicture => PicturePath is not null;
 
     public static bool IsSupportedImage(string path) =>
         Path.GetExtension(path).ToLowerInvariant() is ".png" or ".jpg" or ".jpeg" or ".bmp";
+
+    public static bool IsSupported(string path) => IsSupportedImage(path) || VideoProbe.IsVideo(path);
 
     public override Task OnShownAsync() => RefreshAsync(offerReapply: false);
 
@@ -79,20 +87,26 @@ public sealed partial class BackgroundsViewModel(AppState state) : PageViewModel
     }
 
     [RelayCommand]
-    private void PickPicture()
+    private async Task PickPicture()
     {
-        if (Dialogs.OpenFile(ImageFilter) is { } file)
+        if (Dialogs.OpenFile(MediaFilter) is { } file)
         {
-            LoadPicture(file);
+            await LoadPicture(file);
         }
     }
 
     [RelayCommand]
-    private void LoadPicture(string? file)
+    private async Task LoadPicture(string? file)
     {
-        if (file is null || !IsSupportedImage(file))
+        if (file is null || !IsSupported(file))
         {
-            Status = "Elige una imagen PNG, JPG o BMP.";
+            Status = "Elige una imagen (PNG, JPG o BMP) o un video (MP4).";
+            return;
+        }
+
+        if (VideoProbe.IsVideo(file))
+        {
+            await LoadVideoAsync(file);
             return;
         }
 
@@ -108,6 +122,7 @@ public sealed partial class BackgroundsViewModel(AppState state) : PageViewModel
             preview.Freeze();
 
             _plan = plan;
+            _videoPlan = null;
             Preview = preview;
             PicturePath = file;
             var cropped = plan.CropWidth != frame.PixelWidth || plan.CropHeight != frame.PixelHeight;
@@ -120,6 +135,48 @@ public sealed partial class BackgroundsViewModel(AppState state) : PageViewModel
             Status = ex is ModLoaderException ? ex.Message : "No se pudo abrir esa imagen. Prueba con otra (PNG o JPG).";
         }
     }
+
+    private async Task LoadVideoAsync(string file)
+    {
+        try
+        {
+            var info = await VideoProbe.ProbeAsync(file);
+            var plan = VideoPlan.For(info.Width, info.Height, info.Seconds);
+            // The frame was read at most 960 px wide: the crop is scaled to it.
+            var k = info.Frame.PixelWidth / (double)info.Width;
+            var rect = new Int32Rect(
+                (int)(plan.Frame.CropX * k), (int)(plan.Frame.CropY * k),
+                Math.Max(1, Math.Min(info.Frame.PixelWidth, (int)(plan.Frame.CropWidth * k))),
+                Math.Max(1, Math.Min(info.Frame.PixelHeight, (int)(plan.Frame.CropHeight * k))));
+            var preview = new CroppedBitmap(info.Frame, rect);
+            preview.Freeze();
+
+            _plan = plan.Frame;
+            _videoPlan = plan;
+            Preview = preview;
+            PicturePath = file;
+            var notes = new List<string> { "sin sonido" };
+            if (plan.Frame.CropWidth != info.Width || plan.Frame.CropHeight != info.Height)
+            {
+                notes.Add("se usa el centro en 16:9");
+            }
+
+            if (plan.Trimmed)
+            {
+                notes.Add(string.Create(CultureInfo.CurrentCulture, $"dura más de {VideoPlan.MaxSeconds} s: se usarán los primeros {VideoPlan.MaxSeconds}"));
+            }
+
+            PictureText = string.Create(CultureInfo.CurrentCulture,
+                $"{Path.GetFileName(file)} · {info.Width}x{info.Height} · {FormatDuration(info.Seconds)} · {string.Join(" · ", notes)}");
+        }
+        catch (ModLoaderException ex)
+        {
+            Status = ex.Message;
+        }
+    }
+
+    private static string FormatDuration(double seconds) =>
+        TimeSpan.FromSeconds(seconds).ToString(seconds >= 3600 ? @"h\:mm\:ss" : @"m\:ss", CultureInfo.InvariantCulture);
 
     private bool CanApply() => PicturePath is not null && !IsBusy;
 
@@ -144,10 +201,34 @@ public sealed partial class BackgroundsViewModel(AppState state) : PageViewModel
         }
 
         Progress = null;
-        Status = "Convirtiendo la imagen…";
         var output = Path.Combine(Context.Paths.Cache, "menu-background.bik");
         var encoder = new BinkEncoder(rad, Context.Log);
-        var size = await encoder.EncodeStillAsync(picture, plan, output);
+        long size;
+        var notes = new List<string>();
+        if (_videoPlan is { } video)
+        {
+            Status = "Convirtiendo el video (puede tardar unos minutos)…";
+            (size, var recompressed) = await encoder.EncodeVideoAsync(picture, video, output);
+            if (video.Trimmed)
+            {
+                notes.Add(string.Create(CultureInfo.CurrentCulture, $"se usaron los primeros {VideoPlan.MaxSeconds} s"));
+            }
+
+            var sourceBytes = new FileInfo(picture).Length;
+            if (recompressed)
+            {
+                notes.Add("se comprimió más para no pasar de 100 MB");
+            }
+            else if (sourceBytes > VideoPlan.MaxBytes)
+            {
+                notes.Add($"pesaba {FormatMb(sourceBytes)} y se comprimió a {FormatMb(size)} para no pasar de 100 MB");
+            }
+        }
+        else
+        {
+            Status = "Convirtiendo la imagen…";
+            size = await encoder.EncodeStillAsync(picture, plan, output);
+        }
 
         Status = "Escribiendo el fondo en el juego…";
         var progress = new Progress<double>(p => Progress = p);
@@ -155,7 +236,12 @@ public sealed partial class BackgroundsViewModel(AppState state) : PageViewModel
         TryDelete(output);
         Progress = null;
         await RefreshAsync(offerReapply: false);
-        Status = string.Create(CultureInfo.CurrentCulture, $"✓ Fondo aplicado ({FormatMb(size)}). Abre Left 4 Dead 2 para verlo.");
+        var extra = notes.Count > 0 ? " Aviso: " + string.Join("; ", notes) + "." : string.Empty;
+        Status = string.Create(CultureInfo.CurrentCulture, $"✓ Fondo aplicado ({FormatMb(size)}).{extra} Abre Left 4 Dead 2 para verlo.");
+        if (notes.Count > 0)
+        {
+            Dialogs.Info("Fondo aplicado", $"Tu video ya es el fondo del menú, con un cambio: {string.Join("; ", notes)}.");
+        }
     });
 
     [RelayCommand(CanExecute = nameof(CanReapply))]
@@ -251,7 +337,7 @@ public sealed partial class BackgroundsViewModel(AppState state) : PageViewModel
         Details = string.Join('\n',
             $"Carpeta: {service.MediaDir}",
             $"Archivos: {string.Join(", ", MenuBackgroundService.FileNames)} (el mismo video con los 5 nombres)",
-            status.AppliedBytes is { } bytes ? $"Fondo aplicado: {FormatMb(bytes)}, Bink 1 (BIKi), {BinkEncoder.FrameRate} fps, {BinkEncoder.StillSeconds} s en bucle, sin sonido" : "Fondo aplicado: ninguno",
+            status.AppliedBytes is { } bytes ? $"Fondo aplicado: {FormatMb(bytes)}, Bink 1 (BIKi), sin sonido (imagen: {BinkEncoder.StillSeconds} s a {BinkEncoder.FrameRate} fps; video: hasta {VideoPlan.MaxSeconds} s a 30 fps)" : "Fondo aplicado: ninguno",
             $"Copia de los originales: {(status.HasOriginalBackup ? "sí" : "no")}",
             $"RAD Video Tools: {Context.RadTools.FindExecutable() ?? "sin instalar (se descarga al aplicar el primer fondo)"}");
 
