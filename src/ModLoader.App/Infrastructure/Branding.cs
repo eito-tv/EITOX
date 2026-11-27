@@ -19,13 +19,14 @@ public static class Branding
 
     public static readonly IReadOnlyList<(string Name, string? Url)> Socials =
     [
-        ("YouTube", null),
-        ("Twitch", null),
-        ("TikTok", null),
-        ("X", null),
-        ("Discord", null),
+        ("YouTube", "https://www.youtube.com/@eito_ttv"),
+        ("Twitch", "https://www.twitch.tv/eito_ttv"),
+        ("TikTok", "https://www.tiktok.com/@eito_mvp"),
+        ("X", "https://x.com/Lixy_TTV"),
+        ("Discord", "https://discord.gg/ReUtMYvgrx"),
     ];
 
+    /// <summary>Donations are paused until Eito can receive payments (DU12): null keeps the button hidden.</summary>
     public static string? DonationUrl => null;
 
     /// <summary>Public feedback channel (an https invite to the beta channel). Null: the Feedback page asks to send it to Eito directly.</summary>
