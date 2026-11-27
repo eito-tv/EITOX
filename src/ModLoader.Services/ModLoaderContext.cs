@@ -89,6 +89,7 @@ public sealed class GameServices
         Sprays = new SprayInstaller(game, ctx.Paths, ctx.Journal, ctx.Trash, ctx.Log);
         Diagnostics = new DiagnosticsService(game, Engine, ctx.Journal, ctx.Backups, ctx.Scanner, ctx.Monitor, ctx.Log, ctx.LibraryStore);
         Backgrounds = new MenuBackgroundService(game, ctx.Paths, ctx.Backups, ctx.Monitor.IsGameRunning, ctx.Log);
+        MenuIcons = new MenuIconService(game, ctx.Paths, ctx.Journal, ctx.Monitor.IsGameRunning, ctx.Log);
     }
 
     public GameInstallation Game { get; }
@@ -110,6 +111,9 @@ public sealed class GameServices
 
     /// <summary>Fondos: the background of the game's menus (left4dead2\media\l4d2_background01-05.bik).</summary>
     public MenuBackgroundService Backgrounds { get; }
+
+    /// <summary>«Menú principal › Íconos»: the player's own icons for the game modes (an addon of EITOX's own).</summary>
+    public MenuIconService MenuIcons { get; }
 }
 
 /// <summary>
