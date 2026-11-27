@@ -12,6 +12,14 @@ Durante el desarrollo se usaron **ChatGPT**, **Claude** y **DeepSeek** como herr
 investigación, la programación, la revisión y la resolución de problemas. Las decisiones, la integración, las pruebas y
 la dirección del proyecto se hicieron dentro del proyecto, por su creador.
 
+## Arte
+| Recurso | Origen | Licencia |
+|---|---|---|
+| Logo EITO (`Assets/eito-rgb.png`, `Assets/eito-white.png`) | Arte de marca de Eito | Propiedad de Eito |
+| Banner de Inicio (`Assets/banner-eitox.png`) | Pixel art original de EITO, generado con `scripts/arte/banner_eitox.py` a partir del kit de escenarios procedurales y de los sprites de infectados comunes de la biblioteca de pixel art de EITO (en silueta). No usa capturas, texturas, logos ni tipografías de Valve. | Propiedad de Eito |
+| Pintada «EITOX» del banner | Fuente Press Start 2P de CodeMan38, rasterizada sin modificar | SIL OFL 1.1 (ver `THIRD-PARTY-NOTICES`) |
+| Paleta del banner | Colores de los escenarios del kit y de la web de EITO (eito-tv.github.io) | Propiedad de Eito |
+
 ## Componentes de terceros
 .NET y WPF (MIT), CommunityToolkit.Mvvm (MIT), ONNX Runtime (MIT) y el modelo anime-segmentation de SkyTNT (Apache-2.0,
 se descarga aparte). Detalle en `THIRD-PARTY-NOTICES`.

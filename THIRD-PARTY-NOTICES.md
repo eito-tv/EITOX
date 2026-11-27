@@ -33,6 +33,16 @@ aplicación, en la carpeta `licencias`.
   comprueba su SHA-256 (`f15622d853e8260172812b657053460e20806f04b9e05147d49af7bed31a6e99`). Las imágenes del usuario
   nunca se envían: el modelo se ejecuta en el propio PC.
 
+## Usado para crear recursos (no va en el instalador)
+
+### Press Start 2P (fuente)
+- Autor: CodeMan38 — http://www.zone38.net/ y https://github.com/google/fonts/tree/main/ofl/pressstart2p
+- Licencia: SIL Open Font License 1.1. Copyright 2012 The Press Start 2P Project Authors (cody@zone38.net), with
+  Reserved Font Name "Press Start 2P".
+- Uso: la pintada «EITOX» del banner de Inicio (`src/ModLoader.App/Assets/banner-eitox.png`) está rasterizada con esta
+  fuente sin modificarla. EITOX no distribuye el archivo de la fuente. La OFL no se aplica a los documentos creados con
+  la fuente (cláusula 5).
+
 ## Marcas
 Left 4 Dead 2, Steam y Valve son marcas de Valve Corporation. Left 4 Dead se creó con Turtle Rock Studios. EITOX es un
 proyecto independiente y no es un producto oficial de Valve ni de Turtle Rock Studios, ni está patrocinado por ellos.

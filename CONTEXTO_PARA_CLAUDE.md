@@ -131,7 +131,7 @@ src/ModLoader.App   (WPF)            src/ModLoader.Cli  (modloader-cli)
 |---|---|
 | Ventana principal | `src/ModLoader.App/MainWindow.xaml` (+ `.xaml.cs`) |
 | Recursos globales (colores, estilos, botones, filas, chips) | `src/ModLoader.App/Themes/Theme.xaml`; unión de diccionarios en `src/ModLoader.App/App.xaml` |
-| Logo y banner | `src/ModLoader.App/Themes/Logo.xaml`, `src/ModLoader.App/Assets/` (`eito-rgb.png`, `eito-white.png`, `l4d2-banner.jpg`) |
+| Logo y banner | `src/ModLoader.App/Themes/Logo.xaml`, `src/ModLoader.App/Assets/` (`eito-rgb.png`, `eito-white.png`, `banner-eitox.png`: pixel art propio, ver `docs/banner-propuestas/LEEME.md`) |
 | **Vista del ModLoader** | `src/ModLoader.App/Views/LibraryPage.xaml` + `src/ModLoader.App/ViewModels/LibraryViewModel.cs` (incluye `ModItemViewModel`) |
 | Paquetes de mods | Plantilla en `Views/Pages.xaml`; `ViewModels/PackagesViewModel.cs`, `PackageEditorViewModel.cs`, `Views/PackageEditorWindow.xaml` |
 | Conflictos | `Views/ConflictsWindow.xaml`, `ViewModels/ConflictResolutionViewModel.cs` |
