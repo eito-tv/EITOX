@@ -23,6 +23,13 @@ Claude Code (Opus 5.5) para Eito · feat/banner-pixel-art · commits de esta ram
 - Validación: `dotnet build` sin advertencias; `dotnet test` 534/534; capturas de Inicio al 100 % (modo `--screenshots`) y al 125 % (app real): bloques de 2×2 exactos al 100 %, 2/3 px alternos y sin suavizado al 125 %.
 - Pendiente: probar a 150 % y 200 % en una pantalla real; marcar en `ESTADO.md` la decisión del banner como resuelta cuando se fusione.
 
+## 2026-11-23 — ESTADO.md al día tras #49 y #50
+Claude Code (Opus 5.5) para Eito · docs/estado-2026-11-23 · este commit
+- `ESTADO.md` decía que #49 estaba pendiente (fecha 13-nov). Ahora refleja `main`: 0.6.0-beta.1 con #47–#50, ramas remotas ya contenidas, una sección «Siguiente paso: cerrar la v0.6.0» (pruebas a mano de #35, decisiones de Eito del issue #15, F-6 y P-3/P-4/P-6/P-7/P-8 de la revisión de #49) y otra de pendientes fuera de la v0.6.0 (#38, E4, A16, C1, E10, E-8, E-18, #19, #21, #22).
+- Hallazgos: H-10, N-4 y N-5 pasan a «Corregido» (#49: C12, C3, I6) tras comprobarlo en `InstallEngine.cs` y `Shell.cs` (`WatchGameAsync` con `try/catch`, `CanLaunch => GameFound && !GameRunning`); H-8 queda parcial (vaciar con confirmación, sin límite).
+- Validación: solo documentación; sin código tocado. UTF-8 sin caracteres rotos.
+- Pendiente: marcar en el issue #15 las casillas ya corregidas (H-1, H-2, H-3, H-6, H-7, #12).
+
 ---
 
 ## 2026-11-22 — Skill de principios de ingeniería y producto en el repositorio
