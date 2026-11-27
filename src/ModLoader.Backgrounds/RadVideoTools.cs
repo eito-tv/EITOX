@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography.X509Certificates;
@@ -9,7 +10,7 @@ namespace ModLoader.Backgrounds;
 /// <summary>
 /// RAD Video Tools (Epic Games), the free Bink compressor. Its licence does not clearly allow shipping it, so EITOX downloads the
 /// official installer the first time it is needed, with the user's permission, checks its Authenticode signature (RAD publishes
-/// no hash, and the file changes with every release) and installs it silently into EITOX's data folder.
+/// no hash, and the file changes with every release) and installs it silently into EITOX's data folder, without administrator rights.
 /// </summary>
 public sealed class RadVideoTools(AppDataPaths paths, HttpClient http, IOperationLog log)
 {
@@ -78,10 +79,44 @@ public sealed class RadVideoTools(AppDataPaths paths, HttpClient http, IOperatio
             log.Info("rad-tools", $"Instalador de RAD Video Tools descargado y firmado por {publisher}.",
                 new Dictionary<string, string> { ["sha256"] = AtomicFile.Sha256(installer) });
 
-            Directory.CreateDirectory(InstallDir);
-            // NSIS installer: /S silent, /D= destination (must be last and unquoted).
-            var info = new ProcessStartInfo(installer, $"/S /D={InstallDir}") { UseShellExecute = false, CreateNoWindow = true };
-            using var process = Process.Start(info) ?? throw new ModLoaderException(ErrorCode.NotFound, "No se pudo iniciar el instalador de RAD Video Tools.");
+            return await RunInstallerAsync(installer, cancel).ConfigureAwait(false);
+        }
+        finally
+        {
+            foreach (var f in new[] { part, installer })
+            {
+                if (File.Exists(f))
+                {
+                    File.Delete(f);
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// Runs the (already verified) installer silently into <see cref="InstallDir"/>. Its manifest asks for administrator
+    /// rights, which a process started this way cannot request («La operación solicitada requiere elevación»). The
+    /// RunAsInvoker compatibility layer of Windows runs it with the user's own rights instead: no UAC prompt, the files go to
+    /// EITOX's data folder, and nothing is written system-wide (no entry in «Aplicaciones», no .bik association).
+    /// </summary>
+    internal async Task<string> RunInstallerAsync(string installer, CancellationToken cancel = default)
+    {
+        Directory.CreateDirectory(InstallDir);
+        // NSIS installer: /S silent, /D= destination (must be last and unquoted).
+        var info = new ProcessStartInfo(installer, $"/S /D={InstallDir}") { UseShellExecute = false, CreateNoWindow = true };
+        info.Environment["__COMPAT_LAYER"] = "RunAsInvoker";
+        Process process;
+        try
+        {
+            process = Process.Start(info) ?? throw new ModLoaderException(ErrorCode.NotFound, "No se pudo iniciar el instalador de RAD Video Tools.");
+        }
+        catch (Win32Exception ex)
+        {
+            throw new ModLoaderException(ErrorCode.Unsupported, $"Windows no dejó ejecutar el instalador de RAD Video Tools ({ex.Message}).", ex);
+        }
+
+        using (process)
+        {
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancel);
             timeout.CancelAfter(TimeSpan.FromMinutes(5));
             await process.WaitForExitAsync(timeout.Token).ConfigureAwait(false);
@@ -94,16 +129,6 @@ public sealed class RadVideoTools(AppDataPaths paths, HttpClient http, IOperatio
 
             log.Info("rad-tools", $"RAD Video Tools instalado en {InstallDir}.");
             return exe;
-        }
-        finally
-        {
-            foreach (var f in new[] { part, installer })
-            {
-                if (File.Exists(f))
-                {
-                    File.Delete(f);
-                }
-            }
         }
     }
 
