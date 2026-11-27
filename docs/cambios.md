@@ -13,6 +13,16 @@ Agente · Rama · Commits
 
 ---
 
+## 2026-11-27 — Menú principal: íconos de los modos
+Claude Code (Opus 5.5) para Eito · feat/menu-principal-iconos (sobre #61) · commits de esta rama
+- Encargo `2026-11-27-menu-principal-iconos.md`. Los íconos son `materials/vgui/menu_mode_*.vtf` (256x256, DXT1, 9 mips): campaign, versus, survival, scavenge, realism, mutation, singleplayer y offline_coop en `left4dead2\pak01_dir.vpk`, y realismversus, versussurvival y un mutation más nuevo en `update\pak01_dir.vpk`. Sin `menu_mode_border` (el marco).
+- `MenuIconService`: lee cada original con la prioridad de `gameinfo.txt` (update primero); el reemplazo se recorta desde el centro al tamaño del original y se escribe en su formato con mips (`VtfFile`); se guarda en `storage\menu-icons\` y se empaqueta con un `addoninfo.txt` en `addons\eitox_menu_iconos.vpk`, activo en `addonlist.txt`, en una transacción del diario. «Revertir» rehace el addon sin ese ícono; sin ninguno, se quitan el addon y su entrada. `pak01_dir.vpk` no se toca.
+- Elección: addon y no archivos sueltos. Los addons se montan por encima de los archivos del juego (así funcionan los mods de menú de la comunidad); archivos sueltos en `left4dead2\` no taparían los que trae la carpeta `update`. Para que los paquetes no lo apaguen, la biblioteca no lista los addons propios de EITOX (`EitoxAddons`): montar, cambiar o vaciar un paquete y `ApplyExactSet` solo tocan mods de la biblioteca. Diagnóstico no lo ve como huérfano porque el archivo existe.
+- Validación: `dotnet test` en verde con pruebas nuevas (originales con update primero; mismo tamaño, formato y mips que el original; revertir uno y todos sin tocar otras entradas ni `pak01_dir.vpk`; juego abierto; montar dos paquetes y `ApplyExactSet` dejan el addon activo). En la app (UI Automation, sandbox con los íconos reales del juego en sus VPK): cambiar Campaña y Versus → addon de 88 KB y `"eitox_menu_iconos.vpk" "1"`; «Revertir todos» → sin addon ni entrada.
+- Pendiente: que Eito lo vea en el juego (captura antes y después).
+
+---
+
 ## 2026-11-27 — Menú principal: varios fondos, tramo de video y calidad medida
 Claude Code (Opus 5.5) para Eito · feat/menu-principal-videos (sobre #60) · commits de esta rama
 - Encargo `2026-11-27-menu-principal-videos-y-varios-fondos.md`.

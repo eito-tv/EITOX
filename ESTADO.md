@@ -6,7 +6,7 @@
 - Imagen (#57) y video (#58) fusionados en `main`; Eito los probó en el juego el 2026-11-27.
 - Editor (rama `feat/menu-principal-editor`): sección renombrada a «Menú principal» con pestañas «Fondo» e «Íconos»; editor con vista previa y esquema del menú; salida a lados múltiplos de 16 contra la franja verde. **Falta que Eito confirme en el juego** con `Escritorio\EITOX_Builds\pruebas-menu-principal\` (sin franja con 1920x1088, y el brillo de la carta de grises).
 - Varios fondos y videos (rama `feat/menu-principal-videos`, sobre #60): hasta 5 fondos repartidos entre los 5 archivos, tramo de video elegido con miniaturas, niveles Ligero/Equilibrado/Máxima medidos con SSIM, siempre 30 fps y fundido en el bucle. **Falta que Eito lo pruebe en el juego** (un tramo exacto de un video de 1 minuto y que solo salgan sus fondos).
-- Siguiente: íconos de los modos.
+- Íconos de los modos (rama `feat/menu-principal-iconos`, sobre #61): pestaña «Íconos» con los 10 íconos del juego, cambiar, revertir uno o todos; addon propio `addons\eitox_menu_iconos.vpk` que la biblioteca no lista (los paquetes no lo desactivan). **Falta que Eito lo vea en el juego.**
 
 ## Fondos del menú (historial)
 - PR 1 (imágenes), rama `feat/fondos-menu-imagen`: sección «Fondos» debajo de Sprays; imagen → Bink 1 (`/Bink1Old`, «BIKi», el formato de los fondos del juego) con RAD Video Tools, aplicar con copia única de los originales, detectar si Steam los devolvió y «Volver al fondo original». Probado en sandbox con los fondos reales del juego copiados; **falta la prueba de Eito en el juego** (menú principal y selección de partida).

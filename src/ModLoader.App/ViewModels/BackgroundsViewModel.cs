@@ -45,6 +45,99 @@ public sealed partial class BackgroundsViewModel : PageViewModel
     public bool IsBackgroundTab => SelectedTab == "Fondo";
     public bool IsIconsTab => SelectedTab == "Íconos";
 
+    partial void OnSelectedTabChanged(string value)
+    {
+        if (IsIconsTab && Icons.Count == 0)
+        {
+            _ = LoadIconsAsync();
+        }
+    }
+
+    // ---------------- Íconos ----------------
+
+    public const string ImageFilter = "Imágenes|*.png;*.jpg;*.jpeg;*.bmp";
+
+    /// <summary>The mode icons, each with the game's picture and the player's replacement.</summary>
+    public ObservableCollection<MenuIconItemViewModel> Icons { get; } = [];
+
+    [ObservableProperty]
+    private string _iconsStateText = string.Empty;
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(RevertAllIconsCommand))]
+    private bool _hasCustomIcons;
+
+    private async Task LoadIconsAsync()
+    {
+        if (Context.GameServices?.MenuIcons is not { } service)
+        {
+            IconsStateText = "EITOX necesita encontrar Left 4 Dead 2 para leer los íconos del menú (página Juego).";
+            return;
+        }
+
+        var (states, active) = await Task.Run(() => (service.GetIcons(), service.IsAddonActive()));
+        Icons.Clear();
+        foreach (var s in states)
+        {
+            Icons.Add(new MenuIconItemViewModel(s));
+        }
+
+        HasCustomIcons = Icons.Any(i => i.HasReplacement);
+        IconsStateText = !HasCustomIcons
+            ? "El menú usa los íconos que trae el juego. Elige una imagen para cambiar cualquiera de ellos."
+            : active
+                ? $"Tus íconos están puestos ({Icons.Count(i => i.HasReplacement)}). Van en un addon propio de EITOX, {Core.EitoxAddons.MenuIconsFileName}, que los paquetes no desactivan."
+                : "Tus íconos están guardados pero el addon no está activo en el juego. Cambia o revierte uno para volver a ponerlo.";
+    }
+
+    [RelayCommand]
+    private async Task ChangeIcon(MenuIconItemViewModel? item)
+    {
+        if (item is not null && Dialogs.OpenFile(ImageFilter) is { } file)
+        {
+            await SetIconFromFile(item, file);
+        }
+    }
+
+    /// <summary>A picture chosen or dropped on an icon: it is cropped from its centre to the icon's shape and size.</summary>
+    public Task SetIconFromFile(MenuIconItemViewModel item, string file) => RunAsync($"Cambiando el ícono «{item.Name}»", async () =>
+    {
+        var service = Context.RequireGame().MenuIcons;
+        if (!item.HasOriginal)
+        {
+            Dialogs.ShowError("Ícono no disponible", $"Esta versión del juego no tiene el ícono «{item.Name}».");
+            return;
+        }
+
+        var picture = await Task.Run(() => WicImageLoader.Load(file).Frames[0]);
+        await Task.Run(() => service.SetIcon(item.Icon, picture));
+        await LoadIconsAsync();
+        Status = $"✓ Ícono «{item.Name}» cambiado. Abre Left 4 Dead 2 para verlo.";
+    });
+
+    [RelayCommand]
+    private Task RevertIcon(MenuIconItemViewModel? item) => item is null ? Task.CompletedTask : RunAsync($"Volviendo al ícono «{item.Name}» original", async () =>
+    {
+        var service = Context.RequireGame().MenuIcons;
+        await Task.Run(() => service.Revert(item.Icon));
+        await LoadIconsAsync();
+        Status = $"✓ «{item.Name}» vuelve a tener el ícono del juego.";
+    });
+
+    [RelayCommand(CanExecute = nameof(HasCustomIcons))]
+    private Task RevertAllIcons() => RunAsync("Volviendo a los íconos originales", async () =>
+    {
+        var service = Context.RequireGame().MenuIcons;
+        if (!Dialogs.Confirm("Revertir todos", "Todos los íconos vuelven a ser los del juego y se quita el addon de íconos de EITOX. Tus imágenes no se borran de tu PC.", confirmText: "Revertir todos"))
+        {
+            return;
+        }
+
+        await Task.Run(service.RevertAll);
+        await LoadIconsAsync();
+        Status = "✓ El menú vuelve a tener los íconos del juego.";
+    });
+
     /// <summary>The five backgrounds; the game picks one of them each time it starts.</summary>
     public ObservableCollection<BackgroundSlotViewModel> Slots { get; }
 
