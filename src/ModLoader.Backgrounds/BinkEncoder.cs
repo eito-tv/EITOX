@@ -48,6 +48,35 @@ public sealed record StillPlan(int CropX, int CropY, int CropWidth, int CropHeig
     private static int Even(int value) => value - (value % 2);
 }
 
+/// <summary>
+/// How a video becomes a menu background: the same 16:9 centre crop and 1920x1080 limit as a picture (<see cref="StillPlan"/>),
+/// at most <see cref="MaxSeconds"/> (longer ones are cut, with a warning), 30 frames per second at most and no sound (the menu has
+/// its own music). The data rate is chosen so the file stays under <see cref="MaxBytes"/>.
+/// </summary>
+public sealed record VideoPlan(StillPlan Frame, double Seconds, bool Trimmed, int DataRate)
+{
+    public const int MaxSeconds = 60;
+    public const long MaxBytes = 100L * 1024 * 1024;
+
+    /// <summary>
+    /// Bytes per second for a 1080p background: about twice the game's own 720p ones (9,7 MB for 15 s), which keeps a video
+    /// sharp and a 60 s one near 75 MB.
+    /// </summary>
+    public const int DefaultDataRate = 1_250_000;
+
+    public static VideoPlan For(int width, int height, double seconds)
+    {
+        if (seconds <= 0)
+        {
+            throw new ModLoaderException(ErrorCode.InvalidFormat, "No se pudo leer la duración del video.");
+        }
+
+        var used = Math.Min(seconds, MaxSeconds);
+        var budget = (int)(MaxBytes * 0.9 / used);
+        return new VideoPlan(StillPlan.For(width, height), used, seconds > MaxSeconds, Math.Min(DefaultDataRate, budget));
+    }
+}
+
 /// <summary>Turns pictures into Bink 1 videos with RAD Video Tools («radvideo64.exe Bink …»), run hidden.</summary>
 public sealed class BinkEncoder(string radVideoPath, IOperationLog log)
 {
@@ -102,6 +131,68 @@ public sealed class BinkEncoder(string radVideoPath, IOperationLog log)
     }
 
     /// <summary>
+    /// Converts a video (MP4, MOV, M4V, WMV or AVI: RAD reads them through Windows) into <paramref name="outputPath"/>.
+    /// Returns the size and whether it had to be compressed again to stay under <see cref="VideoPlan.MaxBytes"/>.
+    /// </summary>
+    public async Task<(long Size, bool Recompressed)> EncodeVideoAsync(string videoPath, VideoPlan plan, string outputPath, CancellationToken cancel = default)
+    {
+        ArgumentNullException.ThrowIfNull(plan);
+        await RunAsync(VideoArguments(videoPath, outputPath, plan, plan.DataRate), cancel, VideoTimeout).ConfigureAwait(false);
+        var size = new FileInfo(outputPath).Length;
+        var recompressed = false;
+        if (size > VideoPlan.MaxBytes)
+        {
+            // The data rate is a target, not a ceiling: scale it by how far the first pass overshot, with a margin.
+            var rate = (int)(plan.DataRate * (VideoPlan.MaxBytes * 0.85 / size));
+            log.Warn("menu-background", $"El video pesa {size} bytes; se vuelve a comprimir a {rate} bytes/s.");
+            await RunAsync(VideoArguments(videoPath, outputPath, plan, rate), cancel, VideoTimeout).ConfigureAwait(false);
+            size = new FileInfo(outputPath).Length;
+            recompressed = true;
+        }
+
+        MenuBackgroundService.ValidateBink(outputPath);
+        if (size > VideoPlan.MaxBytes)
+        {
+            throw new ModLoaderException(ErrorCode.InsufficientSpace,
+                "El video sigue pesando más de 100 MB después de comprimirlo de nuevo. Prueba con un video más corto.");
+        }
+
+        return (size, recompressed);
+    }
+
+    /// <summary>A long 4K video can take several minutes to compress.</summary>
+    public static readonly TimeSpan VideoTimeout = TimeSpan.FromMinutes(30);
+
+    /// <summary>Like <see cref="StillArguments"/>, plus the first <see cref="VideoPlan.MaxSeconds"/> only and at most 30 fps.</summary>
+    internal static IReadOnlyList<string> VideoArguments(string videoPath, string outputPath, VideoPlan plan, int dataRate)
+    {
+        var frame = plan.Frame;
+        var args = new List<string>
+        {
+            "Bink",
+            videoPath,
+            outputPath,
+            "/Bink1Old",
+        };
+        if (plan.Trimmed)
+        {
+            args.Add(string.Create(CultureInfo.InvariantCulture, $"/Include(s-t{VideoPlan.MaxSeconds})"));
+        }
+
+        args.AddRange(
+        [
+            "/AdjustFrameRate30",
+            string.Create(CultureInfo.InvariantCulture, $"/Crop{frame.CropX},{frame.CropY},{frame.CropWidth},{frame.CropHeight}"),
+            string.Create(CultureInfo.InvariantCulture, $"/Scale{frame.OutputWidth},{frame.OutputHeight}"),
+            string.Create(CultureInfo.InvariantCulture, $"/DataRate{dataRate}"),
+            "/NoSound",
+            "/O",
+            "/#",
+        ]);
+        return args;
+    }
+
+    /// <summary>
     /// Bink 1 in the old file format (/Bink1Old): the «BIKi» files L4D2's player (binkw32 1.99r) reads. Plain /Bink1 writes
     /// «BIKk» and the default is Bink 2, which the game cannot play. No sound: the menu has its own music.
     /// </summary>
@@ -128,7 +219,7 @@ public sealed class BinkEncoder(string radVideoPath, IOperationLog log)
         return args;
     }
 
-    private async Task RunAsync(IReadOnlyList<string> arguments, CancellationToken cancel)
+    private async Task RunAsync(IReadOnlyList<string> arguments, CancellationToken cancel, TimeSpan? limit = null)
     {
         var info = new ProcessStartInfo(radVideoPath)
         {
@@ -149,7 +240,7 @@ public sealed class BinkEncoder(string radVideoPath, IOperationLog log)
 
         using var process = Process.Start(info) ?? throw new ModLoaderException(ErrorCode.NotFound, "No se pudo iniciar RAD Video Tools.");
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancel);
-        timeout.CancelAfter(Timeout);
+        timeout.CancelAfter(limit ?? Timeout);
         try
         {
             await process.WaitForExitAsync(timeout.Token).ConfigureAwait(false);
@@ -173,7 +264,7 @@ public sealed class BinkEncoder(string radVideoPath, IOperationLog log)
         if (process.ExitCode != 0 || !File.Exists(output) || new FileInfo(output).Length == 0)
         {
             log.Warn("menu-background", $"RAD Video Tools terminó con código {process.ExitCode}: {string.Join(' ', arguments)}");
-            throw new ModLoaderException(ErrorCode.InvalidFormat, "RAD Video Tools no pudo convertir el archivo. Prueba con otra imagen (PNG o JPG).");
+            throw new ModLoaderException(ErrorCode.InvalidFormat, "RAD Video Tools no pudo convertir el archivo. Prueba con otro (una imagen PNG o JPG, o un video MP4).");
         }
     }
 }
