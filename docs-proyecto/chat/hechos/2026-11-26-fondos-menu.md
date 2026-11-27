@@ -51,4 +51,4 @@ Alto: escribe archivos del juego. Se reduce con respaldo de los originales, escr
 - El peso de los .bik de prueba (imagen y video) queda anotado en el PR.
 - `dotnet test` en verde, EITOX actualizado en el Escritorio, `ESTADO.md` y `CHANGELOG.md` al día, y este archivo movido a `hechos/` con el resultado.
 
-Resultado: #57 (PR 1, imagenes) y PR 2 (videos) pendiente de abrir. RAD se instala desde RADTools.exe firmado por Epic Games (no hay 7z ni SHA1) y se usa /Bink1Old.
+Resultado: #57 (PR 1, imagenes) y #58 (PR 2, videos). RAD se instala desde RADTools.exe firmado por Epic Games (no hay 7z ni SHA1) y se usa /Bink1Old.
