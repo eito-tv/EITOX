@@ -15,6 +15,19 @@ Aquí quedan las dos últimas semanas. Las entradas anteriores están, sin cambi
 
 ---
 
+## 2026-11-26 — Fallos visibles antes de la beta 0.6.0
+Claude Code (Opus 5.5) para Eito · fix/fallos-visibles-0-6-0 · commits de esta rama
+- Cifras de compatibles: Inicio contaba el veredicto «Compatible» del clasificador (incluía mapas, mods locales y dañados) y ModLoader solo los compatibles sin advertencias. Una sola definición en `ModPresentation.WorksInVersus` / `CountWorksInVersus` (compatible, con o sin advertencias); las advertencias son un subconjunto. La usan Inicio, la cifra de ModLoader y su filtro. Prueba nueva en `ModPresentationTests`.
+- Glows: la vista previa va encima y la lista debajo, a todo el ancho; los nombres pueden partirse en dos líneas. Antes la lista tenía unos 200 px y se cortaba («Compañero in…»).
+- Herramientas: la nota de cada módulo («El juego también guarda…») va encima de los botones, a todo el ancho; antes salía una palabra por línea.
+- Paquete instalado sin guardar (solo investigación): `99feca5` (2026-11-03) quitó a propósito el guardado automático de «Crear paquete»; la auditoría lo anotó como F-8. Se corrigen dos textos que lo seguían prometiendo (Paquetes vacío e Inicio). El código de guardado no cambia.
+- Indicador FPS / GPU / CPU: no existe en el código de EITOX ni en las capturas; en el PC de Eito corre `NVIDIA Overlay` (NVIDIA App), cuya capa de estadísticas se activa con Alt+R. Sin cambios.
+- Validación: `dotnet build` sin advertencias; `dotnet test` 535/535; capturas `--screenshots` en sandbox (datos vacíos, juego falso con `L4D2_DIR`) de Glows, Vida (como infectado), Imagen y LERP. Una de tres tandas de capturas se cortó tras Paquetes sin error en el registro; las otras dos salieron completas.
+- Sin probar: las cifras con mods reales (el sandbox no tiene mods) y el 125 % (el modo de capturas no cambia el DPI).
+- Pendiente: el texto cortado «Respuesta rápida» de LERP; guardar solo el paquete instalado (0.7, PR con revisión de Juan).
+
+---
+
 ## 2026-11-26 — Decisiones del issue #15 en DUDAS.md y en la interfaz
 Claude Code (Opus 5.5) para Eito · feat/decisiones-issue-15 · commits de esta rama
 - Encargo del chat `2026-11-26-decisiones-issue-15.md`: DU11 (banner), DU12 (redes), DU13 (donaciones en pausa), DU14 (modo Addons oculto) y DU15 (Mira y Cámara visibles) en «Cerradas»; DU16 (revisión en dos niveles) en «Abiertas», responsable Juan. Las DU empiezan en 11 porque #54 ocupa DU5 a DU10.
