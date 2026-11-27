@@ -199,6 +199,18 @@ public partial class BackgroundsPage : UserControl
         e.Handled = true;
     }
 
+    /// <summary>A picture dropped on an icon's card replaces that icon.</summary>
+    private void OnIconDrop(object sender, DragEventArgs e)
+    {
+        if (sender is FrameworkElement { Tag: MenuIconItemViewModel item } && Vm is { } vm
+            && e.Data.GetData(DataFormats.FileDrop) is string[] { Length: > 0 } files && BackgroundSlotViewModel.IsSupportedImage(files[0]))
+        {
+            _ = vm.SetIconFromFile(item, files[0]);
+        }
+
+        e.Handled = true;
+    }
+
     private void OnStageDown(object sender, MouseButtonEventArgs e)
     {
         if (Vm?.Slot.CanEditFrame != true)
