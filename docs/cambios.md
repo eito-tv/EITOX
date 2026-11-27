@@ -13,6 +13,14 @@ Agente · Rama · Commits
 
 ---
 
+## 2026-11-27 — Qué modelo usar en Claude Code
+Claude Code (Opus 5.5) para Eito · docs/modelos-por-tarea · commits de esta rama
+- Encargo `2026-11-27-modelos-por-tarea-2.md` (sustituye al `-por-tarea.md`, que se borra de `entrantes/`): subagente `Explore` del proyecto en `.claude/agents/Explore.md` (`model: haiku`, `tools: Read, Grep, Glob`) y sección «Qué modelo usar» en `AGENTES.md` y `FLUJO_TRABAJO.md` con la regla de calidad, el reparto Haiku / Sonnet / Opus y `/model opusplan` / `/model opus`.
+- Verificado en la documentación de Claude Code: un subagente de proyecto llamado `Explore` sustituye al integrado y conserva su `model`; `opusplan` usa Opus en el modo plan y Sonnet al ejecutar; el modelo real se lee en `modelUsage` de `claude -p --output-format json`.
+- Sin comprobar: que corre en Haiku. El CLI de esta máquina no tiene sesión iniciada («OAuth session expired»); el comando de comprobación está en `FLUJO_TRABAJO.md`.
+
+---
+
 ## 2026-11-26 — Fondos del menú, PR 2: videos
 Claude Code (Opus 5.5) para Eito · feat/fondos-menu-video · commits de esta rama
 - RAD Video Tools lee MP4 (y MOV, M4V, WMV, AVI) por Media Foundation: no hace falta ffmpeg. `VideoPlan`: el mismo recorte 16:9 central y máximo 1920x1080 que una imagen, `/Include(s-t60)` si dura más de 60 s, `/AdjustFrameRate30`, `/NoSound` y `/DataRate` = mín(1 250 000 B/s, 90 % de 100 MB entre la duración). Si el resultado pasa de 100 MB se vuelve a comprimir con la velocidad escalada y, si aun así se pasa, se detiene sin tocar el juego.

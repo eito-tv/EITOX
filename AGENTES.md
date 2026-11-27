@@ -29,6 +29,13 @@ Vienen de [docs/adr/](docs/adr/) y de los principios de seguridad del README:
 - Solo se tocan las líneas de `gameinfo.txt` marcadas por ModLoader.
 - Nada que dé ventaja sobre otros jugadores, salvo lo que permite el [ADR 0004](docs/adr/0004-vision-de-infectado-y-null-movement.md).
 
+## Qué modelo usar (Claude Code)
+**Ahorrar nunca baja la calidad:** ante la duda, el modelo más capaz. Se ahorra no usando Opus donde no hace falta, nunca haciendo con un modelo menor algo que lo necesita.
+- **Haiku:** el subagente `Explore` del proyecto ([.claude/agents/Explore.md](.claude/agents/Explore.md)), solo lectura: buscar, leer, resumir y revisar el estado. No decide ni escribe código.
+- **Sonnet:** lo de rutina con el plan hecho: textos, estilos, documentos, pruebas sencillas y cambios acotados.
+- **Opus:** planear, lo de riesgo alto (Install, Backup y TransactionJournal, Config, Sprays, escritura en el juego, conversión de video), la depuración difícil y la revisión final de cada PR.
+- Por defecto `/model opusplan` (Opus planea, Sonnet ejecuta). Para una tarea de riesgo alto, `/model opus` durante toda la tarea, y si Sonnet se atasca se cambia a Opus sin esperar. Detalle en [FLUJO_TRABAJO.md](docs-proyecto/FLUJO_TRABAJO.md#qué-modelo-usar-claude-code).
+
 ## Documentos del proyecto
 | Archivo | Para qué |
 |---|---|
