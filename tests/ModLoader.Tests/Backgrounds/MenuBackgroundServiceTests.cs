@@ -169,19 +169,45 @@ public sealed class MenuBackgroundServiceTests : IDisposable
 public class StillPlanTests
 {
     [Theory]
-    [InlineData(1920, 1080, 0, 0, 1920, 1080, 1920, 1080)]
-    [InlineData(3840, 2160, 0, 0, 3840, 2160, 1920, 1080)]
-    [InlineData(4000, 3000, 0, 375, 4000, 2250, 1920, 1080)]
-    [InlineData(1080, 1920, 0, 656, 1080, 608, 1080, 608)]
-    [InlineData(2560, 1080, 320, 0, 1920, 1080, 1920, 1080)]
-    [InlineData(1280, 720, 0, 0, 1280, 720, 1280, 720)]
-    public void CropsTheCentreTo16By9AndNeverEnlarges(int w, int h, int x, int y, int cw, int ch, int ow, int oh)
+    [InlineData(1920, 1080, 1920, 1088)]
+    [InlineData(3840, 2160, 1920, 1088)]
+    [InlineData(4000, 3000, 1920, 1088)]
+    [InlineData(1080, 1920, 1072, 608)]
+    [InlineData(2560, 1080, 1920, 1088)]
+    [InlineData(1280, 720, 1280, 720)]
+    [InlineData(1366, 768, 1360, 768)]
+    public void OutputSidesAreMultiplesOf16AndThePictureIsNeverEnlarged(int w, int h, int ow, int oh)
     {
         var plan = StillPlan.For(w, h);
 
-        Assert.Equal(new StillPlan(x, y, cw, ch, ow, oh), plan);
-        Assert.InRange(plan.CropWidth * 9 / (double)plan.CropHeight, 15.9, 16.1);
-        Assert.True(plan.CropX + plan.CropWidth <= w && plan.CropY + plan.CropHeight <= h);
+        Assert.Equal((ow, oh), (plan.OutputWidth, plan.OutputHeight));
+        Assert.Equal(0, plan.OutputWidth % StillPlan.Block);
+        Assert.Equal(0, plan.OutputHeight % StillPlan.Block);
+        Assert.True(plan.OutputWidth <= Math.Min(w, StillPlan.MaxWidth));
+    }
+
+    [Theory]
+    [InlineData(1920, 1080)]
+    [InlineData(4000, 3000)]
+    [InlineData(1080, 1920)]
+    [InlineData(2560, 1080)]
+    public void TheFrameHasTheOutputShapeIsCentredAndInsideThePicture(int w, int h)
+    {
+        var plan = StillPlan.For(w, h);
+
+        Assert.InRange(plan.CropWidth / (double)plan.CropHeight / (plan.OutputWidth / (double)plan.OutputHeight), 0.995, 1.005);
+        Assert.True(plan.CropX >= 0 && plan.CropY >= 0 && plan.CropX + plan.CropWidth <= w && plan.CropY + plan.CropHeight <= h);
+        Assert.InRange(w - plan.CropWidth - (2 * plan.CropX), -1, 1);
+        Assert.InRange(h - plan.CropHeight - (2 * plan.CropY), -1, 1);
+    }
+
+    [Fact]
+    public void A1080pPictureBecomes1920x1088SoTheGameShowsNoPaddingStrip()
+    {
+        var plan = StillPlan.For(1920, 1080);
+
+        Assert.Equal((1920, 1088), (plan.OutputWidth, plan.OutputHeight));
+        Assert.Equal(1080, plan.CropHeight);
     }
 
     [Fact]
@@ -191,13 +217,14 @@ public class StillPlanTests
     [Fact]
     public void TheCompressorWritesOldBink1WithoutSound()
     {
-        var args = BinkEncoder.StillArguments("in.lst", "out.bik", StillPlan.For(4000, 3000), dataRate: null);
+        var plan = StillPlan.For(4000, 3000);
+        var args = BinkEncoder.StillArguments("in.lst", "out.bik", plan, dataRate: null);
 
         Assert.Equal(["Bink", "in.lst", "out.bik"], args.Take(3));
         Assert.Contains("/Bink1Old", args);
         Assert.Contains("/NoSound", args);
-        Assert.Contains("/Crop0,375,4000,2250", args);
-        Assert.Contains("/Scale1920,1080", args);
+        Assert.Contains($"/Crop{plan.CropX},{plan.CropY},{plan.CropWidth},{plan.CropHeight}", args);
+        Assert.Contains("/Scale1920,1088", args);
         Assert.DoesNotContain(args, a => a.StartsWith("/Bink2", StringComparison.Ordinal) || a == "/Bink1");
     }
 }
@@ -212,7 +239,7 @@ public class VideoPlanTests
         Assert.False(plan.Trimmed);
         Assert.Equal(10, plan.Seconds);
         Assert.Equal(VideoPlan.DefaultDataRate, plan.DataRate);
-        Assert.Equal(new StillPlan(0, 0, 1920, 1080, 1920, 1080), plan.Frame);
+        Assert.Equal((1920, 1088), (plan.Frame.OutputWidth, plan.Frame.OutputHeight));
     }
 
     [Fact]
@@ -237,7 +264,7 @@ public class VideoPlanTests
         Assert.Contains("/Include(s-t60)", args);
         Assert.Contains("/AdjustFrameRate30", args);
         Assert.Contains("/NoSound", args);
-        Assert.Contains("/Scale1920,1080", args);
+        Assert.Contains("/Scale1920,1088", args);
         Assert.Contains($"/DataRate{plan.DataRate}", args);
     }
 

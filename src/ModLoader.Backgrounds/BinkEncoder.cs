@@ -6,20 +6,38 @@ using ModLoader.Logging;
 namespace ModLoader.Backgrounds;
 
 /// <summary>
-/// How a picture becomes a menu background: the largest 16:9 area in its centre, at most 1920x1080 (a smaller picture keeps
-/// its size: the game stretches the video to the screen anyway, and enlarging it here only makes the file heavier).
+/// How a picture becomes a menu background: a frame with the output's 16:9 shape (by default the largest one, centred; the
+/// player can zoom and move it, see <see cref="BackgroundEdits"/>), at most 1920 wide. A smaller picture keeps its size: the
+/// game stretches the video to the screen anyway, and enlarging it here only makes the file heavier.
+/// <para>
+/// Both sides are multiples of 16, so 1080p becomes 1920x1088. L4D2's Bink player works on 16-pixel blocks and shows the
+/// padding of a 1080-high video as a strip of green and purple garbage at the bottom (Eito saw about 8 px, 2026-11-27); the
+/// game's own backgrounds are 1280x720, a multiple of 16, and have none. The 8 extra rows are 0,7 % taller, which the game's
+/// stretch to the screen does not show.
+/// </para>
 /// </summary>
 public sealed record StillPlan(int CropX, int CropY, int CropWidth, int CropHeight, int OutputWidth, int OutputHeight)
 {
-    /// <summary>Largest output. The game's own backgrounds are 1280x720; 1080p keeps a photo sharp on a 1080p screen.</summary>
+    /// <summary>Largest output width. The game's own backgrounds are 1280x720; 1920 keeps a photo sharp on a 1080p screen.</summary>
     public const int MaxWidth = 1920;
-    public const int MaxHeight = 1080;
+
+    /// <summary>The Bink player's block size: both output sides are a multiple of it.</summary>
+    public const int Block = 16;
 
     /// <summary>Smallest picture accepted (anything smaller would look like a blur in the menu).</summary>
     public const int MinWidth = 320;
     public const int MinHeight = 180;
 
-    public static StillPlan For(int width, int height)
+    /// <summary>Output size for a picture of this size: 16:9 rounded to <see cref="Block"/>, never wider than the picture allows.</summary>
+    public static (int Width, int Height) OutputSize(int width, int height)
+    {
+        var available = Math.Min(width, height * 16 / 9.0);
+        var w = Math.Max(MinWidth, Math.Min(MaxWidth, (int)available) / Block * Block);
+        var h = (int)Math.Ceiling(w * 9 / 16.0 / Block) * Block;
+        return (w, h);
+    }
+
+    public static StillPlan For(int width, int height, BackgroundEdits? edits = null)
     {
         if (width < MinWidth || height < MinHeight)
         {
@@ -27,25 +45,13 @@ public sealed record StillPlan(int CropX, int CropY, int CropWidth, int CropHeig
                 string.Create(CultureInfo.InvariantCulture, $"La imagen es muy pequeña ({width}x{height}). Usa una de al menos {MinWidth}x{MinHeight}."));
         }
 
-        int cropWidth, cropHeight;
-        if ((long)width * 9 > (long)height * 16)
-        {
-            cropHeight = Even(height);
-            cropWidth = Even((int)Math.Round(cropHeight * 16 / 9.0));
-        }
-        else
-        {
-            cropWidth = Even(width);
-            cropHeight = Even((int)Math.Round(cropWidth * 9 / 16.0));
-        }
-
-        cropWidth = Math.Min(cropWidth, Even(width));
-        cropHeight = Math.Min(cropHeight, Even(height));
-        var (outWidth, outHeight) = cropWidth > MaxWidth ? (MaxWidth, MaxHeight) : (cropWidth, Even((int)Math.Round(cropWidth * 9 / 16.0)));
-        return new StillPlan((width - cropWidth) / 2, (height - cropHeight) / 2, cropWidth, cropHeight, outWidth, outHeight);
+        var (outWidth, outHeight) = OutputSize(width, height);
+        var (x, y, w, h) = (edits ?? BackgroundEdits.None).Frame(width, height, outWidth, outHeight);
+        return new StillPlan(x, y, w, h, outWidth, outHeight);
     }
 
-    private static int Even(int value) => value - (value % 2);
+    /// <summary>A picture already drawn at the output size (by <see cref="BackgroundRenderer"/>): RAD neither crops nor scales it.</summary>
+    public static StillPlan Rendered(int width, int height) => new(0, 0, width, height, width, height);
 }
 
 /// <summary>
@@ -55,6 +61,9 @@ public sealed record StillPlan(int CropX, int CropY, int CropWidth, int CropHeig
 /// </summary>
 public sealed record VideoPlan(StillPlan Frame, double Seconds, bool Trimmed, int DataRate)
 {
+    /// <summary>RAD filters for the player's light and colour adjustments (see <see cref="BackgroundEdits.VideoFilters"/>).</summary>
+    public IReadOnlyList<string> Filters { get; init; } = [];
+
     public const int MaxSeconds = 60;
     public const long MaxBytes = 100L * 1024 * 1024;
 
@@ -64,7 +73,7 @@ public sealed record VideoPlan(StillPlan Frame, double Seconds, bool Trimmed, in
     /// </summary>
     public const int DefaultDataRate = 1_250_000;
 
-    public static VideoPlan For(int width, int height, double seconds)
+    public static VideoPlan For(int width, int height, double seconds, BackgroundEdits? edits = null)
     {
         if (seconds <= 0)
         {
@@ -73,7 +82,10 @@ public sealed record VideoPlan(StillPlan Frame, double Seconds, bool Trimmed, in
 
         var used = Math.Min(seconds, MaxSeconds);
         var budget = (int)(MaxBytes * 0.9 / used);
-        return new VideoPlan(StillPlan.For(width, height), used, seconds > MaxSeconds, Math.Min(DefaultDataRate, budget));
+        return new VideoPlan(StillPlan.For(width, height, edits), used, seconds > MaxSeconds, Math.Min(DefaultDataRate, budget))
+        {
+            Filters = (edits ?? BackgroundEdits.None).VideoFilters(),
+        };
     }
 }
 
@@ -184,6 +196,7 @@ public sealed class BinkEncoder(string radVideoPath, IOperationLog log)
             "/AdjustFrameRate30",
             string.Create(CultureInfo.InvariantCulture, $"/Crop{frame.CropX},{frame.CropY},{frame.CropWidth},{frame.CropHeight}"),
             string.Create(CultureInfo.InvariantCulture, $"/Scale{frame.OutputWidth},{frame.OutputHeight}"),
+            .. plan.Filters,
             string.Create(CultureInfo.InvariantCulture, $"/DataRate{dataRate}"),
             "/NoSound",
             "/O",
