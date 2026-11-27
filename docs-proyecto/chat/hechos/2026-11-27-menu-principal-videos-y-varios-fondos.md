@@ -58,4 +58,4 @@ Alto: escribe en el juego (los mismos 5 archivos de siempre, con el respaldo que
 - Con 2 o 3 fondos elegidos, el juego muestra solo esos al abrirlo varias veces, y «Volver al fondo original» devuelve los 5 originales (mismo hash).
 - `dotnet test` en verde, PR abierto, ESTADO y CHANGELOG al día, y este archivo movido a `hechos/`.
 
-Resultado: rama `feat/menu-principal-videos` (PR pendiente de abrir). Falta la prueba de Eito en el juego.
+Resultado: #61. Falta la prueba de Eito en el juego.
