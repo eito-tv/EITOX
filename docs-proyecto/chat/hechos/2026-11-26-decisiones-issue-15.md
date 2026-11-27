@@ -38,4 +38,4 @@ Bajo: interfaz y documentos. No toca nada que escriba en el juego.
 - #35 tiene las comprobaciones nuevas: Mira y Cámara en servidor oficial.
 - `dotnet test` en verde, PR abierto que cierre lo que corresponda del #15, y este archivo movido a `hechos/`.
 
-Resultado: rama `feat/decisiones-issue-15` (PR pendiente de abrir).
+Resultado: #55 (rama `feat/decisiones-issue-15`).
