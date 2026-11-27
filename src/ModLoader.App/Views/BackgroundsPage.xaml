@@ -1,0 +1,111 @@
+<UserControl x:Class="ModLoader.App.Views.BackgroundsPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:inf="clr-namespace:ModLoader.App.Infrastructure">
+    <UserControl.Resources>
+        <inf:NullToCollapsedConverter x:Key="Vis"/>
+        <inf:TagToneToBrushConverter x:Key="Tone"/>
+        <BooleanToVisibilityConverter x:Key="BoolVis"/>
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="28,22,28,20" MaxWidth="1100" HorizontalAlignment="Left">
+            <TextBlock Text="Fondos" Style="{StaticResource Title}"/>
+            <TextBlock Text="Pon una imagen tuya de fondo en el menú de Left 4 Dead 2: el menú principal y la selección de partida."
+                       Style="{StaticResource Dim}" Margin="0,2,0,18"/>
+
+            <!-- What the menu shows now -->
+            <Border Style="{StaticResource Card}" Margin="0,0,0,14">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Command="{Binding ReapplyCommand}" Style="{StaticResource Primary}" Content="Volver a aplicar mi fondo"
+                                Visibility="{Binding CanReapply, Converter={StaticResource BoolVis}}"/>
+                        <Button Command="{Binding RestoreCommand}" Content="Volver al fondo original" Margin="8,0,0,0"
+                                Visibility="{Binding CanRestore, Converter={StaticResource BoolVis}}"
+                                ToolTip="Pone otra vez los fondos que trae el juego"/>
+                    </StackPanel>
+                    <TextBlock DockPanel.Dock="Left" Text="{Binding StateTone, Converter={StaticResource Tone}, ConverterParameter=glyph}" Style="{StaticResource Icon}"
+                               FontSize="18" Foreground="{Binding StateTone, Converter={StaticResource Tone}}" VerticalAlignment="Top" Margin="0,2,12,0"/>
+                    <StackPanel Margin="0,0,16,0">
+                        <TextBlock Text="{Binding StateTitle}" Style="{StaticResource Subtitle}"/>
+                        <TextBlock Text="{Binding StateText}" Style="{StaticResource Dim}" Margin="0,4,0,0"/>
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+
+            <!-- Choose and apply -->
+            <Border Style="{StaticResource Card}" Margin="0,0,0,14">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="3*" MaxWidth="640"/>
+                        <ColumnDefinition Width="20"/>
+                        <ColumnDefinition Width="2*" MinWidth="240"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- 16:9 preview; also the drop zone and, while empty, the «choose» button -->
+                    <Viewbox Stretch="Uniform" VerticalAlignment="Top">
+                        <Button Width="640" Height="360" Padding="0" Command="{Binding PickPictureCommand}" Cursor="Hand"
+                                AllowDrop="True" DragOver="OnDragOver" Drop="OnDrop" AutomationProperties.Name="Elegir o arrastrar una imagen"
+                                ToolTip="Arrastra una imagen aquí o haz clic para elegirla">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Border x:Name="Box" CornerRadius="10" BorderThickness="2" BorderBrush="{StaticResource Border}" Background="#0B0F19" ClipToBounds="True">
+                                        <ContentPresenter/>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource Accent}"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Button.Template>
+                            <Grid>
+                                <Image Source="{Binding Preview}" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"/>
+                                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center"
+                                            Visibility="{Binding HasPicture, Converter={StaticResource Vis}, ConverterParameter=invert}">
+                                    <TextBlock Text="&#xEB9F;" Style="{StaticResource Icon}" FontSize="44" Foreground="{StaticResource TextDim}" HorizontalAlignment="Center"/>
+                                    <TextBlock Text="Arrastra una imagen aquí" FontSize="20" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,12,0,4"/>
+                                    <TextBlock Text="o haz clic para elegirla (PNG, JPG o BMP)" Foreground="{StaticResource TextDim}" FontSize="15" HorizontalAlignment="Center"/>
+                                </StackPanel>
+                            </Grid>
+                        </Button>
+                    </Viewbox>
+
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Text="Así se verá" Style="{StaticResource Subtitle}"/>
+                        <TextBlock Text="{Binding PictureText}" Style="{StaticResource Dim}" Margin="0,4,0,0" Visibility="{Binding HasPicture, Converter={StaticResource Vis}}"/>
+                        <TextBlock Style="{StaticResource Dim}" FontSize="12" Margin="0,10,0,0"
+                                   Text="El menú es panorámico (16:9): si tu imagen tiene otra forma, se usa su parte central, como en la vista previa. El juego la ajusta a tu pantalla."/>
+                        <Button Style="{StaticResource Cta}" Command="{Binding ApplyCommand}" HorizontalAlignment="Left" Margin="0,16,0,0" Padding="20,10">
+                            <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE73E;" Style="{StaticResource Icon}" FontSize="13" Margin="0,0,8,0"/><TextBlock Text="Aplicar fondo"/></StackPanel>
+                        </Button>
+                        <Button Content="Elegir otra imagen…" Command="{Binding PickPictureCommand}" HorizontalAlignment="Left" Margin="0,8,0,0"
+                                Visibility="{Binding HasPicture, Converter={StaticResource Vis}}"/>
+                        <StackPanel Margin="0,14,0,0" Visibility="{Binding IsBusy, Converter={StaticResource BoolVis}}">
+                            <!-- Indeterminate while converting (RAD reports no progress); a real bar while writing the files. -->
+                            <ProgressBar Height="6" Maximum="100" Value="{Binding ProgressPercent, Mode=OneWay}">
+                                <ProgressBar.Style>
+                                    <Style TargetType="ProgressBar" BasedOn="{StaticResource {x:Type ProgressBar}}">
+                                        <Setter Property="IsIndeterminate" Value="True"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding HasProgress}" Value="True">
+                                                <Setter Property="IsIndeterminate" Value="False"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </ProgressBar.Style>
+                            </ProgressBar>
+                            <TextBlock Text="{Binding Status}" Style="{StaticResource Dim}" FontSize="12" Margin="0,6,0,0"/>
+                        </StackPanel>
+                        <TextBlock Style="{StaticResource Dim}" FontSize="11.5" Margin="0,14,0,0"
+                                   Text="Cierra Left 4 Dead 2 antes de aplicar. Si Steam verifica o actualiza el juego, puede devolver el fondo original: EITOX te avisará para volver a ponerlo."/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <Expander Header="Ver detalles">
+                <TextBlock Text="{Binding Details}" FontFamily="Consolas" FontSize="12" Foreground="{StaticResource TextDim}" TextWrapping="Wrap" Margin="4,8,0,0"/>
+            </Expander>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>
