@@ -2,7 +2,7 @@
 
 Faltan capturas de la app real. Las genera el dueño del proyecto, porque las del sandbox muestran rutas personales.
 
-**Cómo hacerlas sin tocar el juego:** con el sandbox (`L4D2_DIR` y `MODLOADER_DATA` apuntando a copias) y `ModLoader.exe --screenshots <carpeta>`. También se pueden hacer a mano desde la app instalada.
+**Cómo hacerlas sin tocar el juego:** con el sandbox (`L4D2_DIR` y `EITOX_DATA` apuntando a copias, ver `scripts/pruebas/`) y `EITOX.exe --screenshots <carpeta>`. También se pueden hacer a mano desde la app instalada.
 
 **Antes de guardarlas aquí:** comprobar que no se vean rutas con el nombre de usuario (la barra del paquete muestra «Se instala en…»), nombres de cuenta de Steam ni IDs.
 

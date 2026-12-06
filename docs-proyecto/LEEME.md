@@ -15,10 +15,35 @@ src/ModLoader.Backup       Transacciones con diario y respaldos
 src/ModLoader.Core         Rutas, escritura atómica, KeyValues, addonlist
 src/…                      Config, Sprays, Diagnostics, Steam, Logging
 tests/ModLoader.Tests      xUnit
-installer/ModLoader.iss    Inno Setup
+installer/EITOX.iss        Inno Setup
 build.ps1                  Pruebas + publicación + instalador → build/
 ```
 Las capas y su porqué: [docs/adr/0002-interfaz-empaquetado-y-capas.md](../docs/adr/0002-interfaz-empaquetado-y-capas.md).
 
+## Mapa de la interfaz
+WPF (.NET 10) con MVVM de CommunityToolkit.Mvvm (`[ObservableProperty]`, `[RelayCommand]`). `App.xaml` une los diccionarios de recursos; cada página es un ViewModel con su `DataTemplate` por tipo, y `MainWindow.xaml` es la barra lateral más un `ContentControl` enlazado a `Current`. Los diálogos pasan siempre por `IDialogService`.
+
+Rutas dentro de `src/ModLoader.App/` salvo que se diga otra cosa:
+
+| Pieza | Archivo |
+|---|---|
+| Ventana principal | `MainWindow.xaml` (+ `.xaml.cs`) |
+| Navegación, estado compartido y base de las páginas | `ViewModels/Shell.cs` (`AppState`, `PageViewModel`, `MainViewModel`) |
+| Colores, estilos, botones, filas y chips | `Themes/Theme.xaml`; unión de diccionarios en `App.xaml` |
+| Logo y banner | `Themes/Logo.xaml`, `Assets/` (`banner-eitox.png`: pixel art propio, ver `docs/banner-propuestas/LEEME.md`) |
+| Inicio | `Views/HomePage.xaml`, `ViewModels/HomeViewModel.cs` |
+| ModLoader (biblioteca) | `Views/LibraryPage.xaml`, `ViewModels/LibraryViewModel.cs` |
+| Paquetes de mods | plantilla en `Views/Pages.xaml`; `ViewModels/PackagesViewModel.cs`, `PackageEditorViewModel.cs`, `Views/PackageEditorWindow.xaml` |
+| Conflictos | `Views/ConflictsWindow.xaml`, `ViewModels/ConflictResolutionViewModel.cs` |
+| Resumen antes de crear el paquete | `Views/PackageSummaryWindow.xaml` |
+| Sprays | `Views/SprayCreatorPage.xaml`, `ViewModels/SprayCreatorViewModel.cs` |
+| Herramientas | `Views/ToolsPage.xaml`, `ViewModels/ToolsViewModel.cs`, `ToolModules.cs` |
+| Juego, Diagnóstico, Actividad, Feedback | `Views/Pages.xaml`; `ViewModels/GameViewModel.cs` (Juego y Diagnóstico), `Shell.cs` (Actividad), `FeedbackViewModel.cs` |
+| Avisos propios y diálogos | `Views/EitoxDialog.xaml`, `Infrastructure/UiServices.cs` (`IDialogService`) |
+| Arrastrar para ordenar, menús desplegables | `Infrastructure/ListReorder.cs`, `Infrastructure/DropDown.cs` |
+| Textos de estado y explicaciones (con pruebas) | `src/ModLoader.Services/ModPresentation.cs`, `PackageGuide.cs` |
+
+Regla: la interfaz nunca escribe archivos del juego. Si hace falta una operación nueva, se añade al motor con pruebas y la interfaz la llama por `ModLoader.Services`.
+
 ## Qué no va en git
-`build/`, `logs/*` (salvo `.gitkeep`), `.vs/`, `TestResults/`, `*.user`. Tampoco VPK de terceros, respaldos del juego ni registros con rutas personales.
+`build/`, `logs/*` (salvo `.gitkeep`), `.vs/`, `TestResults/`, `*.user`, `reference/` y `CLAUDE.local.md`. Tampoco VPK de terceros, respaldos del juego ni registros con rutas personales.
