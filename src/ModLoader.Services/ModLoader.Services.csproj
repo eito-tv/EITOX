@@ -12,6 +12,7 @@
     <ProjectReference Include="..\ModLoader.Config\ModLoader.Config.csproj" />
     <ProjectReference Include="..\ModLoader.Sprays\ModLoader.Sprays.csproj" />
     <ProjectReference Include="..\ModLoader.Diagnostics\ModLoader.Diagnostics.csproj" />
+    <ProjectReference Include="..\ModLoader.Backgrounds\ModLoader.Backgrounds.csproj" />
   </ItemGroup>
 
   <PropertyGroup>

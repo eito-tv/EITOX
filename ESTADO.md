@@ -1,16 +1,23 @@
 # Estado de EITOX
 
-*Actualizado: 2026-11-26*
+*Actualizado: 2026-12-06*
 
 ## Última sesión
-- **2026-11-26 · Decisiones del issue #15** (rama `feat/decisiones-issue-15`, sobre #54): DU11 a DU15 cerradas y DU16 abierta (Juan) en [DUDAS.md](DUDAS.md); redes de Eito en `Branding.cs` y donaciones en pausa; «Cambiar modo de carga…» oculto en los paquetes Versus; nota en el ADR 0001. El hueco de la columna de donaciones lo quita #52.
-- **2026-11-26 · Plan del rediseño «El Refugio» (0.7)** (rama `docs/plan-refugio-0.7`, sobre #53): decisiones de diseño de la 0.7 en [docs/planes/rediseno-refugio-0.7.md](docs/planes/rediseno-refugio-0.7.md) y DU5 a DU10 en [DUDAS.md](DUDAS.md). Licencias de las fuentes y contraste de la paleta comprobados. Solo documentos. #52 ya no tiene conflictos (merge de `main`, `66bf26d`).
+- **2026-12-06 · `main` traído a #53** (Claude Code para Juan): conflictos resueltos (`CONTEXTO_PARA_CLAUDE.md` sigue archivado; esta sección junta las dos versiones). La CI corre ya las pruebas en todos los PR: #63.
+- **2026-11-26 · Decisiones del issue #15** (#55): DU11 a DU15 cerradas y DU16 abierta (Juan) en [DUDAS.md](DUDAS.md); redes de Eito en `Branding.cs` y donaciones en pausa; «Cambiar modo de carga…» oculto en los paquetes Versus; nota en el ADR 0001.
+- **2026-11-26 · Plan del rediseño «El Refugio» (0.7)** (#54): decisiones de diseño de la 0.7 en [docs/planes/rediseno-refugio-0.7.md](docs/planes/rediseno-refugio-0.7.md) y DU5 a DU10 en [DUDAS.md](DUDAS.md). Licencias de las fuentes y contraste de la paleta comprobados. Solo documentos.
 - **2026-11-26 · Reorganización de la carpeta** (#53, rama `docs/reorganizar-carpeta`): un solo documento de contexto ([AGENTES.md](AGENTES.md)) con `CLAUDE.md` y `AGENTS.md` como entradas cortas; `docs/` agrupado en `auditorias/`, `planes/` y `referencia/`; bitácora dividida por mes ([docs/cambios/](docs/cambios/)); buzón del chat de planeación en `docs-proyecto/chat/` con su [guía](docs-proyecto/PARA_CHAT_FLUJO.md); `_archive` fuera del repositorio (`..\_archive-ModLoader\`). Sin cambios de código.
-- **Falta:** revisión de Juan a este PR y a #52 (banner en pixel art). El que entre después se rebasa sobre `main`.
+- **Falta:** #55 → #56 y #59; #53, #63 y #54 ya están en `main`.
+
+## Menú principal (en `main`, falta probar en el juego)
+- Fondos: imagen (#57) y video (#58); Eito los probó en el juego el 2026-11-27.
+- Editor con vista previa y sin franja verde (#60): **falta que Eito confirme en el juego** (sin franja con 1920x1088 y el brillo de la carta de grises).
+- Hasta 5 fondos y tramo exacto del video (#61): **falta que Eito lo pruebe en el juego** (un tramo de un video de 1 minuto y que solo salgan sus fondos).
+- Íconos de los modos (#62), addon propio `addons\eitox_menu_iconos.vpk` que la biblioteca no lista: **falta que Eito lo vea en el juego.**
 
 ## Versión
 - En `main`: **0.6.0-beta.1**, con la auditoría, las correcciones, el rendimiento y la concha renovada ya integrados (#49, #48, #47, #50). Respaldo previo a esa tanda: tag `pre-mejoras` (= `4c696ae`). Detalle en [docs/auditorias/auditoria-2026-11-13.md §6](docs/auditorias/auditoria-2026-11-13.md) y [docs/planes/plan-mejoras-2026-11-13.md](docs/planes/plan-mejoras-2026-11-13.md).
-- `dotnet test`: 534/534 (2026-11-26).
+- `dotnet test`: 589/589 (2026-12-06, `main` en `d0d9190`).
 - Publicada (instalador entregado a usuarios): **[sin anotar — rellenar al publicar]**.
 - Ramas remotas ya contenidas en `main`: `feat/eitox-beta`, `feat/mejoras-profesionales`, `feat/rediseno-eitox`, `fix/activar-mods-versus`, `feat/herramientas-autoexec`, `feat/sprays-capas-marcos`. Pendiente decidir si se archivan como etiquetas `archivo/<rama>` y se borran.
 
@@ -29,7 +36,7 @@ Checklist en el issue #15 (estado arriba).
 
 **Decisiones de Eito** (comentario del issue #15):
 - #11 (N-1): límite del paquete Versus, aviso a 2,5 GB o bloqueo; hoy solo se bloquea a 4 GB.
-- ~~`l4d2-banner.jpg`~~: resuelto en #52 (DU11, pendiente de revisión de Juan). Banner propio en pixel art (`banner-eitox.png`, propuesta C «Muro EITOX»). El JPG sigue en el historial (#13).
+- ~~`l4d2-banner.jpg`~~: resuelto en #52 (DU11, fusionado). Banner propio en pixel art (`banner-eitox.png`, propuesta C «Muro EITOX»). El JPG sigue en el historial (#13).
 - ~~Redes sociales y donación~~: redes en `Branding.cs` y donaciones en pausa (DU12 y DU13).
 - ~~Paquetes › «Cambiar modo de carga…»~~ (#16 fila 13): oculta en los paquetes Versus (DU14).
 - ~~Herramientas › Mira y Cámara~~ (#16 filas 15 y 16): se muestran; comprobación en servidor oficial en #35 (DU15).
@@ -62,5 +69,4 @@ Los corregidos y obsoletos están en [docs/auditorias/hallazgos-corregidos.md](d
 | H-9 | Restos `.part` y caché de vistas previas | `WorkshopDownloader.cs`, `WorkshopClient.cs` |
 | H-14 | Marca mezclada EITOX / ModLoader | instalador, `AppId`, mutex, `Product`, README |
 | N-1 | Límite de 2,5 GB solo en la interfaz (acceso directo y CLI usan 4 GB). Decisión pendiente en #11 | `App.xaml.cs`, CLI, `InstallEngine.Mount` |
-| N-3 | Cada build Release toca el Escritorio | `src/ModLoader.App/ModLoader.App.csproj` |
 | N-6 | La barra de peso suma lo que no entrará en el paquete | `LibraryViewModel.cs` |

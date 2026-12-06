@@ -483,6 +483,11 @@
         <views:SprayCreatorPage/>
     </DataTemplate>
 
+    <!-- ===================== Fondos (menu background) ===================== -->
+    <DataTemplate DataType="{x:Type vm:BackgroundsViewModel}">
+        <views:BackgroundsPage/>
+    </DataTemplate>
+
     <!-- ===================== Diagnostics ===================== -->
     <DataTemplate DataType="{x:Type vm:DiagnosticsViewModel}">
         <Grid Margin="28,22,28,20">
