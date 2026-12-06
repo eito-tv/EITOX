@@ -15,6 +15,14 @@ Aquí quedan las dos últimas semanas. Las entradas anteriores están, sin cambi
 
 ---
 
+## 2026-12-06 — Auditoría del 2026-11-12 en el repositorio
+Claude Code (Opus 5.5) para Juan · docs/auditoria-2026-11-12 · 1 commit
+- La auditoría de Juan sobre #43 y #45 (origen de E-1 a E-19) estaba fuera de git, en la raíz del clon. Pasa a `docs/auditorias/auditoria-2026-11-12.md` tal cual, con una nota de seguimiento arriba (qué PR resolvió cada E-*).
+- Validación: sin rutas personales, IDs ni secretos (revisado a mano y con `grep`); enlaces relativos sin romper.
+- Pendiente: nada.
+
+---
+
 ## 2026-12-06 — Estructura final: docs/equipo y AGENTS.md
 Claude Code (Opus 5.5) para Juan · docs/estructura-final · 1 commit
 - `docs-proyecto/` → `docs/equipo/`, `AGENTES.md` → `AGENTS.md` (el puntero anterior desaparece; `CLAUDE.md` importa `@AGENTS.md`), `docs/banner-propuestas/` → `docs/planes/banner-propuestas/`. Detalle en `docs/MOVES_LOG.md`.
