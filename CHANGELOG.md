@@ -5,7 +5,13 @@ Una entrada por versión, la más nueva arriba. La bitácora de cada sesión de 
 ## v0.6.0 (Sin publicar)
 
 ### Novedades
-- **Fondos del menú** (Eito), en su propia página «Fondos», debajo de Sprays: arrastra una imagen o un video y EITOX lo pone de fondo en el menú principal y en la selección de partida de Left 4 Dead 2.
+- **Menú principal** (Eito), en su propia página debajo de Sprays, con las pestañas «Fondo» e «Íconos». En «Fondo», arrastra una imagen o un video y EITOX lo pone de fondo en el menú principal y en la selección de partida de Left 4 Dead 2.
+  - Editor con vista previa como en el juego (un esquema del menú encima, que se puede ocultar): zoom y posición arrastrando, brillo, contraste, saturación, «Oscurecer» (el lado izquierdo, donde están las opciones) y desenfoque, con «Restablecer». Los ajustes del último fondo se guardan para retocarlo. En los videos: encuadre, brillo, saturación y subir el contraste.
+  - Sin la franja verde y morada de abajo: el video sale con lados múltiplos de 16 (1080p sale a 1920x1088).
+  - También se puede aplicar un `.bik` ya convertido.
+  - En «Íconos», cambia los íconos de los modos del menú (Campaña, Versus, Supervivencia, Búsqueda, Realismo, Mutaciones…) por imágenes tuyas: ves el original junto al tuyo, y puedes revertir uno o todos. Van en un addon propio de EITOX que los paquetes no desactivan.
+  - Hasta 5 fondos distintos (imagen o video), cada uno con sus ajustes; el juego elige uno al abrirse y, si eliges menos de 5, solo salen los tuyos. Se aplican todos juntos, con el progreso de cada uno y la opción de cancelar.
+  - Videos: eliges el tramo exacto en una línea de tiempo con miniaturas (y lo puedes reproducir en bucle), con su duración y su peso a la vista. Tres niveles de calidad: «Ligero» (hasta unos 40 MB), «Equilibrado» (hasta unos 100 MB) y «Máxima» (hasta unos 200 MB, con aviso); nunca más de 250 MB. Siempre a 30 fps, sin sonido y con «Fundido en el bucle» para que la repetición no dé un salto.
   - Se usa la parte central en 16:9, con vista previa; sale como un video Bink 1 sin sonido (el menú tiene su música). Una foto de 4000x3000 queda en unos 2 MB.
   - Videos (MP4, MOV, M4V, WMV o AVI): como mucho 1920x1080, 30 fps y 60 s. Si es más largo se usan los primeros 60 s, y si pasaría de 100 MB se comprime más; en los dos casos te avisa. Un minuto de video queda en unos 70 MB.
   - El programa que convierte la imagen (RAD Video Tools, gratuito, de Epic Games) se descarga la primera vez, con tu permiso, y se comprueba su firma digital.

@@ -219,7 +219,10 @@
                                                             <MenuItem Header="Acceso directo en el escritorio" Command="{Binding Owner.CreateShortcutCommand}" CommandParameter="{Binding}">
                                                                 <MenuItem.Icon><TextBlock Text="&#xE71B;" Style="{StaticResource Icon}" FontSize="14"/></MenuItem.Icon>
                                                             </MenuItem>
-                                                            <MenuItem Header="Cambiar modo de carga…" Command="{Binding Owner.ToggleModeCommand}" CommandParameter="{Binding}">
+                                                            <!-- Hidden on Versus packages in 0.6.0 (DU14): the Versus package is the main mode. Still shown on a
+                                                                 classic (addons) package so it can be switched back to Versus. The mode code is reviewed in 0.7. -->
+                                                            <MenuItem Header="Cambiar modo de carga…" Command="{Binding Owner.ToggleModeCommand}" CommandParameter="{Binding}"
+                                                                      Visibility="{Binding IsVersus, Converter={StaticResource Vis}, ConverterParameter=invert}">
                                                                 <MenuItem.Icon><TextBlock Text="&#xE8AB;" Style="{StaticResource Icon}" FontSize="14"/></MenuItem.Icon>
                                                             </MenuItem>
                                                             <Separator/>

@@ -16,6 +16,8 @@ ModLoader es una implementación independiente de un gestor de mods para Left 4 
 
 > **Nota (2026-11-13):** la exclusión de «quitar la visión de infectado» (D) fue reemplazada por [ADR 0004](0004-vision-de-infectado-y-null-movement.md).
 
+> **Nota (2026-11-26):** desde la v0.6.0 el modo principal de la decisión B es el **paquete Versus** (`<L4D2>\mods\pak01_dir.vpk` + `Game mods`), que carga en todos los modos de juego; EITOX desactiva en `addonlist.txt` los mods incluidos en el paquete. Los mods de «solo campaña» y los locales siguen usando el sistema de addons. La opción de cambiar un paquete al modo clásico se oculta en la v0.6.0 y su código se revisa en la 0.7: ver [DU14](../../DUDAS.md).
+
 ## Principios de seguridad
 1. **Propiedad:** solo se modifica o elimina lo que ModLoader creó, identificado por marcador y hash.
 2. **Transacciones:** plan → respaldo → pasos con diario escrito antes de cada paso → confirmación. Al arrancar se detectan operaciones interrumpidas.

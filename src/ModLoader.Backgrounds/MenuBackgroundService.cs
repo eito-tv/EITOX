@@ -43,13 +43,40 @@ public enum MenuBackgroundRestore
     NoBackup,
 }
 
+/// <summary>One background the player chose: the converted .bik and the name of the file it came from.</summary>
+public sealed record MenuBackgroundSource(string BikPath, string SourceName);
+
+/// <summary>A background EITOX applied: its hash, size, origin and the name of its stored copy.</summary>
+public sealed record AppliedMenuBackgroundFile(string Sha256, long Size, string SourceName, string StoredName);
+
 /// <summary>What EITOX applied, so it can tell later whether the files are still its own.</summary>
 public sealed class AppliedMenuBackground
 {
+    /// <summary>Hash of the first background (the only one before several backgrounds existed).</summary>
     public required string Sha256 { get; init; }
+
+    /// <summary>Size of the largest background.</summary>
     public required long Size { get; init; }
+
+    /// <summary>The names of the chosen files, for the page.</summary>
     public required string SourceName { get; init; }
     public required DateTimeOffset AppliedAt { get; init; }
+
+    /// <summary>The chosen backgrounds (empty in a record from before several backgrounds: then it is one, <see cref="Sha256"/>).</summary>
+    public List<AppliedMenuBackgroundFile> Sources { get; init; } = [];
+
+    /// <summary>For each of the five files, the index in <see cref="Sources"/> of the background it holds.</summary>
+    public List<int> Assignment { get; init; } = [];
+
+    /// <summary>The background each of the five files should hold.</summary>
+    internal AppliedMenuBackgroundFile Expected(int target) =>
+        Sources.Count == 0
+            ? new AppliedMenuBackgroundFile(Sha256, Size, SourceName, MenuBackgroundService.LegacyStoredName)
+            : Sources[Assignment.Count > target ? Assignment[target] : target % Sources.Count];
+
+    /// <summary>The chosen backgrounds, also for a record from before several backgrounds.</summary>
+    internal IReadOnlyList<AppliedMenuBackgroundFile> AllSources =>
+        Sources.Count == 0 ? [Expected(0)] : Sources;
 
     /// <summary>Size and write time of each file right after applying: a quick check before hashing.</summary>
     public List<MenuBackgroundStamp> Stamps { get; init; } = [];
@@ -61,8 +88,9 @@ public sealed class AppliedMenuBackground
 public sealed record MenuBackgroundStamp(string Path, long Size, long LastWriteUtcTicks);
 
 /// <summary>
-/// The background of L4D2's menus: the Bink videos left4dead2\media\l4d2_background01.bik to 05.bik. The game picks one at
-/// random, so the same file is written under the five names. Only these five files are ever written. The game's own files are
+/// The background of L4D2's menus: the Bink videos left4dead2\media\l4d2_background01.bik to 05.bik. The game picks one of the
+/// five when it starts, so the player's backgrounds (one to five) are shared out over the five names: with fewer than five,
+/// they repeat, and the game only ever shows the player's own. Only these five files are ever written. The game's own files are
 /// backed up once (the first time EITOX replaces them, and only when they look like the game's: five different videos), every
 /// write goes through a copy next to the file and a swap that can be undone, and «Volver al fondo original» puts the backup
 /// back and checks every hash.
@@ -104,8 +132,16 @@ public sealed class MenuBackgroundService
 
     public IReadOnlyList<string> Targets => [.. FileNames.Select(n => Path.Combine(MediaDir, n))];
 
-    /// <summary>A copy of the applied background, to apply it again after Steam restores the originals.</summary>
-    public string StoredCopyPath => Path.Combine(_paths.Storage, "menu-background", "applied.bik");
+    /// <summary>The name of the stored copy in a record from before several backgrounds.</summary>
+    internal const string LegacyStoredName = "applied.bik";
+
+    private string StoreDir => Path.Combine(_paths.Storage, "menu-background");
+
+    /// <summary>Copy of the <paramref name="index"/>th applied background, to apply it again after Steam restores the originals.</summary>
+    public string StoredCopy(int index) => Path.Combine(StoreDir, string.Create(CultureInfo.InvariantCulture, $"applied-{index + 1}.bik"));
+
+    /// <summary>The copy of the first applied background.</summary>
+    public string StoredCopyPath => StoredCopy(0);
 
     private string StatePath => Path.Combine(_paths.Config, "menu-background.json");
 
@@ -113,7 +149,7 @@ public sealed class MenuBackgroundService
     {
         var state = LoadState();
         var hasBackup = FindOriginalBackup() is not null;
-        var canReapply = state is not null && File.Exists(StoredCopyPath);
+        var canReapply = state is not null && state.AllSources.All(s => File.Exists(Path.Combine(StoreDir, s.StoredName)));
         MenuBackgroundStatus Make(MenuBackgroundState s) =>
             new(s, state?.SourceName, state?.AppliedAt, state?.Size, hasBackup, canReapply);
 
@@ -156,8 +192,27 @@ public sealed class MenuBackgroundService
     public void Apply(string bikPath, string sourceName, IProgress<double>? progress = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(bikPath);
+        Apply([new MenuBackgroundSource(bikPath, sourceName)], progress);
+    }
+
+    /// <summary>
+    /// Writes one to five backgrounds over the five menu files: file <c>i</c> gets background <c>i mod n</c>, so the game only
+    /// shows the player's ones. The game must be closed.
+    /// </summary>
+    public void Apply(IReadOnlyList<MenuBackgroundSource> sources, IProgress<double>? progress = null)
+    {
+        ArgumentNullException.ThrowIfNull(sources);
+        if (sources.Count is 0 or > FileCount)
+        {
+            throw new ModLoaderException(ErrorCode.InvalidFormat, $"Elige de 1 a {FileCount} fondos.");
+        }
+
         EnsureGameClosed();
-        ValidateBink(bikPath);
+        foreach (var source in sources)
+        {
+            ValidateBink(source.BikPath);
+        }
+
         if (!Directory.Exists(MediaDir))
         {
             throw new ModLoaderException(ErrorCode.NotFound, $"No se encontró la carpeta de fondos del juego ({MediaDir}).");
@@ -165,40 +220,56 @@ public sealed class MenuBackgroundService
 
         RecoverInterrupted();
         var state = LoadState();
-        var size = new FileInfo(bikPath).Length;
-        var hash = AtomicFile.Sha256(bikPath);
+        var targets = Targets;
 
         // Back up the game's own files once. A background EITOX applied, or one video under the five names (another mod), is
         // not «the original»: backing it up would make «Volver al fondo original» bring back a mod instead of the game's files.
-        var ours = state is not null && Targets.All(t => File.Exists(t) && AtomicFile.Sha256(t) == state.Sha256);
+        var ours = state is not null && targets.Select((t, i) => File.Exists(t) && AtomicFile.Sha256(t) == state.Expected(i).Sha256).All(x => x);
         if (!ours && !LooksLikeOneVideo())
         {
-            _backups.EnsureBaseline(Targets);
+            _backups.EnsureBaseline(targets);
         }
         else if (!ours)
         {
             _log.Warn("menu-background", "Los fondos actuales no parecen los del juego (son el mismo video): no se guardan como originales.");
         }
 
-        // Kept first, so the background can be applied again after Steam restores the originals.
-        if (!string.Equals(Path.GetFullPath(bikPath), Path.GetFullPath(StoredCopyPath), StringComparison.OrdinalIgnoreCase))
+        // Kept first, so the backgrounds can be applied again after Steam restores the originals.
+        Directory.CreateDirectory(StoreDir);
+        var applied = new List<AppliedMenuBackgroundFile>();
+        for (var k = 0; k < sources.Count; k++)
         {
-            AtomicFile.Write(StoredCopyPath, output =>
+            var source = sources[k];
+            var stored = StoredCopy(k);
+            if (!string.Equals(Path.GetFullPath(source.BikPath), Path.GetFullPath(stored), StringComparison.OrdinalIgnoreCase))
             {
-                using var input = File.OpenRead(bikPath);
-                input.CopyTo(output);
-            });
+                AtomicFile.Write(stored, output =>
+                {
+                    using var input = File.OpenRead(source.BikPath);
+                    input.CopyTo(output);
+                });
+            }
+
+            applied.Add(new AppliedMenuBackgroundFile(AtomicFile.Sha256(stored), new FileInfo(stored).Length, source.SourceName, Path.GetFileName(stored)));
         }
 
-        var targets = Targets;
+        foreach (var old in Directory.EnumerateFiles(StoreDir, "*.bik"))
+        {
+            if (!applied.Any(a => string.Equals(a.StoredName, Path.GetFileName(old), StringComparison.OrdinalIgnoreCase)))
+            {
+                File.Delete(old);
+            }
+        }
+
+        var assignment = Enumerable.Range(0, targets.Count).Select(i => i % sources.Count).ToList();
         var step = 0;
         var steps = targets.Count * 2 + 1;
         void Advance() => progress?.Report(++step / (double)steps);
 
-        foreach (var target in targets)
+        for (var i = 0; i < targets.Count; i++)
         {
-            using (var input = File.OpenRead(bikPath))
-            using (var output = new FileStream(target + StagedSuffix, FileMode.Create, FileAccess.Write, FileShare.None, 1 << 20))
+            using (var input = File.OpenRead(StoredCopy(assignment[i])))
+            using (var output = new FileStream(targets[i] + StagedSuffix, FileMode.Create, FileAccess.Write, FileShare.None, 1 << 20))
             {
                 input.CopyTo(output);
                 output.Flush(flushToDisk: true);
@@ -207,7 +278,6 @@ public sealed class MenuBackgroundService
             Advance();
         }
 
-        var swapped = new List<string>();
         try
         {
             foreach (var target in targets)
@@ -219,15 +289,14 @@ public sealed class MenuBackgroundService
                 }
 
                 File.Move(target + StagedSuffix, target);
-                swapped.Add(target);
                 Advance();
             }
 
-            foreach (var target in targets)
+            for (var i = 0; i < targets.Count; i++)
             {
-                if (AtomicFile.Sha256(target) != hash)
+                if (AtomicFile.Sha256(targets[i]) != applied[assignment[i]].Sha256)
                 {
-                    throw new ModLoaderException(ErrorCode.IntegrityMismatch, $"El fondo escrito en '{target}' no coincide con el archivo convertido.");
+                    throw new ModLoaderException(ErrorCode.IntegrityMismatch, $"El fondo escrito en '{targets[i]}' no coincide con el archivo convertido.");
                 }
             }
         }
@@ -239,10 +308,12 @@ public sealed class MenuBackgroundService
 
         SaveState(new AppliedMenuBackground
         {
-            Sha256 = hash,
-            Size = size,
-            SourceName = sourceName,
+            Sha256 = applied[0].Sha256,
+            Size = applied.Max(a => a.Size),
+            SourceName = string.Join(" · ", applied.Select(a => a.SourceName)),
             AppliedAt = DateTimeOffset.Now,
+            Sources = applied,
+            Assignment = assignment,
             Stamps = [.. targets.Select(Stamp)],
         });
         foreach (var target in targets)
@@ -251,19 +322,27 @@ public sealed class MenuBackgroundService
         }
 
         Advance();
-        _log.Info("menu-background", $"Fondo del menú aplicado: {sourceName} ({size} bytes).", new Dictionary<string, string> { ["sha256"] = hash });
+        _log.Info("menu-background", $"Fondos del menú aplicados: {applied.Count} ({string.Join(", ", applied.Select(a => a.SourceName))}).");
     }
 
-    /// <summary>Applies the stored copy of the last background again (after Steam restored the originals).</summary>
+    /// <summary>Applies the stored copies of the last backgrounds again (after Steam restored the originals).</summary>
     public void Reapply(IProgress<double>? progress = null)
     {
         var state = LoadState() ?? throw new ModLoaderException(ErrorCode.NotFound, "EITOX no ha aplicado ningún fondo todavía.");
-        if (!File.Exists(StoredCopyPath) || AtomicFile.Sha256(StoredCopyPath) != state.Sha256)
+        var sources = new List<MenuBackgroundSource>();
+        foreach (var source in state.AllSources)
         {
-            throw new ModLoaderException(ErrorCode.NotFound, "No se encontró la copia del fondo aplicado. Vuelve a elegir la imagen.");
+            var stored = Path.Combine(StoreDir, source.StoredName);
+            if (!File.Exists(stored) || AtomicFile.Sha256(stored) != source.Sha256)
+            {
+                throw new ModLoaderException(ErrorCode.NotFound, "No se encontró la copia de un fondo aplicado. Vuelve a elegirlo.");
+            }
+
+            sources.Add(new MenuBackgroundSource(stored, source.SourceName));
         }
 
-        Apply(StoredCopyPath, state.SourceName, progress);
+        // A record from before several backgrounds keeps its copy as applied.bik: it is applied from there and renamed by Apply.
+        Apply(sources, progress);
     }
 
     /// <summary>Puts the game's own backgrounds back from the backup and checks every hash.</summary>
@@ -294,7 +373,14 @@ public sealed class MenuBackgroundService
         }
 
         File.Delete(StatePath);
-        File.Delete(StoredCopyPath);
+        if (Directory.Exists(StoreDir))
+        {
+            foreach (var stored in Directory.EnumerateFiles(StoreDir, "*.bik"))
+            {
+                File.Delete(stored);
+            }
+        }
+
         _log.Info("menu-background", "Fondo original del menú restaurado.");
         return MenuBackgroundRestore.Restored;
     }
@@ -384,7 +470,8 @@ public sealed class MenuBackgroundService
         }
 
         // A different size means other bytes; the same size with another date needs the hash to tell.
-        return stamps.All(s => s.Size == state.Size) && targets.All(t => AtomicFile.Sha256(t) == state.Sha256);
+        return targets.Select((t, i) => (Path: t, Expected: state.Expected(i)))
+            .All(x => new FileInfo(x.Path).Length == x.Expected.Size && AtomicFile.Sha256(x.Path) == x.Expected.Sha256);
     }
 
     /// <summary>All five files present and the same video (EITOX's or another mod's); the game's own are five different ones.</summary>

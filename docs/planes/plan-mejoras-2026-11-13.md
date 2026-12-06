@@ -1,6 +1,6 @@
 # Plan de mejoras — EITOX — 2026-11-13 (Fase 2, pendiente de aprobación)
 
-Base: [auditoría y línea base del mismo día](auditoria-2026-11-13.md). Rama `feat/mejoras-profesionales`; vuelta atrás con el tag `pre-mejoras`.
+Base: [auditoría y línea base del mismo día](../auditorias/auditoria-2026-11-13.md). Rama `feat/mejoras-profesionales`; vuelta atrás con el tag `pre-mejoras`.
 
 Regla de todo el plan: **nada de lo que hoy funciona cambia de comportamiento**, salvo donde la tabla lo dice en «Qué cambia». La lógica de negocio (`InstallEngine`, `VersusPlanner`, clasificación, diario) no se toca por el rediseño; la interfaz se adapta a los ViewModels existentes.
 

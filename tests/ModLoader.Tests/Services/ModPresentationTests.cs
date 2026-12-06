@@ -195,4 +195,31 @@ public class ModPresentationTests
     [InlineData(CompatStatus.Unknown, false, "No podemos determinar si funciona.")]
     public void HeadlinesUsePlainLanguage(CompatStatus status, bool conflict, string expected) =>
         Assert.Equal(expected, ModPresentation.Headline(status, conflict));
+
+    [Fact]
+    public void InicioAndModLoaderCountTheSameModsAsWorkingInVersus()
+    {
+        var clean = Mod(Verdict(VersusVerdict.Compatible));
+        var withWarning = Mod(Verdict(VersusVerdict.Compatible, new VersusFinding(VersusTag.Gameplay, "Cambia valores de juego.", "scripts/x.txt")));
+        var map = Mod(Verdict(VersusVerdict.Compatible), content: AddonContent.Map);
+        var damaged = Mod(Verdict(VersusVerdict.Compatible), valid: false);
+        var mods = new[]
+        {
+            clean,
+            withWarning,
+            map,
+            damaged,
+            Mod(Verdict(VersusVerdict.Incompatible)),
+            Mod(Verdict(VersusVerdict.CampaignOnly)),
+            Mod(Verdict(VersusVerdict.Unknown)),
+            Mod(null),
+        };
+
+        // Inicio: the shared count. ModLoader: the same rule applied to each status, with and without conflicts.
+        Assert.Equal(2, ModPresentation.CountWorksInVersus(mods));
+        Assert.Equal(2, mods.Count(m => ModPresentation.WorksInVersus(ModPresentation.Status(m, hasConflict: true))));
+        Assert.Equal(CompatStatus.CompatibleWithWarnings, ModPresentation.Status(withWarning, hasConflict: false));
+        Assert.False(ModPresentation.WorksInVersus(ModPresentation.Status(map, hasConflict: false)));
+        Assert.False(ModPresentation.WorksInVersus(ModPresentation.Status(damaged, hasConflict: false)));
+    }
 }

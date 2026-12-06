@@ -109,12 +109,14 @@
                     </ListBox.ItemTemplate>
                 </ListBox>
                 <TextBlock Text="{Binding SelectedTab.Explanation}" Style="{StaticResource Dim}" Margin="2,8,0,12"/>
+                <!-- Preview above and the colour list below, both full width: side by side, the list got the ~200 px left
+                     next to the preview and the names were cut («Compañero in…»). -->
                 <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="300"/>
-                        <ColumnDefinition Width="18"/>
-                        <ColumnDefinition Width="*"/>
-                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="14"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
                     <StackPanel>
                         <Border CornerRadius="10" Height="230" ClipToBounds="True" BorderBrush="{StaticResource Border}" BorderThickness="1">
                             <Border.Background>
@@ -158,7 +160,7 @@
                         <TextBlock Text="Vista previa aproximada: el color exacto depende del mapa y la iluminación." Style="{StaticResource Dim}" FontSize="11" Margin="2,6,0,0"/>
                     </StackPanel>
 
-                    <StackPanel Grid.Column="2">
+                    <StackPanel Grid.Row="2">
                         <ItemsControl ItemsSource="{Binding VisibleColors}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate DataType="{x:Type vm:GlowColorItem}">
@@ -200,11 +202,11 @@
                                             </Border>
                                         </Popup>
                                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                            <StackPanel Orientation="Horizontal">
-                                                <TextBlock Text="{Binding Label}" FontWeight="SemiBold"/>
+                                            <DockPanel LastChildFill="False">
+                                                <TextBlock Text="{Binding Label}" FontWeight="SemiBold" TextWrapping="Wrap"/>
                                                 <Ellipse Width="7" Height="7" Fill="{StaticResource VioletHover}" Margin="8,0,0,0" VerticalAlignment="Center" ToolTip="Cambio sin aplicar"
                                                          Visibility="{Binding IsModified, Converter={StaticResource BoolVis}}"/>
-                                            </StackPanel>
+                                            </DockPanel>
                                             <TextBlock Text="{Binding Detail}" Style="{StaticResource Dim}" FontSize="11.5"/>
                                         </StackPanel>
                                         <TextBlock Grid.Column="2" Text="{Binding Hex}" FontFamily="Consolas" Foreground="{StaticResource TextDim}" VerticalAlignment="Center" ToolTip="{Binding Cvar}"/>
@@ -774,15 +776,18 @@
                                                 </DataTemplate>
                                             </ItemsControl.ItemTemplate>
                                         </ItemsControl>
+                                        <!-- The footnote goes above the buttons, full width: next to them it only got what the three buttons left
+                                             and wrapped one word per line. -->
                                         <DockPanel Margin="18,4,18,14" Visibility="{Binding IsAutoexecModule, Converter={StaticResource BoolVis}}">
-                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <TextBlock DockPanel.Dock="Top" Text="{Binding Footnote}" Style="{StaticResource Dim}" FontSize="11" Margin="0,0,0,10"
+                                                       Visibility="{Binding Footnote, Converter={StaticResource Vis}}"/>
+                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                                                 <Button Style="{StaticResource Ghost}" Command="{Binding ResetToGameCommand}" Content="Valores del juego" ToolTip="Pone en el borrador los valores de fábrica de Left 4 Dead 2"/>
                                                 <Button Command="{Binding CancelCommand}" Content="Cancelar cambios"/>
                                                 <Button Style="{StaticResource Cta}" Command="{Binding ApplyCommand}" Margin="0" Padding="18,9">
                                                     <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE73E;" Style="{StaticResource Icon}" FontSize="13" Margin="0,0,8,0"/><TextBlock Text="{Binding ApplyLabel}"/></StackPanel>
                                                 </Button>
                                             </StackPanel>
-                                            <TextBlock Text="{Binding Footnote}" Style="{StaticResource Dim}" FontSize="11" Margin="0,0,16,0" VerticalAlignment="Center"/>
                                         </DockPanel>
                                     </StackPanel>
                                 </StackPanel>

@@ -5,7 +5,7 @@
       { "hooks": [ { "type": "command", "command": "git fetch -q; git status -sb" } ] }
     ],
     "Stop": [
-      { "hooks": [ { "type": "command", "command": "test -z \"$(git status --porcelain)\" || echo '{\"systemMessage\":\"Hay cambios sin commit. Antes de cerrar: commit, entrada en docs/cambios.md y push.\"}'" } ] }
+      { "hooks": [ { "type": "command", "command": "test -z \"$(git status --porcelain -- . ':(exclude)docs-proyecto/chat/entrantes')\" || echo '{\"systemMessage\":\"Hay cambios sin commit. Antes de cerrar: commit, entrada en docs/cambios.md y push.\"}'" } ] }
     ]
   }
 }

@@ -5,7 +5,7 @@ Repo: `https://github.com/eito-tv/EITOX` · rama `main` @ `3bd4e51` (v0.5.0)
 ## Alcance y método
 - Lectura del código del núcleo: `Core`, `Backup` (diario, bloqueo, respaldos, papelera), `Install` (InstallEngine, descargas), `Vpk`, `Modpacks`, `Library` (escáner, Workshop), `Services`, arranque de la App y accesos directos.
 - **No se compiló ni se ejecutaron las pruebas:** en esta máquina hay runtimes de .NET pero **ningún SDK** (`dotnet --info` → "No SDKs were found"). Todo lo de abajo sale de leer el código; los puntos marcados *(verificar)* necesitan una prueba.
-- Ya existe una auditoría previa en `docs/auditoria-2026-11-01.md` (A1–A10, B1, corregidos según ese documento). Este informe no la repite: añade lo que esa auditoría no cubre.
+- Ya existe una auditoría previa en `docs/auditorias/auditoria-2026-11-01.md` (A1–A10, B1, corregidos según ese documento). Este informe no la repite: añade lo que esa auditoría no cubre.
 
 ## Resumen
 | | |

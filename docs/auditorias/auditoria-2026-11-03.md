@@ -87,7 +87,7 @@ Ninguno de los dos borrados se deshace si la transacción se revierte.
 | H-9 | `.part` y caché de vistas previas | Abierto |
 | H-10 … H-15 | Menores (TOCTOU, `.vmt`, nombres reservados, User-Agent, marca mezclada, versión en 4 sitios) | Abiertos |
 
-Ojo: el informe de la primera auditoría no está en el repo (se dejó fuera del repo), así que Eito no lo conoce. Conviene subirlo como `docs/auditoria-2026-11-01-b.md` o pasar los H-* a `ESTADO.md`.
+Ojo: el informe de la primera auditoría no está en el repo (se dejó fuera del repo), así que Eito no lo conoce. Conviene subirlo como `docs/auditorias/auditoria-2026-11-01-b.md` o pasar los H-* a `ESTADO.md`.
 
 ## 5. Prioridad sugerida
 1. **F-1 + F-3 + F-4** (CI, `global.json`, `.gitattributes`): media hora y protege todo lo demás.

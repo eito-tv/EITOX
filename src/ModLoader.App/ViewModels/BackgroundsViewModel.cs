@@ -1,41 +1,169 @@
+using System.Collections.ObjectModel;
 using System.Globalization;
 using System.IO;
-using System.Windows;
-using System.Windows.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ModLoader.App.Infrastructure;
 using ModLoader.Backgrounds;
 using ModLoader.Core;
+using ModLoader.Logging;
 using ModLoader.Services;
 
 namespace ModLoader.App.ViewModels;
 
 /// <summary>
-/// «Fondos»: a picture or a video of the player's choice as the background of L4D2's menus (main menu and match selection).
-/// It is cropped to 16:9 from its centre, turned into a Bink 1 video with RAD Video Tools (a picture becomes a short loop, a
-/// video keeps its first 60 s, without sound) and written over the game's five background videos; «Volver al fondo original»
-/// puts the game's own back.
+/// «Menú principal»: the game's menu, with two tabs. «Fondo»: up to five pictures or videos of the player's choice as the
+/// backgrounds of L4D2's menus (the game picks one when it starts), each adjusted in an editor (frame, light, colour,
+/// darkening, blur and, for a video, the exact part to use), with a generic outline of the menu over the preview. They become
+/// Bink 1 videos with RAD Video Tools and are written over the game's five background videos; «Volver al fondo original» puts
+/// the game's own back. «Íconos»: the mode icons (its own task).
 /// </summary>
-public sealed partial class BackgroundsViewModel(AppState state) : PageViewModel(state)
+public sealed partial class BackgroundsViewModel : PageViewModel
 {
     public const string MediaFilter =
-        "Imágenes y videos|*.png;*.jpg;*.jpeg;*.bmp;*.mp4;*.m4v;*.mov;*.wmv;*.avi|Imágenes|*.png;*.jpg;*.jpeg;*.bmp|Videos|*.mp4;*.m4v;*.mov;*.wmv;*.avi";
+        "Imágenes, videos y Bink|*.png;*.jpg;*.jpeg;*.bmp;*.mp4;*.m4v;*.mov;*.wmv;*.avi;*.bik|Imágenes|*.png;*.jpg;*.jpeg;*.bmp|Videos|*.mp4;*.m4v;*.mov;*.wmv;*.avi|Video Bink ya convertido|*.bik";
 
-    public override string Title => "Fondos";
+    private CancellationTokenSource? _applying;
+    private bool _restored;
+
+    public BackgroundsViewModel(AppState state)
+        : base(state)
+    {
+        Slots = [.. Enumerable.Range(0, MenuBackgroundService.FileCount).Select(i => new BackgroundSlotViewModel { Index = i })];
+        _slot = Slots[0];
+    }
+
+    public override string Title => "Menú principal";
     public override string Glyph => ""; // TV monitor (Segoe Fluent / MDL2)
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasPicture))]
-    [NotifyCanExecuteChangedFor(nameof(ApplyCommand))]
-    private string? _picturePath;
-
-    /// <summary>The part of the picture the menu will show (the 16:9 crop), for the preview.</summary>
-    [ObservableProperty]
-    private BitmapSource? _preview;
+    public IReadOnlyList<string> Tabs { get; } = ["Fondo", "Íconos"];
 
     [ObservableProperty]
-    private string _pictureText = string.Empty;
+    [NotifyPropertyChangedFor(nameof(IsBackgroundTab), nameof(IsIconsTab))]
+    private string _selectedTab = "Fondo";
+
+    public bool IsBackgroundTab => SelectedTab == "Fondo";
+    public bool IsIconsTab => SelectedTab == "Íconos";
+
+    partial void OnSelectedTabChanged(string value)
+    {
+        if (IsIconsTab && Icons.Count == 0)
+        {
+            _ = LoadIconsAsync();
+        }
+    }
+
+    // ---------------- Íconos ----------------
+
+    public const string ImageFilter = "Imágenes|*.png;*.jpg;*.jpeg;*.bmp";
+
+    /// <summary>The mode icons, each with the game's picture and the player's replacement.</summary>
+    public ObservableCollection<MenuIconItemViewModel> Icons { get; } = [];
+
+    [ObservableProperty]
+    private string _iconsStateText = string.Empty;
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(RevertAllIconsCommand))]
+    private bool _hasCustomIcons;
+
+    private async Task LoadIconsAsync()
+    {
+        if (Context.GameServices?.MenuIcons is not { } service)
+        {
+            IconsStateText = "EITOX necesita encontrar Left 4 Dead 2 para leer los íconos del menú (página Juego).";
+            return;
+        }
+
+        var (states, active) = await Task.Run(() => (service.GetIcons(), service.IsAddonActive()));
+        Icons.Clear();
+        foreach (var s in states)
+        {
+            Icons.Add(new MenuIconItemViewModel(s));
+        }
+
+        HasCustomIcons = Icons.Any(i => i.HasReplacement);
+        IconsStateText = !HasCustomIcons
+            ? "El menú usa los íconos que trae el juego. Elige una imagen para cambiar cualquiera de ellos."
+            : active
+                ? $"Tus íconos están puestos ({Icons.Count(i => i.HasReplacement)}). Van en un addon propio de EITOX, {Core.EitoxAddons.MenuIconsFileName}, que los paquetes no desactivan."
+                : "Tus íconos están guardados pero el addon no está activo en el juego. Cambia o revierte uno para volver a ponerlo.";
+    }
+
+    [RelayCommand]
+    private async Task ChangeIcon(MenuIconItemViewModel? item)
+    {
+        if (item is not null && Dialogs.OpenFile(ImageFilter) is { } file)
+        {
+            await SetIconFromFile(item, file);
+        }
+    }
+
+    /// <summary>A picture chosen or dropped on an icon: it is cropped from its centre to the icon's shape and size.</summary>
+    public Task SetIconFromFile(MenuIconItemViewModel item, string file) => RunAsync($"Cambiando el ícono «{item.Name}»", async () =>
+    {
+        var service = Context.RequireGame().MenuIcons;
+        if (!item.HasOriginal)
+        {
+            Dialogs.ShowError("Ícono no disponible", $"Esta versión del juego no tiene el ícono «{item.Name}».");
+            return;
+        }
+
+        var picture = await Task.Run(() => WicImageLoader.Load(file).Frames[0]);
+        await Task.Run(() => service.SetIcon(item.Icon, picture));
+        await LoadIconsAsync();
+        Status = $"✓ Ícono «{item.Name}» cambiado. Abre Left 4 Dead 2 para verlo.";
+    });
+
+    [RelayCommand]
+    private Task RevertIcon(MenuIconItemViewModel? item) => item is null ? Task.CompletedTask : RunAsync($"Volviendo al ícono «{item.Name}» original", async () =>
+    {
+        var service = Context.RequireGame().MenuIcons;
+        await Task.Run(() => service.Revert(item.Icon));
+        await LoadIconsAsync();
+        Status = $"✓ «{item.Name}» vuelve a tener el ícono del juego.";
+    });
+
+    [RelayCommand(CanExecute = nameof(HasCustomIcons))]
+    private Task RevertAllIcons() => RunAsync("Volviendo a los íconos originales", async () =>
+    {
+        var service = Context.RequireGame().MenuIcons;
+        if (!Dialogs.Confirm("Revertir todos", "Todos los íconos vuelven a ser los del juego y se quita el addon de íconos de EITOX. Tus imágenes no se borran de tu PC.", confirmText: "Revertir todos"))
+        {
+            return;
+        }
+
+        await Task.Run(service.RevertAll);
+        await LoadIconsAsync();
+        Status = "✓ El menú vuelve a tener los íconos del juego.";
+    });
+
+    /// <summary>The five backgrounds; the game picks one of them each time it starts.</summary>
+    public ObservableCollection<BackgroundSlotViewModel> Slots { get; }
+
+    /// <summary>The background being edited.</summary>
+    [ObservableProperty]
+    private BackgroundSlotViewModel _slot;
+
+    /// <summary>Video quality, for every background (the size each one may reach).</summary>
+    public IReadOnlyList<VideoQualityLevel> Qualities => VideoQualityLevel.All;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(QualityText), nameof(IsMaximum))]
+    private VideoQualityLevel _quality = VideoQualityLevel.Of(VideoQuality.Balanced);
+
+    public bool IsMaximum => Quality.Quality == VideoQuality.Maximum;
+
+    public string QualityText => string.Create(CultureInfo.CurrentCulture,
+        $"Hasta unos {Quality.MaxBytes / 1024 / 1024} MB por fondo y {Quality.MaxSeconds:0} s de video. Cuanto más corto el tramo, más calidad cabe.");
+
+    /// <summary>«Fundido en el bucle»: the end of a video fades to black and its start back, so the jump does not show.</summary>
+    [ObservableProperty]
+    private bool _crossfade = true;
+
+    /// <summary>Shows a generic outline of the game's menu over the preview.</summary>
+    [ObservableProperty]
+    private bool _showMenuOverlay = true;
 
     [ObservableProperty]
     private string _stateTitle = string.Empty;
@@ -57,21 +185,37 @@ public sealed partial class BackgroundsViewModel(AppState state) : PageViewModel
     [ObservableProperty]
     private string _details = string.Empty;
 
-    private StillPlan? _plan;
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(CancelApplyCommand))]
+    private bool _isApplying;
 
-    /// <summary>Set when the chosen file is a video (null for a picture).</summary>
-    private VideoPlan? _videoPlan;
+    public int ChosenCount => Slots.Count(s => s.HasSource);
 
-    public bool HasPicture => PicturePath is not null;
+    public static bool IsSupported(string path) => BackgroundSlotViewModel.IsSupported(path);
 
-    public static bool IsSupportedImage(string path) =>
-        Path.GetExtension(path).ToLowerInvariant() is ".png" or ".jpg" or ".jpeg" or ".bmp";
+    private BackgroundEditorStore Store => new(Context.Paths, Context.Log);
 
-    public static bool IsSupported(string path) => IsSupportedImage(path) || VideoProbe.IsVideo(path);
+    partial void OnQualityChanged(VideoQualityLevel value)
+    {
+        foreach (var s in Slots)
+        {
+            s.Quality = value.Quality;
+        }
 
-    public override Task OnShownAsync() => RefreshAsync(offerReapply: false);
+        SaveEditor();
+    }
 
-    /// <summary>At start: when Steam put the game's backgrounds back over the player's one, offer to apply it again.</summary>
+    partial void OnCrossfadeChanged(bool value) => SaveEditor();
+
+    public override async Task OnShownAsync()
+    {
+        await RestoreLastAsync();
+        await RefreshAsync(offerReapply: false);
+    }
+
+    public override void OnHidden() => SaveEditor();
+
+    /// <summary>At start: when Steam put the game's backgrounds back over the player's ones, offer to apply them again.</summary>
     public async Task CheckAtStartupAsync()
     {
         if (Context.GameServices?.Backgrounds is not { } service)
@@ -84,6 +228,23 @@ public sealed partial class BackgroundsViewModel(AppState state) : PageViewModel
         {
             await RefreshAsync(offerReapply: true);
         }
+    }
+
+    [RelayCommand]
+    private void SelectSlot(BackgroundSlotViewModel? slot)
+    {
+        if (slot is not null)
+        {
+            Slot = slot;
+        }
+    }
+
+    [RelayCommand]
+    private void ClearSlot(BackgroundSlotViewModel? slot)
+    {
+        (slot ?? Slot).Clear();
+        NotifyChosen();
+        SaveEditor();
     }
 
     [RelayCommand]
@@ -100,166 +261,214 @@ public sealed partial class BackgroundsViewModel(AppState state) : PageViewModel
     {
         if (file is null || !IsSupported(file))
         {
-            Status = "Elige una imagen (PNG, JPG o BMP) o un video (MP4).";
-            return;
-        }
-
-        if (VideoProbe.IsVideo(file))
-        {
-            await LoadVideoAsync(file);
+            Status = "Elige una imagen (PNG, JPG o BMP), un video (MP4) o un .bik.";
             return;
         }
 
         try
         {
-            var decoder = BitmapDecoder.Create(new Uri(file), BitmapCreateOptions.PreservePixelFormat | BitmapCreateOptions.IgnoreColorProfile, BitmapCacheOption.OnLoad);
-            var frame = decoder.Frames[0];
-            var plan = StillPlan.For(frame.PixelWidth, frame.PixelHeight);
-            var crop = new CroppedBitmap(frame, new Int32Rect(plan.CropX, plan.CropY, plan.CropWidth, plan.CropHeight));
-            // The preview only needs to fill the box: a smaller copy keeps the page light with a 6000 px photo.
-            var scale = Math.Min(1, 960.0 / plan.CropWidth);
-            var preview = new TransformedBitmap(crop, new System.Windows.Media.ScaleTransform(scale, scale));
-            preview.Freeze();
-
-            _plan = plan;
-            _videoPlan = null;
-            Preview = preview;
-            PicturePath = file;
-            var cropped = plan.CropWidth != frame.PixelWidth || plan.CropHeight != frame.PixelHeight;
-            PictureText = string.Create(CultureInfo.CurrentCulture,
-                $"{Path.GetFileName(file)} · {frame.PixelWidth}x{frame.PixelHeight}") +
-                (cropped ? " · se usa el centro en 16:9" : string.Empty);
+            Slot.Quality = Quality.Quality;
+            await Slot.LoadAsync(file);
+            NotifyChosen();
+            SaveEditor();
         }
-        catch (Exception ex) when (ex is NotSupportedException or FileFormatException or IOException or UnauthorizedAccessException or ModLoaderException or ArgumentException)
+        catch (Exception ex) when (ex is ModLoaderException or NotSupportedException or FileFormatException or IOException or UnauthorizedAccessException or ArgumentException)
         {
-            Status = ex is ModLoaderException ? ex.Message : "No se pudo abrir esa imagen. Prueba con otra (PNG o JPG).";
+            Status = ex is ModLoaderException ? ex.Message : "No se pudo abrir ese archivo. Prueba con otro (PNG, JPG o MP4).";
         }
     }
 
-    private async Task LoadVideoAsync(string file)
+    private void NotifyChosen()
     {
+        OnPropertyChanged(nameof(ChosenCount));
+        ApplyCommand.NotifyCanExecuteChanged();
+    }
+
+    /// <summary>The backgrounds left in the editor come back with their adjustments and parts, so they can be retouched.</summary>
+    private async Task RestoreLastAsync()
+    {
+        if (_restored)
+        {
+            return;
+        }
+
+        _restored = true;
+        var saved = await Task.Run(Store.Load);
+        Quality = VideoQualityLevel.Of(saved.Quality);
+        Crossfade = saved.Crossfade;
+        for (var i = 0; i < Math.Min(Slots.Count, saved.Slots.Count); i++)
+        {
+            if (saved.Slots[i] is not { } last || !File.Exists(last.SourcePath))
+            {
+                continue;
+            }
+
+            try
+            {
+                Slots[i].Quality = Quality.Quality;
+                await Slots[i].LoadAsync(last.SourcePath, last.Edits, last.TrimStart, last.TrimEnd);
+            }
+            catch (ModLoaderException ex)
+            {
+                Context.Log.Warn("menu-background", $"No se pudo volver a abrir el fondo {i + 1}: {ex.Message}");
+            }
+        }
+
+        NotifyChosen();
+    }
+
+    private void SaveEditor()
+    {
+        if (!_restored)
+        {
+            return;
+        }
+
         try
         {
-            var info = await VideoProbe.ProbeAsync(file);
-            var plan = VideoPlan.For(info.Width, info.Height, info.Seconds);
-            // The frame was read at most 960 px wide: the crop is scaled to it.
-            var k = info.Frame.PixelWidth / (double)info.Width;
-            var rect = new Int32Rect(
-                (int)(plan.Frame.CropX * k), (int)(plan.Frame.CropY * k),
-                Math.Max(1, Math.Min(info.Frame.PixelWidth, (int)(plan.Frame.CropWidth * k))),
-                Math.Max(1, Math.Min(info.Frame.PixelHeight, (int)(plan.Frame.CropHeight * k))));
-            var preview = new CroppedBitmap(info.Frame, rect);
-            preview.Freeze();
-
-            _plan = plan.Frame;
-            _videoPlan = plan;
-            Preview = preview;
-            PicturePath = file;
-            var notes = new List<string> { "sin sonido" };
-            if (plan.Frame.CropWidth != info.Width || plan.Frame.CropHeight != info.Height)
+            Store.Save(new SavedBackgroundEditor
             {
-                notes.Add("se usa el centro en 16:9");
-            }
-
-            if (plan.Trimmed)
-            {
-                notes.Add(string.Create(CultureInfo.CurrentCulture, $"dura más de {VideoPlan.MaxSeconds} s: se usarán los primeros {VideoPlan.MaxSeconds}"));
-            }
-
-            PictureText = string.Create(CultureInfo.CurrentCulture,
-                $"{Path.GetFileName(file)} · {info.Width}x{info.Height} · {FormatDuration(info.Seconds)} · {string.Join(" · ", notes)}");
+                Quality = Quality.Quality,
+                Crossfade = Crossfade,
+                Slots = [.. Slots.Select(s => s.SourcePath is { } path ? new SavedBackground(path, s.Edits, s.IsVideo ? s.TrimStart : null, s.IsVideo ? s.TrimEnd : null) : null)],
+            });
         }
-        catch (ModLoaderException ex)
+        catch (IOException ex)
         {
-            Status = ex.Message;
+            Context.Log.Warn("menu-background", $"No se pudieron guardar los ajustes de los fondos: {ex.Message}");
         }
     }
 
-    private static string FormatDuration(double seconds) =>
-        TimeSpan.FromSeconds(seconds).ToString(seconds >= 3600 ? @"h\:mm\:ss" : @"m\:ss", CultureInfo.InvariantCulture);
-
-    private bool CanApply() => PicturePath is not null && !IsBusy;
+    private bool CanApply() => Slots.Any(s => s.HasSource) && !IsBusy;
 
     [RelayCommand(CanExecute = nameof(CanApply))]
-    private Task Apply() => RunAsync("Aplicando el fondo", async () =>
+    private Task Apply() => RunAsync("Aplicando los fondos", async () =>
     {
         var services = Context.RequireGame();
-        if (PicturePath is not { } picture || _plan is not { } plan)
+        var chosen = Slots.Where(s => s.HasSource).ToList();
+        if (chosen.Count == 0)
         {
             return;
         }
 
         if (Context.Monitor.IsGameRunning())
         {
-            Dialogs.ShowError("Cierra el juego", "Cierra Left 4 Dead 2 para cambiar el fondo del menú y vuelve a pulsar «Aplicar fondo».");
+            Dialogs.ShowError("Cierra el juego", "Cierra Left 4 Dead 2 para cambiar el fondo del menú y vuelve a pulsar «Aplicar».");
             return;
         }
 
-        if (await EnsureRadAsync() is not { } rad)
+        SaveEditor();
+        string? rad = null;
+        if (chosen.Any(s => !s.IsBink) && (rad = await EnsureRadAsync()) is null)
         {
             return;
         }
 
-        Progress = null;
-        var output = Path.Combine(Context.Paths.Cache, "menu-background.bik");
-        var encoder = new BinkEncoder(rad, Context.Log);
-        long size;
+        using var cancel = new CancellationTokenSource();
+        _applying = cancel;
+        IsApplying = true;
+        var made = new List<string>();
+        var sources = new List<MenuBackgroundSource>();
         var notes = new List<string>();
-        if (_videoPlan is { } video)
+        try
         {
-            Status = "Convirtiendo el video (puede tardar unos minutos)…";
-            (size, var recompressed) = await encoder.EncodeVideoAsync(picture, video, output);
-            if (video.Trimmed)
+            for (var k = 0; k < chosen.Count; k++)
             {
-                notes.Add(string.Create(CultureInfo.CurrentCulture, $"se usaron los primeros {VideoPlan.MaxSeconds} s"));
+                var slot = chosen[k];
+                var where = chosen.Count > 1 ? $"{slot.Label} ({k + 1} de {chosen.Count})" : slot.Label;
+                Progress = null;
+                if (slot.IsBink)
+                {
+                    sources.Add(new MenuBackgroundSource(slot.SourcePath!, Path.GetFileName(slot.SourcePath!)));
+                    continue;
+                }
+
+                var output = Path.Combine(Context.Paths.Cache, $"menu-background-{slot.Index + 1}.bik");
+                made.Add(output);
+                var encoder = new BinkEncoder(rad!, Context.Log);
+                if (slot.IsVideo)
+                {
+                    Status = $"{where}: convirtiendo el video (puede tardar unos minutos)…";
+                    var plan = slot.PlanVideo(Crossfade);
+                    var (size, recompressed) = await encoder.EncodeVideoAsync(slot.SourcePath!, plan, output, cancel.Token);
+                    if (recompressed)
+                    {
+                        notes.Add($"{slot.Label}: se comprimió más para no pasar de {plan.Level.MaxBytes / 1024 / 1024} MB ({FormatMb(size)})");
+                    }
+                }
+                else
+                {
+                    Status = $"{where}: preparando la imagen…";
+                    var edits = slot.Edits;
+                    var source = slot.SourcePath!;
+                    var frame = Path.Combine(Context.Paths.Cache, $"menu-background-frame-{slot.Index + 1}.bmp");
+                    made.Add(frame);
+                    var plan = await Task.Run(() =>
+                    {
+                        var image = WicImageLoader.Load(source).Frames[0];
+                        var still = StillPlan.For(image.Width, image.Height, edits);
+                        BackgroundRenderer.WriteBmp(BackgroundRenderer.Render(image, edits, still.OutputWidth, still.OutputHeight), frame);
+                        return StillPlan.Rendered(still.OutputWidth, still.OutputHeight);
+                    }, cancel.Token);
+                    Status = $"{where}: convirtiendo la imagen…";
+                    await encoder.EncodeStillAsync(frame, plan, output, cancel.Token);
+                }
+
+                sources.Add(new MenuBackgroundSource(output, Path.GetFileName(slot.SourcePath!)));
             }
 
-            var sourceBytes = new FileInfo(picture).Length;
-            if (recompressed)
-            {
-                notes.Add("se comprimió más para no pasar de 100 MB");
-            }
-            else if (sourceBytes > VideoPlan.MaxBytes)
-            {
-                notes.Add($"pesaba {FormatMb(sourceBytes)} y se comprimió a {FormatMb(size)} para no pasar de 100 MB");
-            }
+            cancel.Token.ThrowIfCancellationRequested();
+            IsApplying = false;
+            Status = "Escribiendo los fondos en el juego…";
+            var progress = new Progress<double>(p => Progress = p);
+            await Task.Run(() => services.Backgrounds.Apply(sources, progress));
         }
-        else
+        catch (OperationCanceledException)
         {
-            Status = "Convirtiendo la imagen…";
-            size = await encoder.EncodeStillAsync(picture, plan, output);
+            throw new ModLoaderException(ErrorCode.Cancelled, "Conversión cancelada: el juego no se tocó.");
+        }
+        finally
+        {
+            IsApplying = false;
+            _applying = null;
+            foreach (var f in made)
+            {
+                TryDelete(f);
+            }
         }
 
-        Status = "Escribiendo el fondo en el juego…";
-        var progress = new Progress<double>(p => Progress = p);
-        await Task.Run(() => services.Backgrounds.Apply(output, Path.GetFileName(picture), progress));
-        TryDelete(output);
         Progress = null;
         await RefreshAsync(offerReapply: false);
+        var what = sources.Count == 1 ? "Fondo aplicado" : $"{sources.Count} fondos aplicados";
         var extra = notes.Count > 0 ? " Aviso: " + string.Join("; ", notes) + "." : string.Empty;
-        Status = string.Create(CultureInfo.CurrentCulture, $"✓ Fondo aplicado ({FormatMb(size)}).{extra} Abre Left 4 Dead 2 para verlo.");
+        Status = $"✓ {what}.{extra} Abre Left 4 Dead 2 para verlo.";
         if (notes.Count > 0)
         {
-            Dialogs.Info("Fondo aplicado", $"Tu video ya es el fondo del menú, con un cambio: {string.Join("; ", notes)}.");
+            Dialogs.Info("Fondos aplicados", string.Join("\n", notes));
         }
     });
 
+    private bool CanCancelApply() => IsApplying;
+
+    [RelayCommand(CanExecute = nameof(CanCancelApply))]
+    private void CancelApply() => _applying?.Cancel();
+
     [RelayCommand(CanExecute = nameof(CanReapply))]
-    private Task Reapply() => RunAsync("Volviendo a aplicar el fondo", async () =>
+    private Task Reapply() => RunAsync("Volviendo a aplicar los fondos", async () =>
     {
         var services = Context.RequireGame();
         var progress = new Progress<double>(p => Progress = p);
         await Task.Run(() => services.Backgrounds.Reapply(progress));
         Progress = null;
         await RefreshAsync(offerReapply: false);
-        Status = "✓ Tu fondo vuelve a estar en el menú.";
+        Status = "✓ Tus fondos vuelven a estar en el menú.";
     });
 
     [RelayCommand(CanExecute = nameof(CanRestore))]
     private Task Restore() => RunAsync("Volviendo al fondo original", async () =>
     {
         var services = Context.RequireGame();
-        if (!Dialogs.Confirm("Volver al fondo original", "Se pondrán otra vez los fondos del menú que trae el juego. Tu imagen no se borra de tu PC.", confirmText: "Volver al original"))
+        if (!Dialogs.Confirm("Volver al fondo original", "Se pondrán otra vez los fondos del menú que trae el juego. Tus imágenes y videos no se borran de tu PC.", confirmText: "Volver al original"))
         {
             return;
         }
@@ -289,13 +498,13 @@ public sealed partial class BackgroundsViewModel(AppState state) : PageViewModel
         }
 
         if (!Dialogs.Confirm("Hace falta RAD Video Tools",
-                "El menú de Left 4 Dead 2 usa videos Bink. Para convertir tu imagen, EITOX usa RAD Video Tools, el programa gratuito " +
-                "de Epic Games que los crea.\n\n" +
+                "El menú de Left 4 Dead 2 usa videos Bink. Para convertir tus imágenes y videos, EITOX usa RAD Video Tools, el programa " +
+                "gratuito de Epic Games que los crea.\n\n" +
                 "Se descarga una sola vez (unos 1,3 MB) de radgametools.com, EITOX comprueba su firma digital y lo instala en su carpeta " +
                 "de datos, sin pedir permisos de administrador.",
                 confirmText: "Descargar e instalar"))
         {
-            Status = "Sin RAD Video Tools no se puede convertir la imagen.";
+            Status = "Sin RAD Video Tools no se pueden convertir los fondos.";
             return null;
         }
 
@@ -318,12 +527,12 @@ public sealed partial class BackgroundsViewModel(AppState state) : PageViewModel
         }
 
         var status = await Task.Run(service.GetStatus);
-        var source = status.SourceName ?? "tu imagen";
+        var source = status.SourceName ?? "tus fondos";
         (StateTitle, StateText, StateTone) = status.State switch
         {
-            MenuBackgroundState.Applied => ("Tu fondo está puesto", $"El menú muestra «{source}».", Tone.Good),
+            MenuBackgroundState.Applied => ("Tus fondos están puestos", $"El menú muestra «{source}».", Tone.Good),
             MenuBackgroundState.Replaced => ("Steam devolvió el fondo original",
-                $"Tu fondo «{source}» ya no está: Steam puso los del juego (al verificar los archivos o al actualizarse).", Tone.Warn),
+                $"Tus fondos («{source}») ya no están: Steam puso los del juego (al verificar los archivos o al actualizarse).", Tone.Warn),
             MenuBackgroundState.Foreign => ("Hay un fondo de otro mod",
                 "Los fondos del menú son un mismo video que no puso EITOX. Si aplicas uno, «Volver al fondo original» no podrá recuperar ese.", Tone.Info),
             MenuBackgroundState.Interrupted => ("Un cambio de fondo quedó a medias",
@@ -336,15 +545,21 @@ public sealed partial class BackgroundsViewModel(AppState state) : PageViewModel
         CanRestore = status.State is MenuBackgroundState.Applied or MenuBackgroundState.Replaced or MenuBackgroundState.Interrupted;
         Details = string.Join('\n',
             $"Carpeta: {service.MediaDir}",
-            $"Archivos: {string.Join(", ", MenuBackgroundService.FileNames)} (el mismo video con los 5 nombres)",
-            status.AppliedBytes is { } bytes ? $"Fondo aplicado: {FormatMb(bytes)}, Bink 1 (BIKi), sin sonido (imagen: {BinkEncoder.StillSeconds} s a {BinkEncoder.FrameRate} fps; video: hasta {VideoPlan.MaxSeconds} s a 30 fps)" : "Fondo aplicado: ninguno",
+            $"Archivos: {string.Join(", ", MenuBackgroundService.FileNames)} (el juego elige uno al abrirse; con menos de 5 fondos se repiten)",
+            status.AppliedBytes is { } bytes ? $"Fondo más grande aplicado: {FormatMb(bytes)}, Bink 1 (BIKi), sin sonido" : "Fondos aplicados: ninguno",
+            $"Salida: lados múltiplos de {StillPlan.Block} (1080p sale a 1920x1088) para que el juego no muestre una franja verde abajo",
+            $"Imagen: {BinkEncoder.StillSeconds} s a {BinkEncoder.FrameRate} fps; video: siempre a 30 fps, el tramo elegido, sin sonido",
+            string.Join("; ", VideoQualityLevel.All.Select(l => string.Create(CultureInfo.CurrentCulture,
+                $"{l.Name}: hasta {l.MaxBytes / 1024 / 1024} MB, {l.MinRate / 1000}–{l.MaxRate / 1000} KB/s, tramo de hasta {l.MaxSeconds:0} s"))),
+            "Fundido en el bucle: el final funde a negro y el inicio vuelve desde negro (¼ s cada uno)",
+            "Video: encuadre, brillo, saturación y contraste (solo subirlo) se hacen en RAD; oscurecer y desenfoque son solo para imágenes",
             $"Copia de los originales: {(status.HasOriginalBackup ? "sí" : "no")}",
             $"RAD Video Tools: {Context.RadTools.FindExecutable() ?? "sin instalar (se descarga al aplicar el primer fondo)"}");
 
         if (offerReapply && status is { State: MenuBackgroundState.Replaced, CanReapply: true })
         {
             var choice = Dialogs.Choose("Fondo del menú",
-                $"Steam devolvió los fondos originales del menú (al verificar los archivos o al actualizarse el juego). ¿Vuelves a poner «{source}»?",
+                $"Steam devolvió los fondos originales del menú (al verificar los archivos o al actualizarse el juego). ¿Vuelves a poner los tuyos («{source}»)?",
                 "Volver a aplicar", "Ahora no");
             if (choice == true)
             {
