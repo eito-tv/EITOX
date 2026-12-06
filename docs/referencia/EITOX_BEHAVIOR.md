@@ -1,5 +1,7 @@
 # EITOX — Comportamiento del programa
 
+> Referencia escrita para la 0.5.0. Lo que cambió después está en [CHANGELOG.md](../../CHANGELOG.md); el estado actual, en [ESTADO.md](../../ESTADO.md).
+
 Qué hace cada herramienta, qué archivos lee y escribe, cómo se protege y cómo se deshace cada cambio. Versión 0.5.0 (`main`). Todo lo descrito sale del código de `src/`; las pruebas que lo cubren están en `tests/ModLoader.Tests`.
 
 **Notación de rutas**

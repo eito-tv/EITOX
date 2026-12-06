@@ -1,6 +1,6 @@
 # Medición de rendimiento
 
-Dos guiones de PowerShell que repiten las mediciones de `docs/auditoria-2026-11-13.md`. Ninguno escribe en la instalación real del juego.
+Dos guiones de PowerShell que repiten las mediciones de `docs/auditorias/auditoria-2026-11-13.md`. Ninguno escribe en la instalación real del juego.
 
 ## `medir-arranque.ps1` — arranque, memoria y CPU en reposo
 
