@@ -1,7 +1,7 @@
 # Banner de Inicio: propuestas
 
 Sustituye a `l4d2-banner.jpg`, que parecía arte de Valve. Todo es pixel art original de EITO, generado con
-[`scripts/arte/banner_eitox.py`](../../scripts/arte/banner_eitox.py) a partir del kit de escenarios procedurales de la
+[`scripts/arte/banner_eitox.py`](../../../scripts/arte/banner_eitox.py) a partir del kit de escenarios procedurales de la
 biblioteca de pixel art de EITO (`06_Sprites8bits/_herramientas/kit_3D`, se importa y no se copia).
 
 | Archivo | Qué es |
@@ -28,7 +28,7 @@ degradado de la app.
 ## Regenerar
 ```powershell
 $env:L4D_KIT = "<biblioteca>\06_Sprites8bits\_herramientas\kit_3D"
-python scripts/arte/banner_eitox.py --out docs/banner-propuestas   # las tres propuestas
+python scripts/arte/banner_eitox.py --out docs/planes/banner-propuestas   # las tres propuestas
 python scripts/arte/banner_eitox.py --final                        # el recurso de la app (propuesta C)
 ```
 El resultado es idéntico en cada ejecución (semillas fijas). Requiere Pillow y NumPy.

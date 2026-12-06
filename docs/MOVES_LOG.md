@@ -2,6 +2,20 @@
 
 Movimientos de carpetas y archivos del proyecto, el más reciente arriba. Las rutas personales se escriben como `%USERPROFILE%`; `<repo>` es la carpeta del repositorio y `<archivo>` es `<repo>\..\_archive-ModLoader` (fuera del repositorio desde el 2026-11-26).
 
+## 2026-12-06 — Un solo sitio para documentos y `AGENTS.md` como contexto
+
+**Antes de mover:** rama `docs/estructura-final` desde `main` (`c76c584`), limpia. Todo con `git mv` (historial conservado); nada sale del repositorio.
+
+| # | Origen | Destino | Motivo |
+|---|---|---|---|
+| 1 | `docs-proyecto/` (con `chat/`) | `docs/equipo/` | Una sola carpeta de documentos en la raíz |
+| 2 | `AGENTES.md` | `AGENTS.md` (sustituye al puntero que había) | Nombre estándar que Codex, Cursor y otros leen solos; ya no hay dos archivos casi iguales |
+| 3 | `docs/banner-propuestas/` | `docs/planes/banner-propuestas/` | Material de una decisión ya cerrada (#52), junto a los planes |
+
+**Ediciones:** enlaces y rutas en los documentos vigentes, `CLAUDE.md` (`@AGENTS.md`), el hook `Stop` de `.claude/settings.json`, `.githooks/commit-msg` y `pre-push`, el workflow «Autoría de commits», `.gitignore` y la carpeta por defecto de `scripts/arte/banner_eitox.py`. La bitácora, las auditorías, este registro y `chat/hechos/` conservan las rutas antiguas como historia (sus enlaces sí se corrigen).
+
+**Cómo deshacerlo:** revertir el commit del PR.
+
 ## 2026-11-26 — Documentación agrupada y `_archive` fuera del repositorio
 
 **Antes de mover:** rama `docs/reorganizar-carpeta` desde `main` (`d726a27`), limpia. Dentro de git todo se movió con `git mv` (historial conservado) o se archivó tras copiar el archivo y comprobar su SHA-256.

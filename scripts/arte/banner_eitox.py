@@ -4,7 +4,7 @@ Genera las propuestas del banner con el kit de escenarios procedurales de la bib
 EITO (06_Sprites8bits/_herramientas/kit_3D). El kit se importa; no se copia en este repositorio.
 
 Uso:
-    python scripts/arte/banner_eitox.py --kit "<biblioteca>/_herramientas/kit_3D" --out docs/banner-propuestas
+    python scripts/arte/banner_eitox.py --kit "<biblioteca>/_herramientas/kit_3D" --out docs/planes/banner-propuestas
     python scripts/arte/banner_eitox.py --kit "<...>/kit_3D" --final   (recurso de la app, propuesta elegida)
     (o la variable de entorno L4D_KIT en lugar de --kit)
 
@@ -567,7 +567,7 @@ def hero_mock(art, width, repo):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--kit', default=os.environ.get('L4D_KIT'), help='carpeta kit_3D de la biblioteca (o L4D_KIT)')
-    ap.add_argument('--out', default='docs/banner-propuestas')
+    ap.add_argument('--out', default='docs/planes/banner-propuestas')
     ap.add_argument('--only', nargs='*', help='propuestas a generar (A, B, C)')
     ap.add_argument('--final', action='store_true',
                     help=f'escribe solo la propuesta elegida ({FINAL}) como recurso de la app: {FINAL_PATH}')

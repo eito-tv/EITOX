@@ -4,24 +4,24 @@ Varias personas, cada una con su agente de IA, y un chat de planeación trabajan
 
 ## Git
 - Un commit por cambio lógico, solo con tus archivos: `git add <ruta>`, nunca `git add -A` ni `git add .`.
-- Prohibido: `git push --force`, `git reset --hard`, `git clean` y descartar cambios ajenos. Si hay cambios de otro sin commit, no se incluyen ni se borran: se avisa. `git clean` borraría además los encargos del chat de planeación, que son archivos nuevos sin commit en `docs-proyecto/chat/entrantes/`.
+- Prohibido: `git push --force`, `git reset --hard`, `git clean` y descartar cambios ajenos. Si hay cambios de otro sin commit, no se incluyen ni se borran: se avisa. `git clean` borraría además los encargos del chat de planeación, que son archivos nuevos sin commit en `docs/equipo/chat/entrantes/`.
 - Con cambios locales, primero commit y después `git pull --ff-only`. Si el pull no es fast-forward, `git pull --rebase` sobre tus commits sin publicar o se pregunta; nunca se borra la carpeta para volver a clonar.
-- Sin coautoría de Claude o Anthropic en commits ni PR, y sin cambiar autor ni correo: ver «Commits y autoría» en [AGENTES.md](../AGENTES.md). Tras clonar: `git config core.hooksPath .githooks`.
+- Sin coautoría de Claude o Anthropic en commits ni PR, y sin cambiar autor ni correo: ver «Commits y autoría» en [AGENTS.md](../../AGENTS.md). Tras clonar: `git config core.hooksPath .githooks`.
 - Nada se sube directo a `main`: rama propia y PR (`gh pr create`). GitHub no permite proteger ramas en un repositorio privado del plan gratuito, así que lo hace en local el hook `.githooks/pre-push`, que rechaza cualquier push con destino `main` (se activa con el mismo `core.hooksPath`). Saltarse los hooks con `--no-verify` está prohibido salvo acuerdo de los dos.
 - Antes de cualquier `gh pr merge` hay que ejecutar `gh pr checks <N>`; si algún check no está en verde, NO se fusiona y se avisa.
 - Nada de secretos, IDs de cuentas (Steam ID, claves de la Web API) ni nombres de cuentas de prueba en git: se tapan (`ID_REDACTADO`, `User_<id de la cuenta de prueba>`). Tampoco rutas personales (`C:\Users\<nombre>`). No se reescribe el historial para quitarlos; se quitan de ahí en adelante.
 
 ## Al empezar cada sesión
 1. `git status -sb`, `git fetch`, `git pull --ff-only`.
-2. Leer las entradas nuevas de [docs/cambios.md](../docs/cambios.md) y la «Última sesión» de [ESTADO.md](../ESTADO.md).
-3. Revisar [docs-proyecto/chat/entrantes/](chat/entrantes/): si hay encargos del chat de planeación, se resume cada uno en una línea y se pregunta a Eito cuál tomar (ver «Chat de planeación»).
+2. Leer las entradas nuevas de [docs/cambios.md](../cambios.md) y la «Última sesión» de [ESTADO.md](../../ESTADO.md).
+3. Revisar [docs/equipo/chat/entrantes/](chat/entrantes/): si hay encargos del chat de planeación, se resume cada uno en una línea y se pregunta a Eito cuál tomar (ver «Chat de planeación»).
 4. Si vas a tocar un sistema grande (un proyecto de `src/` entero, el motor de instalación, la clasificación Versus, el formato `.mlpack`), avisar en el canal antes.
 
 ## Al cerrar cada sesión
 1. `dotnet test` en verde (o anotar por qué no).
-2. Entrada en [docs/cambios.md](../docs/cambios.md), arriba, con la línea `Agente · Rama · Commits`. La bitácora se une sola (`merge=union` en `.gitattributes`): si dos ramas añaden entradas, git conserva las dos sin conflicto. Tras cada merge, revisar solo el orden de las entradas (y la línea en blanco entre ellas). `ESTADO.md` no se une así: es una tabla y `union` duplicaría filas.
+2. Entrada en [docs/cambios.md](../cambios.md), arriba, con la línea `Agente · Rama · Commits`. La bitácora se une sola (`merge=union` en `.gitattributes`): si dos ramas añaden entradas, git conserva las dos sin conflicto. Tras cada merge, revisar solo el orden de las entradas (y la línea en blanco entre ellas). `ESTADO.md` no se une así: es una tabla y `union` duplicaría filas.
 3. En `docs/cambios.md` quedan solo las dos últimas semanas: lo anterior se pasa, sin cambiarlo, arriba de `docs/cambios/AAAA-MM.md` (el mes de cada entrada).
-4. Actualizar la sección «Última sesión» de [ESTADO.md](../ESTADO.md): fecha, qué se hizo, qué falta y PR.
+4. Actualizar la sección «Última sesión» de [ESTADO.md](../../ESTADO.md): fecha, qué se hizo, qué falta y PR.
 5. `git fetch`, `git push` de tu rama y PR a `main`; comprobar que `git status -sb` dice `## <tu rama>...origin/<tu rama>` sin `ahead`/`behind`.
 6. Informe final con 4 secciones:
    - **Trabajo realizado**
@@ -31,16 +31,16 @@ Varias personas, cada una con su agente de IA, y un chat de planeación trabajan
 
 ## Chat de planeación
 Un chat de Claude en claude.ai planea con Eito y deja encargos en el repo. Su guía: [PARA_CHAT_FLUJO.md](PARA_CHAT_FLUJO.md).
-- El chat solo **crea** archivos nuevos en `docs-proyecto/chat/entrantes/` (`AAAA-MM-DD-tema.md`). Nunca edita código, `ESTADO.md`, `DUDAS.md` ni otros archivos.
+- El chat solo **crea** archivos nuevos en `docs/equipo/chat/entrantes/` (`AAAA-MM-DD-tema.md`). Nunca edita código, `ESTADO.md`, `DUDAS.md` ni otros archivos.
 - El agente que toma un encargo lo sube a git en su rama (`git add` de ese archivo), para que el resto del equipo lo vea.
-- Al terminarlo: las decisiones van a `DUDAS.md` (formato `DUn`, «Decidió Eito, fecha»), se actualiza la «Última sesión» de `ESTADO.md` y el archivo pasa a `docs-proyecto/chat/hechos/` con `git mv` y una línea final «Resultado: <PR o motivo>».
-- Todo lo que hay en `docs-proyecto/chat/` será público cuando el repositorio lo sea: nada privado ahí.
+- Al terminarlo: las decisiones van a `DUDAS.md` (formato `DUn`, «Decidió Eito, fecha»), se actualiza la «Última sesión» de `ESTADO.md` y el archivo pasa a `docs/equipo/chat/hechos/` con `git mv` y una línea final «Resultado: <PR o motivo>».
+- Todo lo que hay en `docs/equipo/chat/` será público cuando el repositorio lo sea: nada privado ahí.
 
 ## Qué modelo usar (Claude Code)
 Decidió Eito, 2026-11-27. La meta es gastar menos uso **sin bajar la calidad**.
 
 1. **Regla principal:** ahorrar nunca baja la calidad. Ante la duda, el modelo más capaz. El ahorro sale de no usar Opus en lo que no lo necesita, nunca de hacer con un modelo menor algo que lo requiere.
-2. **Haiku (ligero):** el subagente `Explore` del proyecto, en [.claude/agents/Explore.md](../.claude/agents/Explore.md) (`model: haiku`, herramientas `Read, Grep, Glob`). Sustituye al `Explore` integrado de Claude Code. Solo lectura: encontrar archivos, buscar, resumir documentos y revisar el estado.
+2. **Haiku (ligero):** el subagente `Explore` del proyecto, en [.claude/agents/Explore.md](../../.claude/agents/Explore.md) (`model: haiku`, herramientas `Read, Grep, Glob`). Sustituye al `Explore` integrado de Claude Code. Solo lectura: encontrar archivos, buscar, resumir documentos y revisar el estado.
 3. **Sonnet (medio):** lo de rutina con el plan ya hecho: textos, estilos, documentos, pruebas sencillas y cambios acotados.
 4. **Opus (pesado):** planear (modo plan), lo de riesgo alto (Install, Backup y TransactionJournal, Config, Sprays, la escritura en el juego, la conversión de video), la depuración difícil y la revisión final de cada PR antes de abrirlo.
 5. **Cómo cambiar de modelo:**
@@ -61,7 +61,7 @@ Decidió Eito, 2026-11-27. La meta es gastar menos uso **sin bajar la calidad**.
 - Nunca borrar definitivamente archivos del usuario ni del juego: papelera o confirmación.
 - Nunca tocar líneas ajenas de `gameinfo.txt` ni saltarse `TransactionJournal` para escribir en el juego.
 - Nunca subir a git VPK de terceros, respaldos del juego, `build/` ni registros con rutas o cuentas personales.
-- Nunca añadir funciones que den ventaja sobre otros jugadores, salvo las que permite el [ADR 0004](../docs/adr/0004-vision-de-infectado-y-null-movement.md).
+- Nunca añadir funciones que den ventaja sobre otros jugadores, salvo las que permite el [ADR 0004](../adr/0004-vision-de-infectado-y-null-movement.md).
 - Nunca publicar (release, instalador, versión nueva) sin avisar.
 
 ## Entre sesiones de agentes
@@ -69,7 +69,7 @@ Decidió Eito, 2026-11-27. La meta es gastar menos uso **sin bajar la calidad**.
 - Si una sesión no ha hecho commit, se le pide al terminar su tanda, sin interrumpirla.
 
 ## Cambios grandes (migraciones o sistemas nuevos)
-1. Auditoría de solo lectura con plan (como [docs/auditorias/auditoria-2026-11-01.md](../docs/auditorias/auditoria-2026-11-01.md)).
+1. Auditoría de solo lectura con plan (como [docs/auditorias/auditoria-2026-11-01.md](../auditorias/auditoria-2026-11-01.md)).
 2. Implementación por tandas; cada tanda cierra con informe y espera autorización.
 3. Respaldo antes de cada tanda (commit o rama; para datos del juego, la copia verificada).
 4. Reutilizar funciones en vez de reconstruirlas y conservar lo viejo mientras dure la migración.
@@ -104,7 +104,7 @@ Decidió Eito, 2026-11-27. La meta es gastar menos uso **sin bajar la calidad**.
 - Volver a una versión anterior es `git checkout vX.Y.Z` (o el commit). Nunca se hace buscando una carpeta vieja.
 
 ### Carpetas manuales = deuda
-Cualquier `X_old`, `X_final`, `X - copia`, `X_v2`, ZIP del proyecto o carpeta `anterior` es **deuda**. Se registra en [docs/MOVES_LOG.md](../docs/MOVES_LOG.md) y se mueve a `..\_archive-ModLoader\<fecha>_<motivo>\` (nunca se borra sin permiso). Si contiene algo útil, ese contenido se lleva al repositorio con un commit.
+Cualquier `X_old`, `X_final`, `X - copia`, `X_v2`, ZIP del proyecto o carpeta `anterior` es **deuda**. Se registra en [docs/MOVES_LOG.md](../MOVES_LOG.md) y se mueve a `..\_archive-ModLoader\<fecha>_<motivo>\` (nunca se borra sin permiso). Si contiene algo útil, ese contenido se lleva al repositorio con un commit.
 
 ### Datos de usuario fuera del código
 - Configuración, paquetes guardados, `.mlpack` importados, papelera, respaldos, diario y registros van en `%LOCALAPPDATA%\EITOX`, o en la carpeta de `EITOX_DATA`. Nunca dentro del repositorio ni de `build\`.
@@ -123,6 +123,6 @@ Cualquier `X_old`, `X_final`, `X - copia`, `X_v2`, ZIP del proyecto o carpeta `a
 - Revisar los errores después de publicar (registros de la app y `console.log` del juego).
 
 ## Hooks de Claude Code (activos)
-Están en [.claude/settings.json](../.claude/settings.json) del repo (activados por Juan, DU4). Solo los usa Claude Code; con otro agente, haz los pasos a mano.
+Están en [.claude/settings.json](../../.claude/settings.json) del repo (activados por Juan, DU4). Solo los usa Claude Code; con otro agente, haz los pasos a mano.
 - `SessionStart`: la salida entra en el contexto del agente, que ve si va por detrás de `origin`.
-- `Stop`: se ejecuta al final de cada respuesta y solo muestra el aviso si hay cambios sin commit. No cuenta los encargos sin tomar de `docs-proyecto/chat/entrantes/`.
+- `Stop`: se ejecuta al final de cada respuesta y solo muestra el aviso si hay cambios sin commit. No cuenta los encargos sin tomar de `docs/equipo/chat/entrantes/`.

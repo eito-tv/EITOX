@@ -15,6 +15,15 @@ Aquí quedan las dos últimas semanas. Las entradas anteriores están, sin cambi
 
 ---
 
+## 2026-12-06 — Estructura final: docs/equipo y AGENTS.md
+Claude Code (Opus 5.5) para Juan · docs/estructura-final · 1 commit
+- `docs-proyecto/` → `docs/equipo/`, `AGENTES.md` → `AGENTS.md` (el puntero anterior desaparece; `CLAUDE.md` importa `@AGENTS.md`), `docs/banner-propuestas/` → `docs/planes/banner-propuestas/`. Detalle en `docs/MOVES_LOG.md`.
+- «Qué modelo usar» ya no se repite: el detalle queda en `docs/equipo/FLUJO_TRABAJO.md` y `AGENTS.md` lleva una línea con el enlace.
+- Validación: ver el PR.
+- Pendiente: Eito cambia la ruta del buzón en las instrucciones del chat de planeación (`docs/equipo/chat/entrantes/`) y mueve los encargos que tenga sin commit en la carpeta vieja.
+
+---
+
 ## 2026-12-06 — main traído a la reorganización (#53)
 Claude Code (Opus 5.5) para Juan · docs/reorganizar-carpeta · 1 merge
 - Merge de `main` (#52, #57–#62) en vez de rebase, para no hacer `push --force` sobre una rama publicada. Conflictos: `CONTEXTO_PARA_CLAUDE.md` sigue archivado (el cambio de #52, el banner, pasa al mapa de `docs-proyecto/LEEME.md`); `ESTADO.md` junta «Última sesión» de #53 con «Menú principal» de main, ya con #60–#62 fusionados.

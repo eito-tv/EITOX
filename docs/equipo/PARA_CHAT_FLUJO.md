@@ -5,15 +5,15 @@ sitio. Claude Code (u otro agente) es quien ejecuta: toma tus encargos, cambia e
 
 ## Al empezar
 Lee, en este orden:
-1. [ESTADO.md](../ESTADO.md): la «Última sesión» y lo pendiente.
-2. [DUDAS.md](../DUDAS.md): las decisiones abiertas del equipo (`DU1`, `DU2`…).
-3. Las entradas más recientes de [docs/cambios.md](../docs/cambios.md).
+1. [ESTADO.md](../../ESTADO.md): la «Última sesión» y lo pendiente.
+2. [DUDAS.md](../../DUDAS.md): las decisiones abiertas del equipo (`DU1`, `DU2`…).
+3. Las entradas más recientes de [docs/cambios.md](../cambios.md).
 4. Los encargos que ya están en [chat/entrantes/](chat/entrantes/) (sin tomar) y [chat/hechos/](chat/hechos/) (terminados, con su resultado), para no repetir uno.
 
-Para el contexto técnico, [AGENTES.md](../AGENTES.md). Las reglas del equipo están en [FLUJO_TRABAJO.md](FLUJO_TRABAJO.md).
+Para el contexto técnico, [AGENTS.md](../../AGENTS.md). Las reglas del equipo están en [FLUJO_TRABAJO.md](FLUJO_TRABAJO.md).
 
 ## Dónde escribes
-Solo **creas archivos nuevos** en `docs-proyecto/chat/entrantes/`.
+Solo **creas archivos nuevos** en `docs/equipo/chat/entrantes/`.
 - Nombre: `AAAA-MM-DD-tema.md`, en minúsculas, con guiones, sin acentos, sin «ñ» y sin espacios. Ejemplo: `2026-11-26-limite-paquete-versus.md`. Si ya existe uno con ese nombre, añade `-2`.
 - Codificación: **UTF-8 sin BOM**.
 - Un encargo por archivo, con estas secciones:
@@ -46,5 +46,5 @@ Comprobaciones concretas: qué se prueba, qué se entrega (PR, captura, document
 3. Al terminarlo: las decisiones van a `DUDAS.md` (`DUn`, «Decidió Eito, fecha»), actualiza la «Última sesión» de `ESTADO.md` y mueve el archivo a `chat/hechos/` con una línea final `Resultado: <PR o motivo>`.
 
 ## Público
-Todo lo que hay en `docs-proyecto/chat/` será público cuando el repositorio lo sea. Nada privado: ni rutas personales
+Todo lo que hay en `docs/equipo/chat/` será público cuando el repositorio lo sea. Nada privado: ni rutas personales
 (`C:\Users\<nombre>`), ni correos, IDs de Steam, claves, contraseñas o datos de otras personas.

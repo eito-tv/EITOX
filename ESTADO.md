@@ -3,12 +3,13 @@
 *Actualizado: 2026-12-06*
 
 ## Última sesión
+- **2026-12-06 · Estructura final de documentos** (rama `docs/estructura-final`): `docs-proyecto/` pasa a [docs/equipo/](docs/equipo/), `AGENTES.md` pasa a [AGENTS.md](AGENTS.md) (único contexto) y `docs/banner-propuestas/` a `docs/planes/`. Registro en [docs/MOVES_LOG.md](docs/MOVES_LOG.md).
 - **2026-12-06 · `main` traído a #53** (Claude Code para Juan): conflictos resueltos (`CONTEXTO_PARA_CLAUDE.md` sigue archivado; esta sección junta las dos versiones). La CI corre ya las pruebas en todos los PR: #63.
 - **2026-11-26 · Fallos visibles antes de la beta** (#56): Inicio y ModLoader cuentan igual los mods que funcionan en Versus (`ModPresentation.WorksInVersus`, con prueba); nombres completos en Glows y notas de los módulos a todo el ancho; textos que prometían guardar solo el paquete corregidos. El indicador FPS / GPU / CPU no es de EITOX: es la capa de estadísticas de la NVIDIA App (Alt+R).
 - **2026-11-26 · Decisiones del issue #15** (#55): DU11 a DU15 cerradas y DU16 abierta (Juan) en [DUDAS.md](DUDAS.md); redes de Eito en `Branding.cs` y donaciones en pausa; «Cambiar modo de carga…» oculto en los paquetes Versus; nota en el ADR 0001.
 - **2026-11-26 · Plan del rediseño «El Refugio» (0.7)** (#54): decisiones de diseño de la 0.7 en [docs/planes/rediseno-refugio-0.7.md](docs/planes/rediseno-refugio-0.7.md) y DU5 a DU10 en [DUDAS.md](DUDAS.md). Licencias de las fuentes y contraste de la paleta comprobados. Solo documentos.
-- **2026-11-26 · Reorganización de la carpeta** (#53, rama `docs/reorganizar-carpeta`): un solo documento de contexto ([AGENTES.md](AGENTES.md)) con `CLAUDE.md` y `AGENTS.md` como entradas cortas; `docs/` agrupado en `auditorias/`, `planes/` y `referencia/`; bitácora dividida por mes ([docs/cambios/](docs/cambios/)); buzón del chat de planeación en `docs-proyecto/chat/` con su [guía](docs-proyecto/PARA_CHAT_FLUJO.md); `_archive` fuera del repositorio (`..\_archive-ModLoader\`). Sin cambios de código.
-- **Falta:** #56 y #59; #53, #63, #54 y #55 ya están en `main`.
+- **2026-11-26 · Reorganización de la carpeta** (#53, rama `docs/reorganizar-carpeta`): un solo documento de contexto (`AGENTES.md`, hoy [AGENTS.md](AGENTS.md)) con `CLAUDE.md` y `AGENTS.md` como entradas cortas; `docs/` agrupado en `auditorias/`, `planes/` y `referencia/`; bitácora dividida por mes ([docs/cambios/](docs/cambios/)); buzón del chat de planeación en `docs/equipo/chat/` con su [guía](docs/equipo/PARA_CHAT_FLUJO.md); `_archive` fuera del repositorio (`..\_archive-ModLoader\`). Sin cambios de código.
+- **Cola vacía:** #53, #63, #54, #55, #56 y #59 están en `main` (2026-12-06).
 
 ## Menú principal (en `main`, falta probar en el juego)
 - Fondos: imagen (#57) y video (#58); Eito los probó en el juego el 2026-11-27.

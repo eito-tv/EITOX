@@ -1,5 +1,5 @@
 #!/bin/sh
-# Rechaza commits con coautoría de Claude o Anthropic (ver AGENTES.md, «Commits y autoría»).
+# Rechaza commits con coautoría de Claude o Anthropic (ver AGENTS.md, «Commits y autoría»).
 # Se ignoran las líneas comentadas y lo que va tras la línea de tijeras de `git commit -v`.
 msg="$1"
 

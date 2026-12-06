@@ -6,9 +6,9 @@
 
 **EITOX: cómo trabajamos a partir de ahora**
 
-📍 **Dónde está cada cosa** — repo `eito-tv/EITOX` (privado). Reglas: `docs-proyecto/FLUJO_TRABAJO.md`. Tu guía: `docs-proyecto/PARA_<tu nombre>_FLUJO.md`. Estado y pendientes: `ESTADO.md`. Decisiones abiertas: `DUDAS.md`. Qué hizo cada uno: `docs/cambios.md`.
+📍 **Dónde está cada cosa** — repo `eito-tv/EITOX` (privado). Reglas: `docs/equipo/FLUJO_TRABAJO.md`. Tu guía: `docs/equipo/PARA_<tu nombre>_FLUJO.md`. Estado y pendientes: `ESTADO.md`. Decisiones abiertas: `DUDAS.md`. Qué hizo cada uno: `docs/cambios.md`.
 
-📖 **Leer una vez** — `AGENTES.md` y `docs-proyecto/FLUJO_TRABAJO.md`.
+📖 **Leer una vez** — `AGENTS.md` y `docs/equipo/FLUJO_TRABAJO.md`.
 
 ▶️ **Al empezar** — `git status -sb`, `git fetch`, `git pull --ff-only` y leer lo nuevo de `docs/cambios.md`. Si vas a tocar algo grande, avisa aquí antes.
 
