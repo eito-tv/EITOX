@@ -30,7 +30,7 @@ Rutas dentro de `src/ModLoader.App/` salvo que se diga otra cosa:
 | Ventana principal | `MainWindow.xaml` (+ `.xaml.cs`) |
 | Navegación, estado compartido y base de las páginas | `ViewModels/Shell.cs` (`AppState`, `PageViewModel`, `MainViewModel`) |
 | Colores, estilos, botones, filas y chips | `Themes/Theme.xaml`; unión de diccionarios en `App.xaml` |
-| Logo y banner | `Themes/Logo.xaml`, `Assets/` |
+| Logo y banner | `Themes/Logo.xaml`, `Assets/` (`banner-eitox.png`: pixel art propio, ver `docs/banner-propuestas/LEEME.md`) |
 | Inicio | `Views/HomePage.xaml`, `ViewModels/HomeViewModel.cs` |
 | ModLoader (biblioteca) | `Views/LibraryPage.xaml`, `ViewModels/LibraryViewModel.cs` |
 | Paquetes de mods | plantilla en `Views/Pages.xaml`; `ViewModels/PackagesViewModel.cs`, `PackageEditorViewModel.cs`, `Views/PackageEditorWindow.xaml` |

@@ -16,5 +16,6 @@ Salieron de la tabla «Hallazgos abiertos» de [ESTADO.md](../../ESTADO.md) el 2
 | H-13 | **Corregido** (`chore/version-0.6.0`): User-Agent con marcador sin rellenar | `ModLoaderContext.cs` |
 | H-15 | **Corregido** (`chore/version-0.6.0`): versión escrita a mano en 4 sitios (queda un respaldo comentado en el `.iss`) | `Directory.Build.props`, `installer/ModLoader.iss`, `README.md`, User-Agent |
 | N-2 | **Corregido** (`fix/clean-orphans-foreign`): `CleanOrphans` borraba en una carpeta `mods` ajena | `src/ModLoader.Install/InstallEngine.cs` |
+| N-3 | **Corregido** (`99feca5`): copiar la build al Escritorio solo pasa con `-p:EitoxCopyBuild=true` (lo pasa `build.ps1`) | `src/ModLoader.App/ModLoader.App.csproj` |
 | N-4 | **Corregido** (#49, C3): la vigilancia del juego captura los errores de cada comprobación y sigue viva | `Shell.cs` |
 | N-5 | **Corregido** (#49, I6): «Jugar» ya no exige paquete; basta con que el juego exista y esté cerrado | `Shell.cs` (`CanLaunch`) |

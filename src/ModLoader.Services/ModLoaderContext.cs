@@ -1,4 +1,5 @@
 ﻿using System.Text.Json;
+using ModLoader.Backgrounds;
 using ModLoader.Backup;
 using ModLoader.Config;
 using ModLoader.Core;
@@ -87,6 +88,8 @@ public sealed class GameServices
         InfectedVision = new InfectedVisionManager(game, ctx.Journal, ctx.Log);
         Sprays = new SprayInstaller(game, ctx.Paths, ctx.Journal, ctx.Trash, ctx.Log);
         Diagnostics = new DiagnosticsService(game, Engine, ctx.Journal, ctx.Backups, ctx.Scanner, ctx.Monitor, ctx.Log, ctx.LibraryStore);
+        Backgrounds = new MenuBackgroundService(game, ctx.Paths, ctx.Backups, ctx.Monitor.IsGameRunning, ctx.Log);
+        MenuIcons = new MenuIconService(game, ctx.Paths, ctx.Journal, ctx.Monitor.IsGameRunning, ctx.Log);
     }
 
     public GameInstallation Game { get; }
@@ -105,6 +108,12 @@ public sealed class GameServices
     public InfectedVisionManager InfectedVision { get; }
     public SprayInstaller Sprays { get; }
     public DiagnosticsService Diagnostics { get; }
+
+    /// <summary>Fondos: the background of the game's menus (left4dead2\media\l4d2_background01-05.bik).</summary>
+    public MenuBackgroundService Backgrounds { get; }
+
+    /// <summary>«Menú principal › Íconos»: the player's own icons for the game modes (an addon of EITOX's own).</summary>
+    public MenuIconService MenuIcons { get; }
 }
 
 /// <summary>
@@ -135,6 +144,7 @@ public sealed class ModLoaderContext : IDisposable
         _http = http ?? CreateHttp();
         Workshop = new WorkshopClient(_http, paths, Log);
         Downloader = new WorkshopDownloader(_http, paths, Log);
+        RadTools = new RadVideoTools(paths, _http, Log);
         LocateGame();
     }
 
@@ -157,6 +167,9 @@ public sealed class ModLoaderContext : IDisposable
     public ProfileStore Profiles { get; }
     public WorkshopClient Workshop { get; }
     public WorkshopDownloader Downloader { get; }
+
+    /// <summary>The Bink compressor for Fondos, downloaded the first time it is needed.</summary>
+    public RadVideoTools RadTools { get; }
     public GameServices? GameServices { get; private set; }
 
     public GameServices RequireGame() =>

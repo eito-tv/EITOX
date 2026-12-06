@@ -5,6 +5,18 @@ Una entrada por versión, la más nueva arriba. La bitácora de cada sesión de 
 ## v0.6.0 (Sin publicar)
 
 ### Novedades
+- **Menú principal** (Eito), en su propia página debajo de Sprays, con las pestañas «Fondo» e «Íconos». En «Fondo», arrastra una imagen o un video y EITOX lo pone de fondo en el menú principal y en la selección de partida de Left 4 Dead 2.
+  - Editor con vista previa como en el juego (un esquema del menú encima, que se puede ocultar): zoom y posición arrastrando, brillo, contraste, saturación, «Oscurecer» (el lado izquierdo, donde están las opciones) y desenfoque, con «Restablecer». Los ajustes del último fondo se guardan para retocarlo. En los videos: encuadre, brillo, saturación y subir el contraste.
+  - Sin la franja verde y morada de abajo: el video sale con lados múltiplos de 16 (1080p sale a 1920x1088).
+  - También se puede aplicar un `.bik` ya convertido.
+  - En «Íconos», cambia los íconos de los modos del menú (Campaña, Versus, Supervivencia, Búsqueda, Realismo, Mutaciones…) por imágenes tuyas: ves el original junto al tuyo, y puedes revertir uno o todos. Van en un addon propio de EITOX que los paquetes no desactivan.
+  - Hasta 5 fondos distintos (imagen o video), cada uno con sus ajustes; el juego elige uno al abrirse y, si eliges menos de 5, solo salen los tuyos. Se aplican todos juntos, con el progreso de cada uno y la opción de cancelar.
+  - Videos: eliges el tramo exacto en una línea de tiempo con miniaturas (y lo puedes reproducir en bucle), con su duración y su peso a la vista. Tres niveles de calidad: «Ligero» (hasta unos 40 MB), «Equilibrado» (hasta unos 100 MB) y «Máxima» (hasta unos 200 MB, con aviso); nunca más de 250 MB. Siempre a 30 fps, sin sonido y con «Fundido en el bucle» para que la repetición no dé un salto.
+  - Se usa la parte central en 16:9, con vista previa; sale como un video Bink 1 sin sonido (el menú tiene su música). Una foto de 4000x3000 queda en unos 2 MB.
+  - Videos (MP4, MOV, M4V, WMV o AVI): como mucho 1920x1080, 30 fps y 60 s. Si es más largo se usan los primeros 60 s, y si pasaría de 100 MB se comprime más; en los dos casos te avisa. Un minuto de video queda en unos 70 MB.
+  - El programa que convierte la imagen (RAD Video Tools, gratuito, de Epic Games) se descarga la primera vez, con tu permiso, y se comprueba su firma digital.
+  - Antes del primer cambio se guarda una copia de los fondos del juego; «Volver al fondo original» los devuelve idénticos.
+  - Si Steam devuelve los fondos originales (al verificar los archivos o al actualizarse), EITOX te ofrece volver a poner el tuyo.
 - **Creador de Sprays** (Eito), en su propia página «Sprays»:
   - sprays estáticos, animados (GIF o los primeros 10 segundos de un vídeo .mp4/.webm) y lenticulares (una imagen de cerca y otra de lejos);
   - quitar el fondo, recortar, mover y escalar con guías, deshacer y rehacer (Ctrl+Z / Ctrl+Y) y pegar una imagen con Ctrl+V;
@@ -28,6 +40,7 @@ Una entrada por versión, la más nueva arriba. La bitácora de cada sesión de 
 - **ModLoader más claro:** cabecera con las cifras de tu biblioteca (cada una filtra), filtros plegables, el detalle como cajón que aparece solo al resaltar un mod, barra del paquete de una fila con progreso real al crear o actualizar, y tarjetas con «Añadir / Añadido».
 - **Diagnóstico** dice qué está haciendo (analizando / todo en orden / sin juego) y **Juego** muestra las rutas con sus mayúsculas reales y permite **vaciar la papelera** (con confirmación y tamaño).
 - Títulos en Bahnschrift y jerarquía de brillos más tranquila.
+- **Banner de Inicio propio** en pixel art de EITO (sustituye a una imagen que parecía arte de Valve), nítido a 100, 150 y 200 % de escala. Sin hueco vacío donde irá «Apoyar proyecto» mientras las donaciones estén en pausa.
 
 ### Correcciones
 - **Cambiar de paquete es más seguro:** si algo falla a mitad, el juego sigue con el paquete anterior y EITOX muestra lo que de verdad está cargado. Antes podía quedar el paquete nuevo con la información del viejo, o mods cargados dos veces.
