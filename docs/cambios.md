@@ -65,6 +65,15 @@ Claude Code (Opus 5.5) para Eito · feat/menu-principal-editor · commits de est
 
 ---
 
+## 2026-11-26 — Plan del rediseño «El Refugio» (0.7), sin implementar
+Claude Code (Opus 5.5) para Eito · docs/plan-refugio-0.7 · commits de esta rama
+- Encargo del chat de planeación `2026-11-26-plan-rediseno-refugio.md`: nuevo `docs/planes/rediseno-refugio-0.7.md` con los 10 puntos (cuándo, estilo, colores, paneles, íconos, propiedad intelectual, menú de 6, casuales, animaciones y reglas técnicas) y el enlace al lienzo; DU5 a DU10 en `DUDAS.md`; `ESTADO.md` lo cita en «Pendientes fuera de la v0.6.0».
+- Comprobado: licencias de Silkscreen y Rubik (OFL) y Permanent Marker (Apache 2.0, no OFL) en el repositorio de Google Fonts; contraste WCAG de la paleta: todo el texto pasa 4,5:1 sobre los fondos oscuros, y en los botones de color el texto debe ir oscuro.
+- Validación: solo documentación; sin código tocado.
+- Pendiente: decidir en la 0.7 si la pintada del banner (#52, Press Start 2P) se rehace con las fuentes del plan.
+
+---
+
 ## 2026-11-26 — Reorganización de la carpeta: un solo contexto, docs/ agrupado y buzón del chat
 Claude Code (Opus 5.5) para Eito · docs/reorganizar-carpeta · commits de esta rama
 - Contexto único: `AGENTES.md` (recibe «Commits y autoría», la regla del chat de planeación y la prohibición de `git clean`); `CLAUDE.md` (importa `@AGENTES.md`) y `AGENTS.md` quedan como entradas cortas. Se archivan fuera del repo `CONTEXTO_PARA_CLAUDE.md`, `docs/EITOX_HANDOFF.md` y `docs/EITOX_REPORT.md` (0.5.0, 298 pruebas); su mapa de la interfaz pasa a `docs-proyecto/LEEME.md`. `docs/WORKFLOW.md` se fusiona en `FLUJO_TRABAJO.md` («Carpetas y versiones», al día con `EITOX.iss` y `EITOX_DATA`).
@@ -109,6 +118,8 @@ Claude Code (Opus 5.5) para Eito · feat/banner-pixel-art · commits de esta ram
 - Validación: `dotnet build` sin advertencias; `dotnet test` 534/534; capturas de Inicio al 100 % (modo `--screenshots`) y al 125 % (app real): bloques de 2×2 exactos al 100 %, 2/3 px alternos y sin suavizado al 125 %.
 - Pendiente: probar a 150 % y 200 % en una pantalla real; marcar en `ESTADO.md` la decisión del banner como resuelta cuando se fusione.
 
+---
+
 ## 2026-11-23 — ESTADO.md al día tras #49 y #50
 Claude Code (Opus 5.5) para Eito · docs/estado-2026-11-23 · este commit
 - `ESTADO.md` decía que #49 estaba pendiente (fecha 13-nov). Ahora refleja `main`: 0.6.0-beta.1 con #47–#50, ramas remotas ya contenidas, una sección «Siguiente paso: cerrar la v0.6.0» (pruebas a mano de #35, decisiones de Eito del issue #15, F-6 y P-3/P-4/P-6/P-7/P-8 de la revisión de #49) y otra de pendientes fuera de la v0.6.0 (#38, E4, A16, C1, E10, E-8, E-18, #19, #21, #22).
@@ -138,6 +149,8 @@ Claude Code (Fable 5.1) · feat/mejoras-profesionales · 80c28c6…86d2018 + cie
 - Entrega: `EITOX.exe` en el Escritorio (0.6.0-beta.1) y `Desktop\EITOX_Builds\EITOX-0.6.0-beta.1`. Guiones de medición en `scripts/medicion/`.
 - Pendiente: pruebas a mano en el juego real (crear paquete desde la app, vaciar papelera, acceso directo, recuperación), PR en github.com (gh sin sesión), E4 escalado 150 %, A16 código sin uso, E10 «Próximamente».
 
+---
+
 ## 2026-11-13 — Endurecer la estable: E-9 a E-19 de la auditoría
 Claude Code (Opus 5.5) para Juan · fix/endurecer-estable · 84c2683, 70af6d9, 8a367d1, 50a3693, 77df837, 0a18b30, 8f47217, c25dfc3 y este commit
 - E-10: `eitox-estado.json` tolera `Applied: null`, JSON dañado (copia `.corrupt-<fecha>`, como #26) y errores de lectura.
@@ -151,6 +164,8 @@ Claude Code (Opus 5.5) para Juan · fix/endurecer-estable · 84c2683, 70af6d9, 8
 - Validación: `dotnet test` 525/525 (7 pruebas nuevas). E-13, E-14, E-17 y E-19 están en `ModLoader.App`, que el proyecto de pruebas no referencia: se comprobaron con programas temporales (servidor HTTP local, portapapeles, tabla de variables de entorno) y con Explorer a mano. No se abrió la app para ver el botón «Cancelar».
 - Pendiente: E-8 (descarga a un servicio) y E-18 (probar en partida), fuera de este PR.
 
+---
+
 ## 2026-11-13 — Decisiones de la v0.6.0: ADR 0004, avisos y CHANGELOG
 Claude Code (Opus 5.5) para Juan · docs/decisiones-v060 · 6f9a2d2, 5b00e0b, 800fdd9, 35dda53 y este commit
 - ADR 0004 (Juan y Eito): Visión de infectado y el script de null movement se permiten (E-1, E-7). ADR 0001 solo recibe una nota con el enlace; `README.md` (principio 5) ajustado. La regla «nada que dé ventaja» de `AGENTES.md` y de la lista de «nunca» de `FLUJO_TRABAJO.md` remite ahora al ADR 0004 (`CLAUDE.md` no la menciona).
@@ -159,6 +174,8 @@ Claude Code (Opus 5.5) para Juan · docs/decisiones-v060 · 6f9a2d2, 5b00e0b, 80
 - GitHub: #17 y #18 al milestone v0.6.0 y al checklist #15; #12 cerrado (carpeta de datos y AppId nuevos aprobados) y marcado en #15.
 - Validación: `dotnet build` de la app sin errores; la versión del manifest incrustado en `EITOX.exe` sale 0.6.0.1, y 9.8.7.6 al compilar con `-p:FileVersion=9.8.7.6`. No se abrió la app para ver los textos.
 - Pendiente: E-3 (licencia) sin tocar; `docs-proyecto/LEEME.md` sigue nombrando `modloader-cli` y `ModLoader.iss` (resto de E-15); `docs-proyecto/MENSAJE_EQUIPO.md` sigue diciendo «funciones con ventaja» sin la excepción.
+
+---
 
 ## 2026-11-13 — main en verde: pruebas del autoexec, kit de pruebas, créditos y regla de fusión
 Claude Code (Opus 5.5) para Juan · fix/main-verde · 28add27, 22636c1, b8f5637 y este commit

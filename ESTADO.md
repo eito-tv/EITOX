@@ -4,8 +4,9 @@
 
 ## Última sesión
 - **2026-12-06 · `main` traído a #53** (Claude Code para Juan): conflictos resueltos (`CONTEXTO_PARA_CLAUDE.md` sigue archivado; esta sección junta las dos versiones). La CI corre ya las pruebas en todos los PR: #63.
+- **2026-11-26 · Plan del rediseño «El Refugio» (0.7)** (#54): decisiones de diseño de la 0.7 en [docs/planes/rediseno-refugio-0.7.md](docs/planes/rediseno-refugio-0.7.md) y DU5 a DU10 en [DUDAS.md](DUDAS.md). Licencias de las fuentes y contraste de la paleta comprobados. Solo documentos.
 - **2026-11-26 · Reorganización de la carpeta** (#53, rama `docs/reorganizar-carpeta`): un solo documento de contexto ([AGENTES.md](AGENTES.md)) con `CLAUDE.md` y `AGENTS.md` como entradas cortas; `docs/` agrupado en `auditorias/`, `planes/` y `referencia/`; bitácora dividida por mes ([docs/cambios/](docs/cambios/)); buzón del chat de planeación en `docs-proyecto/chat/` con su [guía](docs-proyecto/PARA_CHAT_FLUJO.md); `_archive` fuera del repositorio (`..\_archive-ModLoader\`). Sin cambios de código.
-- **Falta:** revisión de Juan a este PR. Cola detrás: #54 → #55 → #56 (apilados) y #59.
+- **Falta:** #54 → #55 → #56 (apilados) y #59; #53 y #63 ya están en `main`.
 
 ## Menú principal (en `main`, falta probar en el juego)
 - Fondos: imagen (#57) y video (#58); Eito los probó en el juego el 2026-11-27.
@@ -44,6 +45,7 @@ Checklist en el issue #15 (estado arriba).
 - Revisión de Juan a #49: P-3, P-4, P-6, P-7 y P-8 quedan para otro PR.
 
 ## Pendientes fuera de la v0.6.0
+- Rediseño «El Refugio» (0.7): se construye después de publicar la beta 0.6.0, con un encargo por pantalla. Plan: [docs/planes/rediseno-refugio-0.7.md](docs/planes/rediseno-refugio-0.7.md).
 - Bug #38: Diagnóstico no avisa de un paquete montado con mods que ya no están en la biblioteca.
 - E4 (escalado al 150 %), A16 (`GetPreviewAsync` y `DependencyResolver` sin uso), C1 (tamaño de `SprayCreatorViewModel`), E10 («Próximamente» de Inicio): [auditoría §6.3](docs/auditorias/auditoria-2026-11-13.md).
 - E-8 (descarga del modelo a un servicio) y E-18 (probar en partida), de #48.
