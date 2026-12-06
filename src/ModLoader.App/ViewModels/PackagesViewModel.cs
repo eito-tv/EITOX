@@ -153,7 +153,7 @@ public sealed partial class PackagesViewModel : PageViewModel
             : string.Empty;
         EmptyText = Packages.Count > 0 ? string.Empty
             : all.Count > 0 ? "Ningún paquete coincide con la búsqueda."
-            : "Crea tu primer paquete: elige mods, ponle nombre y portada, y actívalo cuando quieras. Cada paquete que crees en el ModLoader también se guarda aquí.";
+            : "Crea tu primer paquete: elige mods, ponle nombre y portada, y actívalo cuando quieras. El que crees en ModLoader no se guarda aquí solo: guárdalo con «Guardar el paquete instalado».";
     }
 
     private IReadOnlyList<string> SafeMounted()

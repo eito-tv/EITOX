@@ -84,6 +84,20 @@ public static class ModPresentation
         };
     }
 
+    /// <summary>
+    /// The one definition of «works in Versus» for every screen (Inicio, ModLoader): compatible, with or without warnings.
+    /// Mods with warnings are a subset of this count, never added to it.
+    /// </summary>
+    public static bool WorksInVersus(CompatStatus status) => status is CompatStatus.Compatible or CompatStatus.CompatibleWithWarnings;
+
+    /// <summary>How many of <paramref name="mods"/> work in Versus. A conflict only moves a mod between «compatible» and
+    /// «with warnings», so the count does not depend on conflicts.</summary>
+    public static int CountWorksInVersus(IEnumerable<ModRecord> mods)
+    {
+        ArgumentNullException.ThrowIfNull(mods);
+        return mods.Count(m => WorksInVersus(Status(m, hasConflict: false)));
+    }
+
     /// <summary>Same rule as <see cref="ModRecord.VersusCompatible"/>; kept here so the UI can check it per status.</summary>
     public static bool IsSelectable(CompatStatus status) =>
         status is CompatStatus.Compatible or CompatStatus.CompatibleWithWarnings or CompatStatus.Unknown or CompatStatus.NotAnalyzed;

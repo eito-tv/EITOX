@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ModLoader.App.Infrastructure;
 using ModLoader.Library;
+using ModLoader.Services;
 
 namespace ModLoader.App.ViewModels;
 
@@ -98,9 +99,12 @@ public sealed partial class HomeViewModel : PageViewModel
         var mods = State.Mods;
         ModsText = State.GameFound ? mods.Count.ToString(System.Globalization.CultureInfo.CurrentCulture) : "—";
         PackageText = State.GameFound ? mods.Count(m => m.Mounted).ToString(System.Globalization.CultureInfo.CurrentCulture) : "—";
-        CompatibleText = State.GameFound ? mods.Count(m => m.Versus?.Verdict == VersusVerdict.Compatible).ToString(System.Globalization.CultureInfo.CurrentCulture) : "—";
+        CompatibleText = State.GameFound ? ModPresentation.CountWorksInVersus(mods).ToString(System.Globalization.CultureInfo.CurrentCulture) : "—";
         var count = Context.Profiles.List().Count;
-        ProfilesText = count == 0 ? "Aún no tienes paquetes de mods" : count == 1 ? "1 paquete de mods guardado" : $"{count} paquetes de mods guardados";
+        // Since 99feca5 (2026-11-03) a package built in ModLoader is not saved by itself: say so instead of «no packages».
+        ProfilesText = count == 0
+            ? (State.GameFound && mods.Any(m => m.Mounted) ? "Tu paquete instalado aún no está guardado" : "Aún no tienes paquetes de mods")
+            : count == 1 ? "1 paquete de mods guardado" : $"{count} paquetes de mods guardados";
     }
 
     [RelayCommand]

@@ -4,10 +4,11 @@
 
 ## Última sesión
 - **2026-12-06 · `main` traído a #53** (Claude Code para Juan): conflictos resueltos (`CONTEXTO_PARA_CLAUDE.md` sigue archivado; esta sección junta las dos versiones). La CI corre ya las pruebas en todos los PR: #63.
+- **2026-11-26 · Fallos visibles antes de la beta** (#56): Inicio y ModLoader cuentan igual los mods que funcionan en Versus (`ModPresentation.WorksInVersus`, con prueba); nombres completos en Glows y notas de los módulos a todo el ancho; textos que prometían guardar solo el paquete corregidos. El indicador FPS / GPU / CPU no es de EITOX: es la capa de estadísticas de la NVIDIA App (Alt+R).
 - **2026-11-26 · Decisiones del issue #15** (#55): DU11 a DU15 cerradas y DU16 abierta (Juan) en [DUDAS.md](DUDAS.md); redes de Eito en `Branding.cs` y donaciones en pausa; «Cambiar modo de carga…» oculto en los paquetes Versus; nota en el ADR 0001.
 - **2026-11-26 · Plan del rediseño «El Refugio» (0.7)** (#54): decisiones de diseño de la 0.7 en [docs/planes/rediseno-refugio-0.7.md](docs/planes/rediseno-refugio-0.7.md) y DU5 a DU10 en [DUDAS.md](DUDAS.md). Licencias de las fuentes y contraste de la paleta comprobados. Solo documentos.
 - **2026-11-26 · Reorganización de la carpeta** (#53, rama `docs/reorganizar-carpeta`): un solo documento de contexto ([AGENTES.md](AGENTES.md)) con `CLAUDE.md` y `AGENTS.md` como entradas cortas; `docs/` agrupado en `auditorias/`, `planes/` y `referencia/`; bitácora dividida por mes ([docs/cambios/](docs/cambios/)); buzón del chat de planeación en `docs-proyecto/chat/` con su [guía](docs-proyecto/PARA_CHAT_FLUJO.md); `_archive` fuera del repositorio (`..\_archive-ModLoader\`). Sin cambios de código.
-- **Falta:** #55 → #56 y #59; #53, #63 y #54 ya están en `main`.
+- **Falta:** #56 y #59; #53, #63, #54 y #55 ya están en `main`.
 
 ## Menú principal (en `main`, falta probar en el juego)
 - Fondos: imagen (#57) y video (#58); Eito los probó en el juego el 2026-11-27.
@@ -48,6 +49,8 @@ Checklist en el issue #15 (estado arriba).
 
 ## Pendientes fuera de la v0.6.0
 - Rediseño «El Refugio» (0.7): se construye después de publicar la beta 0.6.0, con un encargo por pantalla. Plan: [docs/planes/rediseno-refugio-0.7.md](docs/planes/rediseno-refugio-0.7.md).
+- Paquete instalado sin guardar: desde `99feca5` (2026-11-03) «Crear paquete» en ModLoader ya no lo guarda en Paquetes (se quitó a propósito; ver F-8 en la auditoría del 2026-11-03). Hoy se guarda con «Guardar el paquete instalado». Meta 0.7: el paquete instalado siempre está guardado (DU9). Volver a guardarlo solo escribe en Modpacks: PR aparte con revisión de Juan.
+- Textos cortados que quedan: la opción «Respuesta rápida» de LERP en Herramientas.
 - Bug #38: Diagnóstico no avisa de un paquete montado con mods que ya no están en la biblioteca.
 - E4 (escalado al 150 %), A16 (`GetPreviewAsync` y `DependencyResolver` sin uso), C1 (tamaño de `SprayCreatorViewModel`), E10 («Próximamente» de Inicio): [auditoría §6.3](docs/auditorias/auditoria-2026-11-13.md).
 - E-8 (descarga del modelo a un servicio) y E-18 (probar en partida), de #48.

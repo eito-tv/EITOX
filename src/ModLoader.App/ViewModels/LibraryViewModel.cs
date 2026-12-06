@@ -578,7 +578,7 @@ public sealed partial class LibraryViewModel : PageViewModel
 
     private bool MatchesCompat(ModRecord m, CompatFilter filter) => filter switch
     {
-        CompatFilter.Compatible => StatusOf(m) is CompatStatus.Compatible or CompatStatus.CompatibleWithWarnings,
+        CompatFilter.Compatible => ModPresentation.WorksInVersus(StatusOf(m)),
         CompatFilter.Warnings => StatusOf(m) == CompatStatus.CompatibleWithWarnings,
         CompatFilter.CampaignOnly => StatusOf(m) == CompatStatus.CampaignOnly,
         CompatFilter.Incompatible => StatusOf(m) is CompatStatus.Incompatible or CompatStatus.Damaged,
@@ -698,7 +698,8 @@ public sealed partial class LibraryViewModel : PageViewModel
         }
 
         TotalCount = mods.Count;
-        CompatibleCount = mods.Count(m => StatusOf(m) == CompatStatus.Compatible);
+        // Same count as Inicio (ModPresentation.WorksInVersus); the mods with warnings are a subset of it.
+        CompatibleCount = mods.Count(m => ModPresentation.WorksInVersus(StatusOf(m)));
         WarningCount = mods.Count(m => MatchesCompat(m, CompatFilter.Warnings));
         IncompatibleCount = mods.Count(m => MatchesCompat(m, CompatFilter.Incompatible));
         PackagedCount = mods.Count(m => m.Mounted);
