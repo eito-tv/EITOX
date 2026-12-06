@@ -68,7 +68,7 @@ Los objetos de la biblioteca de sprites tienen de 1 000 a 3 000 colores y tamañ
 ## 6. Propiedad intelectual
 Sin supervivientes, sin infectados especiales y sin uncommons (payaso, antidisturbios, CEDA, mudman, trabajador, fallen). Solo objetos, escenarios y siluetas de infectados comunes genéricos. Tampoco logos ni tipografías de Valve (misma regla que el banner de #52).
 
-## 7. Menú de 6 en lugar de 10
+## 7. Menú de 7 en lugar de 11
 
 | Nuevo | Hoy |
 |---|---|
@@ -76,10 +76,13 @@ Sin supervivientes, sin infectados especiales y sin uncommons (payaso, antidistu
 | Mis mods | ModLoader |
 | Paquetes | Paquetes |
 | Sprays | Sprays |
+| Fondos | Fondos (nuevo en la 0.6.0: imagen o video de fondo del menú del juego) |
 | Personalizar | Herramientas |
 | Reparar | Diagnóstico + Juego + Actividad, en pestañas: Revisión, Copias y papelera, Historial |
 
 «Eito» y «Comentarios» pasan al pie del menú.
+
+> **Nota (2026-11-26):** Eito añadió «Fondos» junto a Sprays (encargo `2026-11-26-fondos-menu.md`), así que el menú queda en 7. Su ícono de objeto del refugio está por elegir.
 
 ## 8. Para jugadores casuales
 - Lo simple primero y lo técnico dentro de «Ver detalles». No hay un modo avanzado aparte.

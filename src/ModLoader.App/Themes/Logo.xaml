@@ -3,5 +3,6 @@
     <!-- Eito brand artwork supplied by its owner: RGB ring for highlights, white for quiet placements. -->
     <BitmapImage x:Key="LogoImage" UriSource="pack://application:,,,/EITOX;component/Assets/eito-rgb.png"/>
     <BitmapImage x:Key="LogoWhite" UriSource="pack://application:,,,/EITOX;component/Assets/eito-white.png"/>
-    <BitmapImage x:Key="BannerImage" UriSource="pack://application:,,,/EITOX;component/Assets/l4d2-banner.jpg"/>
+    <!-- Home hero banner: original pixel art by EITO (scripts/arte/banner_eitox.py). 3712x464 px at 192 dpi = 1856x232 DIP. -->
+    <BitmapImage x:Key="BannerImage" UriSource="pack://application:,,,/EITOX;component/Assets/banner-eitox.png"/>
 </ResourceDictionary>

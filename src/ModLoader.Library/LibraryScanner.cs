@@ -102,7 +102,8 @@ public sealed class LibraryScanner(AppDataPaths paths, IOperationLog log)
         ArgumentNullException.ThrowIfNull(game);
         if (Directory.Exists(game.AddonsDir))
         {
-            foreach (var f in Directory.EnumerateFiles(game.AddonsDir, "*.vpk").Order(StringComparer.OrdinalIgnoreCase))
+            // EITOX's own addons (the menu icons) are not mods of the library: a package must never switch them off.
+            foreach (var f in Directory.EnumerateFiles(game.AddonsDir, "*.vpk").Where(f => !EitoxAddons.IsOwn(f)).Order(StringComparer.OrdinalIgnoreCase))
             {
                 yield return (f, ModSource.Local);
             }

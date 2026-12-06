@@ -32,6 +32,7 @@
     <ProjectReference Include="..\..\src\ModLoader.Steam\ModLoader.Steam.csproj" />
     <ProjectReference Include="..\..\src\ModLoader.Vpk\ModLoader.Vpk.csproj" />
     <ProjectReference Include="..\..\src\ModLoader.Services\ModLoader.Services.csproj" />
+    <ProjectReference Include="..\..\src\ModLoader.Backgrounds\ModLoader.Backgrounds.csproj" />
   </ItemGroup>
 
 </Project>

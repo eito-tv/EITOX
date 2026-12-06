@@ -378,14 +378,15 @@ public sealed partial class MainViewModel : ObservableObject
         Game = new GameViewModel(state);
         Tools = new ToolsViewModel(state);
         Sprays = new SprayCreatorViewModel(state);
+        Backgrounds = new BackgroundsViewModel(state);
         Diagnostics = new DiagnosticsViewModel(state);
         Home = new HomeViewModel(state, this);
         Eito = new EitoViewModel(state);
         Feedback = new FeedbackViewModel(state);
         // The Beta hides the technical activity log (still reachable from Feedback → «Abrir registros»).
         NavPages = AppEdition.IsBeta
-            ? [Home, Library, Packages, Sprays, Tools, Game, Diagnostics, Feedback]
-            : [Home, Library, Packages, Sprays, Tools, Game, Diagnostics, new ActivityViewModel(state), Feedback];
+            ? [Home, Library, Packages, Sprays, Backgrounds, Tools, Game, Diagnostics, Feedback]
+            : [Home, Library, Packages, Sprays, Backgrounds, Tools, Game, Diagnostics, new ActivityViewModel(state), Feedback];
         Pages = [.. NavPages, Eito];
         _current = Home;
         State.PropertyChanged += (_, e) =>
@@ -404,6 +405,9 @@ public sealed partial class MainViewModel : ObservableObject
     public GameViewModel Game { get; }
     public ToolsViewModel Tools { get; }
     public SprayCreatorViewModel Sprays { get; }
+
+    /// <summary>«Fondos»: the background of the game's menus.</summary>
+    public BackgroundsViewModel Backgrounds { get; }
     public DiagnosticsViewModel Diagnostics { get; }
     public EitoViewModel Eito { get; }
     public FeedbackViewModel Feedback { get; }
@@ -476,6 +480,9 @@ public sealed partial class MainViewModel : ObservableObject
         {
             IsLoading = false;
         }
+
+        // After loading: if Steam put the game's menu backgrounds back over the player's one, offer to apply it again.
+        await Backgrounds.CheckAtStartupAsync();
     }
 }
 
