@@ -65,6 +65,14 @@ Claude Code (Opus 5.5) para Eito · feat/menu-principal-editor · commits de est
 
 ---
 
+## 2026-11-27 — Qué modelo usar en Claude Code
+Claude Code (Opus 5.5) para Eito · docs/modelos-por-tarea · commits de esta rama
+- Encargo `2026-11-27-modelos-por-tarea-2.md` (sustituye al `-por-tarea.md`, que se borra de `entrantes/`): subagente `Explore` del proyecto en `.claude/agents/Explore.md` (`model: haiku`, `tools: Read, Grep, Glob`) y sección «Qué modelo usar» en `AGENTES.md` y `FLUJO_TRABAJO.md` con la regla de calidad, el reparto Haiku / Sonnet / Opus y `/model opusplan` / `/model opus`.
+- Verificado en la documentación de Claude Code: un subagente de proyecto llamado `Explore` sustituye al integrado y conserva su `model`; `opusplan` usa Opus en el modo plan y Sonnet al ejecutar; el modelo real se lee en `modelUsage` de `claude -p --output-format json`.
+- Sin comprobar: que corre en Haiku. El CLI de esta máquina no tiene sesión iniciada («OAuth session expired»); el comando de comprobación está en `FLUJO_TRABAJO.md`.
+
+---
+
 ## 2026-11-26 — Fallos visibles antes de la beta 0.6.0
 Claude Code (Opus 5.5) para Eito · fix/fallos-visibles-0-6-0 · commits de esta rama
 - Cifras de compatibles: Inicio contaba el veredicto «Compatible» del clasificador (incluía mapas, mods locales y dañados) y ModLoader solo los compatibles sin advertencias. Una sola definición en `ModPresentation.WorksInVersus` / `CountWorksInVersus` (compatible, con o sin advertencias); las advertencias son un subconjunto. La usan Inicio, la cifra de ModLoader y su filtro. Prueba nueva en `ModPresentationTests`.

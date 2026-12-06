@@ -36,6 +36,19 @@ Un chat de Claude en claude.ai planea con Eito y deja encargos en el repo. Su gu
 - Al terminarlo: las decisiones van a `DUDAS.md` (formato `DUn`, «Decidió Eito, fecha»), se actualiza la «Última sesión» de `ESTADO.md` y el archivo pasa a `docs-proyecto/chat/hechos/` con `git mv` y una línea final «Resultado: <PR o motivo>».
 - Todo lo que hay en `docs-proyecto/chat/` será público cuando el repositorio lo sea: nada privado ahí.
 
+## Qué modelo usar (Claude Code)
+Decidió Eito, 2026-11-27. La meta es gastar menos uso **sin bajar la calidad**.
+
+1. **Regla principal:** ahorrar nunca baja la calidad. Ante la duda, el modelo más capaz. El ahorro sale de no usar Opus en lo que no lo necesita, nunca de hacer con un modelo menor algo que lo requiere.
+2. **Haiku (ligero):** el subagente `Explore` del proyecto, en [.claude/agents/Explore.md](../.claude/agents/Explore.md) (`model: haiku`, herramientas `Read, Grep, Glob`). Sustituye al `Explore` integrado de Claude Code. Solo lectura: encontrar archivos, buscar, resumir documentos y revisar el estado.
+3. **Sonnet (medio):** lo de rutina con el plan ya hecho: textos, estilos, documentos, pruebas sencillas y cambios acotados.
+4. **Opus (pesado):** planear (modo plan), lo de riesgo alto (Install, Backup y TransactionJournal, Config, Sprays, la escritura en el juego, la conversión de video), la depuración difícil y la revisión final de cada PR antes de abrirlo.
+5. **Cómo cambiar de modelo:**
+   - Por defecto, `/model opusplan`: Opus en el modo plan y Sonnet al ejecutar. También se puede fijar con `"model": "opusplan"` en tu `.claude/settings.local.json`.
+   - Tarea de riesgo alto: `/model opus` durante toda la tarea.
+   - Si Sonnet se atasca o la tarea resulta más difícil de lo previsto: `/model opus` sin esperar.
+6. **Comprobar el modelo del subagente** (hay versiones de Claude Code en que el `model` de un subagente se ignora): en la carpeta del repositorio, `claude -p "Usa el subagente Explore para encontrar dónde se define MenuBackgroundService" --model sonnet --output-format json` y mira `modelUsage` en la respuesta: debe aparecer un modelo Haiku además del Sonnet de la sesión. Mientras corre un subagente, `/tasks` también muestra su modelo.
+
 ## Convivencia
 - Avisar antes de tocar un sistema grande; registrar al terminar.
 - No cambiar lo de otro sin preguntar.
