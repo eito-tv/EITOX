@@ -32,7 +32,7 @@ build/      Compilaciones, publicación e instalador
 ```
 
 ## Después de clonar
-Activa el hook que rechaza commits con coautoría de Claude o Anthropic (regla en `AGENTES.md`, «Commits y autoría»):
+Activa el hook que rechaza commits con coautoría de Claude o Anthropic (regla en `AGENTS.md`, «Commits y autoría»):
 ```
 git config core.hooksPath .githooks
 ```
@@ -65,7 +65,7 @@ eitox-cli     versus --deactivate           Quita la ruta de carga Versus
 La variable `EITOX_DATA` (o la antigua `MODLOADER_DATA`) redirige los datos de EITOX a otra carpeta (útil para pruebas).
 
 ## Documentación
-- `AGENTES.md` y `docs-proyecto/FLUJO_TRABAJO.md`: cómo trabajamos en equipo (con agentes de IA). Estado en `ESTADO.md`, decisiones en `DUDAS.md`, bitácora en `docs/cambios.md`.
+- `AGENTS.md` y `docs/equipo/FLUJO_TRABAJO.md`: cómo trabajamos en equipo (con agentes de IA). Estado en `ESTADO.md`, decisiones en `DUDAS.md`, bitácora en `docs/cambios.md`.
 - `docs/adr/0001-stack-y-decisiones-base.md`: tecnología, modo de carga, Workshop y exclusiones.
 - `docs/adr/0002-interfaz-empaquetado-y-capas.md`: capas, interfaz y empaquetado.
 - `docs/hallazgos.md`: formatos y comportamientos verificados, y desconocidos abiertos.

@@ -1,6 +1,6 @@
 # LEEME — qué es EITOX y cómo está armado
 
-EITOX (antes «ModLoader») es un gestor de mods para Left 4 Dead 2: biblioteca de addons locales y del Workshop, instalación segura, paquetes de mods para Versus, herramientas (autoexec, mira, sprays) y diagnóstico. La lista de funciones y cómo compilar están en el [README](../README.md); no se repiten aquí.
+EITOX (antes «ModLoader») es un gestor de mods para Left 4 Dead 2: biblioteca de addons locales y del Workshop, instalación segura, paquetes de mods para Versus, herramientas (autoexec, mira, sprays) y diagnóstico. La lista de funciones y cómo compilar están en el [README](../../README.md); no se repiten aquí.
 
 ## Estructura
 ```
@@ -18,7 +18,7 @@ tests/ModLoader.Tests      xUnit
 installer/EITOX.iss        Inno Setup
 build.ps1                  Pruebas + publicación + instalador → build/
 ```
-Las capas y su porqué: [docs/adr/0002-interfaz-empaquetado-y-capas.md](../docs/adr/0002-interfaz-empaquetado-y-capas.md).
+Las capas y su porqué: [docs/adr/0002-interfaz-empaquetado-y-capas.md](../adr/0002-interfaz-empaquetado-y-capas.md).
 
 ## Mapa de la interfaz
 WPF (.NET 10) con MVVM de CommunityToolkit.Mvvm (`[ObservableProperty]`, `[RelayCommand]`). `App.xaml` une los diccionarios de recursos; cada página es un ViewModel con su `DataTemplate` por tipo, y `MainWindow.xaml` es la barra lateral más un `ContentControl` enlazado a `Current`. Los diálogos pasan siempre por `IDialogService`.
@@ -30,7 +30,7 @@ Rutas dentro de `src/ModLoader.App/` salvo que se diga otra cosa:
 | Ventana principal | `MainWindow.xaml` (+ `.xaml.cs`) |
 | Navegación, estado compartido y base de las páginas | `ViewModels/Shell.cs` (`AppState`, `PageViewModel`, `MainViewModel`) |
 | Colores, estilos, botones, filas y chips | `Themes/Theme.xaml`; unión de diccionarios en `App.xaml` |
-| Logo y banner | `Themes/Logo.xaml`, `Assets/` (`banner-eitox.png`: pixel art propio, ver `docs/banner-propuestas/LEEME.md`) |
+| Logo y banner | `Themes/Logo.xaml`, `Assets/` (`banner-eitox.png`: pixel art propio, ver `docs/planes/banner-propuestas/LEEME.md`) |
 | Inicio | `Views/HomePage.xaml`, `ViewModels/HomeViewModel.cs` |
 | ModLoader (biblioteca) | `Views/LibraryPage.xaml`, `ViewModels/LibraryViewModel.cs` |
 | Paquetes de mods | plantilla en `Views/Pages.xaml`; `ViewModels/PackagesViewModel.cs`, `PackageEditorViewModel.cs`, `Views/PackageEditorWindow.xaml` |

@@ -1,9 +1,9 @@
-# AGENTES — contexto de EITOX
+# AGENTS — contexto de EITOX
 
-Documento único de contexto para cualquier agente de IA que trabaje en este repositorio. `CLAUDE.md` y `AGENTS.md` solo apuntan aquí. Responde en español.
+Documento único de contexto para cualquier agente de IA que trabaje en este repositorio (Codex, Cursor y otros lo leen solos; `CLAUDE.md` lo importa). Responde en español.
 
-> **Reglas esenciales** (completas en [docs-proyecto/FLUJO_TRABAJO.md](docs-proyecto/FLUJO_TRABAJO.md))
-> 1. Al empezar: `git status -sb`, `git fetch`, `git pull --ff-only`, leer la «Última sesión» de [ESTADO.md](ESTADO.md) y lo nuevo de [docs/cambios.md](docs/cambios.md), y revisar `docs-proyecto/chat/entrantes/` (ver «Chat de planeación»).
+> **Reglas esenciales** (completas en [docs/equipo/FLUJO_TRABAJO.md](docs/equipo/FLUJO_TRABAJO.md))
+> 1. Al empezar: `git status -sb`, `git fetch`, `git pull --ff-only`, leer la «Última sesión» de [ESTADO.md](ESTADO.md) y lo nuevo de [docs/cambios.md](docs/cambios.md), y revisar `docs/equipo/chat/entrantes/` (ver «Chat de planeación»).
 > 2. Un commit por cambio lógico, solo con tus archivos (`git add <ruta>`, nunca `-A`).
 > 3. Prohibido `push --force`, `reset --hard`, `git clean` y descartar o incluir cambios ajenos sin commit: se avisa. `git clean` borraría los encargos del chat, que son archivos nuevos sin commit.
 > 4. Nunca se prueba sobre la instalación real del juego sin respaldo: usa `EITOX_DATA` y un sandbox (`scripts/pruebas/`).
@@ -13,7 +13,7 @@ Documento único de contexto para cualquier agente de IA que trabaje en este rep
 > 8. Antes de cualquier `gh pr merge` hay que ejecutar `gh pr checks <N>`; si algún check no está en verde, NO se fusiona y se avisa.
 
 ## Qué es
-EITOX es un gestor de mods para **Left 4 Dead 2** en Windows (C# / .NET 10, WPF). El código interno se sigue llamando `ModLoader.*`. Versión actual en `Directory.Build.props`. Resumen funcional y cómo compilar: [README.md](README.md). Estructura del código y mapa de la interfaz: [docs-proyecto/LEEME.md](docs-proyecto/LEEME.md).
+EITOX es un gestor de mods para **Left 4 Dead 2** en Windows (C# / .NET 10, WPF). El código interno se sigue llamando `ModLoader.*`. Versión actual en `Directory.Build.props`. Resumen funcional y cómo compilar: [README.md](README.md). Estructura del código y mapa de la interfaz: [docs/equipo/LEEME.md](docs/equipo/LEEME.md).
 
 ## Dónde vive el código
 Todo el código está en este repositorio (`src/`, `tests/`). No hay fuente externa ni espejo.
@@ -41,18 +41,14 @@ Vale para todos los agentes y herramientas, sea cual sea:
 - Lo hacen cumplir `.claude/settings.json` (`attribution`), el hook `.githooks/commit-msg` (`git config core.hooksPath .githooks`) y el workflow «Autoría de commits». Decisión: [docs/adr/0003-sin-coautoria-ia.md](docs/adr/0003-sin-coautoria-ia.md).
 
 ## Chat de planeación
-Un chat de Claude en claude.ai planea con Eito y deja encargos como archivos nuevos en `docs-proyecto/chat/entrantes/`. Su guía: [docs-proyecto/PARA_CHAT_FLUJO.md](docs-proyecto/PARA_CHAT_FLUJO.md).
-- **Al iniciar la sesión**, revisa `docs-proyecto/chat/entrantes/`. Si hay encargos (todo salvo `.gitkeep`), resume cada uno en una línea y pregunta a Eito cuál tomar. No empieces ninguno sin su respuesta.
+Un chat de Claude en claude.ai planea con Eito y deja encargos como archivos nuevos en `docs/equipo/chat/entrantes/`. Su guía: [docs/equipo/PARA_CHAT_FLUJO.md](docs/equipo/PARA_CHAT_FLUJO.md).
+- **Al iniciar la sesión**, revisa `docs/equipo/chat/entrantes/`. Si hay encargos (todo salvo `.gitkeep`), resume cada uno en una línea y pregunta a Eito cuál tomar. No empieces ninguno sin su respuesta.
 - **Al tomar uno**, súbelo a git en tu rama (`git add` de ese archivo) para que el equipo lo vea.
-- **Al terminarlo**: las decisiones van a [DUDAS.md](DUDAS.md) (formato `DUn`, «Decidió Eito, fecha»), actualiza la «Última sesión» de `ESTADO.md` y mueve el archivo a `docs-proyecto/chat/hechos/` con `git mv`, con una línea final «Resultado: <PR o motivo>».
-- Todo lo que hay en `docs-proyecto/chat/` será público cuando el repositorio lo sea: nada privado ahí.
+- **Al terminarlo**: las decisiones van a [DUDAS.md](DUDAS.md) (formato `DUn`, «Decidió Eito, fecha»), actualiza la «Última sesión» de `ESTADO.md` y mueve el archivo a `docs/equipo/chat/hechos/` con `git mv`, con una línea final «Resultado: <PR o motivo>».
+- Todo lo que hay en `docs/equipo/chat/` será público cuando el repositorio lo sea: nada privado ahí.
 
 ## Qué modelo usar (Claude Code)
-**Ahorrar nunca baja la calidad:** ante la duda, el modelo más capaz. Se ahorra no usando Opus donde no hace falta, nunca haciendo con un modelo menor algo que lo necesita.
-- **Haiku:** el subagente `Explore` del proyecto ([.claude/agents/Explore.md](.claude/agents/Explore.md)), solo lectura: buscar, leer, resumir y revisar el estado. No decide ni escribe código.
-- **Sonnet:** lo de rutina con el plan hecho: textos, estilos, documentos, pruebas sencillas y cambios acotados.
-- **Opus:** planear, lo de riesgo alto (Install, Backup y TransactionJournal, Config, Sprays, escritura en el juego, conversión de video), la depuración difícil y la revisión final de cada PR.
-- Por defecto `/model opusplan` (Opus planea, Sonnet ejecuta). Para una tarea de riesgo alto, `/model opus` durante toda la tarea, y si Sonnet se atasca se cambia a Opus sin esperar. Detalle en [FLUJO_TRABAJO.md](docs-proyecto/FLUJO_TRABAJO.md#qué-modelo-usar-claude-code).
+Ahorrar nunca baja la calidad: ante la duda, el modelo más capaz. Reparto Haiku / Sonnet / Opus y cómo cambiar: [FLUJO_TRABAJO.md](docs/equipo/FLUJO_TRABAJO.md#qué-modelo-usar-claude-code).
 
 ## Documentos del proyecto
 | Archivo | Para qué |
@@ -60,8 +56,8 @@ Un chat de Claude en claude.ai planea con Eito y deja encargos como archivos nue
 | [ESTADO.md](ESTADO.md) | Última sesión, estado actual y pendientes |
 | [DUDAS.md](DUDAS.md) | Decisiones del equipo (DU1, DU2…) |
 | [docs/cambios.md](docs/cambios.md) | Bitácora de las dos últimas semanas (lo nuevo arriba); lo anterior, por mes en [docs/cambios/](docs/cambios/) |
-| [docs-proyecto/FLUJO_TRABAJO.md](docs-proyecto/FLUJO_TRABAJO.md) | Reglas del equipo: git, sesiones, chat, carpetas y versiones, publicación |
-| `docs-proyecto/PARA_<PERSONA>_FLUJO.md` | Guía mínima de cada integrante (y la del chat) |
+| [docs/equipo/FLUJO_TRABAJO.md](docs/equipo/FLUJO_TRABAJO.md) | Reglas del equipo: git, sesiones, chat, carpetas y versiones, publicación |
+| `docs/equipo/PARA_<PERSONA>_FLUJO.md` | Guía mínima de cada integrante (y la del chat) |
 | [docs/hallazgos.md](docs/hallazgos.md) | Comportamientos del juego verificados (H1…) y desconocidos técnicos (D1…) |
 | [docs/paridad.md](docs/paridad.md) | Cobertura frente al programa de referencia (DCE) |
 | [docs/adr/](docs/adr/) | Decisiones de arquitectura |

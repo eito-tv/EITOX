@@ -5,7 +5,7 @@ logs/*
 .vs/
 TestResults/
 
-# Local only (docs-proyecto/FLUJO_TRABAJO.md, «Carpetas y versiones»): pre-move backups and third-party reverse-engineering
+# Local only (docs/equipo/FLUJO_TRABAJO.md, «Carpetas y versiones»): pre-move backups and third-party reverse-engineering
 # material. Archived versions live outside the repo (..\_archive-ModLoader\); _archive/ stays ignored in case something lands here.
 _archive/
 _backup_*/
