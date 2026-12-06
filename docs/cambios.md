@@ -15,6 +15,48 @@ Aquí quedan las dos últimas semanas. Las entradas anteriores están, sin cambi
 
 ---
 
+## 2026-12-06 — main traído a la reorganización (#53)
+Claude Code (Opus 5.5) para Juan · docs/reorganizar-carpeta · 1 merge
+- Merge de `main` (#52, #57–#62) en vez de rebase, para no hacer `push --force` sobre una rama publicada. Conflictos: `CONTEXTO_PARA_CLAUDE.md` sigue archivado (el cambio de #52, el banner, pasa al mapa de `docs-proyecto/LEEME.md`); `ESTADO.md` junta «Última sesión» de #53 con «Menú principal» de main, ya con #60–#62 fusionados.
+- De paso, verificado: 589 pruebas (no 534) y N-3 corregido desde `99feca5` (copia al Escritorio opcional con `EitoxCopyBuild`), movido a `hallazgos-corregidos.md`. Esta entrada de la reorganización baja a su sitio por fecha.
+- Validación: `dotnet build` y `dotnet test`, enlaces Markdown relativos (ver PR).
+- Pendiente: revisión de Juan y fusionar; luego #54 → #55 → #56 y #59.
+
+---
+
+## 2026-11-27 — Menú principal: íconos de los modos
+Claude Code (Opus 5.5) para Eito · feat/menu-principal-iconos (sobre #61) · commits de esta rama
+- Encargo `2026-11-27-menu-principal-iconos.md`. Los íconos son `materials/vgui/menu_mode_*.vtf` (256x256, DXT1, 9 mips): campaign, versus, survival, scavenge, realism, mutation, singleplayer y offline_coop en `left4dead2\pak01_dir.vpk`, y realismversus, versussurvival y un mutation más nuevo en `update\pak01_dir.vpk`. Sin `menu_mode_border` (el marco).
+- `MenuIconService`: lee cada original con la prioridad de `gameinfo.txt` (update primero); el reemplazo se recorta desde el centro al tamaño del original y se escribe en su formato con mips (`VtfFile`); se guarda en `storage\menu-icons\` y se empaqueta con un `addoninfo.txt` en `addons\eitox_menu_iconos.vpk`, activo en `addonlist.txt`, en una transacción del diario. «Revertir» rehace el addon sin ese ícono; sin ninguno, se quitan el addon y su entrada. `pak01_dir.vpk` no se toca.
+- Elección: addon y no archivos sueltos. Los addons se montan por encima de los archivos del juego (así funcionan los mods de menú de la comunidad); archivos sueltos en `left4dead2\` no taparían los que trae la carpeta `update`. Para que los paquetes no lo apaguen, la biblioteca no lista los addons propios de EITOX (`EitoxAddons`): montar, cambiar o vaciar un paquete y `ApplyExactSet` solo tocan mods de la biblioteca. Diagnóstico no lo ve como huérfano porque el archivo existe.
+- Validación: `dotnet test` en verde con pruebas nuevas (originales con update primero; mismo tamaño, formato y mips que el original; revertir uno y todos sin tocar otras entradas ni `pak01_dir.vpk`; juego abierto; montar dos paquetes y `ApplyExactSet` dejan el addon activo). En la app (UI Automation, sandbox con los íconos reales del juego en sus VPK): cambiar Campaña y Versus → addon de 88 KB y `"eitox_menu_iconos.vpk" "1"`; «Revertir todos» → sin addon ni entrada.
+- Pendiente: que Eito lo vea en el juego (captura antes y después).
+
+---
+
+## 2026-11-27 — Menú principal: varios fondos, tramo de video y calidad medida
+Claude Code (Opus 5.5) para Eito · feat/menu-principal-videos (sobre #60) · commits de esta rama
+- Encargo `2026-11-27-menu-principal-videos-y-varios-fondos.md`.
+- Servicio: `Apply` recibe de 1 a 5 fondos y el archivo `i` lleva el fondo `i mod n` (con 2: A B A B A), así el juego solo muestra los del jugador. El registro guarda cada fondo (hash, tamaño, copia `applied-N.bik`) y qué lleva cada archivo; un registro del formato anterior (un solo hash y `applied.bik`) se sigue entendiendo. `Reapply` y `Restore` manejan varias copias; al aplicar menos fondos se borran las copias sobrantes.
+- Video: `VideoPlan` con el tramo elegido (`/Include(tA-tB)`, solo ese tramo va a RAD), siempre 30 fps (`/AdjustFrameRate30`, un video de 60 o 120 fps costaría el doble), niveles de calidad y «Fundido en el bucle» (RAD no mezcla dos tramos sin otro programa: el final funde a negro y el inicio vuelve desde negro, ¼ s cada uno, con `/Brightness0,1(…)` y `/Brightness1,0(…)`). RAD corre con prioridad baja.
+- Medición (gameplay de L4D2 de Eito y el video del aniversario, 4 s con los mismos cuadros para RAD y para la referencia, SSIM/PSNR con ffmpeg): gameplay a 1920x1088 — 0,625 MB/s 0,868; 1,25 MB/s 0,906; 2,5 MB/s 0,941; 5 MB/s 0,969; 10 MB/s 0,989. Niveles: Ligero 40 MB (hasta 2,5 MB/s, tramo de hasta 30 s), Equilibrado 100 MB (hasta 5 MB/s, 75 s), Máxima 200 MB (hasta 10 MB/s, 75 s); tope absoluto 250 MB. Un primer intento midió mal (el MP4 se leía desde cuadros distintos en RAD y en ffmpeg) y a plena carga; el equipo de Eito se apagó durante esa medición.
+- Interfaz: 5 casillas, línea de tiempo con 10 miniaturas y dos asas, «Reproducir el tramo» en bucle, duración y peso estimado a la vista, selector de calidad con aviso en «Máxima», «Fundido en el bucle», «Aplicar (n de 5)» con progreso por fondo y «Cancelar». Los ajustes, tramos, calidad y fundido de las 5 casillas se guardan (también lee el archivo del editor anterior).
+- Validación: `dotnet test` en verde (pruebas nuevas del reparto, varios fondos con restaurar y volver a aplicar, copias sobrantes, más de 5 fondos, registro antiguo, tramo exacto, niveles bajo su tope y 250 MB, 30 fps, fundido); prueba en la app con UI Automation (ver el PR).
+- Pendiente: prueba de Eito en el juego.
+
+---
+
+## 2026-11-27 — Menú principal: editor del fondo y sin franja verde
+Claude Code (Opus 5.5) para Eito · feat/menu-principal-editor · commits de esta rama
+- Encargo `2026-11-27-menu-principal-editor.md`. «Fondos» pasa a «Menú principal» (debajo de Sprays) con pestañas «Fondo» e «Íconos» (vacía hasta su encargo).
+- Franja verde: los fondos del juego son 1280x720 (720 = 45 × 16) y el nuestro era 1920x1080 (1080 no es múltiplo de 16); Eito vio unos 8 px de basura verde y morada, justo lo que falta hasta 1088. `StillPlan` saca ahora lados múltiplos de 16 (1080p → 1920x1088, encuadre con esa forma; 0,7 % más alto, que el estiramiento a la pantalla no deja ver). Sin confirmar en el juego: van tres .bik de prueba (1080, 1088 y 720) en `Escritorio\EITOX_Builds\pruebas-menu-principal\`.
+- Brillo: medido con ffmpeg, la conversión no aclara (medias RGB 169,4/131,7/161,3 frente a 169,7/130,5/161,7; carta de 16 grises con ±1 nivel). La diferencia sale del juego al mostrarlo; la carta de grises de la prueba sirve para medirla con una captura de Eito y corregir la conversión.
+- Editor: `BackgroundEdits` (zoom 1–4 y posición del encuadre con la forma de la salida, brillo, contraste y saturación de `ImageEdits` de Sprays, oscurecer el lado izquierdo y desenfoque de caja en tres pasadas) y `BackgroundRenderer`, que dibuja la vista previa y el archivo final con el mismo código. Imagen: se dibuja a la salida, se guarda como BMP y RAD solo la comprime. Video: encuadre con `/Crop` y `/Scale`, brillo y saturación con `/Brightness` y `/Saturation`, y subir el contraste con `/Contrast` (RAD no baja el contraste ni oscurece por zonas ni desenfoca). Vista previa con un esquema genérico del menú (formas y palabras propias). Los ajustes del último fondo se guardan en `config\menu-background-editor.json`. Se puede aplicar un `.bik` ya hecho (lo valida y lo aplica tal cual).
+- Validación: `dotnet test` (pruebas nuevas del encuadre, zoom, posición, brillo/contraste/saturación iguales a Sprays, oscurecer, desenfoque, filtros de video y BMP); prueba en la app con UI Automation en un sandbox: foto con zoom 1,6, brillo 25 y oscurecer 70 → `.bik` «BIKi» 1920x1088 de 2,08 MB con los ajustes visibles; restaurar con hashes idénticos.
+- Pendiente: confirmación de Eito en el juego (franja y brillo) y, si la captura muestra que el juego aclara, la corrección en la conversión.
+
+---
+
 ## 2026-11-26 — Reorganización de la carpeta: un solo contexto, docs/ agrupado y buzón del chat
 Claude Code (Opus 5.5) para Eito · docs/reorganizar-carpeta · commits de esta rama
 - Contexto único: `AGENTES.md` (recibe «Commits y autoría», la regla del chat de planeación y la prohibición de `git clean`); `CLAUDE.md` (importa `@AGENTES.md`) y `AGENTS.md` quedan como entradas cortas. Se archivan fuera del repo `CONTEXTO_PARA_CLAUDE.md`, `docs/EITOX_HANDOFF.md` y `docs/EITOX_REPORT.md` (0.5.0, 298 pruebas); su mapa de la interfaz pasa a `docs-proyecto/LEEME.md`. `docs/WORKFLOW.md` se fusiona en `FLUJO_TRABAJO.md` («Carpetas y versiones», al día con `EITOX.iss` y `EITOX_DATA`).
@@ -27,6 +69,37 @@ Claude Code (Opus 5.5) para Eito · docs/reorganizar-carpeta · commits de esta 
 - Pendiente: revisión de Juan; actualizar sobre `main` el PR que entre después (#52 o este).
 
 ---
+
+## 2026-11-26 — Fondos del menú, PR 2: videos
+Claude Code (Opus 5.5) para Eito · feat/fondos-menu-video · commits de esta rama
+- RAD Video Tools lee MP4 (y MOV, M4V, WMV, AVI) por Media Foundation: no hace falta ffmpeg. `VideoPlan`: el mismo recorte 16:9 central y máximo 1920x1080 que una imagen, `/Include(s-t60)` si dura más de 60 s, `/AdjustFrameRate30`, `/NoSound` y `/DataRate` = mín(1 250 000 B/s, 90 % de 100 MB entre la duración). Si el resultado pasa de 100 MB se vuelve a comprimir con la velocidad escalada y, si aun así se pasa, se detiene sin tocar el juego.
+- La página acepta videos: tamaño, duración y un cuadro de vista previa con el reproductor de Windows (`VideoProbe`), y avisa al aplicar si se recortó o se comprimió.
+- Medido: con la velocidad automática un video sintético de 70 s a 1440p60 (407 MB) quedaba en 133,5 MB; con la fija queda en 71,5 MB (60 s, 1920x1080, 30 fps) en 209 s. Uno de 10 s a 1080p: 11,9 MB en 23 s.
+- Validación: pruebas nuevas de `VideoPlan` y de los argumentos; conversión real de los dos videos; prueba en la app con UI Automation en un sandbox (ver el PR).
+- Pendiente: prueba de Eito en el juego.
+
+---
+
+## 2026-11-26 — Fondos del menú, PR 1: imágenes
+Claude Code (Opus 5.5) para Eito · feat/fondos-menu-imagen · commits de esta rama
+- Encargo del chat `2026-11-26-fondos-menu.md`. Proyecto nuevo `ModLoader.Backgrounds`: `MenuBackgroundService` (aplicar, estado, volver a aplicar, restaurar), `BinkEncoder` + `StillPlan` (recorte 16:9 central, máximo 1920x1080 sin agrandar, 4 s a 24 fps, sin sonido, recompresión si pasa de 10 MB) y `RadVideoTools` (descarga, firma y instalación de RAD Video Tools). Página «Fondos» debajo de Sprays y aviso al iniciar si Steam devolvió los fondos.
+- Hallazgos que cambian el encargo: RAD ya no publica un 7z con contraseña y SHA1, sino `RADTools.exe` (instalador NSIS firmado por Epic Games, sin hash): se verifica la firma Authenticode y se instala con `/S /D=`. El compresor hace Bink 2 por defecto y `/Bink1` escribe «BIKk»; el juego trae binkw32 1.99r y sus fondos son «BIKi», así que se usa `/Bink1Old`. Los fondos del juego son 1280x720, 24 fps, 15 s, unos 9,7 MB cada uno y sin audio.
+- Respaldo: los 5 originales van una sola vez a un respaldo base de `BackupStore`, y solo si parecen los del juego (5 videos distintos): un fondo de EITOX o un mismo video con los 5 nombres (otro mod) no se guarda como original. Escritura: copia `.eitox-new` junto a cada archivo, cambio con `.eitox-prev` y vuelta atrás si algo falla; un cambio cortado se deshace antes del siguiente.
+- Validación: `dotnet build` sin advertencias; pruebas nuevas (recorte 16:9, respaldo único, otro mod, juego abierto, Steam restaura y se ofrece volver a aplicar, cambio cortado, cabeceras Bink); prueba de punta a punta con RAD real y los 5 fondos reales copiados a un sandbox: aplicar y restaurar con hashes idénticos. Foto de 4000x3000: 1,85 MB en 18 s.
+- Corrección tras la primera prueba de Eito: el instalador de RAD pide administrador en su manifiesto y, lanzado sin shell, fallaba con «La operación solicitada requiere elevación». Ahora se lanza con la capa `RunAsInvoker`: se instala con los permisos del usuario en la carpeta de datos, sin UAC, sin entrada en «Aplicaciones» y sin asociar `.bik`. Probado con el instalador real: instala, se encuentra y convierte.
+- Pendiente: prueba de Eito en el juego; PR 2 (videos).
+
+---
+
+## 2026-11-23 — Banner de Inicio en pixel art propio (adiós a l4d2-banner.jpg)
+Claude Code (Opus 5.5) para Eito · feat/banner-pixel-art · commits de esta rama
+- `l4d2-banner.jpg` (parecía arte de Valve) se sustituye por `Assets/banner-eitox.png`: pixel art original de EITO, propuesta C («Muro EITOX») de las tres de `docs/banner-propuestas/`, generada con `scripts/arte/banner_eitox.py` sobre el kit de escenarios de la biblioteca de pixel art de EITO (importado, no copiado).
+- Inicio pinta el banner a su tamaño natural (192 ppp = 232 DIP de alto), alineado a la derecha y con vecino más cercano, en lugar de `UniformToFill` con interpolación. No hace falta versión @2x.
+- Inicio: la columna de «Apoyar proyecto» ya no reserva su ancho (4*) cuando no hay URL de donación: sin hueco en la tarjeta «¿Qué es EITOX?».
+- Créditos: sección «Arte» en `CREDITOS.md` y Press Start 2P (OFL 1.1, verificada en google/fonts y en el propio archivo de la fuente) en `THIRD-PARTY-NOTICES.md`.
+- Revisión de imágenes: las que están en git (`assets/`, `installer/assets/`, `src/ModLoader.App/Assets/`) son todas de marca EITO. Fuera de git (ignoradas): `reference/DCE/...` (icono con el logo de Left 4 Dead 2 y un fondo de anime de terceros) y `_archive/`. `l4d2-banner.jpg` sigue en el historial (issue aparte, #13).
+- Validación: `dotnet build` sin advertencias; `dotnet test` 534/534; capturas de Inicio al 100 % (modo `--screenshots`) y al 125 % (app real): bloques de 2×2 exactos al 100 %, 2/3 px alternos y sin suavizado al 125 %.
+- Pendiente: probar a 150 % y 200 % en una pantalla real; marcar en `ESTADO.md` la decisión del banner como resuelta cuando se fusione.
 
 ## 2026-11-23 — ESTADO.md al día tras #49 y #50
 Claude Code (Opus 5.5) para Eito · docs/estado-2026-11-23 · este commit
