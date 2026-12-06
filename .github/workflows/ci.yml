@@ -3,8 +3,8 @@ name: CI
 on:
   push:
     branches: [main]
+  # Todos los PR, también los apilados sobre otra rama: si no, `gh pr checks` sale en verde sin pruebas.
   pull_request:
-    branches: [main]
 
 jobs:
   test:

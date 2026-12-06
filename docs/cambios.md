@@ -13,6 +13,12 @@ Agente · Rama · Commits
 
 ---
 
+## 2026-12-06 — La CI corre las pruebas en todos los PR
+Claude Code (Opus 5.5) para Juan · fix/ci-todos-los-pr · 1 commit
+- `ci.yml` solo se disparaba con `pull_request` a `main`: los PR apilados (#54, #55, #56, con base en otra rama) solo tenían el check de autoría, y `gh pr checks` salía en verde sin pruebas. Se quita el filtro de rama de `pull_request`; `push` sigue limitado a `main`.
+- Validación: el propio PR debe mostrar el check `test`; #54–#56 lo tendrán al fusionarse esto y entrar en su cadena.
+- Pendiente: nada.
+
 ## 2026-11-27 — Menú principal: íconos de los modos
 Claude Code (Opus 5.5) para Eito · feat/menu-principal-iconos (sobre #61) · commits de esta rama
 - Encargo `2026-11-27-menu-principal-iconos.md`. Los íconos son `materials/vgui/menu_mode_*.vtf` (256x256, DXT1, 9 mips): campaign, versus, survival, scavenge, realism, mutation, singleplayer y offline_coop en `left4dead2\pak01_dir.vpk`, y realismversus, versussurvival y un mutation más nuevo en `update\pak01_dir.vpk`. Sin `menu_mode_border` (el marco).
