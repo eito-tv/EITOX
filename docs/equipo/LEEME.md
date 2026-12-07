@@ -5,11 +5,12 @@ EITOX (antes «ModLoader») es un gestor de mods para Left 4 Dead 2: biblioteca 
 ## Estructura
 ```
 src/ModLoader.App          Interfaz WPF (MVVM)
-src/ModLoader.Cli          modloader-cli (detect, library, diagnose, inspect, download)
+src/ModLoader.Cli          eitox-cli (detect, library, diagnose, inspect, download, versus)
 src/ModLoader.Services     Fachada única para App y CLI
 src/ModLoader.Install      Único motor que escribe en el juego (con Config y Sprays)
 src/ModLoader.Library      Escaneo, conflictos, clasificación Versus
 src/ModLoader.Modpacks     Paquetes de mods (.mlpack)
+src/ModLoader.Backgrounds  Fondos e íconos del menú principal del juego
 src/ModLoader.Vpk          Lectura, validación y fusión de VPK
 src/ModLoader.Backup       Transacciones con diario y respaldos
 src/ModLoader.Core         Rutas, escritura atómica, KeyValues, addonlist
@@ -37,6 +38,7 @@ Rutas dentro de `src/ModLoader.App/` salvo que se diga otra cosa:
 | Conflictos | `Views/ConflictsWindow.xaml`, `ViewModels/ConflictResolutionViewModel.cs` |
 | Resumen antes de crear el paquete | `Views/PackageSummaryWindow.xaml` |
 | Sprays | `Views/SprayCreatorPage.xaml`, `ViewModels/SprayCreatorViewModel.cs` |
+| Menú principal (fondos e íconos) | `Views/BackgroundsPage.xaml`, `ViewModels/BackgroundsViewModel.cs`, `BackgroundSlotViewModel.cs`, `MenuIconItemViewModel.cs` |
 | Herramientas | `Views/ToolsPage.xaml`, `ViewModels/ToolsViewModel.cs`, `ToolModules.cs` |
 | Juego, Diagnóstico, Actividad, Feedback | `Views/Pages.xaml`; `ViewModels/GameViewModel.cs` (Juego y Diagnóstico), `Shell.cs` (Actividad), `FeedbackViewModel.cs` |
 | Avisos propios y diálogos | `Views/EitoxDialog.xaml`, `Infrastructure/UiServices.cs` (`IDialogService`) |

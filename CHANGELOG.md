@@ -2,7 +2,7 @@
 
 Una entrada por versión, la más nueva arriba. La bitácora de cada sesión de trabajo está en `docs/cambios.md`. Solo se incluyen versiones que existen en git o como ejecutables verificados.
 
-## v0.6.0 (Sin publicar)
+## v0.6.0-beta.1 (sin publicar)
 
 ### Novedades
 - **Menú principal** (Eito), en su propia página debajo de Sprays, con las pestañas «Fondo» e «Íconos». En «Fondo», arrastra una imagen o un video y EITOX lo pone de fondo en el menú principal y en la selección de partida de Left 4 Dead 2.
