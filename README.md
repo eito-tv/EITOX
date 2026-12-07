@@ -1,22 +1,23 @@
-# ModLoader
+# EITOX
 
-Gestor de mods para **Left 4 Dead 2** en Windows. Es una implementación independiente, escrita desde cero en C# / .NET 10 (WPF).
+EITOX (antes «ModLoader») es un gestor de mods para **Left 4 Dead 2** en Windows. Es una implementación independiente, escrita desde cero en C# / .NET 10 (WPF).
 
 ## Qué hace
 - **Biblioteca:** detecta tus addons locales y del Workshop y lee los VPK (metadatos, contenido y validez). Incluye búsqueda sin acentos, categorías, favoritos, vistas previas, conflictos y duplicados.
 - **Instalación segura:** valida cada VPK con CRC, avisa de conflictos, nunca sobrescribe y desinstala a una papelera recuperable.
-- **Paquetes de mods** (antes «Perfiles»): combinaciones con nombre, portada, descripción, orden de prioridad, tamaño, fecha y estado. Se activan, desactivan y cambian con un clic usando el mismo motor Versus; cada paquete creado en el ModLoader se guarda solo y nunca se sobrescribe otro. Exportación `.mlpack` (con portada), dependencias y accesos directos de escritorio.
+- **Paquetes de mods** (antes «Perfiles»): combinaciones con nombre, portada, descripción, orden de prioridad, tamaño, fecha y estado. Se activan, desactivan y cambian con un clic usando el mismo motor Versus; el paquete creado en la sección ModLoader se guarda en Paquetes con «Guardar el paquete instalado» y nunca sobrescribe otro. Exportación `.mlpack` (con portada), dependencias y accesos directos de escritorio.
 - **Mods locales inteligentes:** detecta por sus archivos los mods que solo cambian pantallas de carga, fondos, música o sonidos del menú y ofrece «Instalar como local» (copia verificada en `addons`, con respaldo); mientras están así no entran en paquetes.
 - **Workshop oficial:** metadatos de la Web API de Steam y descarga directa por HTTPS con verificación de tamaño, estructura y CRC.
 - **Juego:** detección por Steam, copias de seguridad automáticas, «estado original» que nunca se borra, restauración y recuperación de operaciones interrumpidas.
 - **Herramientas:** gestor de `autoexec.cfg` por bloques, mira, cámara en tercera persona y ajustes visuales.
-- **Sprays:** creador con lienzo de 256×256 (mover y escalar), quitar fondo, recorte de márgenes, GIF animados y conversión propia a VTF (DXT1/DXT5, tamaño automático por debajo de 512 KB). Instala en el formato del menú del juego y gestiona la carpeta `left4dead2\sprays` («Mis Sprays»).
+- **Sprays:** creador con lienzo de 256×256 (mover y escalar), quitar fondo, recorte de márgenes, GIF animados y conversión propia a VTF (DXT1/DXT5, tamaño automático hasta 510 KB). Instala en el formato del menú del juego y gestiona la carpeta `left4dead2\sprays` («Mis Sprays»).
+- **Menú principal:** hasta 5 fondos propios (imagen o video) para el menú del juego, con editor y vista previa, e íconos propios para los modos del menú. «Volver al fondo original» deja los del juego idénticos.
 - **Diagnóstico:** rutas de carga rotas, huérfanos, VPK dañados, permisos, espacio en disco y cierres del juego, cada uno con su reparación reversible.
 
 ## Principios de seguridad
 1. Antes de modificar un archivo del juego se crea una copia verificada por SHA-256.
 2. Cada operación es una transacción con diario. Si algo falla o se corta, se revierte.
-3. ModLoader solo modifica lo que creó (registro de propiedad). Las líneas ajenas de `gameinfo.txt` no se tocan sin confirmación.
+3. EITOX solo modifica lo que creó (registro de propiedad). Las líneas ajenas de `gameinfo.txt` no se tocan sin confirmación.
 4. Nada se borra definitivamente sin confirmación.
 5. No incluye funciones que den ventaja sobre otros jugadores. Excepción decidida por el equipo: Visión de infectado y el null movement se permiten, con un aviso de que algunos servidores o ligas pueden no permitirlos ([ADR 0004](docs/adr/0004-vision-de-infectado-y-null-movement.md)).
 
@@ -24,7 +25,7 @@ Gestor de mods para **Left 4 Dead 2** en Windows. Es una implementación indepen
 ```
 src/        Código fuente (un proyecto por componente; ver docs/adr/0002)
 tests/      Pruebas unitarias y de integración (xUnit)
-assets/     Recursos propios de ModLoader (icono generado desde el logotipo vectorial)
+assets/     Recursos propios de EITOX (icono generado desde el logotipo vectorial)
 docs/       Decisiones (ADR), hallazgos verificados y matriz de paridad
 installer/  Script de Inno Setup
 logs/       Registros y capturas de verificación
@@ -69,4 +70,4 @@ La variable `EITOX_DATA` (o la antigua `MODLOADER_DATA`) redirige los datos de E
 - `docs/adr/0001-stack-y-decisiones-base.md`: tecnología, modo de carga, Workshop y exclusiones.
 - `docs/adr/0002-interfaz-empaquetado-y-capas.md`: capas, interfaz y empaquetado.
 - `docs/hallazgos.md`: formatos y comportamientos verificados, y desconocidos abiertos.
-- `docs/paridad.md`: qué cubre ModLoader respecto al programa analizado.
+- `docs/paridad.md`: qué cubre EITOX respecto al programa analizado.

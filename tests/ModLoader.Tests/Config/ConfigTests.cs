@@ -53,6 +53,16 @@ public class CfgDocumentTests
     }
 
     [Fact]
+    public void SprayBlockStaysProtectedFromTheAutoexecBuilder()
+    {
+        var doc = CfgDocument.Parse(UserCfg);
+        doc.SetBlock("spray", ["cl_logofile \"materials/vgui/logos/custom/mio.vtf\""]);
+        var lines = ModLoader.Config.Autoexec.AutoexecDocument.Parse(doc.Serialize()).Lines.Where(l => l.Block is not null).ToList();
+        Assert.NotEmpty(lines);
+        Assert.All(lines, l => Assert.True(l.IsProtected));
+    }
+
+    [Fact]
     public void UnclosedBlockIsReportedNotGuessed()
     {
         var doc = CfgDocument.Parse("// >>> ModLoader:x (gestionado por ModLoader)\nfoo\n");

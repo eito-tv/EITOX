@@ -135,7 +135,7 @@ public static class PackArchive
 
             if (manifest is null || manifest.Format != PackManifest.FormatId)
             {
-                return Fail("modloader.json no tiene el formato de ModLoader.");
+                return Fail("modloader.json no tiene el formato de un paquete de EITOX.");
             }
 
             if (manifest.Version > PackManifest.CurrentVersion)

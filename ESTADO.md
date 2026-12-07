@@ -3,13 +3,15 @@
 *Actualizado: 2026-12-06*
 
 ## Última sesión
-- **2026-12-06 · Estructura final de documentos** (rama `docs/estructura-final`): `docs-proyecto/` pasa a [docs/equipo/](docs/equipo/), `AGENTES.md` pasa a [AGENTS.md](AGENTS.md) (único contexto) y `docs/banner-propuestas/` a `docs/planes/`. Registro en [docs/MOVES_LOG.md](docs/MOVES_LOG.md).
+- **2026-12-06 · Coherencia de marca y documentos** (rama `fix/coherencia-marca-y-docs`): README, `docs/equipo/LEEME.md` y `docs/hallazgos.md` al día con el código; textos visibles con EITOX donde no son identificadores guardados en disco; el prefijo `ModLoader:` del bloque del spray se queda a propósito (prueba nueva); bitácora con solo las dos últimas semanas. Detalle en [docs/cambios.md](docs/cambios.md).
+- **2026-12-06 · Auditoría del 2026-11-12 en el repositorio** (#65): pasa a [docs/auditorias/auditoria-2026-11-12.md](docs/auditorias/auditoria-2026-11-12.md).
+- **2026-12-06 · Estructura final de documentos** (#64): `docs-proyecto/` pasa a [docs/equipo/](docs/equipo/), `AGENTES.md` pasa a [AGENTS.md](AGENTS.md) (único contexto) y `docs/banner-propuestas/` a `docs/planes/`. Registro en [docs/MOVES_LOG.md](docs/MOVES_LOG.md).
 - **2026-12-06 · `main` traído a #53** (Claude Code para Juan): conflictos resueltos (`CONTEXTO_PARA_CLAUDE.md` sigue archivado; esta sección junta las dos versiones). La CI corre ya las pruebas en todos los PR: #63.
 - **2026-11-26 · Fallos visibles antes de la beta** (#56): Inicio y ModLoader cuentan igual los mods que funcionan en Versus (`ModPresentation.WorksInVersus`, con prueba); nombres completos en Glows y notas de los módulos a todo el ancho; textos que prometían guardar solo el paquete corregidos. El indicador FPS / GPU / CPU no es de EITOX: es la capa de estadísticas de la NVIDIA App (Alt+R).
 - **2026-11-26 · Decisiones del issue #15** (#55): DU11 a DU15 cerradas y DU16 abierta (Juan) en [DUDAS.md](DUDAS.md); redes de Eito en `Branding.cs` y donaciones en pausa; «Cambiar modo de carga…» oculto en los paquetes Versus; nota en el ADR 0001.
 - **2026-11-26 · Plan del rediseño «El Refugio» (0.7)** (#54): decisiones de diseño de la 0.7 en [docs/planes/rediseno-refugio-0.7.md](docs/planes/rediseno-refugio-0.7.md) y DU5 a DU10 en [DUDAS.md](DUDAS.md). Licencias de las fuentes y contraste de la paleta comprobados. Solo documentos.
 - **2026-11-26 · Reorganización de la carpeta** (#53, rama `docs/reorganizar-carpeta`): un solo documento de contexto (`AGENTES.md`, hoy [AGENTS.md](AGENTS.md)) con `CLAUDE.md` y `AGENTS.md` como entradas cortas; `docs/` agrupado en `auditorias/`, `planes/` y `referencia/`; bitácora dividida por mes ([docs/cambios/](docs/cambios/)); buzón del chat de planeación en `docs/equipo/chat/` con su [guía](docs/equipo/PARA_CHAT_FLUJO.md); `_archive` fuera del repositorio (`..\_archive-ModLoader\`). Sin cambios de código.
-- **Cola vacía:** #53, #63, #54, #55, #56 y #59 están en `main` (2026-12-06).
+- **Cola vacía:** #53, #63, #54, #55, #56, #59, #64 y #65 están en `main` (2026-12-06).
 
 ## Menú principal (en `main`, falta probar en el juego)
 - Fondos: imagen (#57) y video (#58); Eito los probó en el juego el 2026-11-27.
@@ -19,9 +21,9 @@
 
 ## Versión
 - En `main`: **0.6.0-beta.1**, con la auditoría, las correcciones, el rendimiento y la concha renovada ya integrados (#49, #48, #47, #50). Respaldo previo a esa tanda: tag `pre-mejoras` (= `4c696ae`). Detalle en [docs/auditorias/auditoria-2026-11-13.md §6](docs/auditorias/auditoria-2026-11-13.md) y [docs/planes/plan-mejoras-2026-11-13.md](docs/planes/plan-mejoras-2026-11-13.md).
-- `dotnet test`: 589/589 (2026-12-06, `main` en `d0d9190`).
+- `dotnet test`: 591/591 (2026-12-06, rama `fix/coherencia-marca-y-docs` sobre `56b1e37`).
 - Publicada (instalador entregado a usuarios): **[sin anotar — rellenar al publicar]**.
-- Ramas remotas ya contenidas en `main`: `feat/eitox-beta`, `feat/mejoras-profesionales`, `feat/rediseno-eitox`, `fix/activar-mods-versus`, `feat/herramientas-autoexec`, `feat/sprays-capas-marcos`. Pendiente decidir si se archivan como etiquetas `archivo/<rama>` y se borran.
+- Ramas: en GitHub solo quedan `main` y las de PR abiertos (2026-12-06). Las 12 ramas ya fusionadas se guardaron como etiquetas `archivo/<rama>` antes de borrarlas (`git checkout -b <rama> archivo/<rama>` las recupera); `fix/activar-mods-versus` se borró sin etiqueta porque ya está dentro de `main`.
 
 ## Issue #15 — checklist de la v0.6.0
 - **Abiertas:** #11 (N-1, límite del paquete Versus), #13 (F-6, rutas y secretos en el historial), #17 (Sprays: de imagen a spray en 2 clics), #18 (constructor de autoexec) y #35 (pruebas manuales antes del release).
@@ -52,6 +54,7 @@ Checklist en el issue #15 (estado arriba).
 - Rediseño «El Refugio» (0.7): se construye después de publicar la beta 0.6.0, con un encargo por pantalla. Plan: [docs/planes/rediseno-refugio-0.7.md](docs/planes/rediseno-refugio-0.7.md).
 - Paquete instalado sin guardar: desde `99feca5` (2026-11-03) «Crear paquete» en ModLoader ya no lo guarda en Paquetes (se quitó a propósito; ver F-8 en la auditoría del 2026-11-03). Hoy se guarda con «Guardar el paquete instalado». Meta 0.7: el paquete instalado siempre está guardado (DU9). Volver a guardarlo solo escribe en Modpacks: PR aparte con revisión de Juan.
 - Textos cortados que quedan: la opción «Respuesta rápida» de LERP en Herramientas.
+- Fondos del menú fuera de la regla de escritura: `MenuBackgroundService` escribe en `left4dead2\media` con su propio mecanismo (copias `.staged`/`.previous` y `BackupStore`), no con `TransactionJournal`, y AGENTS.md y el ADR 0002 dicen que solo `Install`, `Config` y `Sprays` escriben en el juego, siempre por el diario. Decidir si se amplía la regla (con el porqué) o se pasa al diario. Responsables: Eito y Juan.
 - Bug #38: Diagnóstico no avisa de un paquete montado con mods que ya no están en la biblioteca.
 - E4 (escalado al 150 %), A16 (`GetPreviewAsync` y `DependencyResolver` sin uso), C1 (tamaño de `SprayCreatorViewModel`), E10 («Próximamente» de Inicio): [auditoría §6.3](docs/auditorias/auditoria-2026-11-13.md).
 - E-8 (descarga del modelo a un servicio) y E-18 (probar en partida), de #48.

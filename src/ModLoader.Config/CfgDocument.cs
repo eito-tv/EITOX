@@ -4,14 +4,16 @@ using ModLoader.Core;
 namespace ModLoader.Config;
 
 /// <summary>
-/// A Source .cfg file with ModLoader-managed blocks:
-///   // >>> ModLoader:section (gestionado por ModLoader)
+/// A Source .cfg file with blocks managed by EITOX (today only the spray block of autoexec.cfg):
+///   // >>> ModLoader:section (gestionado por EITOX)
 ///   ...lines...
 ///   // <<< ModLoader:section
 /// User lines outside blocks are never touched; block order is stable.
 /// </summary>
 public sealed partial class CfgDocument
 {
+    // The "ModLoader:" prefix stays on purpose: AutoexecDocument treats every block without "EITOX:" as protected, so the
+    // autoexec builder never edits the spray block. Renaming it would hand that block to the modules.
     private const string BeginPrefix = "// >>> ModLoader:";
     private const string EndPrefix = "// <<< ModLoader:";
     private readonly List<string> _lines;
@@ -55,11 +57,11 @@ public sealed partial class CfgDocument
         {
             if (line.Contains('\n', StringComparison.Ordinal) || line.Contains(BeginPrefix, StringComparison.Ordinal) || line.Contains(EndPrefix, StringComparison.Ordinal))
             {
-                throw new ModLoaderException(ErrorCode.InvalidFormat, "Una línea gestionada contiene saltos de línea o marcadores de ModLoader.");
+                throw new ModLoaderException(ErrorCode.InvalidFormat, "Una línea gestionada contiene saltos de línea o marcadores de bloque de EITOX.");
             }
         }
 
-        var block = new List<string> { $"{BeginPrefix}{section} (gestionado por ModLoader)" };
+        var block = new List<string> { $"{BeginPrefix}{section} (gestionado por EITOX)" };
         block.AddRange(body);
         block.Add($"{EndPrefix}{section}");
 
