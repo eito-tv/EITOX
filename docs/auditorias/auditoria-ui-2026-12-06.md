@@ -304,7 +304,7 @@ Cuando Eito decida: los cambios van al plan [rediseno-refugio-0.7.md](../planes/
 - Textos con voz propia y cercana: frases cortas, lo técnico en «Ver detalles» (DU9), sin «(s)».
 - Estados vacíos con ilustración y una sola acción: es el sitio natural de la ambientación, porque no tapa ningún dato.
 
-Comprobación: en la prueba de 5 segundos (§4.6) la gente tiene que relacionar la app con L4D2 sin que se le nombre el juego. Si no lo consigue, se revisa la ejecución de estas firmas antes de añadir ningún adorno.
+Indicador orientativo: si en la prueba de 5 segundos (§4.6) la gente no relaciona la app con L4D2 sin que se le nombre el juego, se revisa la ejecución de estas firmas antes de añadir ningún adorno.
 
 **Zona temática:** logo, banner e ilustración de Inicio, estados vacíos, las dos animaciones del plan §9 (arranque y paquete), íconos de navegación y lo que muestra el juego (vista previa de Glows, de la mira o de los fondos).
 
@@ -477,8 +477,10 @@ La comparación es siempre contra `poc/medicion`, es decir, `main` medido igual.
 | Claridad | Textos de interfaz cortados o saltados de línea sin querer | 2 (cabecera y resumen de la barra) | 0 |
 | Claridad | Colores con más de un papel | Cian para acción y selección | Ninguno |
 | Accesibilidad | Foco invisible, bordes de control por debajo de 3:1 | A1 y A2 | 0 |
-| Usabilidad | Tareas completadas y tiempo mediano | Lo que dé `main` | Igual o mejor en cada tarea; la acción principal, identificada en 5 s por al menos 4 de 5 personas; nadie confunde selección y acción |
-| Identidad | Prueba de 5 segundos | Lo que dé `main` | Al menos 3 de 5 la relacionan con L4D2 o con zombis sin que se les nombre el juego |
+| Usabilidad | Tareas completadas y tiempo mediano | Lo que dé `main` | Igual o mejor en cada tarea; nadie confunde selección y acción. **Objetivo de usabilidad:** al menos 4 de 5 personas identifican la acción principal en 5 s. Si no se alcanza, se analizan las causas y se plantean ajustes (§4.6), sin rechazar la propuesta automáticamente |
+| Identidad | Prueba de 5 segundos | Lo que dé `main` | **Indicador orientativo, no criterio de aceptación:** cuántas personas la relacionan con L4D2 o con zombis sin que se les nombre el juego (referencia: 3 de 5) |
+
+Las medidas que salen de las sesiones con 3 a 5 participantes se interpretan de forma cualitativa: no tienen representatividad estadística.
 
 **Al final:** el visto bueno de Eito al aspecto. Si los obligatorios pasan pero alguna mejora no, se documenta y se decide con Eito; no se da por aceptada por defecto.
 
