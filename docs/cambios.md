@@ -16,7 +16,7 @@ Aquí quedan las dos últimas semanas. Las entradas anteriores están, sin cambi
 ---
 
 ## 2026-12-06 — Coherencia de marca y documentos
-Claude Code (Opus 5.5) para Juan · fix/coherencia-marca-y-docs · 2 commits
+Claude Code (Opus 5.5) para Juan · fix/coherencia-marca-y-docs · 3 commits
 - README: título EITOX; quitada la promesa de que el paquete creado en ModLoader «se guarda solo» (no es así desde `99feca5`, F-8); sección del Menú principal; límite de sprays 510 KB.
 - `docs/equipo/LEEME.md`: `eitox-cli` con `versus`, proyecto `ModLoader.Backgrounds` y página del Menú principal en el mapa.
 - `docs/hallazgos.md`: la tabla ya no se corta en H9 y H14 (líneas en blanco dentro); H9 dice dónde vive hoy el paquete; sin BOM.
@@ -24,7 +24,8 @@ Claude Code (Opus 5.5) para Juan · fix/coherencia-marca-y-docs · 2 commits
 - `scripts/medicion/medir-arranque.ps1` con BOM (PowerShell 5.1 leía mal los acentos). CHANGELOG: la entrada se llama como la versión, `v0.6.0-beta.1`.
 - Bitácora: las entradas del 2026-11-13 pasan a [cambios/2026-11.md](cambios/2026-11.md).
 - Validación: `dotnet build` sin avisos, `dotnet test` 591/591.
-- Pendiente: `MenuBackgroundService` escribe en el juego sin `TransactionJournal` (anotado en ESTADO); limpieza de ramas.
+- Ramas: las 12 remotas ya fusionadas (#45, #49, #51, #52, #57, #58, #60, #61, #62; `feat/herramientas-autoexec` y `feat/sprays-capas-marcos` entraron dentro de #45, y `feat/rediseno-eitox` como `e9e63a8`) quedan como etiquetas `archivo/<rama>` y se borran; `fix/activar-mods-versus`, ya dentro de `main`, se borra sin etiqueta. En local se borran las 13 ramas cuyo remoto ya no existía.
+- Pendiente: `MenuBackgroundService` escribe en el juego sin `TransactionJournal` (anotado en ESTADO).
 
 ---
 

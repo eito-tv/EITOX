@@ -23,7 +23,7 @@
 - En `main`: **0.6.0-beta.1**, con la auditoría, las correcciones, el rendimiento y la concha renovada ya integrados (#49, #48, #47, #50). Respaldo previo a esa tanda: tag `pre-mejoras` (= `4c696ae`). Detalle en [docs/auditorias/auditoria-2026-11-13.md §6](docs/auditorias/auditoria-2026-11-13.md) y [docs/planes/plan-mejoras-2026-11-13.md](docs/planes/plan-mejoras-2026-11-13.md).
 - `dotnet test`: 591/591 (2026-12-06, rama `fix/coherencia-marca-y-docs` sobre `56b1e37`).
 - Publicada (instalador entregado a usuarios): **[sin anotar — rellenar al publicar]**.
-- Ramas remotas ya contenidas en `main`: `feat/eitox-beta`, `feat/mejoras-profesionales`, `feat/rediseno-eitox`, `fix/activar-mods-versus`, `feat/herramientas-autoexec`, `feat/sprays-capas-marcos`. Pendiente decidir si se archivan como etiquetas `archivo/<rama>` y se borran.
+- Ramas: en GitHub solo quedan `main` y las de PR abiertos (2026-12-06). Las 12 ramas ya fusionadas se guardaron como etiquetas `archivo/<rama>` antes de borrarlas (`git checkout -b <rama> archivo/<rama>` las recupera); `fix/activar-mods-versus` se borró sin etiqueta porque ya está dentro de `main`.
 
 ## Issue #15 — checklist de la v0.6.0
 - **Abiertas:** #11 (N-1, límite del paquete Versus), #13 (F-6, rutas y secretos en el historial), #17 (Sprays: de imagen a spray en 2 clics), #18 (constructor de autoexec) y #35 (pruebas manuales antes del release).
