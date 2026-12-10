@@ -20,6 +20,35 @@ Claude Code (Opus 5.5) para Eito · docs/decisiones-du17-21 (#72) · 2 commits
 - #67 se fusionó sin anotar lo que Eito respondió en su comentario. `DUDAS.md`: DU17 a DU21 pasan a cerradas con esas respuestas (dirección «Minimalismo temático», botones de 36/32/44 px, prueba de concepto después de la beta y acotada, accesibilidad barata en la 0.6.0 y alto contraste según la prueba); DU23 nueva: sección «Configuración» con accesibilidad, al pie del menú y arriba de «Eito». Notas en DU6, DU8 y DU10.
 - `ESTADO.md` y el aviso de `docs/planes/rediseno-refugio-0.7.md` dejan de decir «pendiente de Eito».
 - Solo documentos.
+## 2026-12-10 — Prueba intermitente de P-7
+Claude Code (Opus 5.5) para Juan · fix/prueba-intermitente-p7 · 1 commit
+- `PackageRecordIsReadAgainWhenRewrittenWithSameLengthAndWriteTime` (#69) fallaba a veces en la CI (281 frente a 280 bytes): escribía el registro dos veces con `DateTime.UtcNow`, y el JSON quita los ceros finales de la fracción de segundo, así que las dos versiones no siempre medían lo mismo. Ahora usa la misma hora en las dos escrituras. Solo cambia la prueba.
+- Validación: la clase `ProgressAndRecordCacheTests` pasa 10 de 10 veces en local; la CI del PR.
+
+---
+
+## 2026-12-10 — Un solo límite del paquete Versus (N-1, #11)
+Claude Code (Opus 5.5) para Eito · fix/limite-paquete-unico (#70) · 2 commits
+- Encargo `2026-11-26-limite-paquete-unico.md`, con la decisión de Eito del 2026-11-26: aviso desde 2 GB (posibles fallos de sonido) sin bloquear, y bloqueo solo por encima de 4 GB (límite del formato VPK).
+- Antes: el bloqueo ya era el mismo en las tres entradas (`VersusPlan.MaxPackageBytes`, desde `e393452`), pero la interfaz tenía su propio umbral de 2,5 GB «recomendados» (`PackageGuide.MaxRecommendedBytes`): barra roja y aviso a partir de ahí, y «Cerca de los 2.5 GB» entre 2 y 2,5. No coincidía con el CHANGELOG de la 0.6.0.
+- Ahora: `VersusPlan.WarnPackageBytes` (2 GB) y `VersusPlan.MaxPackageBytes` (4 GB) son la única definición, con `IsLarge`, `TooLarge` y `SizeWarning` al lado. `PackageGuide` (interfaz), el acceso directo (`App.xaml.cs`, deja el aviso en el registro) y `eitox-cli versus` (lo escribe y no sigue por encima de 4 GB) los usan. `MaxRecommendedBytes` desaparece.
+- Interfaz: la barra de peso mide sobre 4 GB («Peso X / 4 GB»): naranja desde 2 GB y roja por encima de 4 GB. El texto de la (i) explica los dos umbrales.
+- Pruebas: `PackageSizeIsWarnedFrom2GbAndBlockedOnlyAbove4Gb` cubre 1 GB y 2 GB justos (sin aviso), 2 GB + 1 byte, 2,5 GB, 3 GB y 4 GB justos (aviso, se puede crear), y 4 GB + 1 byte y 5 GB (bloqueado).
+- Validación: `dotnet build` sin avisos, `dotnet test` 594/594.
+- Sin probar: la barra en la app y el paquete de unos 3 GB en el juego (añadido a #35).
+
+---
+
+## 2026-12-10 — Revisión de Juan a #49: P-3, P-4, P-6, P-7 y P-8
+Claude Code (Opus 5.5) para Eito · fix/revision-juan-49-bajo y fix/revision-juan-49-alto · 1 commit en cada rama
+- Encargo `2026-11-26-revision-juan-pendiente.md`. Dos PR por riesgo (DU16): bajo en #68 (`fix/revision-juan-49-bajo`), alto (toca `ModLoader.Install`) en #69 (`fix/revision-juan-49-alto`). No había más comentarios de Juan sin responder: sus dos del #53 ya los resolvió él mismo.
+- Bajo · P-3 (`App.xaml.cs`): el acceso directo separa activar de lanzar. Si Steam falla después de activar, el aviso es «Paquete activado, pero el juego no se abrió» y el código de salida es 3 (2 sigue siendo «no se activó»).
+- Bajo · P-4: `CappedTextLog` nuevo en `ModLoader.Logging`; `%TEMP%\EITOX-errores.log` rota a `EITOX-errores.old.log` al llegar a 1 MB (como mucho unos 2 MB en total). Pruebas en `CappedTextLogTests`.
+- Bajo · P-8 (`VpkArchive.cs`): el `<summary>` de `CopyEntryTo` vuelve encima de su método.
+- Alto · P-6 (`InstallEngine.Mount`): los adaptadores de progreso creados en el hilo de trabajo pasan de `Progress<long>` a `InlineProgress<long>` (nuevo, en `ModLoader.Core`). Confirmado: con `Progress<long>` los avisos iban al grupo de hilos, desordenados y a veces después de que `Mount` terminara. El `Progress` de la interfaz (`Shell.MountProgressTo`) sigue igual y conserva el orden.
+- Alto · P-7 (`OwnershipRegistry`): la caché de `versus-package.json` y `local-copies.json` compara el contenido en vez de la fecha y el tamaño; en FAT (fecha de 2 en 2 s) una reescritura del mismo tamaño pasaba por igual. Leer estos archivos de pocos KB es barato; lo que se ahorra sigue siendo el análisis del JSON.
+- Validación: `dotnet build` sin avisos; `dotnet test` 593/593 en la rama de riesgo bajo y 594/594 en la de riesgo alto. Las 3 pruebas nuevas de P-6 y P-7 (`ProgressAndRecordCacheTests`) fallan con el código anterior y pasan con el nuevo.
+- Sin probar: el aviso de P-3 con un fallo real de Steam (no se puede provocar en las pruebas).
 
 ---
 

@@ -174,18 +174,19 @@ public partial class App : Application
             {
                 // Same engine path as the «Paquetes de mods» page; missing or blocked mods are left out, never forced in.
                 var versus = await Task.Run(() => gs.Packages.PlanActivation(profile, mods));
+                // Same thresholds as the interface and the CLI (VersusPlan): over 4 GB it is refused, over 2 GB only noted.
                 if (versus.TooLarge)
                 {
-                    throw new ModLoaderException(ErrorCode.Unsupported, $"«{profileName}» ocupa más de 4 GB. Ábrelo en EITOX para quitar algunos mods.");
+                    throw new ModLoaderException(ErrorCode.Unsupported, $"«{profileName}»: {PackageGuide.CapacityWarning(versus.TotalBytes)} Ábrelo en EITOX para quitarlos.");
+                }
+
+                if (versus.IsLarge)
+                {
+                    _context.Log.Warn("headless", $"«{profileName}»: {PackageGuide.CapacityWarning(versus.TotalBytes)}");
                 }
 
                 await Task.Run(() => gs.Packages.Activate(profile, versus));
-                if (launch)
-                {
-                    ExternalApps.LaunchGame();
-                }
-
-                return 0;
+                return launch ? LaunchAfterActivation(profileName) : 0;
             }
 
             var plan = ProfileActivator.Plan(profile, mods);
@@ -195,18 +196,33 @@ public partial class App : Application
             }
 
             await Task.Run(() => gs.Activator.Activate(plan));
-            if (launch)
-            {
-                ExternalApps.LaunchGame();
-            }
-
-            return 0;
+            return launch ? LaunchAfterActivation(profileName) : 0;
         }
         catch (Exception ex) when (ex is ModLoaderException or IOException or UnauthorizedAccessException)
         {
             _context!.Log.Error("headless", ex.Message, ex);
             Views.EitoxDialog.Show(null, Views.DialogKind.Warning, "No se pudo activar el paquete", ex.Message, "Entendido", cancel: null);
             return 2;
+        }
+    }
+
+    /// <summary>
+    /// Starts the game once the package is already active (P-3): a Steam failure here must not be reported as a failed
+    /// activation, because the package did change. Exit code 3 tells the two cases apart.
+    /// </summary>
+    private int LaunchAfterActivation(string profileName)
+    {
+        try
+        {
+            ExternalApps.LaunchGame();
+            return 0;
+        }
+        catch (ModLoaderException ex)
+        {
+            _context!.Log.Error("headless", ex.Message, ex);
+            Views.EitoxDialog.Show(null, Views.DialogKind.Warning, "Paquete activado, pero el juego no se abrió",
+                $"«{profileName}» ya está activado.\n\n{ex.Message}\n\nPuedes abrir Left 4 Dead 2 desde Steam.", "Entendido", cancel: null);
+            return 3;
         }
     }
 
@@ -241,13 +257,16 @@ public partial class App : Application
         }
     }
 
+    /// <summary>Size at which the %TEMP% fallback log is rotated (P-4): one previous file is kept, so it never passes ~2 MB.</summary>
+    private const long FallbackLogMaxBytes = 1024 * 1024;
+
     /// <summary>Last resort when the context (and its log) does not exist yet: a plain text file in %TEMP%.</summary>
     private static void WriteFallbackLog(string message, Exception? exception)
     {
         try
         {
             var line = $"{DateTimeOffset.Now:yyyy-MM-dd HH:mm:ss} {AppEdition.DisplayName}: {message}{Environment.NewLine}{exception}{Environment.NewLine}{Environment.NewLine}";
-            File.AppendAllText(Path.Combine(Path.GetTempPath(), "EITOX-errores.log"), line);
+            CappedTextLog.Append(Path.Combine(Path.GetTempPath(), "EITOX-errores.log"), line, FallbackLogMaxBytes);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
