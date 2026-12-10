@@ -25,6 +25,12 @@ Claude Code (Opus 5.5) para Eito · fix/revision-juan-49-bajo y fix/revision-jua
 - Alto · P-7 (`OwnershipRegistry`): la caché de `versus-package.json` y `local-copies.json` compara el contenido en vez de la fecha y el tamaño; en FAT (fecha de 2 en 2 s) una reescritura del mismo tamaño pasaba por igual. Leer estos archivos de pocos KB es barato; lo que se ahorra sigue siendo el análisis del JSON.
 - Validación: `dotnet build` sin avisos; `dotnet test` 593/593 en la rama de riesgo bajo y 594/594 en la de riesgo alto. Las 3 pruebas nuevas de P-6 y P-7 (`ProgressAndRecordCacheTests`) fallan con el código anterior y pasan con el nuevo.
 - Sin probar: el aviso de P-3 con un fallo real de Steam (no se puede provocar en las pruebas).
+## 2026-12-06 — Auditoría de interfaz y propuesta «El Refugio — Minimalismo temático»
+Claude Code (Opus 5.5) para Juan · docs/propuesta-ui-refugio-minimalista · 1 commit
+- [docs/auditorias/auditoria-ui-2026-12-06.md](auditorias/auditoria-ui-2026-12-06.md): auditoría de la interfaz actual (usabilidad, claridad, consistencia, accesibilidad y estética, con métricas), comparación de tres direcciones con prototipos de la misma pantalla, recomendación «El Refugio — Minimalismo temático» como revisión de DU6 y DU10, y prueba de concepto en WPF con criterios de aceptación medibles. Hoja comparativa en `auditorias/ui-2026-12-06/variantes.png`, con miniaturas de relleno (nada de terceros).
+- `DUDAS.md`: abiertas DU17 a DU21 (de Eito); cerrada DU22, prioridades de diseño (Juan). `AGENTS.md`: una línea con DU22. Nota de revisión pendiente en el plan 0.7.
+- Validación: capturas de `main` con `--screenshots` en un sandbox (38 mods copiados, sin escribir en el juego real); contraste calculado con la fórmula de WCAG 2; fuentes externas abiertas el mismo día.
+- Pendiente: que Eito decida DU17 a DU21. Ni el código ni la planificación de la beta cambian.
 
 ---
 

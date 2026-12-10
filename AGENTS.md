@@ -31,6 +31,7 @@ Vienen de [docs/adr/](docs/adr/) y de los principios de seguridad del README:
 - Copia verificada (SHA-256) antes de modificar un archivo del juego; nada se borra sin papelera o confirmación.
 - Solo se tocan las líneas de `gameinfo.txt` marcadas por ModLoader.
 - Nada que dé ventaja sobre otros jugadores, salvo lo que permite el [ADR 0004](docs/adr/0004-vision-de-infectado-y-null-movement.md).
+- Interfaz: Usabilidad → Claridad → Consistencia → Accesibilidad → Estética, también por encima de la ambientación temática; rendimiento, estabilidad, integridad funcional y accesibilidad mínima no se negocian (DU22).
 
 ## Commits y autoría (obligatorio)
 Vale para todos los agentes y herramientas, sea cual sea:
