@@ -64,6 +64,7 @@ Una entrada por versión, la más nueva arriba. La bitácora de cada sesión de 
 
 ### Rendimiento
 - Ejecutable precompilado (ReadyToRun): arranque en frío del publicado de 3,8 a 3,3 s en el PC de referencia; escaneo de la biblioteca en paralelo; miniaturas en caché; progreso real al fusionar y verificar el paquete.
+- Crear el paquete Versus gasta menos de la mitad de CPU: la suma de control (CRC-32) usa las instrucciones del procesador. Con 1,5 GB de mods, la verificación pasa de 3,0 s a menos de 1 s y el paquete sale idéntico.
 
 ## v0.5.0 (2026-11-01)
 Commits `a70a22a`, `3bd4e51`, `e9e63a8`.

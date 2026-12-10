@@ -17,6 +17,12 @@ aplicación, en la carpeta `licencias`.
 - Licencia: MIT. Copyright (c) .NET Foundation and Contributors.
 - Archivos: `licencias/CommunityToolkit.Mvvm-LICENSE.txt`, `licencias/CommunityToolkit.Mvvm-ThirdPartyNotices.txt`.
 
+### System.IO.Hashing 10.0.16
+- Paquete de Microsoft del repositorio de .NET — https://github.com/dotnet/dotnet
+- Licencia: MIT. Copyright (c) .NET Foundation and Contributors.
+- Uso: la suma de control CRC-32 al crear y verificar el paquete Versus.
+- Archivos: `licencias/dotnet-runtime-LICENSE.txt` (el mismo texto MIT) y `licencias/System.IO.Hashing-THIRD-PARTY-NOTICES.txt`.
+
 ### ONNX Runtime 1.31.1
 - Paquete `Microsoft.ML.OnnxRuntime` — https://github.com/microsoft/onnxruntime
 - Licencia: MIT. Copyright (c) Microsoft Corporation.
