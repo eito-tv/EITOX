@@ -15,6 +15,16 @@ Aquí quedan las dos últimas semanas. Las entradas anteriores están, sin cambi
 
 ---
 
+## 2026-12-10 — Revisión de Juan a #49: P-3, P-4, P-6, P-7 y P-8
+Claude Code (Opus 5.5) para Eito · fix/revision-juan-49-bajo y fix/revision-juan-49-alto · 1 commit en cada rama
+- Encargo `2026-11-26-revision-juan-pendiente.md`. Dos PR por riesgo (DU16): bajo en #68 (`fix/revision-juan-49-bajo`), alto (toca `ModLoader.Install`) en #69 (`fix/revision-juan-49-alto`). No había más comentarios de Juan sin responder: sus dos del #53 ya los resolvió él mismo.
+- Bajo · P-3 (`App.xaml.cs`): el acceso directo separa activar de lanzar. Si Steam falla después de activar, el aviso es «Paquete activado, pero el juego no se abrió» y el código de salida es 3 (2 sigue siendo «no se activó»).
+- Bajo · P-4: `CappedTextLog` nuevo en `ModLoader.Logging`; `%TEMP%\EITOX-errores.log` rota a `EITOX-errores.old.log` al llegar a 1 MB (como mucho unos 2 MB en total). Pruebas en `CappedTextLogTests`.
+- Bajo · P-8 (`VpkArchive.cs`): el `<summary>` de `CopyEntryTo` vuelve encima de su método.
+- Alto · P-6 (`InstallEngine.Mount`): los adaptadores de progreso creados en el hilo de trabajo pasan de `Progress<long>` a `InlineProgress<long>` (nuevo, en `ModLoader.Core`). Confirmado: con `Progress<long>` los avisos iban al grupo de hilos, desordenados y a veces después de que `Mount` terminara. El `Progress` de la interfaz (`Shell.MountProgressTo`) sigue igual y conserva el orden.
+- Alto · P-7 (`OwnershipRegistry`): la caché de `versus-package.json` y `local-copies.json` compara el contenido en vez de la fecha y el tamaño; en FAT (fecha de 2 en 2 s) una reescritura del mismo tamaño pasaba por igual. Leer estos archivos de pocos KB es barato; lo que se ahorra sigue siendo el análisis del JSON.
+- Validación: `dotnet build` sin avisos; `dotnet test` 593/593 en la rama de riesgo bajo y 594/594 en la de riesgo alto. Las 3 pruebas nuevas de P-6 y P-7 (`ProgressAndRecordCacheTests`) fallan con el código anterior y pasan con el nuevo.
+- Sin probar: el aviso de P-3 con un fallo real de Steam (no se puede provocar en las pruebas).
 ## 2026-12-06 — Auditoría de interfaz y propuesta «El Refugio — Minimalismo temático»
 Claude Code (Opus 5.5) para Juan · docs/propuesta-ui-refugio-minimalista · 1 commit
 - [docs/auditorias/auditoria-ui-2026-12-06.md](auditorias/auditoria-ui-2026-12-06.md): auditoría de la interfaz actual (usabilidad, claridad, consistencia, accesibilidad y estética, con métricas), comparación de tres direcciones con prototipos de la misma pantalla, recomendación «El Refugio — Minimalismo temático» como revisión de DU6 y DU10, y prueba de concepto en WPF con criterios de aceptación medibles. Hoja comparativa en `auditorias/ui-2026-12-06/variantes.png`, con miniaturas de relleno (nada de terceros).

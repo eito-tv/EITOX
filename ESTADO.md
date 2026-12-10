@@ -1,8 +1,9 @@
 # Estado de EITOX
 
-*Actualizado: 2026-12-06*
+*Actualizado: 2026-12-10*
 
 ## Última sesión
+- **2026-12-10 · Revisión de Juan a #49** (#68 y #69): P-3, P-4 y P-8 en #68, de riesgo bajo; P-6 (confirmado) y P-7 en #69, de riesgo alto, que espera la revisión de Juan. Detalle en [docs/cambios.md](docs/cambios.md).
 - **2026-12-06 · Auditoría de interfaz y propuesta para la 0.7** (rama `docs/propuesta-ui-refugio-minimalista`, solo documentos): [docs/auditorias/auditoria-ui-2026-12-06.md](docs/auditorias/auditoria-ui-2026-12-06.md). Recomienda «El Refugio — Minimalismo temático» (revisión de DU6 y DU10) y define una prueba de concepto en WPF con criterios de aceptación. Esperan a Eito: DU17 a DU21. Nueva regla en `AGENTS.md`: prioridades de diseño (DU22). La beta 0.6.0 no cambia.
 - **2026-12-06 · Coherencia de marca y documentos** (rama `fix/coherencia-marca-y-docs`): README, `docs/equipo/LEEME.md` y `docs/hallazgos.md` al día con el código; textos visibles con EITOX donde no son identificadores guardados en disco; el prefijo `ModLoader:` del bloque del spray se queda a propósito (prueba nueva); bitácora con solo las dos últimas semanas. Detalle en [docs/cambios.md](docs/cambios.md).
 - **2026-12-06 · Auditoría del 2026-11-12 en el repositorio** (#65): pasa a [docs/auditorias/auditoria-2026-11-12.md](docs/auditorias/auditoria-2026-11-12.md).
@@ -49,7 +50,7 @@ Checklist en el issue #15 (estado arriba).
 
 **Publicación:**
 - #13 (F-6): rutas personales y secretos en el historial antes de hacer público el repositorio.
-- Revisión de Juan a #49: P-3, P-4, P-6, P-7 y P-8 quedan para otro PR.
+- Revisión de Juan a #49: P-3, P-4 y P-8 en #68; P-6 y P-7 en #69 (revisión de Juan).
 
 ## Pendientes fuera de la v0.6.0
 - Rediseño «El Refugio» (0.7): se construye después de publicar la beta 0.6.0, con un encargo por pantalla. Plan: [docs/planes/rediseno-refugio-0.7.md](docs/planes/rediseno-refugio-0.7.md). Revisión propuesta pendiente de Eito (DU17 a DU21): [auditoría de interfaz](docs/auditorias/auditoria-ui-2026-12-06.md).
