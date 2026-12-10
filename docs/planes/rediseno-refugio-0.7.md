@@ -2,6 +2,8 @@
 
 *Decidido por Eito el 2026-11-26. Decisiones en [DUDAS.md](../../DUDAS.md), DU5 a DU10.*
 
+> **Revisión propuesta, pendiente de Eito (2026-12-06):** «El Refugio — Minimalismo temático» cambiaría §2, §4 y el tamaño de botones de §10 (DU17 a DU19). Comparación, prototipos y prueba de concepto en la [auditoría de interfaz](../auditorias/auditoria-ui-2026-12-06.md). Mientras Eito no decida, este plan sigue vigente tal cual.
+
 Este documento fija las decisiones de diseño de la versión 0.7 para que cualquier agente o chat nuevo las encuentre. **No cambia código ni la interfaz.** La construcción empieza después de publicar la beta 0.6.0, con un encargo por pantalla.
 
 - Bocetos y guía de estilo: lienzo de claude.ai, privado de Eito: https://claude.ai/artifact/1aF89wx9vMRt9qxW2YKsVm. Mesas: «4 · Guía de estilo», «1b · Inicio con la guía», «0 · Arranque», «2 · Crear paquete» y «3 · Cerrar con operación en curso».
