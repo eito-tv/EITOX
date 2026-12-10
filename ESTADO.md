@@ -3,6 +3,7 @@
 *Actualizado: 2026-12-10*
 
 ## Última sesión
+- **2026-12-10 · Decisiones de la 0.7 anotadas** (#72, solo documentos): DU17 a DU21 cerradas en [DUDAS.md](DUDAS.md) con lo que Eito respondió en #67, y DU23 nueva (sección «Configuración» con accesibilidad, arriba de «Eito»).
 - **2026-12-10 · PR revisados por Juan** (#69, #70 y #71, y la prueba intermitente de P-7): #69, #70 y #71 fusionados; la prueba de #69 que fallaba a veces en la CI queda estable (misma hora en las dos escrituras). Detalle en [docs/cambios.md](docs/cambios.md).
 - **2026-12-10 · Un solo límite del paquete Versus** (#70, N-1 y #11): los dos umbrales viven solo en `VersusPlan` (aviso desde 2 GB, bloqueo por encima de 4 GB); la interfaz, el acceso directo y el CLI los leen de ahí y desaparece el 2,5 GB. Revisada por Juan y fusionada. Detalle en [docs/cambios.md](docs/cambios.md).
 - **2026-12-10 · CRC-32 acelerado** (#71): `System.IO.Hashing` en `Crc32`; al crear el paquete, la CPU baja de unos 7 s a unos 2,6 s con 1,5 GB y el pak sale idéntico. Medición repetible en `scripts/medicion/medir-paquete.cs`. Revisada por Juan el 2026-12-10. Detalle en [docs/cambios.md](docs/cambios.md).
@@ -56,7 +57,7 @@ Checklist en el issue #15 (estado arriba).
 - Revisión de Juan a #49: P-3, P-4 y P-8 en #68; P-6 y P-7 en #69 (revisión de Juan).
 
 ## Pendientes fuera de la v0.6.0
-- Rediseño «El Refugio» (0.7): se construye después de publicar la beta 0.6.0, con un encargo por pantalla. Plan: [docs/planes/rediseno-refugio-0.7.md](docs/planes/rediseno-refugio-0.7.md). Revisión propuesta pendiente de Eito (DU17 a DU21): [auditoría de interfaz](docs/auditorias/auditoria-ui-2026-12-06.md).
+- Rediseño «El Refugio» (0.7): se construye después de publicar la beta 0.6.0, con un encargo por pantalla. Plan: [docs/planes/rediseno-refugio-0.7.md](docs/planes/rediseno-refugio-0.7.md). Dirección «Minimalismo temático» aceptada (DU17 a DU21, 2026-12-10; [auditoría de interfaz](docs/auditorias/auditoria-ui-2026-12-06.md)); sección «Configuración» con accesibilidad (DU23).
 - Paquete instalado sin guardar: desde `99feca5` (2026-11-03) «Crear paquete» en ModLoader ya no lo guarda en Paquetes (se quitó a propósito; ver F-8 en la auditoría del 2026-11-03). Hoy se guarda con «Guardar el paquete instalado». Meta 0.7: el paquete instalado siempre está guardado (DU9). Volver a guardarlo solo escribe en Modpacks: PR aparte con revisión de Juan.
 - Textos cortados que quedan: la opción «Respuesta rápida» de LERP en Herramientas.
 - Fondos del menú fuera de la regla de escritura: `MenuBackgroundService` escribe en `left4dead2\media` con su propio mecanismo (copias `.staged`/`.previous` y `BackupStore`), no con `TransactionJournal`, y AGENTS.md y el ADR 0002 dicen que solo `Install`, `Config` y `Sprays` escriben en el juego, siempre por el diario. Decidir si se amplía la regla (con el porqué) o se pasa al diario. Responsables: Eito y Juan.
