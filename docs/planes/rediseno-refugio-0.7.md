@@ -2,7 +2,7 @@
 
 *Decidido por Eito el 2026-11-26. Decisiones en [DUDAS.md](../../DUDAS.md), DU5 a DU10.*
 
-> **Revisión propuesta, pendiente de Eito (2026-12-06):** «El Refugio — Minimalismo temático» cambiaría §2, §4 y el tamaño de botones de §10 (DU17 a DU19). Comparación, prototipos y prueba de concepto en la [auditoría de interfaz](../auditorias/auditoria-ui-2026-12-06.md). Mientras Eito no decida, este plan sigue vigente tal cual.
+> **Revisión aceptada (Eito, 2026-12-10):** «El Refugio — Minimalismo temático» sustituye lo que cambia en §2, §4 y el tamaño de botones de §10 (DU17 y DU18 en [DUDAS.md](../../DUDAS.md)); la prueba de concepto va después de la beta (DU19). Comparación y prototipos en la [auditoría de interfaz](../auditorias/auditoria-ui-2026-12-06.md). Se suma una sección «Configuración» con accesibilidad al pie del menú, arriba de «Eito» (DU23). Lo que este plan dice y esas decisiones no cambian sigue vigente.
 
 Este documento fija las decisiones de diseño de la versión 0.7 para que cualquier agente o chat nuevo las encuentre. **No cambia código ni la interfaz.** La construcción empieza después de publicar la beta 0.6.0, con un encargo por pantalla.
 

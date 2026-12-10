@@ -1,8 +1,9 @@
 # Estado de EITOX
 
-*Actualizado: 2026-12-06*
+*Actualizado: 2026-12-10*
 
 ## Última sesión
+- **2026-12-10 · Decisiones de la 0.7 anotadas** (rama `docs/decisiones-du17-21`, solo documentos): DU17 a DU21 cerradas en [DUDAS.md](DUDAS.md) con lo que Eito respondió en #67, y DU23 nueva (sección «Configuración» con accesibilidad, arriba de «Eito»).
 - **2026-12-06 · Auditoría de interfaz y propuesta para la 0.7** (rama `docs/propuesta-ui-refugio-minimalista`, solo documentos): [docs/auditorias/auditoria-ui-2026-12-06.md](docs/auditorias/auditoria-ui-2026-12-06.md). Recomienda «El Refugio — Minimalismo temático» (revisión de DU6 y DU10) y define una prueba de concepto en WPF con criterios de aceptación. Esperan a Eito: DU17 a DU21. Nueva regla en `AGENTS.md`: prioridades de diseño (DU22). La beta 0.6.0 no cambia.
 - **2026-12-06 · Coherencia de marca y documentos** (rama `fix/coherencia-marca-y-docs`): README, `docs/equipo/LEEME.md` y `docs/hallazgos.md` al día con el código; textos visibles con EITOX donde no son identificadores guardados en disco; el prefijo `ModLoader:` del bloque del spray se queda a propósito (prueba nueva); bitácora con solo las dos últimas semanas. Detalle en [docs/cambios.md](docs/cambios.md).
 - **2026-12-06 · Auditoría del 2026-11-12 en el repositorio** (#65): pasa a [docs/auditorias/auditoria-2026-11-12.md](docs/auditorias/auditoria-2026-11-12.md).
@@ -52,7 +53,7 @@ Checklist en el issue #15 (estado arriba).
 - Revisión de Juan a #49: P-3, P-4, P-6, P-7 y P-8 quedan para otro PR.
 
 ## Pendientes fuera de la v0.6.0
-- Rediseño «El Refugio» (0.7): se construye después de publicar la beta 0.6.0, con un encargo por pantalla. Plan: [docs/planes/rediseno-refugio-0.7.md](docs/planes/rediseno-refugio-0.7.md). Revisión propuesta pendiente de Eito (DU17 a DU21): [auditoría de interfaz](docs/auditorias/auditoria-ui-2026-12-06.md).
+- Rediseño «El Refugio» (0.7): se construye después de publicar la beta 0.6.0, con un encargo por pantalla. Plan: [docs/planes/rediseno-refugio-0.7.md](docs/planes/rediseno-refugio-0.7.md). Dirección «Minimalismo temático» aceptada (DU17 a DU21, 2026-12-10; [auditoría de interfaz](docs/auditorias/auditoria-ui-2026-12-06.md)); sección «Configuración» con accesibilidad (DU23).
 - Paquete instalado sin guardar: desde `99feca5` (2026-11-03) «Crear paquete» en ModLoader ya no lo guarda en Paquetes (se quitó a propósito; ver F-8 en la auditoría del 2026-11-03). Hoy se guarda con «Guardar el paquete instalado». Meta 0.7: el paquete instalado siempre está guardado (DU9). Volver a guardarlo solo escribe en Modpacks: PR aparte con revisión de Juan.
 - Textos cortados que quedan: la opción «Respuesta rápida» de LERP en Herramientas.
 - Fondos del menú fuera de la regla de escritura: `MenuBackgroundService` escribe en `left4dead2\media` con su propio mecanismo (copias `.staged`/`.previous` y `BackupStore`), no con `TransactionJournal`, y AGENTS.md y el ADR 0002 dicen que solo `Install`, `Config` y `Sprays` escriben en el juego, siempre por el diario. Decidir si se amplía la regla (con el porqué) o se pasa al diario. Responsables: Eito y Juan.
