@@ -15,15 +15,6 @@ Aquí quedan las dos últimas semanas. Las entradas anteriores están, sin cambi
 
 ---
 
-## 2026-12-06 — Auditoría de interfaz y propuesta «El Refugio — Minimalismo temático»
-Claude Code (Opus 5.5) para Juan · docs/propuesta-ui-refugio-minimalista · 1 commit
-- [docs/auditorias/auditoria-ui-2026-12-06.md](auditorias/auditoria-ui-2026-12-06.md): auditoría de la interfaz actual (usabilidad, claridad, consistencia, accesibilidad y estética, con métricas), comparación de tres direcciones con prototipos de la misma pantalla, recomendación «El Refugio — Minimalismo temático» como revisión de DU6 y DU10, y prueba de concepto en WPF con criterios de aceptación medibles. Hoja comparativa en `auditorias/ui-2026-12-06/variantes.png`, con miniaturas de relleno (nada de terceros).
-- `DUDAS.md`: abiertas DU17 a DU21 (de Eito); cerrada DU22, prioridades de diseño (Juan). `AGENTS.md`: una línea con DU22. Nota de revisión pendiente en el plan 0.7.
-- Validación: capturas de `main` con `--screenshots` en un sandbox (38 mods copiados, sin escribir en el juego real); contraste calculado con la fórmula de WCAG 2; fuentes externas abiertas el mismo día.
-- Pendiente: que Eito decida DU17 a DU21. Ni el código ni la planificación de la beta cambian.
-
----
-
 ## 2026-12-10 — CRC-32 acelerado al crear el paquete
 Claude Code (Opus 5.5) para Eito · perf/crc32-acelerado (#71) · 2 commits
 - Revisión técnica del 2026-12-10: `Crc32` (`ModLoader.Vpk`) calculaba byte a byte con tabla, a unos 400 MB/s, y la creación del paquete lo pasa dos veces por cada byte (al escribir y al verificar). Ahora envuelve `System.IO.Hashing.Crc32` (Microsoft, MIT, 10.0.16), vectorizado: 9 000–10 000 MB/s en este PC con valores idénticos. La interfaz pública de `Crc32` no cambia.
@@ -36,6 +27,40 @@ Claude Code (Opus 5.5) para Eito · perf/crc32-acelerado (#71) · 2 commits
 - `THIRD-PARTY-NOTICES.md` y `licenses/System.IO.Hashing-THIRD-PARTY-NOTICES.txt` (el texto MIT es el de `dotnet-runtime-LICENSE.txt`).
 - Validación: `dotnet build` sin avisos, `dotnet test` 593/593.
 - Sin probar: crear el paquete desde la app con la barra de progreso (el mismo código, medido por fuera).
+
+---
+
+## 2026-12-10 — Un solo límite del paquete Versus (N-1, #11)
+Claude Code (Opus 5.5) para Eito · fix/limite-paquete-unico (#70) · 2 commits
+- Encargo `2026-11-26-limite-paquete-unico.md`, con la decisión de Eito del 2026-11-26: aviso desde 2 GB (posibles fallos de sonido) sin bloquear, y bloqueo solo por encima de 4 GB (límite del formato VPK).
+- Antes: el bloqueo ya era el mismo en las tres entradas (`VersusPlan.MaxPackageBytes`, desde `e393452`), pero la interfaz tenía su propio umbral de 2,5 GB «recomendados» (`PackageGuide.MaxRecommendedBytes`): barra roja y aviso a partir de ahí, y «Cerca de los 2.5 GB» entre 2 y 2,5. No coincidía con el CHANGELOG de la 0.6.0.
+- Ahora: `VersusPlan.WarnPackageBytes` (2 GB) y `VersusPlan.MaxPackageBytes` (4 GB) son la única definición, con `IsLarge`, `TooLarge` y `SizeWarning` al lado. `PackageGuide` (interfaz), el acceso directo (`App.xaml.cs`, deja el aviso en el registro) y `eitox-cli versus` (lo escribe y no sigue por encima de 4 GB) los usan. `MaxRecommendedBytes` desaparece.
+- Interfaz: la barra de peso mide sobre 4 GB («Peso X / 4 GB»): naranja desde 2 GB y roja por encima de 4 GB. El texto de la (i) explica los dos umbrales.
+- Pruebas: `PackageSizeIsWarnedFrom2GbAndBlockedOnlyAbove4Gb` cubre 1 GB y 2 GB justos (sin aviso), 2 GB + 1 byte, 2,5 GB, 3 GB y 4 GB justos (aviso, se puede crear), y 4 GB + 1 byte y 5 GB (bloqueado).
+- Validación: `dotnet build` sin avisos, `dotnet test` 594/594.
+- Sin probar: la barra en la app y el paquete de unos 3 GB en el juego (añadido a #35).
+
+---
+
+## 2026-12-10 — Revisión de Juan a #49: P-3, P-4, P-6, P-7 y P-8
+Claude Code (Opus 5.5) para Eito · fix/revision-juan-49-bajo y fix/revision-juan-49-alto · 1 commit en cada rama
+- Encargo `2026-11-26-revision-juan-pendiente.md`. Dos PR por riesgo (DU16): bajo en #68 (`fix/revision-juan-49-bajo`), alto (toca `ModLoader.Install`) en #69 (`fix/revision-juan-49-alto`). No había más comentarios de Juan sin responder: sus dos del #53 ya los resolvió él mismo.
+- Bajo · P-3 (`App.xaml.cs`): el acceso directo separa activar de lanzar. Si Steam falla después de activar, el aviso es «Paquete activado, pero el juego no se abrió» y el código de salida es 3 (2 sigue siendo «no se activó»).
+- Bajo · P-4: `CappedTextLog` nuevo en `ModLoader.Logging`; `%TEMP%\EITOX-errores.log` rota a `EITOX-errores.old.log` al llegar a 1 MB (como mucho unos 2 MB en total). Pruebas en `CappedTextLogTests`.
+- Bajo · P-8 (`VpkArchive.cs`): el `<summary>` de `CopyEntryTo` vuelve encima de su método.
+- Alto · P-6 (`InstallEngine.Mount`): los adaptadores de progreso creados en el hilo de trabajo pasan de `Progress<long>` a `InlineProgress<long>` (nuevo, en `ModLoader.Core`). Confirmado: con `Progress<long>` los avisos iban al grupo de hilos, desordenados y a veces después de que `Mount` terminara. El `Progress` de la interfaz (`Shell.MountProgressTo`) sigue igual y conserva el orden.
+- Alto · P-7 (`OwnershipRegistry`): la caché de `versus-package.json` y `local-copies.json` compara el contenido en vez de la fecha y el tamaño; en FAT (fecha de 2 en 2 s) una reescritura del mismo tamaño pasaba por igual. Leer estos archivos de pocos KB es barato; lo que se ahorra sigue siendo el análisis del JSON.
+- Validación: `dotnet build` sin avisos; `dotnet test` 593/593 en la rama de riesgo bajo y 594/594 en la de riesgo alto. Las 3 pruebas nuevas de P-6 y P-7 (`ProgressAndRecordCacheTests`) fallan con el código anterior y pasan con el nuevo.
+- Sin probar: el aviso de P-3 con un fallo real de Steam (no se puede provocar en las pruebas).
+
+---
+
+## 2026-12-06 — Auditoría de interfaz y propuesta «El Refugio — Minimalismo temático»
+Claude Code (Opus 5.5) para Juan · docs/propuesta-ui-refugio-minimalista · 1 commit
+- [docs/auditorias/auditoria-ui-2026-12-06.md](auditorias/auditoria-ui-2026-12-06.md): auditoría de la interfaz actual (usabilidad, claridad, consistencia, accesibilidad y estética, con métricas), comparación de tres direcciones con prototipos de la misma pantalla, recomendación «El Refugio — Minimalismo temático» como revisión de DU6 y DU10, y prueba de concepto en WPF con criterios de aceptación medibles. Hoja comparativa en `auditorias/ui-2026-12-06/variantes.png`, con miniaturas de relleno (nada de terceros).
+- `DUDAS.md`: abiertas DU17 a DU21 (de Eito); cerrada DU22, prioridades de diseño (Juan). `AGENTS.md`: una línea con DU22. Nota de revisión pendiente en el plan 0.7.
+- Validación: capturas de `main` con `--screenshots` en un sandbox (38 mods copiados, sin escribir en el juego real); contraste calculado con la fórmula de WCAG 2; fuentes externas abiertas el mismo día.
+- Pendiente: que Eito decida DU17 a DU21. Ni el código ni la planificación de la beta cambian.
 
 ---
 

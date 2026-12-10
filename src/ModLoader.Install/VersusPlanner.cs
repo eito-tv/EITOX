@@ -53,10 +53,28 @@ public sealed record VersusPlan(
     IReadOnlyList<ModRecord> Disable,
     long TotalBytes)
 {
-    /// <summary>VPK v1 single-file offsets are 32-bit: the merged data cannot exceed 4 GiB.</summary>
+    // The two package size thresholds live only here (N-1, #11); the interface, the desktop shortcut and the CLI read them
+    // from this record. Decided by Eito on 2026-11-26: warn from 2 GB, block only above the format's limit.
+
+    /// <summary>VPK v1 single-file offsets are 32-bit: the merged data cannot exceed 4 GiB. Above it nothing is written.</summary>
     public const long MaxPackageBytes = uint.MaxValue;
 
+    /// <summary>
+    /// From 2 GB the package is still written, with a warning: L4D2 may have sound problems. There is no evidence of a lower
+    /// hard limit, so it never blocks; a manual test with about 3 GB is in #35.
+    /// </summary>
+    public const long WarnPackageBytes = 2L * 1024 * 1024 * 1024;
+
     public bool TooLarge => TotalBytes > MaxPackageBytes;
+
+    /// <summary>Over <see cref="WarnPackageBytes"/> but still within the format: written, with <see cref="SizeWarning(long)"/>.</summary>
+    public bool IsLarge => TotalBytes > WarnPackageBytes && !TooLarge;
+
+    /// <summary>What to tell the user about a package of this size; null when there is nothing to say.</summary>
+    public static string? SizeWarning(long bytes) =>
+        bytes > MaxPackageBytes ? "Más de 4 GB: el juego no admite un paquete tan grande. Quita algunos mods."
+        : bytes > WarnPackageBytes ? "Más de 2 GB: el paquete funciona, pero puede fallar el sonido en el juego."
+        : null;
 
     /// <summary>Files several included mods ship with exactly the same content: harmless, reported only as information.</summary>
     public IReadOnlyList<FileConflict> IdenticalFiles { get; init; } = [];

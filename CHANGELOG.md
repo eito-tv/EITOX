@@ -54,7 +54,8 @@ Una entrada por versión, la más nueva arriba. La bitácora de cada sesión de 
 - **Carpeta `mods` de otra herramienta:** EITOX ya no borra nada en ella.
 - **`gameinfo.txt`** conserva sus finales de línea al activar o quitar un paquete.
 - La biblioteca aparece primero con los datos locales y se completa con el Workshop después (con un límite de 15 s): sin red, la lista sigue cargando.
-- Errores inesperados al arrancar, en la interfaz o al lanzar el juego ya no cierran la app sin explicación: se muestran y se anotan en `%TEMP%\EITOX-errores.log`.
+- Errores inesperados al arrancar, en la interfaz o al lanzar el juego ya no cierran la app sin explicación: se muestran y se anotan en `%TEMP%\EITOX-errores.log`. Ese archivo ya no crece sin límite: al llegar a 1 MB se guarda como `EITOX-errores.old.log` y empieza uno nuevo.
+- **Acceso directo de un paquete:** si el paquete se activa bien pero Steam no abre el juego, el aviso ya lo dice así («Paquete activado, pero el juego no se abrió») en vez de decir que no se pudo activar.
 - Un `settings.json` dañado se conserva como copia y ya no se sobrescribe.
 - No se bloquea cuando no se puede saber el espacio libre en disco; un paquete activo con registro dañado avisa una sola vez.
 - Diagnóstico repara la visión de infectado con copia de seguridad; los cierres del juego de hace más de 30 días ya no se muestran.

@@ -923,16 +923,16 @@
                                    Visibility="{Binding BlockedText, Converter={StaticResource Vis}}"/>
                     </StackPanel>
 
-                    <!-- Weight: orange past 2 GB, red past the recommended 2.5 GB (a warning; nothing is blocked) -->
+                    <!-- Weight out of the 4 GB maximum: orange past 2 GB (a warning), red past 4 GB (the summary blocks it) -->
                     <StackPanel Grid.Column="2" VerticalAlignment="Center" Width="210" Margin="0,0,16,0">
                         <DockPanel>
                             <TextBlock x:Name="CapacityPercentText" DockPanel.Dock="Right" Text="{Binding CapacityPercentText}" FontWeight="SemiBold" FontSize="12" Foreground="{StaticResource Ok}" VerticalAlignment="Center"/>
                             <Button DockPanel.Dock="Right" Style="{StaticResource Ghost}" Command="{Binding ShowLimitInfoCommand}" Padding="4,0" Margin="2,0,6,0"
-                                    AutomationProperties.Name="Información del límite de peso" ToolTip="¿Por qué 2.5 GB?">
+                                    AutomationProperties.Name="Información del límite de peso" ToolTip="¿Qué pasa a partir de 2 GB?">
                                 <TextBlock Text="&#xE946;" Style="{StaticResource Icon}" FontSize="13" Foreground="{StaticResource Blue}"/>
                             </Button>
                             <TextBlock x:Name="CapacityText" FontSize="12" VerticalAlignment="Center" Foreground="{StaticResource Ok}" TextTrimming="CharacterEllipsis">
-                                <Run Text="Peso " Foreground="{StaticResource TextDim}"/><Run Text="{Binding SelectedSizeText, Mode=OneWay}" FontWeight="SemiBold"/><Run Text=" / 2,50 GB" Foreground="{StaticResource TextDim}"/>
+                                <Run Text="Peso " Foreground="{StaticResource TextDim}"/><Run Text="{Binding SelectedSizeText, Mode=OneWay}" FontWeight="SemiBold"/><Run Text=" / 4 GB" Foreground="{StaticResource TextDim}"/>
                             </TextBlock>
                         </DockPanel>
                         <ProgressBar x:Name="CapacityBar" Style="{StaticResource Thin}" Height="6" Margin="0,5,0,0" Maximum="100" Value="{Binding CapacityPercent, Mode=OneWay}"

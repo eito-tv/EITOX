@@ -25,7 +25,10 @@ public sealed record PackageSummary(
     public bool HasWarnings => Warnings.Count > 0 || Conflicts.Any(c => c.Tone != Tone.Info);
 }
 
-/// <summary>How full the package would be: fine, close to the recommended 2.5 GB, or over it (a warning, never a block).</summary>
+/// <summary>
+/// How full the package would be: fine (up to 2 GB), large (written with a warning) or too large (over 4 GB, not written).
+/// The thresholds are <see cref="VersusPlan.WarnPackageBytes"/> and <see cref="VersusPlan.MaxPackageBytes"/>.
+/// </summary>
 public enum CapacityLevel
 {
     Ok,
@@ -36,27 +39,17 @@ public enum CapacityLevel
 /// <summary>Rules the library applies on top of the engine's plan; pure functions so they can be tested without the UI.</summary>
 public static class PackageGuide
 {
-    /// <summary>From here the bar turns orange: the package is getting close to the recommended maximum.</summary>
-    public const long LargePackageBytes = 2L * 1024 * 1024 * 1024;
-
-    /// <summary>
-    /// Recommended maximum (2.5 GB): bigger packages can make L4D2 run out of memory (sound failures, crashes). Only a warning;
-    /// the hard limit is the VPK format's 4 GB (<see cref="VersusPlan.MaxPackageBytes"/>), which the engine enforces.
-    /// </summary>
-    public const long MaxRecommendedBytes = 5L * 512 * 1024 * 1024;
-
-    public const string LimitInfo = "Recomendado: 2.5 GB. Superar esto puede causar fallos de sonido y crasheos.";
+    public const string LimitInfo =
+        "A partir de 2 GB el paquete se crea igual, pero puede fallar el sonido en el juego. " +
+        "Por encima de 4 GB no se puede crear: es el máximo que admite el formato de los paquetes del juego.";
 
     public static CapacityLevel Capacity(long bytes) =>
-        bytes > MaxRecommendedBytes ? CapacityLevel.TooLarge : bytes > LargePackageBytes ? CapacityLevel.Large : CapacityLevel.Ok;
+        bytes > VersusPlan.MaxPackageBytes ? CapacityLevel.TooLarge
+        : bytes > VersusPlan.WarnPackageBytes ? CapacityLevel.Large
+        : CapacityLevel.Ok;
 
     /// <summary>Text for the capacity bar (null when the size is fine).</summary>
-    public static string? CapacityWarning(long bytes) => Capacity(bytes) switch
-    {
-        CapacityLevel.Large => "Cerca de los 2.5 GB recomendados",
-        CapacityLevel.TooLarge => "Supera los 2.5 GB recomendados: puede fallar el sonido o el juego",
-        _ => null,
-    };
+    public static string? CapacityWarning(long bytes) => VersusPlan.SizeWarning(bytes);
 
     /// <summary>
     /// Plain compatible mods are ticked straight away. Mods with warnings, conflicts or an unknown result are only ticked after
@@ -150,9 +143,9 @@ public static class PackageGuide
         var warnings = plan.Included
             .SelectMany(m => ModPresentation.Warnings(m).Select(w => new SummaryItem(Tone.Warn, m.DisplayTitle, w)))
             .ToList();
-        if (Capacity(plan.TotalBytes) == CapacityLevel.TooLarge && !plan.TooLarge)
+        if (plan.IsLarge)
         {
-            warnings.Insert(0, new SummaryItem(Tone.Warn, $"Paquete de {plan.TotalBytes / 1024d / 1024 / 1024:0.00} GB", LimitInfo));
+            warnings.Insert(0, new SummaryItem(Tone.Warn, $"Paquete de {plan.TotalBytes / 1024d / 1024 / 1024:0.00} GB", VersusPlan.SizeWarning(plan.TotalBytes)!));
         }
 
         var conflicts = plan.Conflicts
@@ -178,7 +171,7 @@ public static class PackageGuide
             .ToList();
 
         var blocker = plan.TooLarge
-            ? $"El paquete ocuparía {plan.TotalBytes / 1024d / 1024 / 1024:0.00} GB y el formato VPK admite como máximo 4 GB. Quita algunos mods."
+            ? $"El paquete ocuparía {plan.TotalBytes / 1024d / 1024 / 1024:0.00} GB. {VersusPlan.SizeWarning(plan.TotalBytes)}"
             : plan.Included.FirstOrDefault(m => !m.VersusCompatible) is { } bad
                 ? $"«{bad.DisplayTitle}» no se puede usar en Versus: {bad.VersusBlockReason}"
                 : null;
