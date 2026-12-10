@@ -25,7 +25,7 @@ Claude Code (Opus 5.5) para Juan · docs/propuesta-ui-refugio-minimalista · 1 c
 ---
 
 ## 2026-12-10 — CRC-32 acelerado al crear el paquete
-Claude Code (Opus 5.5) para Eito · perf/crc32-acelerado · 1 commit
+Claude Code (Opus 5.5) para Eito · perf/crc32-acelerado (#71) · 2 commits
 - Revisión técnica del 2026-12-10: `Crc32` (`ModLoader.Vpk`) calculaba byte a byte con tabla, a unos 400 MB/s, y la creación del paquete lo pasa dos veces por cada byte (al escribir y al verificar). Ahora envuelve `System.IO.Hashing.Crc32` (Microsoft, MIT, 10.0.16), vectorizado: 9 000–10 000 MB/s en este PC con valores idénticos. La interfaz pública de `Crc32` no cambia.
 - Medición con `scripts/medicion/medir-paquete.cs` (nuevo; solo lee los mods del juego), 73 VPK reales, 1 507 MB, 5 medidas tras un calentamiento:
   - Verificar: 3,0 s → 0,4–0,9 s.

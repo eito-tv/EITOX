@@ -3,7 +3,7 @@
 *Actualizado: 2026-12-10*
 
 ## Última sesión
-- **2026-12-10 · CRC-32 acelerado** (rama `perf/crc32-acelerado`): `System.IO.Hashing` en `Crc32`; al crear el paquete, la CPU baja de unos 7 s a unos 2,6 s con 1,5 GB y el pak sale idéntico. Medición repetible en `scripts/medicion/medir-paquete.cs`. Espera la revisión de Juan. Detalle en [docs/cambios.md](docs/cambios.md).
+- **2026-12-10 · CRC-32 acelerado** (#71): `System.IO.Hashing` en `Crc32`; al crear el paquete, la CPU baja de unos 7 s a unos 2,6 s con 1,5 GB y el pak sale idéntico. Medición repetible en `scripts/medicion/medir-paquete.cs`. Espera la revisión de Juan. Detalle en [docs/cambios.md](docs/cambios.md).
 - **2026-12-06 · Auditoría de interfaz y propuesta para la 0.7** (rama `docs/propuesta-ui-refugio-minimalista`, solo documentos): [docs/auditorias/auditoria-ui-2026-12-06.md](docs/auditorias/auditoria-ui-2026-12-06.md). Recomienda «El Refugio — Minimalismo temático» (revisión de DU6 y DU10) y define una prueba de concepto en WPF con criterios de aceptación. Esperan a Eito: DU17 a DU21. Nueva regla en `AGENTS.md`: prioridades de diseño (DU22). La beta 0.6.0 no cambia.
 - **2026-12-06 · Coherencia de marca y documentos** (rama `fix/coherencia-marca-y-docs`): README, `docs/equipo/LEEME.md` y `docs/hallazgos.md` al día con el código; textos visibles con EITOX donde no son identificadores guardados en disco; el prefijo `ModLoader:` del bloque del spray se queda a propósito (prueba nueva); bitácora con solo las dos últimas semanas. Detalle en [docs/cambios.md](docs/cambios.md).
 - **2026-12-06 · Auditoría del 2026-11-12 en el repositorio** (#65): pasa a [docs/auditorias/auditoria-2026-11-12.md](docs/auditorias/auditoria-2026-11-12.md).
