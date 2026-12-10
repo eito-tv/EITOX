@@ -3,7 +3,7 @@
 *Actualizado: 2026-12-10*
 
 ## Última sesión
-- **2026-12-10 · Un solo límite del paquete Versus** (rama `fix/limite-paquete-unico`, N-1 y #11): los dos umbrales viven solo en `VersusPlan` (aviso desde 2 GB, bloqueo por encima de 4 GB); la interfaz, el acceso directo y el CLI los leen de ahí y desaparece el 2,5 GB. Espera la revisión de Juan. Detalle en [docs/cambios.md](docs/cambios.md).
+- **2026-12-10 · Un solo límite del paquete Versus** (#70, N-1 y #11): los dos umbrales viven solo en `VersusPlan` (aviso desde 2 GB, bloqueo por encima de 4 GB); la interfaz, el acceso directo y el CLI los leen de ahí y desaparece el 2,5 GB. Espera la revisión de Juan. Detalle en [docs/cambios.md](docs/cambios.md).
 - **2026-12-06 · Coherencia de marca y documentos** (rama `fix/coherencia-marca-y-docs`): README, `docs/equipo/LEEME.md` y `docs/hallazgos.md` al día con el código; textos visibles con EITOX donde no son identificadores guardados en disco; el prefijo `ModLoader:` del bloque del spray se queda a propósito (prueba nueva); bitácora con solo las dos últimas semanas. Detalle en [docs/cambios.md](docs/cambios.md).
 - **2026-12-06 · Auditoría del 2026-11-12 en el repositorio** (#65): pasa a [docs/auditorias/auditoria-2026-11-12.md](docs/auditorias/auditoria-2026-11-12.md).
 - **2026-12-06 · Estructura final de documentos** (#64): `docs-proyecto/` pasa a [docs/equipo/](docs/equipo/), `AGENTES.md` pasa a [AGENTS.md](AGENTS.md) (único contexto) y `docs/banner-propuestas/` a `docs/planes/`. Registro en [docs/MOVES_LOG.md](docs/MOVES_LOG.md).
@@ -40,7 +40,7 @@ Checklist en el issue #15 (estado arriba).
 - Recuperación de una operación interrumpida.
 
 **Decisiones de Eito** (comentario del issue #15):
-- ~~#11 (N-1)~~: decidido (Eito, 2026-11-26): aviso desde 2 GB y bloqueo por encima de 4 GB, aplicado en `fix/limite-paquete-unico`. Falta la prueba de unos 3 GB en el juego (#35).
+- ~~#11 (N-1)~~: decidido (Eito, 2026-11-26): aviso desde 2 GB y bloqueo por encima de 4 GB, aplicado en #70. Falta la prueba de unos 3 GB en el juego (#35).
 - ~~`l4d2-banner.jpg`~~: resuelto en #52 (DU11, fusionado). Banner propio en pixel art (`banner-eitox.png`, propuesta C «Muro EITOX»). El JPG sigue en el historial (#13).
 - ~~Redes sociales y donación~~: redes en `Branding.cs` y donaciones en pausa (DU12 y DU13).
 - ~~Paquetes › «Cambiar modo de carga…»~~ (#16 fila 13): oculta en los paquetes Versus (DU14).

@@ -28,4 +28,4 @@ Alto: toca `InstallEngine`. El PR espera siempre la revisión de Juan.
 - N-1 pasa a corregido en ESTADO.md y en `docs/auditorias/hallazgos-corregidos.md`; #35 tiene la prueba de unos 3 GB.
 - `dotnet test` en verde, PR con «Closes #11» y revisión pedida a Juan, y este archivo movido a `hechos/`.
 
-Resultado: rama `fix/limite-paquete-unico` (PR pendiente del OK de Eito). Umbrales en `VersusPlan` (`src/ModLoader.Install/VersusPlanner.cs`); los usan `PackageGuide` (interfaz), `App.xaml.cs` (acceso directo) y `src/ModLoader.Cli/Program.cs`.
+Resultado: #70 (rama `fix/limite-paquete-unico`); prueba de unos 3 GB añadida a #35. Umbrales en `VersusPlan` (`src/ModLoader.Install/VersusPlanner.cs`); los usan `PackageGuide` (interfaz), `App.xaml.cs` (acceso directo) y `src/ModLoader.Cli/Program.cs`.

@@ -16,7 +16,7 @@ Aquí quedan las dos últimas semanas. Las entradas anteriores están, sin cambi
 ---
 
 ## 2026-12-10 — Un solo límite del paquete Versus (N-1, #11)
-Claude Code (Opus 5.5) para Eito · fix/limite-paquete-unico · 1 commit
+Claude Code (Opus 5.5) para Eito · fix/limite-paquete-unico (#70) · 2 commits
 - Encargo `2026-11-26-limite-paquete-unico.md`, con la decisión de Eito del 2026-11-26: aviso desde 2 GB (posibles fallos de sonido) sin bloquear, y bloqueo solo por encima de 4 GB (límite del formato VPK).
 - Antes: el bloqueo ya era el mismo en las tres entradas (`VersusPlan.MaxPackageBytes`, desde `e393452`), pero la interfaz tenía su propio umbral de 2,5 GB «recomendados» (`PackageGuide.MaxRecommendedBytes`): barra roja y aviso a partir de ahí, y «Cerca de los 2.5 GB» entre 2 y 2,5. No coincidía con el CHANGELOG de la 0.6.0.
 - Ahora: `VersusPlan.WarnPackageBytes` (2 GB) y `VersusPlan.MaxPackageBytes` (4 GB) son la única definición, con `IsLarge`, `TooLarge` y `SizeWarning` al lado. `PackageGuide` (interfaz), el acceso directo (`App.xaml.cs`, deja el aviso en el registro) y `eitox-cli versus` (lo escribe y no sigue por encima de 4 GB) los usan. `MaxRecommendedBytes` desaparece.
