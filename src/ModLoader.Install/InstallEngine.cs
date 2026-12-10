@@ -769,12 +769,14 @@ public sealed class InstallEngine(
                 Directory.CreateDirectory(MountDir);
                 // Built next to the live pak and swapped in only once everything else is written: a failure never leaves
                 // a half package, or a new one, where the game would load it.
+                // Inline adapters (P-6): this runs on a worker thread, where a Progress<long> would post each report to the
+                // thread pool, out of order and possibly after Mount returned. The caller's progress keeps its own context.
                 var total = plan.TotalBytes;
                 merged = VpkMerger.Merge([.. modsByPriority.Select(m => m.FullPath)], building, leftOut,
-                    progress is null ? null : new Progress<long>(done => progress.Report(new MountProgress("combinando", done, total))));
+                    progress is null ? null : new InlineProgress<long>(done => progress.Report(new MountProgress("combinando", done, total))));
                 progress?.Report(new MountProgress("verificando", 0, total));
                 var v = VpkValidator.Validate(building, verifyCrc: true,
-                    progress: progress is null ? null : new Progress<long>(done => progress.Report(new MountProgress("verificando", done, total))));
+                    progress: progress is null ? null : new InlineProgress<long>(done => progress.Report(new MountProgress("verificando", done, total))));
                 progress?.Report(new MountProgress("verificando", total, total));
                 var count = v.IsValid ? VpkArchive.Open(building).Entries.Count : -1;
                 if (!v.IsValid || count != merged.FileCount)
