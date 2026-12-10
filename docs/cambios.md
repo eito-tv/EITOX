@@ -15,6 +15,18 @@ Aquí quedan las dos últimas semanas. Las entradas anteriores están, sin cambi
 
 ---
 
+## 2026-12-10 — Un solo límite del paquete Versus (N-1, #11)
+Claude Code (Opus 5.5) para Eito · fix/limite-paquete-unico (#70) · 2 commits
+- Encargo `2026-11-26-limite-paquete-unico.md`, con la decisión de Eito del 2026-11-26: aviso desde 2 GB (posibles fallos de sonido) sin bloquear, y bloqueo solo por encima de 4 GB (límite del formato VPK).
+- Antes: el bloqueo ya era el mismo en las tres entradas (`VersusPlan.MaxPackageBytes`, desde `e393452`), pero la interfaz tenía su propio umbral de 2,5 GB «recomendados» (`PackageGuide.MaxRecommendedBytes`): barra roja y aviso a partir de ahí, y «Cerca de los 2.5 GB» entre 2 y 2,5. No coincidía con el CHANGELOG de la 0.6.0.
+- Ahora: `VersusPlan.WarnPackageBytes` (2 GB) y `VersusPlan.MaxPackageBytes` (4 GB) son la única definición, con `IsLarge`, `TooLarge` y `SizeWarning` al lado. `PackageGuide` (interfaz), el acceso directo (`App.xaml.cs`, deja el aviso en el registro) y `eitox-cli versus` (lo escribe y no sigue por encima de 4 GB) los usan. `MaxRecommendedBytes` desaparece.
+- Interfaz: la barra de peso mide sobre 4 GB («Peso X / 4 GB»): naranja desde 2 GB y roja por encima de 4 GB. El texto de la (i) explica los dos umbrales.
+- Pruebas: `PackageSizeIsWarnedFrom2GbAndBlockedOnlyAbove4Gb` cubre 1 GB y 2 GB justos (sin aviso), 2 GB + 1 byte, 2,5 GB, 3 GB y 4 GB justos (aviso, se puede crear), y 4 GB + 1 byte y 5 GB (bloqueado).
+- Validación: `dotnet build` sin avisos, `dotnet test` 594/594.
+- Sin probar: la barra en la app y el paquete de unos 3 GB en el juego (añadido a #35).
+
+---
+
 ## 2026-12-10 — Revisión de Juan a #49: P-3, P-4, P-6, P-7 y P-8
 Claude Code (Opus 5.5) para Eito · fix/revision-juan-49-bajo y fix/revision-juan-49-alto · 1 commit en cada rama
 - Encargo `2026-11-26-revision-juan-pendiente.md`. Dos PR por riesgo (DU16): bajo en #68 (`fix/revision-juan-49-bajo`), alto (toca `ModLoader.Install`) en #69 (`fix/revision-juan-49-alto`). No había más comentarios de Juan sin responder: sus dos del #53 ya los resolvió él mismo.
@@ -25,6 +37,9 @@ Claude Code (Opus 5.5) para Eito · fix/revision-juan-49-bajo y fix/revision-jua
 - Alto · P-7 (`OwnershipRegistry`): la caché de `versus-package.json` y `local-copies.json` compara el contenido en vez de la fecha y el tamaño; en FAT (fecha de 2 en 2 s) una reescritura del mismo tamaño pasaba por igual. Leer estos archivos de pocos KB es barato; lo que se ahorra sigue siendo el análisis del JSON.
 - Validación: `dotnet build` sin avisos; `dotnet test` 593/593 en la rama de riesgo bajo y 594/594 en la de riesgo alto. Las 3 pruebas nuevas de P-6 y P-7 (`ProgressAndRecordCacheTests`) fallan con el código anterior y pasan con el nuevo.
 - Sin probar: el aviso de P-3 con un fallo real de Steam (no se puede provocar en las pruebas).
+
+---
+
 ## 2026-12-06 — Auditoría de interfaz y propuesta «El Refugio — Minimalismo temático»
 Claude Code (Opus 5.5) para Juan · docs/propuesta-ui-refugio-minimalista · 1 commit
 - [docs/auditorias/auditoria-ui-2026-12-06.md](auditorias/auditoria-ui-2026-12-06.md): auditoría de la interfaz actual (usabilidad, claridad, consistencia, accesibilidad y estética, con métricas), comparación de tres direcciones con prototipos de la misma pantalla, recomendación «El Refugio — Minimalismo temático» como revisión de DU6 y DU10, y prueba de concepto en WPF con criterios de aceptación medibles. Hoja comparativa en `auditorias/ui-2026-12-06/variantes.png`, con miniaturas de relleno (nada de terceros).

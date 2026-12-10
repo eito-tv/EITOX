@@ -3,7 +3,8 @@
 *Actualizado: 2026-12-10*
 
 ## Última sesión
-- **2026-12-10 · Revisión de Juan a #49** (#68 y #69): P-3, P-4 y P-8 en #68, de riesgo bajo; P-6 (confirmado) y P-7 en #69, de riesgo alto, que espera la revisión de Juan. Detalle en [docs/cambios.md](docs/cambios.md).
+- **2026-12-10 · Un solo límite del paquete Versus** (#70, N-1 y #11): los dos umbrales viven solo en `VersusPlan` (aviso desde 2 GB, bloqueo por encima de 4 GB); la interfaz, el acceso directo y el CLI los leen de ahí y desaparece el 2,5 GB. Revisada por Juan el 2026-12-10. Detalle en [docs/cambios.md](docs/cambios.md).
+- **2026-12-10 · Revisión de Juan a #49** (#68 y #69): P-3, P-4 y P-8 en #68, de riesgo bajo; P-6 (confirmado) y P-7 en #69, de riesgo alto, revisados por Juan y fusionados. Detalle en [docs/cambios.md](docs/cambios.md).
 - **2026-12-06 · Auditoría de interfaz y propuesta para la 0.7** (rama `docs/propuesta-ui-refugio-minimalista`, solo documentos): [docs/auditorias/auditoria-ui-2026-12-06.md](docs/auditorias/auditoria-ui-2026-12-06.md). Recomienda «El Refugio — Minimalismo temático» (revisión de DU6 y DU10) y define una prueba de concepto en WPF con criterios de aceptación. Esperan a Eito: DU17 a DU21. Nueva regla en `AGENTS.md`: prioridades de diseño (DU22). La beta 0.6.0 no cambia.
 - **2026-12-06 · Coherencia de marca y documentos** (rama `fix/coherencia-marca-y-docs`): README, `docs/equipo/LEEME.md` y `docs/hallazgos.md` al día con el código; textos visibles con EITOX donde no son identificadores guardados en disco; el prefijo `ModLoader:` del bloque del spray se queda a propósito (prueba nueva); bitácora con solo las dos últimas semanas. Detalle en [docs/cambios.md](docs/cambios.md).
 - **2026-12-06 · Auditoría del 2026-11-12 en el repositorio** (#65): pasa a [docs/auditorias/auditoria-2026-11-12.md](docs/auditorias/auditoria-2026-11-12.md).
@@ -41,7 +42,7 @@ Checklist en el issue #15 (estado arriba).
 - Recuperación de una operación interrumpida.
 
 **Decisiones de Eito** (comentario del issue #15):
-- #11 (N-1): límite del paquete Versus, aviso a 2,5 GB o bloqueo; hoy solo se bloquea a 4 GB.
+- ~~#11 (N-1)~~: decidido (Eito, 2026-11-26): aviso desde 2 GB y bloqueo por encima de 4 GB, aplicado en #70. Falta la prueba de unos 3 GB en el juego (#35).
 - ~~`l4d2-banner.jpg`~~: resuelto en #52 (DU11, fusionado). Banner propio en pixel art (`banner-eitox.png`, propuesta C «Muro EITOX»). El JPG sigue en el historial (#13).
 - ~~Redes sociales y donación~~: redes en `Branding.cs` y donaciones en pausa (DU12 y DU13).
 - ~~Paquetes › «Cambiar modo de carga…»~~ (#16 fila 13): oculta en los paquetes Versus (DU14).
@@ -77,5 +78,4 @@ Los corregidos y obsoletos están en [docs/auditorias/hallazgos-corregidos.md](d
 | H-8 | Papelera sin límite. Parcial (#49, C11): muestra su tamaño y se vacía con confirmación; sin borrado automático a propósito | `TrashBin.cs` |
 | H-9 | Restos `.part` y caché de vistas previas | `WorkshopDownloader.cs`, `WorkshopClient.cs` |
 | H-14 | Marca mezclada EITOX / ModLoader | instalador, `AppId`, mutex, `Product`, README |
-| N-1 | Límite de 2,5 GB solo en la interfaz (acceso directo y CLI usan 4 GB). Decisión pendiente en #11 | `App.xaml.cs`, CLI, `InstallEngine.Mount` |
 | N-6 | La barra de peso suma lo que no entrará en el paquete | `LibraryViewModel.cs` |

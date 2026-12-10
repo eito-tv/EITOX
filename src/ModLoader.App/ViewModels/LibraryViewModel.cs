@@ -448,13 +448,13 @@ public sealed partial class LibraryViewModel : PageViewModel
     [ObservableProperty]
     private string _selectedSizeText = "0 KB";
 
-    /// <summary>Size of the ticked mods for the weight bar: orange past 2 GB, red past the recommended 2.5 GB (never a block).</summary>
+    /// <summary>Size of the ticked mods for the weight bar, out of the 4 GB maximum: orange past 2 GB (a warning), red past 4 GB.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CapacityPercent), nameof(CapacityPercentText), nameof(Capacity), nameof(CapacityWarning))]
     private long _selectedBytes;
 
-    public double CapacityPercent => Math.Min(100, SelectedBytes * 100d / PackageGuide.MaxRecommendedBytes);
-    public string CapacityPercentText => $"{SelectedBytes * 100d / PackageGuide.MaxRecommendedBytes:0}%";
+    public double CapacityPercent => Math.Min(100, SelectedBytes * 100d / VersusPlan.MaxPackageBytes);
+    public string CapacityPercentText => $"{SelectedBytes * 100d / VersusPlan.MaxPackageBytes:0}%";
     public CapacityLevel Capacity => PackageGuide.Capacity(SelectedBytes);
     public string? CapacityWarning => PackageGuide.CapacityWarning(SelectedBytes);
 
@@ -481,7 +481,7 @@ public sealed partial class LibraryViewModel : PageViewModel
         _ => "Has desmarcado todo: se quita el paquete y el juego vuelve a como estaba. La carpeta mods se queda.",
     };
 
-    /// <summary>Protected mode (game closed) and something to do; the 2.5 GB weight is a warning, never a block.</summary>
+    /// <summary>Protected mode (game closed) and something to do; the weight never disables it (over 4 GB the summary blocks).</summary>
     public bool CanApply => !State.GameRunning && Action switch
     {
         PackageAction.Create => _checked.Count > 0,
@@ -507,7 +507,7 @@ public sealed partial class LibraryViewModel : PageViewModel
         ApplyCommand.NotifyCanExecuteChanged();
     }
 
-    /// <summary>The (i) next to the weight: why the limit is 2.5 GB.</summary>
+    /// <summary>The (i) next to the weight: what 2 GB and 4 GB mean.</summary>
     [RelayCommand]
     private void ShowLimitInfo() => Dialogs.Info("Límite de peso del paquete", PackageGuide.LimitInfo);
 
