@@ -18,6 +18,51 @@ public class Crc32Tests
         c.Append("56789"u8);
         Assert.Equal(0xCBF43926u, c.Value);
     }
+
+    [Fact]
+    public void EmptyInputIsZero() => Assert.Equal(0u, Crc32.Compute([]));
+
+    /// <summary>
+    /// The accelerated implementation gives exactly the values of the byte-table one it replaced (the VPKs already written
+    /// and the ones of the community carry those values), for every length and however the data is split into appends.
+    /// </summary>
+    [Fact]
+    public void MatchesTheByteTableReferenceForRandomDataAndSplits()
+    {
+        var random = new Random(550);
+        foreach (var length in new[] { 1, 3, 15, 16, 17, 63, 64, 65, 255, 4096, 70_001, 1 << 20 })
+        {
+            var data = new byte[length];
+            random.NextBytes(data);
+            var expected = ReferenceCrc(data);
+            Assert.Equal(expected, Crc32.Compute(data));
+
+            var c = new Crc32();
+            for (var at = 0; at < length;)
+            {
+                var size = Math.Min(length - at, random.Next(1, 9000));
+                c.Append(data.AsSpan(at, size));
+                at += size;
+            }
+
+            Assert.Equal(expected, c.Value);
+        }
+    }
+
+    private static uint ReferenceCrc(ReadOnlySpan<byte> data)
+    {
+        var s = 0xFFFFFFFFu;
+        foreach (var b in data)
+        {
+            s ^= b;
+            for (var k = 0; k < 8; k++)
+            {
+                s = (s & 1) != 0 ? 0xEDB88320u ^ (s >> 1) : s >> 1;
+            }
+        }
+
+        return ~s;
+    }
 }
 
 public class VpkArchiveTests

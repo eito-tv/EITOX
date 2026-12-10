@@ -24,6 +24,21 @@ Claude Code (Opus 5.5) para Juan · docs/propuesta-ui-refugio-minimalista · 1 c
 
 ---
 
+## 2026-12-10 — CRC-32 acelerado al crear el paquete
+Claude Code (Opus 5.5) para Eito · perf/crc32-acelerado · 1 commit
+- Revisión técnica del 2026-12-10: `Crc32` (`ModLoader.Vpk`) calculaba byte a byte con tabla, a unos 400 MB/s, y la creación del paquete lo pasa dos veces por cada byte (al escribir y al verificar). Ahora envuelve `System.IO.Hashing.Crc32` (Microsoft, MIT, 10.0.16), vectorizado: 9 000–10 000 MB/s en este PC con valores idénticos. La interfaz pública de `Crc32` no cambia.
+- Medición con `scripts/medicion/medir-paquete.cs` (nuevo; solo lee los mods del juego), 73 VPK reales, 1 507 MB, 5 medidas tras un calentamiento:
+  - Verificar: 3,0 s → 0,4–0,9 s.
+  - CPU de combinar: 3,7–4,5 s → 1,7–2,1 s. CPU total: unos 7 s → unos 2,6 s.
+  - Tiempo real total: mediana 18,4 s → 8,4 s, pero con mucho ruido (3,7–17,2 s): combinar depende de cuándo Windows vuelca el disco. Lo seguro es la verificación y la CPU.
+  - Mismo pak antes y después: SHA-256 `9BE5FA3B436A0249…`, 4 529 archivos.
+- Pruebas: `MatchesTheByteTableReferenceForRandomDataAndSplits` (compara con el algoritmo anterior en 12 longitudes y trozos aleatorios) y `EmptyInputIsZero`.
+- `THIRD-PARTY-NOTICES.md` y `licenses/System.IO.Hashing-THIRD-PARTY-NOTICES.txt` (el texto MIT es el de `dotnet-runtime-LICENSE.txt`).
+- Validación: `dotnet build` sin avisos, `dotnet test` 593/593.
+- Sin probar: crear el paquete desde la app con la barra de progreso (el mismo código, medido por fuera).
+
+---
+
 ## 2026-12-06 — Coherencia de marca y documentos
 Claude Code (Opus 5.5) para Juan · fix/coherencia-marca-y-docs · 3 commits
 - README: título EITOX; quitada la promesa de que el paquete creado en ModLoader «se guarda solo» (no es así desde `99feca5`, F-8); sección del Menú principal; límite de sprays 510 KB.
