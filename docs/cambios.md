@@ -27,6 +27,10 @@ Claude Code (Opus 5.5) para Eito · perf/crc32-acelerado (#71) · 2 commits
 - `THIRD-PARTY-NOTICES.md` y `licenses/System.IO.Hashing-THIRD-PARTY-NOTICES.txt` (el texto MIT es el de `dotnet-runtime-LICENSE.txt`).
 - Validación: `dotnet build` sin avisos, `dotnet test` 593/593.
 - Sin probar: crear el paquete desde la app con la barra de progreso (el mismo código, medido por fuera).
+## 2026-12-10 — Prueba intermitente de P-7
+Claude Code (Opus 5.5) para Juan · fix/prueba-intermitente-p7 · 1 commit
+- `PackageRecordIsReadAgainWhenRewrittenWithSameLengthAndWriteTime` (#69) fallaba a veces en la CI (281 frente a 280 bytes): escribía el registro dos veces con `DateTime.UtcNow`, y el JSON quita los ceros finales de la fracción de segundo, así que las dos versiones no siempre medían lo mismo. Ahora usa la misma hora en las dos escrituras. Solo cambia la prueba.
+- Validación: la clase `ProgressAndRecordCacheTests` pasa 10 de 10 veces en local; la CI del PR.
 
 ---
 

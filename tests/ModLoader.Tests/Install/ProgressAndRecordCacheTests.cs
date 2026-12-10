@@ -37,14 +37,16 @@ public class ProgressAndRecordCacheTests
         using var f = new EngineFixture();
         var ownership = new OwnershipRegistry(f.Paths, f.Log);
         var pak = Path.Combine(f.Game.Root, "pak.vpk");
-        ownership.SetPackage(new PackageRecord(pak, 10, DateTime.UtcNow, ["a"], []));
+        // One timestamp for both writes: the JSON drops trailing zeros of the fraction, so two DateTime.UtcNow can differ in length.
+        var written = DateTime.UtcNow;
+        ownership.SetPackage(new PackageRecord(pak, 10, written, ["a"], []));
         Assert.Equal(["a"], ownership.Package!.ModIds);
 
         // FAT keeps the write time in 2 s steps: a rewrite of the same length right after looks untouched by date and size.
         var file = Path.Combine(f.Paths.Config, "versus-package.json");
         var stamp = File.GetLastWriteTimeUtc(file);
         var length = new FileInfo(file).Length;
-        ownership.SetPackage(new PackageRecord(pak, 10, DateTime.UtcNow, ["b"], []));
+        ownership.SetPackage(new PackageRecord(pak, 10, written, ["b"], []));
         File.SetLastWriteTimeUtc(file, stamp);
         Assert.Equal(length, new FileInfo(file).Length);
 
