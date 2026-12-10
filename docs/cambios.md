@@ -16,7 +16,7 @@ Aquí quedan las dos últimas semanas. Las entradas anteriores están, sin cambi
 ---
 
 ## 2026-12-10 — Decisiones de la 0.7 anotadas (DU17 a DU21 y DU23)
-Claude Code (Opus 5.5) para Eito · docs/decisiones-du17-21 · 1 commit
+Claude Code (Opus 5.5) para Eito · docs/decisiones-du17-21 (#72) · 2 commits
 - #67 se fusionó sin anotar lo que Eito respondió en su comentario. `DUDAS.md`: DU17 a DU21 pasan a cerradas con esas respuestas (dirección «Minimalismo temático», botones de 36/32/44 px, prueba de concepto después de la beta y acotada, accesibilidad barata en la 0.6.0 y alto contraste según la prueba); DU23 nueva: sección «Configuración» con accesibilidad, al pie del menú y arriba de «Eito». Notas en DU6, DU8 y DU10.
 - `ESTADO.md` y el aviso de `docs/planes/rediseno-refugio-0.7.md` dejan de decir «pendiente de Eito».
 - Solo documentos.
