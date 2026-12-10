@@ -3,6 +3,7 @@
 *Actualizado: 2026-12-10*
 
 ## Última sesión
+- **2026-12-10 · PR revisados por Juan** (#69, #70 y #71, y la prueba intermitente de P-7): #69 y #70 fusionados; la prueba de #69 que fallaba a veces en la CI queda estable (misma hora en las dos escrituras). Detalle en [docs/cambios.md](docs/cambios.md).
 - **2026-12-10 · Un solo límite del paquete Versus** (#70, N-1 y #11): los dos umbrales viven solo en `VersusPlan` (aviso desde 2 GB, bloqueo por encima de 4 GB); la interfaz, el acceso directo y el CLI los leen de ahí y desaparece el 2,5 GB. Revisada por Juan el 2026-12-10. Detalle en [docs/cambios.md](docs/cambios.md).
 - **2026-12-10 · Revisión de Juan a #49** (#68 y #69): P-3, P-4 y P-8 en #68, de riesgo bajo; P-6 (confirmado) y P-7 en #69, de riesgo alto, revisados por Juan y fusionados. Detalle en [docs/cambios.md](docs/cambios.md).
 - **2026-12-06 · Auditoría de interfaz y propuesta para la 0.7** (rama `docs/propuesta-ui-refugio-minimalista`, solo documentos): [docs/auditorias/auditoria-ui-2026-12-06.md](docs/auditorias/auditoria-ui-2026-12-06.md). Recomienda «El Refugio — Minimalismo temático» (revisión de DU6 y DU10) y define una prueba de concepto en WPF con criterios de aceptación. Esperan a Eito: DU17 a DU21. Nueva regla en `AGENTS.md`: prioridades de diseño (DU22). La beta 0.6.0 no cambia.

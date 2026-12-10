@@ -15,6 +15,13 @@ Aquí quedan las dos últimas semanas. Las entradas anteriores están, sin cambi
 
 ---
 
+## 2026-12-10 — Prueba intermitente de P-7
+Claude Code (Opus 5.5) para Juan · fix/prueba-intermitente-p7 · 1 commit
+- `PackageRecordIsReadAgainWhenRewrittenWithSameLengthAndWriteTime` (#69) fallaba a veces en la CI (281 frente a 280 bytes): escribía el registro dos veces con `DateTime.UtcNow`, y el JSON quita los ceros finales de la fracción de segundo, así que las dos versiones no siempre medían lo mismo. Ahora usa la misma hora en las dos escrituras. Solo cambia la prueba.
+- Validación: la clase `ProgressAndRecordCacheTests` pasa 10 de 10 veces en local; la CI del PR.
+
+---
+
 ## 2026-12-10 — Un solo límite del paquete Versus (N-1, #11)
 Claude Code (Opus 5.5) para Eito · fix/limite-paquete-unico (#70) · 2 commits
 - Encargo `2026-11-26-limite-paquete-unico.md`, con la decisión de Eito del 2026-11-26: aviso desde 2 GB (posibles fallos de sonido) sin bloquear, y bloqueo solo por encima de 4 GB (límite del formato VPK).
