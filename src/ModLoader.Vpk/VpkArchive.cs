@@ -221,10 +221,10 @@ public sealed class VpkArchive
         return buffer;
     }
 
-    /// <summary>Streams the complete file data (preload + archive part) into <paramref name="destination"/>.</summary>
     /// <summary>Read buffer for file data: large sequential reads (1 MiB) instead of 64 KiB round trips on multi-GB merges.</summary>
     public const int CopyBufferSize = 1 << 20;
 
+    /// <summary>Streams the complete file data (preload + archive part) into <paramref name="destination"/>.</summary>
     public void CopyEntryTo(VpkEntry entry, Stream destination, Crc32? crc = null)
     {
         ArgumentNullException.ThrowIfNull(entry);

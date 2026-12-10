@@ -95,16 +95,21 @@ public sealed class OwnershipRegistry
     }
 
     private T? Read<T>(string file)
+        where T : class => Parse<T>(file, ReadText(file));
+
+    private static string? ReadText(string file) => File.Exists(file) ? File.ReadAllText(file) : null;
+
+    private T? Parse<T>(string file, string? text)
         where T : class
     {
-        if (!File.Exists(file))
+        if (text is null)
         {
             return null;
         }
 
         try
         {
-            return JsonSerializer.Deserialize<T>(File.ReadAllText(file), Json);
+            return JsonSerializer.Deserialize<T>(text, Json);
         }
         catch (JsonException ex)
         {
@@ -148,26 +153,25 @@ public sealed class OwnershipRegistry
 
     public bool IsOwned(string path) => _items.ContainsKey(System.IO.Path.GetFullPath(path));
 
-    // The two side records are read many times per action (every mount-state query); each is parsed again only when the
-    // file changed on disk (its write time or length), so a CLI or a shortcut writing it from another process is still seen.
-    private (DateTime Stamp, long Length, PackageRecord? Value)? _package;
-    private (DateTime Stamp, long Length, IReadOnlyList<LocalCopyRecord> Value)? _localCopies;
-
-    private static (DateTime, long) Stamp(string file) =>
-        File.Exists(file) ? (File.GetLastWriteTimeUtc(file), new FileInfo(file).Length) : (DateTime.MinValue, -1);
+    // The two side records are read many times per action (every mount-state query); each is parsed again only when its
+    // text changed, so a CLI or a shortcut writing it from another process is still seen. The key is the content, not the
+    // write time and length (P-7): FAT keeps the time in 2 s steps, so a same-length rewrite within 2 s looked unchanged.
+    // These files are a few KB: reading them is cheap, parsing them is what the cache saves.
+    private (string? Text, PackageRecord? Value)? _package;
+    private (string? Text, IReadOnlyList<LocalCopyRecord> Value)? _localCopies;
 
     public PackageRecord? Package
     {
         get
         {
-            var (stamp, length) = Stamp(PackageFile);
-            if (_package is { } cached && cached.Stamp == stamp && cached.Length == length)
+            var text = ReadText(PackageFile);
+            if (_package is { } cached && cached.Text == text)
             {
                 return cached.Value;
             }
 
-            var value = Read<PackageRecord>(PackageFile);
-            _package = (stamp, length, value);
+            var value = Parse<PackageRecord>(PackageFile, text);
+            _package = (text, value);
             return value;
         }
     }
@@ -192,14 +196,14 @@ public sealed class OwnershipRegistry
     {
         get
         {
-            var (stamp, length) = Stamp(LocalCopiesFile);
-            if (_localCopies is { } cached && cached.Stamp == stamp && cached.Length == length)
+            var text = ReadText(LocalCopiesFile);
+            if (_localCopies is { } cached && cached.Text == text)
             {
                 return cached.Value;
             }
 
-            IReadOnlyList<LocalCopyRecord> value = Read<List<LocalCopyRecord>>(LocalCopiesFile) ?? [];
-            _localCopies = (stamp, length, value);
+            IReadOnlyList<LocalCopyRecord> value = Parse<List<LocalCopyRecord>>(LocalCopiesFile, text) ?? [];
+            _localCopies = (text, value);
             return value;
         }
     }
