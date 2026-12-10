@@ -1,6 +1,6 @@
 # Medición de rendimiento
 
-Dos guiones de PowerShell que repiten las mediciones de `docs/auditorias/auditoria-2026-11-13.md`. Ninguno escribe en la instalación real del juego.
+Dos guiones de PowerShell y uno de C# que repiten las mediciones de `docs/auditorias/auditoria-2026-11-13.md`. Ninguno escribe en la instalación real del juego.
 
 ## `medir-arranque.ps1` — arranque, memoria y CPU en reposo
 
@@ -23,3 +23,13 @@ Dos guiones de PowerShell que repiten las mediciones de `docs/auditorias/auditor
 - Antes y después compara el SHA-256 de `gameinfo.txt`, `addonlist.txt` y `mods\pak01_dir.vpk` del juego real y avisa si cambiaron.
 - `-Rebuild` borra y vuelve a crear el sandbox; `-RealGame` cambia la instalación de origen.
 - El sandbox ocupa unos 2 GB (el pak fusionado); bórralo al terminar.
+
+## `medir-paquete.cs` — combinar y verificar el paquete (sin tocar el juego)
+
+```powershell
+dotnet run scripts\medicion\medir-paquete.cs -c Release -- "<L4D2>\left4dead2\addons" <carpeta de salida> 5
+```
+
+- Cronometra `VpkMerger.Merge` y `VpkValidator.Validate(verifyCrc: true)` con tus mods reales (hasta unos 2 GB), con tiempo real y tiempo de CPU de cada fase, y el SHA-256 del pak para comprobar que no cambia.
+- Solo lee los mods del juego; el pak se escribe en la carpeta de salida y se borra tras cada medida.
+- El tiempo real de «combinar» depende mucho de cuándo Windows vuelca el disco (de 3 a 17 s con los mismos datos): compara la CPU y la mediana de varias medidas.
