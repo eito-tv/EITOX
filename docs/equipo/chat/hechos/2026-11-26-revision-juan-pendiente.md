@@ -27,4 +27,4 @@ Mixto: se decide punto por punto. Lo de riesgo alto espera siempre la revisión 
 - La línea «P-3, P-4, P-6, P-7 y P-8 quedan para otro PR» desaparece de ESTADO.md.
 - `dotnet test` en verde y este archivo movido a `hechos/`.
 
-Resultado: ramas `fix/revision-juan-49-bajo` (P-3, P-4, P-8) y `fix/revision-juan-49-alto` (P-6, P-7); PR pendientes del OK de Eito. Eito pidió el 2026-12-10 hacerlo todo directamente, sin la tabla previa del paso 2.
+Resultado: ramas `fix/revision-juan-49-bajo` (P-3, P-4, P-8) y `fix/revision-juan-49-alto` (P-6, P-7); PR #68 y #69. Eito pidió el 2026-12-10 hacerlo todo directamente, sin la tabla previa del paso 2.

@@ -3,7 +3,7 @@
 *Actualizado: 2026-12-10*
 
 ## Última sesión
-- **2026-12-10 · Revisión de Juan a #49** (ramas `fix/revision-juan-49-bajo` y `fix/revision-juan-49-alto`): P-3, P-4 y P-8 en el PR de riesgo bajo; P-6 (confirmado) y P-7 en el de riesgo alto, que espera la revisión de Juan. Detalle en [docs/cambios.md](docs/cambios.md).
+- **2026-12-10 · Revisión de Juan a #49** (#68 y #69): P-3, P-4 y P-8 en #68, de riesgo bajo; P-6 (confirmado) y P-7 en #69, de riesgo alto, que espera la revisión de Juan. Detalle en [docs/cambios.md](docs/cambios.md).
 - **2026-12-06 · Coherencia de marca y documentos** (rama `fix/coherencia-marca-y-docs`): README, `docs/equipo/LEEME.md` y `docs/hallazgos.md` al día con el código; textos visibles con EITOX donde no son identificadores guardados en disco; el prefijo `ModLoader:` del bloque del spray se queda a propósito (prueba nueva); bitácora con solo las dos últimas semanas. Detalle en [docs/cambios.md](docs/cambios.md).
 - **2026-12-06 · Auditoría del 2026-11-12 en el repositorio** (#65): pasa a [docs/auditorias/auditoria-2026-11-12.md](docs/auditorias/auditoria-2026-11-12.md).
 - **2026-12-06 · Estructura final de documentos** (#64): `docs-proyecto/` pasa a [docs/equipo/](docs/equipo/), `AGENTES.md` pasa a [AGENTS.md](AGENTS.md) (único contexto) y `docs/banner-propuestas/` a `docs/planes/`. Registro en [docs/MOVES_LOG.md](docs/MOVES_LOG.md).
@@ -49,7 +49,7 @@ Checklist en el issue #15 (estado arriba).
 
 **Publicación:**
 - #13 (F-6): rutas personales y secretos en el historial antes de hacer público el repositorio.
-- Revisión de Juan a #49: P-3, P-4 y P-8 en `fix/revision-juan-49-bajo`; P-6 y P-7 en `fix/revision-juan-49-alto` (revisión de Juan).
+- Revisión de Juan a #49: P-3, P-4 y P-8 en #68; P-6 y P-7 en #69 (revisión de Juan).
 
 ## Pendientes fuera de la v0.6.0
 - Rediseño «El Refugio» (0.7): se construye después de publicar la beta 0.6.0, con un encargo por pantalla. Plan: [docs/planes/rediseno-refugio-0.7.md](docs/planes/rediseno-refugio-0.7.md).

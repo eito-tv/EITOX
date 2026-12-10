@@ -17,7 +17,7 @@ Aquí quedan las dos últimas semanas. Las entradas anteriores están, sin cambi
 
 ## 2026-12-10 — Revisión de Juan a #49: P-3, P-4, P-6, P-7 y P-8
 Claude Code (Opus 5.5) para Eito · fix/revision-juan-49-bajo y fix/revision-juan-49-alto · 1 commit en cada rama
-- Encargo `2026-11-26-revision-juan-pendiente.md`. Dos PR por riesgo (DU16): bajo en `fix/revision-juan-49-bajo`, alto (toca `ModLoader.Install`) en `fix/revision-juan-49-alto`. No había más comentarios de Juan sin responder: sus dos del #53 ya los resolvió él mismo.
+- Encargo `2026-11-26-revision-juan-pendiente.md`. Dos PR por riesgo (DU16): bajo en #68 (`fix/revision-juan-49-bajo`), alto (toca `ModLoader.Install`) en #69 (`fix/revision-juan-49-alto`). No había más comentarios de Juan sin responder: sus dos del #53 ya los resolvió él mismo.
 - Bajo · P-3 (`App.xaml.cs`): el acceso directo separa activar de lanzar. Si Steam falla después de activar, el aviso es «Paquete activado, pero el juego no se abrió» y el código de salida es 3 (2 sigue siendo «no se activó»).
 - Bajo · P-4: `CappedTextLog` nuevo en `ModLoader.Logging`; `%TEMP%\EITOX-errores.log` rota a `EITOX-errores.old.log` al llegar a 1 MB (como mucho unos 2 MB en total). Pruebas en `CappedTextLogTests`.
 - Bajo · P-8 (`VpkArchive.cs`): el `<summary>` de `CopyEntryTo` vuelve encima de su método.
