@@ -1,6 +1,7 @@
 ﻿using System.Globalization;
 using ModLoader.Core;
 using ModLoader.Library;
+using ModLoader.Services;
 using ModLoader.Steam;
 using ModLoader.Vpk;
 
@@ -65,6 +66,17 @@ internal static class Program
             foreach (var g in plan.Conflicts)
             {
                 Console.WriteLine($"  conflicto: {string.Join(" ↔ ", g.Mods.Select(m => m.DisplayTitle))} · {g.Files.Count} archivo(s) · gana {g.Winner.DisplayTitle}");
+            }
+
+            // Same thresholds as the interface and the shortcut (VersusPlan): over 4 GB the engine refuses to write it.
+            if (PackageGuide.CapacityWarning(plan.TotalBytes) is { } sizeWarning)
+            {
+                Console.WriteLine($"  aviso: {sizeWarning}");
+            }
+
+            if (plan.TooLarge)
+            {
+                return 1;
             }
 
             var result = engine.ApplyVersusPlan(plan);

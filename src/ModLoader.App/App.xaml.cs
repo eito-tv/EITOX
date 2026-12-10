@@ -174,9 +174,15 @@ public partial class App : Application
             {
                 // Same engine path as the «Paquetes de mods» page; missing or blocked mods are left out, never forced in.
                 var versus = await Task.Run(() => gs.Packages.PlanActivation(profile, mods));
+                // Same thresholds as the interface and the CLI (VersusPlan): over 4 GB it is refused, over 2 GB only noted.
                 if (versus.TooLarge)
                 {
-                    throw new ModLoaderException(ErrorCode.Unsupported, $"«{profileName}» ocupa más de 4 GB. Ábrelo en EITOX para quitar algunos mods.");
+                    throw new ModLoaderException(ErrorCode.Unsupported, $"«{profileName}»: {PackageGuide.CapacityWarning(versus.TotalBytes)} Ábrelo en EITOX para quitarlos.");
+                }
+
+                if (versus.IsLarge)
+                {
+                    _context.Log.Warn("headless", $"«{profileName}»: {PackageGuide.CapacityWarning(versus.TotalBytes)}");
                 }
 
                 await Task.Run(() => gs.Packages.Activate(profile, versus));

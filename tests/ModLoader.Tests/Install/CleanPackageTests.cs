@@ -78,20 +78,28 @@ public class CleanPackageTests
         Assert.DoesNotContain(f.Trash.List(), t => Path.GetFileName(t.OriginalPath) == InstallEngine.PakName);
     }
 
+    /// <summary>N-1 (#11): one pair of thresholds. Up to 2 GB nothing is said, up to 4 GB a warning, above 4 GB a block.</summary>
     [Theory]
     [InlineData(1L * 1024 * 1024 * 1024, CapacityLevel.Ok)]
-    [InlineData(2300L * 1024 * 1024, CapacityLevel.Large)]
-    [InlineData(PackageGuide.MaxRecommendedBytes, CapacityLevel.Large)]
-    [InlineData(PackageGuide.MaxRecommendedBytes + 1, CapacityLevel.TooLarge)]
-    [InlineData(3L * 1024 * 1024 * 1024, CapacityLevel.TooLarge)]
-    public void PackageSizeIsWarnedAbove2GbAndOver2Point5GbWithoutBlocking(long bytes, CapacityLevel expected)
+    [InlineData(VersusPlan.WarnPackageBytes, CapacityLevel.Ok)]
+    [InlineData(VersusPlan.WarnPackageBytes + 1, CapacityLevel.Large)]
+    [InlineData(5L * 512 * 1024 * 1024, CapacityLevel.Large)] // 2,5 GB: the old «recommended» limit, now only a warning
+    [InlineData(3L * 1024 * 1024 * 1024, CapacityLevel.Large)]
+    [InlineData(VersusPlan.MaxPackageBytes, CapacityLevel.Large)]
+    [InlineData(VersusPlan.MaxPackageBytes + 1, CapacityLevel.TooLarge)]
+    [InlineData(5L * 1024 * 1024 * 1024, CapacityLevel.TooLarge)]
+    public void PackageSizeIsWarnedFrom2GbAndBlockedOnlyAbove4Gb(long bytes, CapacityLevel expected)
     {
-        var summary = PackageGuide.Summarize(new VersusPlan([], [], [], [], bytes), []);
+        var plan = new VersusPlan([], [], [], [], bytes);
+        var summary = PackageGuide.Summarize(plan, []);
 
         Assert.Equal(expected, PackageGuide.Capacity(bytes));
         Assert.Equal(expected == CapacityLevel.Ok, PackageGuide.CapacityWarning(bytes) is null);
-        Assert.True(summary.CanCreate);
-        Assert.Equal(expected == CapacityLevel.TooLarge, summary.Warnings.Any(w => w.Detail == PackageGuide.LimitInfo));
+        Assert.Equal(expected == CapacityLevel.Large, plan.IsLarge);
+        Assert.Equal(expected == CapacityLevel.TooLarge, plan.TooLarge);
+        Assert.Equal(expected != CapacityLevel.TooLarge, summary.CanCreate);
+        Assert.Equal(expected == CapacityLevel.Large, summary.Warnings.Any(w => w.Detail == VersusPlan.SizeWarning(bytes)));
+        Assert.Equal(expected == CapacityLevel.TooLarge, summary.Blocker?.Contains("Más de 4 GB", StringComparison.Ordinal) == true);
     }
 
     /// <summary>Two knives: both replace the model and its main texture; the second also ships extra pieces and other items.</summary>
