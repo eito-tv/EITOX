@@ -15,6 +15,15 @@ Aquí quedan las dos últimas semanas. Las entradas anteriores están, sin cambi
 
 ---
 
+## 2026-12-06 — Auditoría de interfaz y propuesta «El Refugio — Minimalismo temático»
+Claude Code (Opus 5.5) para Juan · docs/propuesta-ui-refugio-minimalista · 1 commit
+- [docs/auditorias/auditoria-ui-2026-12-06.md](auditorias/auditoria-ui-2026-12-06.md): auditoría de la interfaz actual (usabilidad, claridad, consistencia, accesibilidad y estética, con métricas), comparación de tres direcciones con prototipos de la misma pantalla, recomendación «El Refugio — Minimalismo temático» como revisión de DU6 y DU10, y prueba de concepto en WPF con criterios de aceptación medibles. Hoja comparativa en `auditorias/ui-2026-12-06/variantes.png`, con miniaturas de relleno (nada de terceros).
+- `DUDAS.md`: abiertas DU17 a DU21 (de Eito); cerrada DU22, prioridades de diseño (Juan). `AGENTS.md`: una línea con DU22. Nota de revisión pendiente en el plan 0.7.
+- Validación: capturas de `main` con `--screenshots` en un sandbox (38 mods copiados, sin escribir en el juego real); contraste calculado con la fórmula de WCAG 2; fuentes externas abiertas el mismo día.
+- Pendiente: que Eito decida DU17 a DU21. Ni el código ni la planificación de la beta cambian.
+
+---
+
 ## 2026-12-06 — Coherencia de marca y documentos
 Claude Code (Opus 5.5) para Juan · fix/coherencia-marca-y-docs · 3 commits
 - README: título EITOX; quitada la promesa de que el paquete creado en ModLoader «se guarda solo» (no es así desde `99feca5`, F-8); sección del Menú principal; límite de sprays 510 KB.
