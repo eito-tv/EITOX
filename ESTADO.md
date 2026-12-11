@@ -3,7 +3,8 @@
 *Actualizado: 2026-12-10*
 
 ## Última sesión
-- **2026-12-10 · Accesibilidad de la beta (DU20)** (rama `fix/accesibilidad-du20`): foco visible con teclado en toda la app y textos cortados de Herramientas, Biblioteca y Sprays. Falta comprobar el foco con Tab a mano. Detalle en [docs/cambios.md](docs/cambios.md).
+- **2026-12-10 · Versión 0.6.0-beta.2** (rama `chore/version-beta2`): sube la versión para distinguir el instalador nuevo (con DU20) del de beta.1. Sin cambios de código. Detalle en [docs/cambios.md](docs/cambios.md).
+- **2026-12-10 · Accesibilidad de la beta (DU20)** (#74): foco visible con teclado en toda la app y textos cortados de Herramientas, Biblioteca y Sprays. Juan recorrió la app con Tab en la compilación nueva. Detalle en [docs/cambios.md](docs/cambios.md).
 - **2026-12-10 · Decisiones de la 0.7 anotadas** (#72, solo documentos): DU17 a DU21 cerradas en [DUDAS.md](DUDAS.md) con lo que Eito respondió en #67, y DU23 nueva (sección «Configuración» con accesibilidad, arriba de «Eito»).
 - **2026-12-10 · PR revisados por Juan** (#69, #70 y #71, y la prueba intermitente de P-7): #69, #70 y #71 fusionados; la prueba de #69 que fallaba a veces en la CI queda estable (misma hora en las dos escrituras). Detalle en [docs/cambios.md](docs/cambios.md).
 - **2026-12-10 · Un solo límite del paquete Versus** (#70, N-1 y #11): los dos umbrales viven solo en `VersusPlan` (aviso desde 2 GB, bloqueo por encima de 4 GB); la interfaz, el acceso directo y el CLI los leen de ahí y desaparece el 2,5 GB. Revisada por Juan y fusionada. Detalle en [docs/cambios.md](docs/cambios.md).
@@ -27,7 +28,7 @@
 - Íconos de los modos (#62), addon propio `addons\eitox_menu_iconos.vpk` que la biblioteca no lista: **falta que Eito lo vea en el juego.**
 
 ## Versión
-- En `main`: **0.6.0-beta.1**, con la auditoría, las correcciones, el rendimiento y la concha renovada ya integrados (#49, #48, #47, #50). Respaldo previo a esa tanda: tag `pre-mejoras` (= `4c696ae`). Detalle en [docs/auditorias/auditoria-2026-11-13.md §6](docs/auditorias/auditoria-2026-11-13.md) y [docs/planes/plan-mejoras-2026-11-13.md](docs/planes/plan-mejoras-2026-11-13.md).
+- En `main`: **0.6.0-beta.2** (beta.1 más DU20, #74), con la auditoría, las correcciones, el rendimiento y la concha renovada ya integrados (#49, #48, #47, #50). Respaldo previo a esa tanda: tag `pre-mejoras` (= `4c696ae`). Detalle en [docs/auditorias/auditoria-2026-11-13.md §6](docs/auditorias/auditoria-2026-11-13.md) y [docs/planes/plan-mejoras-2026-11-13.md](docs/planes/plan-mejoras-2026-11-13.md).
 - `dotnet test`: 591/591 (2026-12-06, rama `fix/coherencia-marca-y-docs` sobre `56b1e37`).
 - Publicada (instalador entregado a usuarios): **[sin anotar — rellenar al publicar]**.
 - Ramas: en GitHub solo quedan `main` y las de PR abiertos (2026-12-06). Las 12 ramas ya fusionadas se guardaron como etiquetas `archivo/<rama>` antes de borrarlas (`git checkout -b <rama> archivo/<rama>` las recupera); `fix/activar-mods-versus` se borró sin etiqueta porque ya está dentro de `main`.
