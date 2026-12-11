@@ -55,7 +55,7 @@
         <Style x:Key="ModeButton" TargetType="RadioButton">
             <Setter Property="Foreground" Value="{StaticResource TextDim}"/>
             <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
             <Setter Property="GroupName" Value="SprayMode"/>
             <Setter Property="Template">
                 <Setter.Value>
@@ -99,7 +99,7 @@
         <Style x:Key="SprayRow" TargetType="ListBoxItem">
             <Setter Property="Foreground" Value="{StaticResource Text}"/>
             <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="AutomationProperties.Name" Value="{Binding FileName}"/>
             <Setter Property="Template">
@@ -137,7 +137,7 @@
 
         <!-- Small canvases (frames / distances): cyan outline on the one being edited. -->
         <Style x:Key="SlotItem" TargetType="ListBoxItem">
-            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="AutomationProperties.Name" Value="{Binding Label}"/>
             <Setter Property="Template">
@@ -163,7 +163,7 @@
         <!-- GIF timeline frames: those used are lit, the rest dimmed. -->
         <Style x:Key="TimelineCell" TargetType="Button">
             <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
@@ -538,7 +538,7 @@
                                 </StackPanel>
                             </Border>
                             <!-- Empty canvas (the only one, or the selected frame / distance): click to pick an image, drop one, or paste it (Ctrl+V / right click) -->
-                            <Button HorizontalAlignment="Center" VerticalAlignment="Center" Padding="0" Cursor="Hand" FocusVisualStyle="{x:Null}"
+                            <Button HorizontalAlignment="Center" VerticalAlignment="Center" Padding="0" Cursor="Hand" FocusVisualStyle="{StaticResource FocusRing}"
                                     Command="{Binding PickImageCommand}" AllowDrop="True" DragOver="OnDragOver" Drop="OnDrop"
                                     AutomationProperties.Name="{Binding AddPromptTitle}"
                                     Visibility="{Binding ShowAddPrompt, Converter={StaticResource BoolVis}}">
@@ -1017,10 +1017,11 @@
                     <Button Style="{StaticResource Primary}" Padding="16,12" HorizontalContentAlignment="Center" Command="{Binding InstallCommand}"
                             Visibility="{Binding IsReadOnly, Converter={StaticResource Vis}, ConverterParameter=invert}"
                             AutomationProperties.Name="{Binding SaveButtonText}">
-                        <StackPanel Orientation="Horizontal">
+                        <!-- DockPanel, not a horizontal StackPanel: in the narrow column at 1280 px the label wraps instead of being cut. -->
+                        <DockPanel>
                             <TextBlock Text="&#xE74E;" Style="{StaticResource Icon}" FontSize="15" Foreground="#06202A" Margin="0,0,10,0"/>
-                            <TextBlock Text="{Binding SaveButtonText}" FontSize="15"/>
-                        </StackPanel>
+                            <TextBlock Text="{Binding SaveButtonText}" FontSize="15" TextWrapping="Wrap" TextAlignment="Center" VerticalAlignment="Center"/>
+                        </DockPanel>
                     </Button>
                     <TextBlock Text="{Binding MissingText}" FontSize="12" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" 
                                Margin="0,6,0,0" Foreground="{StaticResource Warn}" AutomationProperties.Name="Qué falta"

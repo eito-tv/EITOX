@@ -13,7 +13,7 @@
         <Setter Property="Padding" Value="12,8"/>
         <Setter Property="BorderThickness" Value="1"/>
         <Setter Property="Cursor" Value="Hand"/>
-        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
@@ -126,7 +126,7 @@
                 <ControlTemplate TargetType="Expander">
                     <StackPanel>
                         <ToggleButton IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}}" Content="{TemplateBinding Header}"
-                                      AutomationProperties.Name="{TemplateBinding AutomationProperties.Name}" Cursor="Hand" FocusVisualStyle="{x:Null}">
+                                      AutomationProperties.Name="{TemplateBinding AutomationProperties.Name}" Cursor="Hand" FocusVisualStyle="{StaticResource FocusRing}">
                             <ToggleButton.Template>
                                 <ControlTemplate TargetType="ToggleButton">
                                     <Border x:Name="Bd" Background="Transparent" CornerRadius="8" Padding="8,7">
@@ -166,7 +166,7 @@
         <Setter Property="AutomationProperties.Name" Value="{Binding Label}"/>
         <Setter Property="Foreground" Value="{StaticResource TextDim}"/>
         <Setter Property="Cursor" Value="Hand"/>
-        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ToggleButton">
@@ -288,7 +288,7 @@
     <Style x:Key="AddToggle" TargetType="ToggleButton">
         <Setter Property="Foreground" Value="{StaticResource Text}"/>
         <Setter Property="Cursor" Value="Hand"/>
-        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
         <Setter Property="ToolTipService.ShowOnDisabled" Value="True"/>
         <Setter Property="Template">
             <Setter.Value>
@@ -918,8 +918,9 @@
                     </StackPanel>
 
                     <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,16,0" HorizontalAlignment="Left" ToolTip="{Binding PackagePath}">
-                        <TextBlock Text="{Binding SelectionText}" FontWeight="SemiBold" FontSize="13" TextTrimming="CharacterEllipsis"/>
-                        <TextBlock Text="{Binding BlockedText}" Foreground="{StaticResource Warn}" FontSize="12" TextTrimming="CharacterEllipsis"
+                        <!-- Wrap to a second line before cutting (DU20): at 1400 px with the wide menu the summary did not fit. -->
+                        <TextBlock Text="{Binding SelectionText}" FontWeight="SemiBold" FontSize="13" TextWrapping="Wrap"/>
+                        <TextBlock Text="{Binding BlockedText}" Foreground="{StaticResource Warn}" FontSize="12" TextWrapping="Wrap"
                                    Visibility="{Binding BlockedText, Converter={StaticResource Vis}}"/>
                     </StackPanel>
 

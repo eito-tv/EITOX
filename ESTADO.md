@@ -3,6 +3,7 @@
 *Actualizado: 2026-12-10*
 
 ## Última sesión
+- **2026-12-10 · Accesibilidad de la beta (DU20)** (rama `fix/accesibilidad-du20`): foco visible con teclado en toda la app y textos cortados de Herramientas, Biblioteca y Sprays. Falta comprobar el foco con Tab a mano. Detalle en [docs/cambios.md](docs/cambios.md).
 - **2026-12-10 · Decisiones de la 0.7 anotadas** (#72, solo documentos): DU17 a DU21 cerradas en [DUDAS.md](DUDAS.md) con lo que Eito respondió en #67, y DU23 nueva (sección «Configuración» con accesibilidad, arriba de «Eito»).
 - **2026-12-10 · PR revisados por Juan** (#69, #70 y #71, y la prueba intermitente de P-7): #69, #70 y #71 fusionados; la prueba de #69 que fallaba a veces en la CI queda estable (misma hora en las dos escrituras). Detalle en [docs/cambios.md](docs/cambios.md).
 - **2026-12-10 · Un solo límite del paquete Versus** (#70, N-1 y #11): los dos umbrales viven solo en `VersusPlan` (aviso desde 2 GB, bloqueo por encima de 4 GB); la interfaz, el acceso directo y el CLI los leen de ahí y desaparece el 2,5 GB. Revisada por Juan y fusionada. Detalle en [docs/cambios.md](docs/cambios.md).

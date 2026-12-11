@@ -46,7 +46,7 @@
 
         <Style x:Key="TabChip" TargetType="ListBoxItem">
             <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ListBoxItem">
@@ -378,15 +378,20 @@
             <StackPanel>
                 <Border BorderBrush="{StaticResource Border}" BorderThickness="1" CornerRadius="10" Padding="12" Background="{StaticResource Surface2}">
                     <StackPanel>
+                        <!-- Shares the width and puts «Agregar bind» on its own line (DU20): with fixed 150 + 200 px the button did
+                             not fit in the centre column and was cut. -->
                         <Grid>
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="150"/>
-                                <ColumnDefinition Width="200"/>
-                                <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
                             <Border x:Name="KeyBox" Focusable="True" Cursor="Hand" CornerRadius="8" BorderThickness="1" Padding="10,7" Margin="0,0,8,0"
-                                    Background="{StaticResource Surface}" BorderBrush="{StaticResource Border}" FocusVisualStyle="{x:Null}"
+                                    Background="{StaticResource Surface}" BorderBrush="{StaticResource Border}" FocusVisualStyle="{StaticResource FocusRing}"
                                     PreviewKeyDown="OnKeyCapture" PreviewMouseDown="OnKeyBoxMouse" MouseWheel="OnKeyBoxWheel"
                                     AutomationProperties.Name="Tecla del bind" ToolTip="Haz clic y pulsa la tecla (también botones laterales y rueda del ratón)">
                                 <StackPanel Orientation="Horizontal">
@@ -395,12 +400,12 @@
                                 </StackPanel>
                             </Border>
                             <ComboBox Grid.Column="1" ItemsSource="{Binding ActionOptions}" SelectedItem="{Binding NewAction}" DisplayMemberPath="Label" Margin="0,0,8,0" AutomationProperties.Name="Acción del bind"/>
-                            <Grid Grid.Column="2" Margin="0,0,8,0" Visibility="{Binding NewNeedsText, Converter={StaticResource BoolVis}}">
+                            <Grid Grid.Column="2" Visibility="{Binding NewNeedsText, Converter={StaticResource BoolVis}}">
                                 <TextBox Text="{Binding NewText, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Texto del bind"/>
                                 <TextBlock Text="{Binding NewPlaceholder}" Foreground="{StaticResource TextDim}" Margin="10,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"
                                            Visibility="{Binding NewText, Converter={StaticResource Vis}, ConverterParameter=invert}"/>
                             </Grid>
-                            <Button Grid.Column="3" Style="{StaticResource Primary}" Command="{Binding AddBindCommand}" Margin="0">
+                            <Button Grid.Row="1" Grid.ColumnSpan="3" HorizontalAlignment="Right" Style="{StaticResource Primary}" Command="{Binding AddBindCommand}" Margin="0,8,0,0">
                                 <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE710;" Style="{StaticResource Icon}" FontSize="12" Margin="0,0,8,0"/><TextBlock Text="Agregar bind"/></StackPanel>
                             </Button>
                         </Grid>
@@ -633,21 +638,11 @@
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="262"/>
                 <ColumnDefinition Width="14"/>
-                <ColumnDefinition Width="*" MinWidth="420"/>
+                <ColumnDefinition Width="3*" MinWidth="420"/>
                 <ColumnDefinition Width="14"/>
-                <ColumnDefinition>
-                    <!-- 400 px for the autoexec; 300 on a compact window so the three columns fit at 1280 -->
-                    <ColumnDefinition.Style>
-                        <Style TargetType="ColumnDefinition">
-                            <Setter Property="Width" Value="400"/>
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding State.IsCompact}" Value="True">
-                                    <Setter Property="Width" Value="300"/>
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </ColumnDefinition.Style>
-                </ColumnDefinition>
+                <!-- The autoexec shares the width with the centre (300 to 400 px): a fixed 400 pushed it out of a 1400 px
+                     window with the wide menu (DU20, textos cortados). -->
+                <ColumnDefinition Width="2*" MinWidth="300" MaxWidth="400"/>
             </Grid.ColumnDefinitions>
 
             <!-- Left: what to configure -->
@@ -689,8 +684,8 @@
                                             </Grid.ColumnDefinitions>
                                             <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource ModuleIcon}" VerticalAlignment="Center" HorizontalAlignment="Left"/>
                                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-                                                <TextBlock Text="{Binding StateText}" FontSize="11" Foreground="{Binding Tone, Converter={StaticResource ToneBrush}}" TextTrimming="CharacterEllipsis"/>
+                                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                                <TextBlock Text="{Binding StateText}" FontSize="11" Foreground="{Binding Tone, Converter={StaticResource ToneBrush}}" TextWrapping="Wrap"/>
                                             </StackPanel>
                                             <ToggleButton Grid.Column="2" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding IsOn}" VerticalAlignment="Center"
                                                           AutomationProperties.Name="{Binding Name}" ToolTip="Activar o desactivar en el autoexec"/>
@@ -741,7 +736,7 @@
                                             <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource ModuleIcon}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                         </Grid>
                                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                            <TextBlock Text="{Binding Name}" Style="{StaticResource Subtitle}"/>
+                                            <TextBlock Text="{Binding Name}" Style="{StaticResource Subtitle}" TextWrapping="Wrap"/>
                                             <TextBlock Text="{Binding Summary}" Style="{StaticResource Dim}" FontSize="12"/>
                                         </StackPanel>
                                         <Border Grid.Column="2" Style="{StaticResource Pill}" BorderBrush="{Binding Tone, Converter={StaticResource ToneBrush}}" Background="#10FFFFFF" Margin="10,0">
@@ -781,13 +776,14 @@
                                         <DockPanel Margin="18,4,18,14" Visibility="{Binding IsAutoexecModule, Converter={StaticResource BoolVis}}">
                                             <TextBlock DockPanel.Dock="Top" Text="{Binding Footnote}" Style="{StaticResource Dim}" FontSize="11" Margin="0,0,0,10"
                                                        Visibility="{Binding Footnote, Converter={StaticResource Vis}}"/>
-                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                            <!-- WrapPanel: in a narrow centre the buttons move to a second line instead of cutting the first one. -->
+                                            <WrapPanel HorizontalAlignment="Right" VerticalAlignment="Center">
                                                 <Button Style="{StaticResource Ghost}" Command="{Binding ResetToGameCommand}" Content="Valores del juego" ToolTip="Pone en el borrador los valores de fábrica de Left 4 Dead 2"/>
                                                 <Button Command="{Binding CancelCommand}" Content="Cancelar cambios"/>
                                                 <Button Style="{StaticResource Cta}" Command="{Binding ApplyCommand}" Margin="0" Padding="18,9">
                                                     <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE73E;" Style="{StaticResource Icon}" FontSize="13" Margin="0,0,8,0"/><TextBlock Text="{Binding ApplyLabel}"/></StackPanel>
                                                 </Button>
-                                            </StackPanel>
+                                            </WrapPanel>
                                         </DockPanel>
                                     </StackPanel>
                                 </StackPanel>

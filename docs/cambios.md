@@ -15,6 +15,15 @@ Aquí quedan las dos últimas semanas. Las entradas anteriores están, sin cambi
 
 ---
 
+## 2026-12-10 — Accesibilidad de la beta (DU20): foco visible y textos cortados
+Claude Code (Opus 5.5) para Juan · fix/accesibilidad-du20 · 1 commit
+- Foco: estilo `FocusRing` en `Theme.xaml` (contorno de 2 px en cian, solo al navegar con teclado) en lugar de `FocusVisualStyle={x:Null}` en todos los estilos y vistas; antes el foco del botón principal y del desplegable no se veía (A1). Sin cambios de colores ni bordes (eso va en la 0.7).
+- Textos cortados (C3): Herramientas reparte el ancho entre el centro y el autoexec (300–400 px), que ya no se sale de la ventana a 1400 px; nombres y estados de módulo, títulos de tarjeta y botones del pie pasan de línea; la fila de Binds ya no corta «Agregar bind». Biblioteca: el resumen de la barra inferior pasa a dos líneas. Sprays: «Guardar en carpeta de Sprays» pasa de línea.
+- Validación: `dotnet test` 601/601; capturas de la edición Beta antes y después a 1400×860 y 1280×672 en un sandbox.
+- Sin probar: el foco recorriendo la app con Tab (el permiso de control era para la EITOX instalada, no para la compilación de prueba).
+
+---
+
 ## 2026-12-10 — Decisiones de la 0.7 anotadas (DU17 a DU21 y DU23)
 Claude Code (Opus 5.5) para Eito · docs/decisiones-du17-21 (#72) · 2 commits
 - #67 se fusionó sin anotar lo que Eito respondió en su comentario. `DUDAS.md`: DU17 a DU21 pasan a cerradas con esas respuestas (dirección «Minimalismo temático», botones de 36/32/44 px, prueba de concepto después de la beta y acotada, accesibilidad barata en la 0.6.0 y alto contraste según la prueba); DU23 nueva: sección «Configuración» con accesibilidad, al pie del menú y arriba de «Eito». Notas en DU6, DU8 y DU10.
