@@ -15,6 +15,14 @@ Aquí quedan las dos últimas semanas. Las entradas anteriores están, sin cambi
 
 ---
 
+## 2026-12-10 — Versión 0.6.0-beta.2
+Claude Code (Opus 5.5) para Juan · chore/version-beta2 · 1 commit
+- Versión a `0.6.0-beta.2` (`FileVersion` 0.6.0.2) en `Directory.Build.props`, con los valores por defecto de `installer/EITOX.iss`, `LICENSE.txt` y `CHANGELOG.md` (la entrada sin publicar pasa a beta.2, con DU20 en Correcciones). Así el instalador nuevo no se confunde con el de beta.1.
+- Validación: Juan recorrió con Tab la compilación Beta de `main` tras #74 y el foco se mueve por la app; instalador regenerado con `build.ps1`.
+- Pendiente: publicar (etiqueta `v0.6.0-beta.2`, anotar en `ESTADO.md`) cuando se entregue a los testers.
+
+---
+
 ## 2026-12-10 — Accesibilidad de la beta (DU20): foco visible y textos cortados
 Claude Code (Opus 5.5) para Juan · fix/accesibilidad-du20 · 1 commit
 - Foco: estilo `FocusRing` en `Theme.xaml` (contorno de 2 px en cian, solo al navegar con teclado) en lugar de `FocusVisualStyle={x:Null}` en todos los estilos y vistas; antes el foco del botón principal y del desplegable no se veía (A1). Sin cambios de colores ni bordes (eso va en la 0.7).

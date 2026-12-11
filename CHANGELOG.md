@@ -2,7 +2,9 @@
 
 Una entrada por versión, la más nueva arriba. La bitácora de cada sesión de trabajo está en `docs/cambios.md`. Solo se incluyen versiones que existen en git o como ejecutables verificados.
 
-## v0.6.0-beta.1 (sin publicar)
+## v0.6.0-beta.2 (sin publicar)
+
+Incluye todo lo de 0.6.0-beta.1, que no llegó a publicarse.
 
 ### Novedades
 - **Menú principal** (Eito), en su propia página debajo de Sprays, con las pestañas «Fondo» e «Íconos». En «Fondo», arrastra una imagen o un video y EITOX lo pone de fondo en el menú principal y en la selección de partida de Left 4 Dead 2.
@@ -61,6 +63,7 @@ Una entrada por versión, la más nueva arriba. La bitácora de cada sesión de 
 - Diagnóstico repara la visión de infectado con copia de seguridad; los cierres del juego de hace más de 30 días ya no se muestran.
 - La comprobación de «juego cerrado» se repite justo antes de escribir, tras tomar el bloqueo.
 - Los temporizadores de Glows y Mira solo corren mientras Herramientas está visible.
+- **Teclado:** al moverte con Tab se ve qué botón, casilla o desplegable tiene el foco (contorno cian). Textos que se cortaban en Herramientas, Biblioteca y Sprays ahora pasan de línea.
 
 ### Rendimiento
 - Ejecutable precompilado (ReadyToRun): arranque en frío del publicado de 3,8 a 3,3 s en el PC de referencia; escaneo de la biblioteca en paralelo; miniaturas en caché; progreso real al fusionar y verificar el paquete.
