@@ -89,7 +89,9 @@ public partial class App : Application
         var window = new MainWindow { DataContext = main };
         MainWindow = window;
 
-        if (Arg(args, "--screenshots") is { } shotDir)
+        var shotDir = Arg(args, "--screenshots");
+        var perfFile = Arg(args, "--perf");
+        if (shotDir is not null || perfFile is not null)
         {
             window.RememberPlacement = false;
             // EITOX_SCREENSHOT_SIZE=1280x672 renders every page at that window size (a 1080p screen at 150 %).
@@ -100,7 +102,7 @@ public partial class App : Application
                 window.Height = height;
             }
 
-            await ScreenshotMode.RunAsync(window, main, shotDir);
+            await (perfFile is not null ? PerfMode.RunAsync(window, main, perfFile) : ScreenshotMode.RunAsync(window, main, shotDir!));
             Shutdown(0);
             return;
         }
