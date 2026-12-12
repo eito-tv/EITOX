@@ -460,6 +460,35 @@
                         <Border Style="{StaticResource Card}" Margin="0,16,0,0">
                             <StackPanel>
                                 <TextBlock Text="Créditos" Style="{StaticResource Subtitle}"/>
+                                <!-- The team first (Eito, the creator, at the top), then the rest of the credits -->
+                                <ItemsControl ItemsSource="{Binding Team}" Margin="0,2,0,0">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate DataType="{x:Type vm:TeamMember}">
+                                            <StackPanel Margin="0,8,0,4">
+                                                <TextBlock TextWrapping="Wrap">
+                                                    <Run Text="{Binding Name, Mode=OneWay}" FontWeight="SemiBold"/>
+                                                    <Run Text="·" Foreground="{StaticResource TextDim}"/>
+                                                    <Run Text="{Binding Role, Mode=OneWay}" Foreground="{StaticResource Accent}"/>
+                                                </TextBlock>
+                                                <TextBlock Text="{Binding Summary}" TextWrapping="Wrap" FontSize="12.5" Foreground="{StaticResource TextDim}" Margin="0,2,0,0"/>
+                                                <ItemsControl ItemsSource="{Binding Links}" Margin="0,6,0,0">
+                                                    <ItemsControl.ItemsPanel>
+                                                        <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+                                                    </ItemsControl.ItemsPanel>
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate DataType="{x:Type vm:SocialLink}">
+                                                            <Button Content="{Binding Name}" Padding="10,4" Margin="0,0,6,6" FontSize="12" ToolTip="{Binding Url}"
+                                                                    AutomationProperties.HelpText="{Binding Url}"
+                                                                    Command="{Binding DataContext.OpenLinkCommand, RelativeSource={RelativeSource AncestorType=ItemsControl, AncestorLevel=2}}"
+                                                                    CommandParameter="{Binding}"/>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <Border Height="1" Background="{StaticResource Border}" Margin="0,6,0,4"/>
                                 <ItemsControl ItemsSource="{Binding Credits}" Margin="0,6,0,0">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>

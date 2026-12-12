@@ -144,6 +144,9 @@ public sealed partial class EitoViewModel(AppState state) : PageViewModel(state)
     public IReadOnlyList<SocialLink> Socials { get; } = [.. Branding.UsableSocials.Select(s => new SocialLink(s.Name, s.Url))];
     public bool CanDonate => Branding.CanDonate;
 
+    /// <summary>The team after Eito, in a small line at the foot of his page.</summary>
+    public IReadOnlyList<TeamMember> Collaborators { get; } = [.. TeamMember.All.Skip(1)];
+
     /// <summary>What is still missing under the buttons, or null (hidden) when every link is filled in.</summary>
     public string? PendingText => (Socials.Count > 0, CanDonate) switch
     {

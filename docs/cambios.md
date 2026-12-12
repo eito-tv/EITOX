@@ -15,11 +15,13 @@ Aquí quedan las dos últimas semanas. Las entradas anteriores están, sin cambi
 
 ---
 
-## 2026-12-12 — Publicación de 0.6.0-beta.2 para testers
-Claude Code (Opus 5.5) para Juan · chore/publicar-beta2 · 1 commit
-- CHANGELOG con fecha, `CREDITOS.md` con la versión y versión publicada anotada en `ESTADO.md`.
-- Instalador de la edición Beta con `build.ps1` (pruebas incluidas) desde `main` tras esta fusión; copia y SHA-256 en `..\_archive-ModLoader\2026-12-12_release-v0.6.0-beta.2\`; etiqueta `v0.6.0-beta.2` sobre ese commit.
-- No lleva los créditos de #76: esperan la aprobación de Eito (DU24).
+## 2026-12-12 — Créditos con fichas del equipo (DU24, pendiente de Eito)
+Claude Code (Opus 5.5) para Juan · feat/creditos-equipo · 1 commit
+- La tarjeta «Créditos» de Feedback muestra fichas por persona (nombre, rol, aportes y enlaces): Eito primero, como creador y autor original, con sus redes de `Branding.Socials`; Juan como codesarrollador, con su GitHub e Instagram. Debajo, sin cambios, IA, componentes de terceros y el aviso de Valve. Los enlaces siguen la regla de siempre: solo los `https` tienen botón (`PublicLink`).
+- `Branding.Team` (nuevo, `Contributor`) sustituye las dos primeras líneas de `Branding.Credits`; `CREDITOS.md` dice lo mismo.
+- Página «Eito»: al pie, debajo de las donaciones y separada por una línea, «Codesarrollador · Juan Manuel Velasco Duque» con sus enlaces, en pequeño. El resto de la página no cambia: sigue siendo la de Eito. Los datos salen de `TeamMember.All` (los mismos de Feedback).
+- Validación: `dotnet test` 601/601; capturas de Feedback y de la página Eito en la edición Beta a 1400×860 y 1280×672 en un sandbox (las fichas pasan de línea y no se cortan).
+- Pendiente: que Eito apruebe el rol y el texto (DU24); el perfil de Steam de Juan, si quiere añadirlo (falta la URL).
 
 ---
 

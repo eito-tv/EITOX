@@ -3,7 +3,7 @@
 *Actualizado: 2026-12-12*
 
 ## Última sesión
-- **2026-12-12 · Beta 0.6.0-beta.2 publicada para testers**: instalador de la edición Beta desde `main` (con DU20), etiqueta `v0.6.0-beta.2` y copia en `..\_archive-ModLoader\`. No lleva los créditos de #76, que esperan a Eito (DU24). Detalle en [docs/cambios.md](docs/cambios.md).
+- **2026-12-12 · Créditos con fichas del equipo** (rama `feat/creditos-equipo`): Eito como creador y autor original y Juan como codesarrollador, en la tarjeta «Créditos» de Feedback. Espera la aprobación de Eito (DU24). Detalle en [docs/cambios.md](docs/cambios.md).
 - **2026-12-10 · Versión 0.6.0-beta.2** (rama `chore/version-beta2`): sube la versión para distinguir el instalador nuevo (con DU20) del de beta.1. Sin cambios de código. Detalle en [docs/cambios.md](docs/cambios.md).
 - **2026-12-10 · Accesibilidad de la beta (DU20)** (#74): foco visible con teclado en toda la app y textos cortados de Herramientas, Biblioteca y Sprays. Juan recorrió la app con Tab en la compilación nueva. Detalle en [docs/cambios.md](docs/cambios.md).
 - **2026-12-10 · Decisiones de la 0.7 anotadas** (#72, solo documentos): DU17 a DU21 cerradas en [DUDAS.md](DUDAS.md) con lo que Eito respondió en #67, y DU23 nueva (sección «Configuración» con accesibilidad, arriba de «Eito»).
