@@ -7,7 +7,7 @@ Numeradas `DU1`, `DU2`… (los `D1…` de `docs/hallazgos.md` son otra cosa: des
 - **DU2 — Canal del equipo** (Discord, WhatsApp…). Se cita en `FLUJO_TRABAJO.md` y `MENSAJE_EQUIPO.md`. Responsable: Juan.
 - **DU3 — Lista de «nunca».** La de `FLUJO_TRABAJO.md` es provisional, deducida de los principios del README. Responsable: Juan.
 - **DU16 — Revisión en dos niveles.** Propuesta de Eito (2026-11-26): riesgo bajo (documentos, textos, estilos), el autor fusiona con los checks en verde; riesgo alto (Install, Config, Sprays, TransactionJournal), siempre con revisión del otro. Responsable: Juan.
-- **DU24 — Juan como codesarrollador en los créditos.** Propuesta de Juan (2026-12-12): la tarjeta «Créditos» de Feedback pasa a fichas por persona, con Eito primero como creador y autor original (con sus redes) y Juan como codesarrollador (aportes y GitHub); debajo, el resto de créditos sin cambios. La página «Eito» no cambia: es su marca personal. Mismo texto en `CREDITOS.md`. Falta que Eito apruebe el rol y el texto. Responsable: Eito.
+- **DU24 — Juan como codesarrollador en los créditos.** Propuesta de Juan (2026-12-12): la tarjeta «Créditos» de Feedback pasa a fichas por persona, con Eito primero como creador y autor original (con sus redes) y Juan como codesarrollador (aportes y GitHub); debajo, el resto de créditos sin cambios. Al pie de la página «Eito», debajo de todo y en pequeño, una línea con Juan y sus enlaces (la página sigue siendo de Eito). Mismo texto en `CREDITOS.md`. Falta que Eito apruebe el rol y el texto. Responsable: Eito.
 
 ## Cerradas
 - **DU4 — Activar los hooks de Claude Code.** Sí: `.claude/settings.json` en el repo. Decidió Juan, 2026-11-03.

@@ -12,7 +12,12 @@ namespace ModLoader.App.ViewModels;
 public sealed record FeedbackKind(string Title, string Hint, string Glyph);
 
 /// <summary>A person in the credits, with only the links that can be opened.</summary>
-public sealed record TeamMember(string Name, string Role, string Summary, IReadOnlyList<SocialLink> Links);
+public sealed record TeamMember(string Name, string Role, string Summary, IReadOnlyList<SocialLink> Links)
+{
+    /// <summary><see cref="Branding.Team"/> in order, Eito first.</summary>
+    public static IReadOnlyList<TeamMember> All { get; } =
+        [.. Branding.Team.Select(p => new TeamMember(p.Name, p.Role, p.Summary, [.. PublicLink.Usable(p.Links).Select(l => new SocialLink(l.Name, l.Url))]))];
+}
 
 /// <summary>
 /// «Feedback»: what the beta is, a simple way to write a report (copied or saved as a text file, there is no server
@@ -58,8 +63,7 @@ public sealed partial class FeedbackViewModel : PageViewModel
 
     public bool HasFeedbackUrl => Branding.FeedbackUrl is not null;
 
-    public IReadOnlyList<TeamMember> Team { get; } =
-        [.. Branding.Team.Select(p => new TeamMember(p.Name, p.Role, p.Summary, [.. PublicLink.Usable(p.Links).Select(l => new SocialLink(l.Name, l.Url))]))];
+    public IReadOnlyList<TeamMember> Team => TeamMember.All;
 
     public IReadOnlyList<string> Credits { get; } = Branding.Credits;
 

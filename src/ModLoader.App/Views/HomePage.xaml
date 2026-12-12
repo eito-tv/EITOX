@@ -319,6 +319,35 @@
                             </Button>
                             <TextBlock Text="{Binding PendingText}" Visibility="{Binding PendingText, Converter={StaticResource Vis}}" Foreground="{StaticResource TextDim}" FontSize="11"
                                        HorizontalAlignment="Center" Margin="0,8,0,0"/>
+
+                            <!-- The rest of the team, small and below everything: this page stays Eito's (DU24). Full credits on Feedback. -->
+                            <Border Height="1" Background="{StaticResource Border}" Width="320" Margin="0,32,0,14"/>
+                            <ItemsControl ItemsSource="{Binding Collaborators}" HorizontalAlignment="Center">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type vm:TeamMember}">
+                                        <StackPanel HorizontalAlignment="Center" Margin="0,0,0,6">
+                                            <TextBlock HorizontalAlignment="Center" FontSize="12" Foreground="{StaticResource TextDim}">
+                                                <Run Text="{Binding Role, Mode=OneWay}"/>
+                                                <Run Text="·"/>
+                                                <Run Text="{Binding Name, Mode=OneWay}" Foreground="{StaticResource Text}" FontWeight="SemiBold"/>
+                                            </TextBlock>
+                                            <ItemsControl ItemsSource="{Binding Links}" HorizontalAlignment="Center" Margin="0,6,0,0">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate><WrapPanel HorizontalAlignment="Center"/></ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate DataType="{x:Type vm:SocialLink}">
+                                                        <Button Content="{Binding Name}" Padding="10,4" Margin="3" FontSize="12" ToolTip="{Binding Url}"
+                                                                AutomationProperties.HelpText="{Binding Url}"
+                                                                Command="{Binding DataContext.OpenSocialCommand, RelativeSource={RelativeSource AncestorType=ItemsControl, AncestorLevel=2}}"
+                                                                CommandParameter="{Binding}"/>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
                         </StackPanel>
                     </Grid>
                 </Border>
