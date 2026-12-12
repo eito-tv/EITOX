@@ -1,11 +1,12 @@
-# Créditos — EITOX 0.6.0-beta.1
+# Créditos — EITOX 0.6.0-beta.2
 
-## Creador
+## Creador y autor original
 **Eito** — idea, dirección del proyecto, diseño, desarrollo, integración y pruebas.
 
-## Colaborador
-**Juan Manuel Velasco Duque** — ayudó a evitar que partes del proyecto se rompieran durante el desarrollo, revisó la seguridad del
-código interno y dio apoyo técnico.
+## Codesarrollador
+**Juan Manuel Velasco Duque** — desarrollo de correcciones y mejoras, coordinación del equipo, auditorías de código y de
+seguridad, revisión de cambios y diseño UI/UX: auditoría de la interfaz, propuesta de la 0.7 y accesibilidad.
+GitHub: https://github.com/JuanVelasco-tsx
 
 ## Herramientas de IA
 Durante el desarrollo se usaron **ChatGPT**, **Claude** y **DeepSeek** como herramientas para acelerar la

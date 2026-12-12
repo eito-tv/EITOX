@@ -15,6 +15,16 @@ Aquí quedan las dos últimas semanas. Las entradas anteriores están, sin cambi
 
 ---
 
+## 2026-12-12 — Créditos con fichas del equipo (DU24, pendiente de Eito)
+Claude Code (Opus 5.5) para Juan · feat/creditos-equipo · 1 commit
+- La tarjeta «Créditos» de Feedback muestra fichas por persona (nombre, rol, aportes y enlaces): Eito primero, como creador y autor original, con sus redes de `Branding.Socials`; Juan como codesarrollador, con su GitHub. Debajo, sin cambios, IA, componentes de terceros y el aviso de Valve. Los enlaces siguen la regla de siempre: solo los `https` tienen botón (`PublicLink`).
+- `Branding.Team` (nuevo, `Contributor`) sustituye las dos primeras líneas de `Branding.Credits`; `CREDITOS.md` dice lo mismo.
+- No cambian la página «Eito» (su marca personal) ni nada fuera de Feedback.
+- Validación: `dotnet test` 601/601; capturas de Feedback en la edición Beta a 1400×860 y 1280×672 en un sandbox (las fichas pasan de línea y no se cortan).
+- Pendiente: que Eito apruebe el rol y el texto (DU24); las redes de Juan, cuando las pase.
+
+---
+
 ## 2026-12-10 — Versión 0.6.0-beta.2
 Claude Code (Opus 5.5) para Juan · chore/version-beta2 · 1 commit
 - Versión a `0.6.0-beta.2` (`FileVersion` 0.6.0.2) en `Directory.Build.props`, con los valores por defecto de `installer/EITOX.iss`, `LICENSE.txt` y `CHANGELOG.md` (la entrada sin publicar pasa a beta.2, con DU20 en Correcciones). Así el instalador nuevo no se confunde con el de beta.1.

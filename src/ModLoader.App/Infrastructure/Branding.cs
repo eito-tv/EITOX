@@ -32,11 +32,18 @@ public static class Branding
     /// <summary>Public feedback channel (an https invite to the beta channel). Null: the Feedback page asks to send it to Eito directly.</summary>
     public static string? FeedbackUrl => null;
 
-    /// <summary>Credits shown on the Feedback page (same text as CREDITOS.md).</summary>
+    /// <summary>The people behind EITOX, on the Feedback page (same text as CREDITOS.md). Eito goes first: he is the creator and original author.</summary>
+    public static readonly IReadOnlyList<Contributor> Team =
+    [
+        new("Eito", "Creador y autor original", "Idea, dirección, diseño, desarrollo, integración y pruebas.", Socials),
+        new("Juan Manuel Velasco Duque", "Codesarrollador",
+            "Desarrollo de correcciones y mejoras, coordinación del equipo, auditorías de código y de seguridad, revisión de cambios y diseño UI/UX: auditoría de la interfaz, propuesta de la 0.7 y accesibilidad.",
+            [("GitHub", "https://github.com/JuanVelasco-tsx")]),
+    ];
+
+    /// <summary>The rest of the credits, under the team on the Feedback page (same text as CREDITOS.md).</summary>
     public static readonly IReadOnlyList<string> Credits =
     [
-        "Creado y desarrollado por Eito: idea, dirección, diseño, integración y pruebas.",
-        "Juan Manuel Velasco Duque, colaborador: ayudó a evitar que partes del proyecto se rompieran durante el desarrollo, revisó la seguridad del código interno y dio apoyo técnico.",
         "Herramientas de IA usadas durante el desarrollo: ChatGPT, Claude y DeepSeek, para investigar, programar, revisar y resolver problemas. Las decisiones, la integración y las pruebas se hicieron dentro del proyecto.",
         "Componentes de terceros: .NET y WPF (MIT), CommunityToolkit.Mvvm (MIT), ONNX Runtime (MIT) el modelo anime-segmentation de SkyTNT (Apache-2.0) y RAD Video Tools de Epic Games (para Fondos); estos dos se descargan aparte. Detalle en THIRD-PARTY-NOTICES.",
         "EITOX es un proyecto independiente: no es un producto oficial de Valve ni de Turtle Rock Studios. Left 4 Dead 2 y Steam son marcas de Valve Corporation.",
@@ -56,6 +63,9 @@ public static class Branding
         }
     }
 }
+
+/// <summary>One person in the credits. Links follow the same rule as <see cref="Branding.Socials"/>: only https ones get a button.</summary>
+public sealed record Contributor(string Name, string Role, string Summary, IReadOnlyList<(string Name, string? Url)> Links);
 
 /// <summary>Reads the icon embedded in the installed game's executable, so EITOX never ships Valve artwork.</summary>
 public static class GameIconLoader

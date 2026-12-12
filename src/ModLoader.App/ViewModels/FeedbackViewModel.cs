@@ -5,10 +5,14 @@ using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ModLoader.App.Infrastructure;
+using ModLoader.Services;
 
 namespace ModLoader.App.ViewModels;
 
 public sealed record FeedbackKind(string Title, string Hint, string Glyph);
+
+/// <summary>A person in the credits, with only the links that can be opened.</summary>
+public sealed record TeamMember(string Name, string Role, string Summary, IReadOnlyList<SocialLink> Links);
 
 /// <summary>
 /// «Feedback»: what the beta is, a simple way to write a report (copied or saved as a text file, there is no server
@@ -54,7 +58,13 @@ public sealed partial class FeedbackViewModel : PageViewModel
 
     public bool HasFeedbackUrl => Branding.FeedbackUrl is not null;
 
+    public IReadOnlyList<TeamMember> Team { get; } =
+        [.. Branding.Team.Select(p => new TeamMember(p.Name, p.Role, p.Summary, [.. PublicLink.Usable(p.Links).Select(l => new SocialLink(l.Name, l.Url))]))];
+
     public IReadOnlyList<string> Credits { get; } = Branding.Credits;
+
+    [RelayCommand]
+    private void OpenLink(SocialLink link) => Guard(() => Branding.Open(link?.Url));
 
     [RelayCommand]
     private void ChooseKind(FeedbackKind kind) => Kind = kind;
