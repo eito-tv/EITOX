@@ -38,7 +38,7 @@ public static class Branding
         new("Eito", "Creador y autor original", "Idea, dirección, diseño, desarrollo, integración y pruebas.", Socials),
         new("Juan Manuel Velasco Duque", "Codesarrollador",
             "Desarrollo de correcciones y mejoras, coordinación del equipo, auditorías de código y de seguridad, revisión de cambios y diseño UI/UX: auditoría de la interfaz, propuesta de la 0.7 y accesibilidad.",
-            [("GitHub", "https://github.com/JuanVelasco-tsx")]),
+            [("GitHub", "https://github.com/JuanVelasco-tsx"), ("Instagram", "https://www.instagram.com/juanvelasco.tsx")]),
     ];
 
     /// <summary>The rest of the credits, under the team on the Feedback page (same text as CREDITOS.md).</summary>
