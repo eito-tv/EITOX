@@ -15,6 +15,25 @@ Aquí quedan las dos últimas semanas. Las entradas anteriores están, sin cambi
 
 ---
 
+## 2026-12-12 — Prueba de concepto de la Biblioteca: medición de `main` (DU19, jornada 1 de 4)
+Claude Code (Opus 5.5) para Juan · poc/medicion (sin fusionar) y docs/poc-medicion-main · 1 commit cada una
+- DU19: tiempo máximo de 4 jornadas, decidido por Juan.
+- `poc/medicion`: `EITOX --perf <csv>` (desplazamiento de 10 s a velocidad fija en lista y cuadrícula, memoria, búsqueda y seleccionar todos), `scripts/pruebas/generar-biblioteca.cs` (bibliotecas con la misma semilla, sin material de terceros) y `scripts/medicion/medir-biblioteca.ps1` (calentamiento y mediana de 3).
+- Resultados e interpretación en [auditorias/poc-biblioteca-2026-12-12.md](auditorias/poc-biblioteca-2026-12-12.md). El percentil 95 queda topado a 16,7 ms por el monitor de 60 Hz; se comparan los fotogramas de más de 33 ms, la CPU y la memoria.
+- Hallazgo en `main`: la cuadrícula (vista por defecto) no se virtualiza; 862 MB al abrir la Biblioteca con 1 000 addons y 1,28 GB tras desplazar. La prueba de concepto no lo corrige; opciones en el informe.
+- Restaurada la entrada de la publicación de 0.6.0-beta.2 (#77), que se perdió al resolver el conflicto de #76.
+- Pendiente: punto de control con Juan antes de la jornada 2.
+
+---
+
+## 2026-12-12 — Publicación de 0.6.0-beta.2 para testers
+Claude Code (Opus 5.5) para Juan · chore/publicar-beta2 · 1 commit
+- CHANGELOG con fecha, `CREDITOS.md` con la versión y versión publicada anotada en `ESTADO.md`.
+- Instalador de la edición Beta con `build.ps1` (pruebas incluidas) desde `main` tras esta fusión; copia y SHA-256 en `..\_archive-ModLoader\2026-12-12_release-v0.6.0-beta.2\`; etiqueta `v0.6.0-beta.2` sobre ese commit.
+- No lleva los créditos de #76.
+
+---
+
 ## 2026-12-12 — Créditos con fichas del equipo (DU24, pendiente de Eito)
 Claude Code (Opus 5.5) para Juan · feat/creditos-equipo · 1 commit
 - La tarjeta «Créditos» de Feedback muestra fichas por persona (nombre, rol, aportes y enlaces): Eito primero, como creador y autor original, con sus redes de `Branding.Socials`; Juan como codesarrollador, con su GitHub e Instagram. Debajo, sin cambios, IA, componentes de terceros y el aviso de Valve. Los enlaces siguen la regla de siempre: solo los `https` tienen botón (`PublicLink`).
