@@ -2,7 +2,7 @@
 
 Una entrada por versión, la más nueva arriba. La bitácora de cada sesión de trabajo está en `docs/cambios.md`. Solo se incluyen versiones que existen en git o como ejecutables verificados.
 
-## v0.6.0-beta.2 (sin publicar)
+## v0.6.0-beta.2 (2026-12-12, beta para testers)
 
 Incluye todo lo de 0.6.0-beta.1, que no llegó a publicarse.
 

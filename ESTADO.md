@@ -1,8 +1,9 @@
 # Estado de EITOX
 
-*Actualizado: 2026-12-10*
+*Actualizado: 2026-12-12*
 
 ## Última sesión
+- **2026-12-12 · Beta 0.6.0-beta.2 publicada para testers**: instalador de la edición Beta desde `main` (con DU20), etiqueta `v0.6.0-beta.2` y copia en `..\_archive-ModLoader\`. No lleva los créditos de #76, que esperan a Eito (DU24). Detalle en [docs/cambios.md](docs/cambios.md).
 - **2026-12-10 · Versión 0.6.0-beta.2** (rama `chore/version-beta2`): sube la versión para distinguir el instalador nuevo (con DU20) del de beta.1. Sin cambios de código. Detalle en [docs/cambios.md](docs/cambios.md).
 - **2026-12-10 · Accesibilidad de la beta (DU20)** (#74): foco visible con teclado en toda la app y textos cortados de Herramientas, Biblioteca y Sprays. Juan recorrió la app con Tab en la compilación nueva. Detalle en [docs/cambios.md](docs/cambios.md).
 - **2026-12-10 · Decisiones de la 0.7 anotadas** (#72, solo documentos): DU17 a DU21 cerradas en [DUDAS.md](DUDAS.md) con lo que Eito respondió en #67, y DU23 nueva (sección «Configuración» con accesibilidad, arriba de «Eito»).
@@ -30,7 +31,7 @@
 ## Versión
 - En `main`: **0.6.0-beta.2** (beta.1 más DU20, #74), con la auditoría, las correcciones, el rendimiento y la concha renovada ya integrados (#49, #48, #47, #50). Respaldo previo a esa tanda: tag `pre-mejoras` (= `4c696ae`). Detalle en [docs/auditorias/auditoria-2026-11-13.md §6](docs/auditorias/auditoria-2026-11-13.md) y [docs/planes/plan-mejoras-2026-11-13.md](docs/planes/plan-mejoras-2026-11-13.md).
 - `dotnet test`: 591/591 (2026-12-06, rama `fix/coherencia-marca-y-docs` sobre `56b1e37`).
-- Publicada (instalador entregado a usuarios): **[sin anotar — rellenar al publicar]**.
+- Publicada (instalador entregado a usuarios): **0.6.0-beta.2** (2026-12-12, beta para testers), etiqueta `v0.6.0-beta.2`. Instalador y su SHA-256 en `..\_archive-ModLoader\2026-12-12_release-v0.6.0-beta.2\`.
 - Ramas: en GitHub solo quedan `main` y las de PR abiertos (2026-12-06). Las 12 ramas ya fusionadas se guardaron como etiquetas `archivo/<rama>` antes de borrarlas (`git checkout -b <rama> archivo/<rama>` las recupera); `fix/activar-mods-versus` se borró sin etiqueta porque ya está dentro de `main`.
 
 ## Issue #15 — checklist de la v0.6.0
