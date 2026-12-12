@@ -207,7 +207,7 @@ public sealed partial class ModItemViewModel(ModRecord mod, LibraryStore store, 
             var folders = paths.GroupBy(p => p.Contains('/', StringComparison.Ordinal) ? p[..p.IndexOf('/', StringComparison.Ordinal)] : "(raíz)")
                 .OrderByDescending(g => g.Count())
                 .Select(g => $"{g.Key} {g.Count()}");
-            FilesSummary = $"{paths.Count} archivo(s): {string.Join(" · ", folders)}";
+            FilesSummary = $"{LibraryViewModel.Count(paths.Count, "archivo", "archivos")}: {string.Join(" · ", folders)}";
             FileList = string.Join(Environment.NewLine, paths.Take(200)) + (paths.Count > 200 ? $"{Environment.NewLine}… y {paths.Count - 200} más" : string.Empty);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ModLoaderException or InvalidDataException)
@@ -725,7 +725,7 @@ public sealed partial class LibraryViewModel : PageViewModel
         var warn = chosen.Count(m => StatusOf(m) != CompatStatus.Compatible);
         SelectionText = chosen.Count == 0
             ? "Ningún mod marcado"
-            : $"{chosen.Count} marcado(s) ({SelectedSizeText})" + (warn > 0 ? $" · {warn} con advertencias" : string.Empty);
+            : $"{Count(chosen.Count, "marcado", "marcados")} ({SelectedSizeText})" + (warn > 0 ? $" · {warn} con advertencias" : string.Empty);
         RefreshActions();
     }
 
@@ -737,7 +737,7 @@ public sealed partial class LibraryViewModel : PageViewModel
         _packageOutdated = File.Exists(PackagePath) && packaged.Any(m => m.ModifiedUtc > File.GetLastWriteTimeUtc(PackagePath));
         PackageText = gs is null ? "Juego no encontrado"
             : packaged.Count == 0 ? "Todavía no has creado tu paquete"
-            : $"{packaged.Count} mod(s) instalados en tu juego";
+            : $"{Count(packaged.Count, "mod instalado", "mods instalados")} en tu juego";
     }
 
     /// <summary>
@@ -779,7 +779,7 @@ public sealed partial class LibraryViewModel : PageViewModel
             var (duplicates, odd) = await Task.Run(() => (ConflictDetector.FindDuplicates(mods), game is null ? [] : LibraryScanner.FindUnsupported(game)));
             _duplicates = PackageGuide.DescribeDuplicates(mods, duplicates);
             UnsupportedText = odd.Count == 0 ? string.Empty
-                : $"{odd.Count} elemento(s) de tu carpeta addons no son mods que el juego cargue: " +
+                : (odd.Count == 1 ? "1 elemento de tu carpeta addons no es un mod que el juego cargue: " : $"{odd.Count} elementos de tu carpeta addons no son mods que el juego cargue: ") +
                   string.Join("; ", odd.Take(4).Select(o => $"{Path.GetFileName(o.Path)} ({o.Reason})")) + (odd.Count > 4 ? "…" : string.Empty);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -823,7 +823,7 @@ public sealed partial class LibraryViewModel : PageViewModel
     {
         var mods = Chosen();
         if (mods.Count == 0 || !Dialogs.Confirm("Quitar del juego",
-                $"Se quitarán del paquete y se desactivarán por completo {mods.Count} mod(s):{Environment.NewLine}{string.Join(Environment.NewLine, mods.Take(8).Select(m => "• " + m.DisplayTitle))}{Environment.NewLine}{Environment.NewLine}Los archivos no se borran. ¿Continuar?"))
+                $"Se quitarán del paquete y se desactivarán por completo {Count(mods.Count, "mod", "mods")}:{Environment.NewLine}{string.Join(Environment.NewLine, mods.Take(8).Select(m => "• " + m.DisplayTitle))}{Environment.NewLine}{Environment.NewLine}Los archivos no se borran. ¿Continuar?"))
         {
             return;
         }
@@ -874,7 +874,7 @@ public sealed partial class LibraryViewModel : PageViewModel
             return;
         }
 
-        Status = $"{working}: {plan.Included.Count} mod(s)…";
+        Status = $"{working}: {Count(plan.Included.Count, "mod", "mods")}…";
         var progress = MountProgressTo(working);
         var result = await Task.Run(() => engine.ApplyVersusPlan(plan, progress));
         _checked.Clear();
@@ -886,8 +886,8 @@ public sealed partial class LibraryViewModel : PageViewModel
         await State.ReloadLibraryAsync();
         Status = result.Mounted.Count == 0
             ? "✓ Paquete Versus quitado: el juego vuelve a como estaba."
-            : $"✓ Paquete instalado con {result.Mounted.Count} mod(s)" +
-              (result.Excluded.Count > 0 ? $" · {result.Excluded.Count} no incluido(s)" : string.Empty) +
+            : $"✓ Paquete instalado con {Count(result.Mounted.Count, "mod", "mods")}" +
+              (result.Excluded.Count > 0 ? $" · {Count(result.Excluded.Count, "no incluido", "no incluidos")}" : string.Empty) +
               ". Reinicia el juego para verlo.";
     }
 
@@ -914,7 +914,7 @@ public sealed partial class LibraryViewModel : PageViewModel
         }
 
         Rebuild();
-        Status = targets.Count == 0 ? "No hay mods nuevos que marcar." : $"✓ {targets.Count} mod(s) marcados.";
+        Status = targets.Count == 0 ? "No hay mods nuevos que marcar." : $"✓ {Count(targets.Count, "mod marcado", "mods marcados")}.";
     }
 
     /// <summary>Title and text of the offer «Desmarcar todos» makes when only the package is left ticked (also used by --screenshots).</summary>
@@ -1022,7 +1022,7 @@ public sealed partial class LibraryViewModel : PageViewModel
         }
 
         if (plan.Conflicts.Count > 0 && !Dialogs.Confirm("Conflictos detectados",
-                $"El addon reemplaza {plan.Conflicts.Count} archivo(s) que ya usan otros mods activos, por ejemplo:{Environment.NewLine}" +
+                $"El addon reemplaza {Count(plan.Conflicts.Count, "archivo", "archivos")} que ya usan otros mods activos, por ejemplo:{Environment.NewLine}" +
                 string.Join(Environment.NewLine, plan.Conflicts.Take(6).Select(c => $"• {c.InternalPath}")) + $"{Environment.NewLine}{Environment.NewLine}¿Instalar de todos modos?"))
         {
             return;
@@ -1085,7 +1085,7 @@ public sealed partial class LibraryViewModel : PageViewModel
             return;
         }
 
-        if (plan.Conflicts.Count > 0 && !Dialogs.Confirm("Conflictos detectados", $"Reemplaza {plan.Conflicts.Count} archivo(s) de mods activos. ¿Instalar de todos modos?"))
+        if (plan.Conflicts.Count > 0 && !Dialogs.Confirm("Conflictos detectados", $"Reemplaza {Count(plan.Conflicts.Count, "archivo", "archivos")} de mods activos. ¿Instalar de todos modos?"))
         {
             return;
         }
@@ -1139,7 +1139,7 @@ public sealed partial class LibraryViewModel : PageViewModel
             if (plan.Conflicts.Count == 0 && plan.ModelMixes.Count == 0)
             {
                 ConflictText = plan.IdenticalFiles.Count > 0
-                    ? $"Sin conflictos. {plan.IdenticalFiles.Count} archivo(s) compartidos son idénticos: no son un problema."
+                    ? (plan.IdenticalFiles.Count == 1 ? "Sin conflictos. 1 archivo compartido es idéntico: no es un problema." : $"Sin conflictos. {plan.IdenticalFiles.Count} archivos compartidos son idénticos: no son un problema.")
                     : "Sin conflictos entre los mods del paquete.";
                 Status = ConflictText;
                 return;
@@ -1176,7 +1176,7 @@ public sealed partial class LibraryViewModel : PageViewModel
         var conflicts = await Task.Run(() => ConflictDetector.FindConflicts(active));
         var titles = library.ToDictionary(m => m.Id, m => m.DisplayTitle);
         var lines = conflicts.GroupBy(c => string.Join(" ↔ ", c.ModIds.Select(id => titles.GetValueOrDefault(id, id))))
-            .Select(g => $"{g.Key}: {g.Count()} archivo(s)")
+            .Select(g => $"{g.Key}: {Count(g.Count(), "archivo", "archivos")}")
             .ToList();
         ConflictText = lines.Count == 0 ? "Sin conflictos: marca mods para revisarlos antes de crear el paquete." : string.Join(Environment.NewLine, lines);
         Status = ConflictText.Split(Environment.NewLine)[0];
@@ -1253,6 +1253,9 @@ public sealed partial class LibraryViewModel : PageViewModel
             Guard(() => ExternalApps.ShowInExplorer(path));
         }
     }
+
+    /// <summary>«1 archivo», «3 archivos»: no «(s)» on screen (auditoría de interfaz §4.2).</summary>
+    internal static string Count(int n, string one, string many) => $"{n} {(n == 1 ? one : many)}";
 
     [RelayCommand]
     private void SelectAllVisible()
