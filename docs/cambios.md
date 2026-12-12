@@ -15,6 +15,14 @@ Aquí quedan las dos últimas semanas. Las entradas anteriores están, sin cambi
 
 ---
 
+## 2026-12-12 — Publicación de 0.6.0-beta.2 para testers
+Claude Code (Opus 5.5) para Juan · chore/publicar-beta2 · 1 commit
+- CHANGELOG con fecha, `CREDITOS.md` con la versión y versión publicada anotada en `ESTADO.md`.
+- Instalador de la edición Beta con `build.ps1` (pruebas incluidas) desde `main` tras esta fusión; copia y SHA-256 en `..\_archive-ModLoader\2026-12-12_release-v0.6.0-beta.2\`; etiqueta `v0.6.0-beta.2` sobre ese commit.
+- No lleva los créditos de #76: esperan la aprobación de Eito (DU24).
+
+---
+
 ## 2026-12-10 — Versión 0.6.0-beta.2
 Claude Code (Opus 5.5) para Juan · chore/version-beta2 · 1 commit
 - Versión a `0.6.0-beta.2` (`FileVersion` 0.6.0.2) en `Directory.Build.props`, con los valores por defecto de `installer/EITOX.iss`, `LICENSE.txt` y `CHANGELOG.md` (la entrada sin publicar pasa a beta.2, con DU20 en Correcciones). Así el instalador nuevo no se confunde con el de beta.1.

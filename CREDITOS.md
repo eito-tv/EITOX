@@ -1,4 +1,4 @@
-# Créditos — EITOX 0.6.0-beta.1
+# Créditos — EITOX 0.6.0-beta.2
 
 ## Creador
 **Eito** — idea, dirección del proyecto, diseño, desarrollo, integración y pruebas.
