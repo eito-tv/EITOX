@@ -1,6 +1,6 @@
 # Estado de EITOX
 
-*Actualizado: 2026-12-10*
+*Actualizado: 2026-12-12*
 
 ## Última sesión
 - **2026-12-12 · Créditos con fichas del equipo** (rama `feat/creditos-equipo`): Eito como creador y autor original y Juan como codesarrollador, en la tarjeta «Créditos» de Feedback. Espera la aprobación de Eito (DU24). Detalle en [docs/cambios.md](docs/cambios.md).
@@ -31,7 +31,7 @@
 ## Versión
 - En `main`: **0.6.0-beta.2** (beta.1 más DU20, #74), con la auditoría, las correcciones, el rendimiento y la concha renovada ya integrados (#49, #48, #47, #50). Respaldo previo a esa tanda: tag `pre-mejoras` (= `4c696ae`). Detalle en [docs/auditorias/auditoria-2026-11-13.md §6](docs/auditorias/auditoria-2026-11-13.md) y [docs/planes/plan-mejoras-2026-11-13.md](docs/planes/plan-mejoras-2026-11-13.md).
 - `dotnet test`: 591/591 (2026-12-06, rama `fix/coherencia-marca-y-docs` sobre `56b1e37`).
-- Publicada (instalador entregado a usuarios): **[sin anotar — rellenar al publicar]**.
+- Publicada (instalador entregado a usuarios): **0.6.0-beta.2** (2026-12-12, beta para testers), etiqueta `v0.6.0-beta.2`. Instalador y su SHA-256 en `..\_archive-ModLoader\2026-12-12_release-v0.6.0-beta.2\`.
 - Ramas: en GitHub solo quedan `main` y las de PR abiertos (2026-12-06). Las 12 ramas ya fusionadas se guardaron como etiquetas `archivo/<rama>` antes de borrarlas (`git checkout -b <rama> archivo/<rama>` las recupera); `fix/activar-mods-versus` se borró sin etiqueta porque ya está dentro de `main`.
 
 ## Issue #15 — checklist de la v0.6.0
