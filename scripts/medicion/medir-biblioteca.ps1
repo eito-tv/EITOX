@@ -17,6 +17,9 @@ param(
 # measure goes to resumen.csv. Close EITOX and other heavy programs first, and do not use the PC meanwhile.
 $ErrorActionPreference = 'Stop'
 if (Get-Process EITOX -ErrorAction SilentlyContinue) { throw 'Cierra EITOX antes de medir: otra instancia cambia las cifras.' }
+# «powershell -File» passes a comma list as one string.
+if ($Exe.Count -eq 1) { $Exe = $Exe[0] -split ',' }
+if ($Etiquetas.Count -eq 1) { $Etiquetas = $Etiquetas[0] -split ',' }
 if (-not $Etiquetas) { $Etiquetas = 1..$Exe.Count | ForEach-Object { "exe$_" } }
 if ($Etiquetas.Count -ne $Exe.Count) { throw 'Hace falta una etiqueta por ejecutable.' }
 New-Item -ItemType Directory -Force -Path $Salida | Out-Null
