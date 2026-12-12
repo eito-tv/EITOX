@@ -62,6 +62,77 @@ La Biblioteca se abre en cuadrícula (`IsGridView = true` por defecto) y la cuad
   2. Decodificar las miniaturas de las tarjetas al tamaño real de la tarjeta. Es barato, pero solo reduce el problema.
   3. Abrir en lista por defecto. Es una decisión de producto, de Eito.
 
-## Siguiente paso
+---
 
-Punto de control con Juan antes de la jornada 2: la piel en `poc/refugio-minimalista`.
+# Jornada 2 — la piel y la comparación
+
+*2026-12-12 · Rama `poc/refugio-minimalista` (sale de `poc/medicion`; no se fusiona)*
+
+## Qué lleva la piel
+
+- **Paleta de §4.3:** cuatro tonos de superficie, filete de 1 px y borde de control `#64718a`. Un color por papel:
+  - cian: selección y foco;
+  - claro `#e8edf5` con texto oscuro: la acción primaria;
+  - verde, ámbar y rojo: estados;
+  - arcoíris: solo el logo y el borde de «Jugar».
+- **Geometría y tipos:** esquinas rectas; escala de 5 tamaños (12, 13, 14, 16 y 20).
+- **Fuentes:** Rubik en todo el texto y Silkscreen en los títulos de página y el logo, incrustadas (SIL OFL 1.1).
+- **Botones:** 36 px, 32 en listas y 44 en «Jugar» (DU18).
+- **Movimiento:** el paso del ratón cambia solo el tono, sin animaciones, así que nada se mueve con los efectos de Windows apagados.
+- **Biblioteca:**
+  - los colores escritos a mano pasan a la paleta;
+  - el botón del paquete deja de cambiar de color (verde, azul o violeta) y es siempre la acción primaria clara;
+  - los 13 plurales con «(s)» se escriben bien.
+- **Alcance del diff:** `Themes/Theme.xaml`, `Views/LibraryPage.xaml`, la barra lateral de `MainWindow.xaml`, las dos fuentes y los textos de `LibraryViewModel`. No toca la lógica. `dotnet test`: 601/601.
+
+## Mejoras de §4.7 que ya se pueden contar
+
+| Medida | `main` | Piel | Objetivo |
+|---|---|---|---|
+| Colores escritos a mano en `LibraryPage.xaml` | 42 | 0 | 0 ✓ |
+| Radios de esquina en la Biblioteca | 8 | 1 (0 px); el interruptor, aparte | 1 ✓ |
+| Tamaños de letra en la Biblioteca | 12 (de 9 a 40) | 5 (de 12 a 20) | 5, mínimo 12 ✓ |
+| Variantes de botón | 5 más las de la barra del paquete | 4: secundario, primario, sin borde y peligro. «Jugar» es el primario con borde arcoíris | 4 ✓ |
+| Plurales con «(s)» en `LibraryViewModel` | 13 | 0 | 0 ✓ |
+| Colores con más de un papel | Cian para acción y selección | Cian solo para selección y foco, salvo la barra de progreso (pendiente) | Ninguno: casi |
+| Contraste del texto (peor caso) | — | 4,97:1 (rojo sobre Superpuesto) | ≥4,5:1 ✓ |
+| Contraste del borde de control (peor caso) | Por debajo de 3:1 (A2) | 3,28:1 | ≥3:1 ✓ |
+
+## Rendimiento: el método tuvo que cambiar
+
+- **El problema:** la primera comparación enfrentaba las cifras de `main` de la jornada 1 con las de la piel medidas dos horas después, y daba la piel entre un 11 y un 54 % más cara en CPU y hasta el doble de lenta al buscar.
+- **Por qué no valía:** al volver a medir `main` con el mismo ejecutable y los mismos datos, también había empeorado. La CPU de la cuadrícula con 500 pasó de 3,7 % a 5,9 % y la búsqueda de 82 a 99 ms. El estado del PC cambia entre sesiones.
+- **La corrección:** `medir-biblioteca.ps1` mide ahora las ramas **alternadas en la misma sesión** (main, piel, main, piel…). Las cifras de la jornada 1 sirven para describir `main`, no para compararlo.
+- **La sospecha de la fuente:** se midió también la piel con la fuente de `main` (Segoe UI) para aislar Rubik, porque es una fuente variable y WPF no las maneja del todo bien. Alternando, no hay una diferencia clara entre las dos.
+
+Medición alternada (mediana de 3; entre corchetes, la diferencia frente a `main`):
+
+| Medida | 100 | 500 | 1 000 |
+|---|---|---|---|
+| CPU al desplazar la lista | 14,5 → 14,1 % [−3 %] | 12,4 → 11,2 % [−10 %] | 8,9 → 8,3 % [−8 %] |
+| CPU al desplazar la cuadrícula | 11,4 → 10,3 % [−10 %] | 4,2 → 3,0 % [−29 %] | 4,7 → 4,2 % [−12 %] |
+| Memoria al abrir la Biblioteca | 256 → 244 MB [−5 %] | 519 → 520 MB [0 %] | 868 → 858 MB [−1 %] |
+| Memoria tras desplazar | 412 → 391 MB [−5 %] | 987 → 1 006 MB [+2 %] | 1 285 → 1 291 MB [+1 %] |
+| Búsqueda | 171 → 82 ms [−52 %] | 99 → 62 ms [−38 %] | 66 → 60 ms [−9 %] |
+| Borrar la búsqueda | 90 → 62 ms | 45 → 49 ms [+10 %] | 106 → 115 ms [+8 %] |
+| «Seleccionar todos» | 30 → 28 ms | 23 → 21 ms | 43 → 44 ms |
+| Fotogramas de más de 33 ms, lista | 31,5 → 15,4 % | 1,0 → 0,8 % | 1,0 → 1,4 % |
+| Fotogramas de más de 33 ms, cuadrícula | 17,8 → 0,7 % | 0,3 → 0,2 % | 0,2 → 0,7 % |
+
+**Lectura.**
+- **Criterio §4.7.2:** la piel cumple. La CPU y la memoria no empeoran más de un 10 % en ningún tamaño, y la búsqueda no es más lenta. La CPU incluso baja, quizá porque las tarjetas ya no tienen esquinas redondeadas ni animaciones en el paso del ratón. Es una hipótesis; no está medida por separado.
+- **«Borrar la búsqueda»:** sube un 8–10 % con 500 y 1 000, dentro del ruido. Los rangos de las tres medidas se solapan: con 500, `main` dio de 42 a 71 ms y la piel de 44 a 107.
+- **Fotogramas lentos:** con 100 addons varían muchísimo en las dos ramas, de 0,2 a 38 %. Con 500 y 1 000 las diferencias son de 1 a 3 fotogramas de unos 600. No permiten concluir nada a esa resolución.
+
+## Pendiente para la jornada 3
+
+- **Adaptabilidad:** ventanas de 1024×600, 1280×672 y 1400×860, y escalados del 100, 125 y 150 %. Incluye la nitidez de Silkscreen a 125 % y cómo dibuja WPF los pesos de Rubik, que como fuente variable sale con su instancia por defecto y la negrita sintetizada.
+- **Accesibilidad:** recorrido con Tab, Narrador, objetivos de al menos 24×24 px, y sin animaciones con los efectos de Windows apagados.
+- **Integridad funcional:** buscar, filtrar, ordenar, favoritos, marcar, seleccionar todos, conflictos, crear paquete, detalle y menú, igual que en `main`.
+- **Lo que falta de la piel:**
+  - los íconos de navegación en pixel art (necesitan arte, no los dibujo yo);
+  - la línea de luz de 1 px en lo elevado;
+  - los colores de los estados, que vienen del conversor `Tone` en C# (el azul de «info» no está en la paleta);
+  - la barra de progreso, todavía cian;
+  - el texto completo de la OFL, que hay que añadir junto a las fuentes antes de distribuirlas.
+- **Sesiones con jugadores (3 a 5):** dependen de Juan.

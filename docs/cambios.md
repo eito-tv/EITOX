@@ -15,6 +15,16 @@ Aquí quedan las dos últimas semanas. Las entradas anteriores están, sin cambi
 
 ---
 
+## 2026-12-12 — Prueba de concepto de la Biblioteca: la piel (DU19, jornada 2 de 4)
+Claude Code (Opus 5.5) para Juan · poc/refugio-minimalista y poc/medicion (sin fusionar), docs/poc-jornada-2 · 4 commits en las ramas de prueba y 1 de documentos
+- `poc/refugio-minimalista`: paleta de §4.3 con un color por papel, esquinas rectas, escala de 5 tamaños, Rubik y Silkscreen incrustadas, botones de 36/32/44 px y sin animación en el paso del ratón; la Biblioteca pasa de 42 colores escritos a mano a 0 y sin plurales «(s)». Sin cambios de lógica; `dotnet test` 601/601.
+- La primera comparación daba la piel más lenta, pero `main` medido otra vez también había empeorado: deriva del PC entre sesiones. `medir-biblioteca.ps1` alterna ahora las ramas en la misma sesión; medida así, la piel no empeora CPU, memoria ni búsqueda (§4.7.2).
+- Rubik frente a Segoe UI en la misma piel: sin diferencia clara al medir alternando.
+- Detalle en [auditorias/poc-biblioteca-2026-12-12.md](auditorias/poc-biblioteca-2026-12-12.md).
+- Pendiente (jornada 3): adaptabilidad y escalado (Silkscreen a 125 %, pesos de Rubik), accesibilidad (Tab, Narrador, 24×24 px), integridad funcional y lo que falta de la piel (íconos de pixel art, colores de `Tone`, barra de progreso, texto de la OFL).
+
+---
+
 ## 2026-12-12 — Prueba de concepto de la Biblioteca: medición de `main` (DU19, jornada 1 de 4)
 Claude Code (Opus 5.5) para Juan · poc/medicion (sin fusionar) y docs/poc-medicion-main · 1 commit cada una
 - DU19: tiempo máximo de 4 jornadas, decidido por Juan.
