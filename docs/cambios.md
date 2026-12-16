@@ -15,6 +15,17 @@ Aquí quedan las dos últimas semanas. Las entradas anteriores están, sin cambi
 
 ---
 
+## 2026-12-16 — Prueba de concepto de la Biblioteca: comprobación (DU19, jornada 3 de 4)
+Claude Code (Opus 5.5) para Juan · poc/medicion y poc/refugio-minimalista (sin fusionar), docs/poc-jornada-3 · 4 commits en las ramas de prueba y 1 de documentos
+- Herramientas en `poc/medicion`: `EITOX --a11y <csv>` (controles alcanzables con Tab, lo que lee Narrador, tamaño y foco) y `EITOX_SCREENSHOT_DPI` para capturar a 125 y 150 %.
+- Piel: nombres accesibles para las cifras de la cabecera y los botones del detalle (7 sin nombre en `main`); las animaciones de la ventana usan las duraciones de §4.3 y valen cero con «Efectos de animación» apagado; la barra de progreso deja el cian.
+- Capturas a 1024×600, 1280×672 y 1400×860, a 100, 125 y 150 %, de `main` y de la piel: sin textos cortados en ninguna.
+- No cumple: Silkscreen a 20 px no cae en su rejilla de píxeles (grises a 100 %, trazos desiguales a 125 %), y Narrador no anuncia los avisos (tampoco en `main`). Alternativas de Silkscreen en el informe: [auditorias/poc-biblioteca-2026-12-12.md](auditorias/poc-biblioteca-2026-12-12.md).
+- Validación: `dotnet test` 601/601 en la piel.
+- Pendiente (jornada 4): elegir y aplicar la alternativa de Silkscreen, avisos para Narrador si cabe, prueba en el monitor de Juan a 125 % y con los efectos apagados, y preparar la sesión con jugadores.
+
+---
+
 ## 2026-12-12 — Prueba de concepto de la Biblioteca: la piel (DU19, jornada 2 de 4)
 Claude Code (Opus 5.5) para Juan · poc/refugio-minimalista y poc/medicion (sin fusionar), docs/poc-jornada-2 · 4 commits en las ramas de prueba y 1 de documentos
 - `poc/refugio-minimalista`: paleta de §4.3 con un color por papel, esquinas rectas, escala de 5 tamaños, Rubik y Silkscreen incrustadas, botones de 36/32/44 px y sin animación en el paso del ratón; la Biblioteca pasa de 42 colores escritos a mano a 0 y sin plurales «(s)». Sin cambios de lógica; `dotnet test` 601/601.

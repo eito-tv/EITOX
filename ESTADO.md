@@ -1,8 +1,9 @@
 # Estado de EITOX
 
-*Actualizado: 2026-12-12*
+*Actualizado: 2026-12-16*
 
 ## Última sesión
+- **2026-12-16 · Prueba de concepto de la Biblioteca, jornada 3 de 4** (DU19, ramas `poc/*`, sin fusionar): comprobación de los criterios obligatorios de §4.7. Cumplen integridad, rendimiento, contraste, foco visible, nombres para Narrador (la piel corrige 7 botones sin nombre de `main`), 24×24 px y textos sin cortar. Falta: Silkscreen no sale nítida a 20 px ni a 125 % (hay que elegir alternativa, §4.6) y Narrador no anuncia los avisos (tampoco en `main`). Detalle en [docs/auditorias/poc-biblioteca-2026-12-12.md](docs/auditorias/poc-biblioteca-2026-12-12.md).
 - **2026-12-12 · Prueba de concepto de la Biblioteca, jornada 2 de 4** (DU19, rama `poc/refugio-minimalista`, sin fusionar): piel «El Refugio — Minimalismo temático» en la Biblioteca y la barra lateral. Medida alternando con `main` en la misma sesión, no empeora CPU, memoria ni búsqueda (criterio §4.7.2 cumplido). Las mejoras contables de §4.7 se cumplen salvo la barra de progreso, aún cian. Método corregido: comparar sesiones distintas no vale (deriva del PC). Detalle y pendientes de la jornada 3 en [docs/auditorias/poc-biblioteca-2026-12-12.md](docs/auditorias/poc-biblioteca-2026-12-12.md).
 - **2026-12-12 · Prueba de concepto de la Biblioteca, jornada 1 de 4** (DU19, rama `poc/medicion`, sin fusionar): medición reproducible de `main` con 100, 500 y 1 000 addons generados. Hallazgo: la cuadrícula no se virtualiza y la memoria crece con la biblioteca (862 MB al abrir la Biblioteca con 1 000 addons). Resultados en [docs/auditorias/poc-biblioteca-2026-12-12.md](docs/auditorias/poc-biblioteca-2026-12-12.md).
 - **2026-12-12 · Créditos con fichas del equipo** (#76, fusionado por Juan): Eito como creador y autor original y Juan como codesarrollador, en la tarjeta «Créditos» de Feedback y al pie de la página «Eito». DU24 sigue abierta hasta que conste la aprobación de Eito. No están en el instalador de 0.6.0-beta.2. Detalle en [docs/cambios.md](docs/cambios.md).
