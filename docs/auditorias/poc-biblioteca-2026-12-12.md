@@ -136,3 +136,55 @@ Medición alternada (mediana de 3; entre corchetes, la diferencia frente a `main
   - la barra de progreso, todavía cian;
   - el texto completo de la OFL, que hay que añadir junto a las fuentes antes de distribuirlas.
 - **Sesiones con jugadores (3 a 5):** dependen de Juan.
+
+---
+
+# Jornada 3 — comprobación de los criterios obligatorios
+
+*2026-12-16 · Ramas `poc/medicion` y `poc/refugio-minimalista` (sin fusionar)*
+
+## Herramientas nuevas (en `poc/medicion` y traídas a la piel)
+
+- **`EITOX --a11y <csv>`:** recorre los controles de la Biblioteca que se alcanzan con Tab, en lista, en cuadrícula y con el detalle abierto. De cada uno anota lo que lee Narrador (el nombre de su `AutomationPeer`), su tamaño y si dibuja el anillo de foco.
+- **`EITOX_SCREENSHOT_DPI=120|144`:** dibuja las capturas al 125 % o al 150 % de densidad.
+  - Es una aproximación: el texto se dibuja a esa densidad, pero el redondeo de la maqueta sigue al monitor.
+  - Para el escalado real hay que mirar la app en un monitor a ese escalado. El PC de Juan está a 125 %.
+
+## Resultado por criterio (§4.7)
+
+| Criterio obligatorio | Resultado | Detalle |
+|---|---|---|
+| 1. Integridad funcional | Cumple | `dotnet test` 601/601. El diff frente a `main` solo toca `Theme.xaml`, `LibraryPage.xaml`, la barra lateral, las fuentes, los textos de `LibraryViewModel` (plurales) y las duraciones del movimiento: ninguna lógica. Las capturas recorren todos los filtros, el detalle, la cuadrícula, la selección, el aviso de vanilla y el editor de paquetes sin errores; `--perf` busca, marca y desmarca. Sin probar: crear un paquete de verdad en el juego, que usa el mismo código que `main`. |
+| 2. Rendimiento | Cumple | Jornada 2, medido alternando. |
+| 3a. Contraste | Cumple | Texto ≥4,97:1 y borde de control ≥3,28:1 en todos los tonos. |
+| 3b. Foco visible | Cumple | Los 243 controles alcanzables con Tab dibujan el anillo, salvo el buscador, que lo marca con su borde cian. |
+| 3c. Narrador nombra todos los controles | Cumple tras corregir | `main` tiene 7 botones sin nombre: las cuatro cifras de la cabecera, «Ver en Steam», «Ubicación» y «Desinstalar». La piel les pone nombre y queda en 0. |
+| 3d. Narrador anuncia los avisos | No cumple (tampoco en `main`) | Los avisos y el texto de estado no son regiones activas. En WPF eso pide código (`LiveRegionChanged`), no solo XAML. |
+| 3e. Objetivos de al menos 24×24 px | Cumple | `main` tiene dos por debajo: plegar el menú (16×20) e «Información del límite de peso» (21×16). Con los botones de 36 px de la piel, 0. |
+| 3f. Sin animación con los efectos de Windows apagados | Cumple en el código; sin probar en marcha | La Biblioteca ya no tiene animaciones (`main` tiene 6 entre la página y el tema). Las de la ventana (cambio de página y arranque) usan las duraciones de §4.3, que valen cero si `SystemParameters.ClientAreaAnimation` es falso. Falta verlo con el ajuste apagado, que es una opción del sistema. |
+| 4a. Sin textos cortados a 1024×600, 1280×672 y 1400×860 | Cumple | Igual que en `main`: a 1024×600 las cifras de la cabecera pasan a dos filas en las dos ramas. A 1024×600 el detalle tiene poco alto, el contenido se desplaza y nada se corta, aunque los botones de 36 px le quitan algo de sitio. |
+| 4b. Silkscreen nítida a 100, 125 y 150 % | **No cumple** | A 20 px cada píxel de la fuente mide 2,5 px de pantalla: ya a 100 % salen columnas grises, y a 125 % los trazos tienen anchos desiguales. Según §4.6, hay que aplicar una alternativa antes de seguir. |
+
+## Silkscreen: alternativas
+
+Silkscreen dibuja en una rejilla de 8 píxeles por em: solo es nítida si cada uno de sus píxeles ocupa un número entero de píxeles de pantalla.
+
+| Opción | Coste | Pros | Contras |
+|---|---|---|---|
+| A. Títulos en Rubik; Silkscreen solo en el logotipo | Una línea | Nítido siempre y sin riesgo | Se pierde parte de la identidad en los títulos |
+| B. Tamaño de Silkscreen ajustado al escalado (por ejemplo 16 px a 100 %, 19,2 px a 125 % y 16 px a 150 %), para que cada píxel de la fuente caiga en píxeles enteros | Unas 25 líneas (un conversor con el DPI de la ventana) | Conserva la identidad | Solo se puede comprobar de verdad en un monitor a cada escalado; el tamaño del título cambia un poco según el escalado |
+| C. Rótulos como imagen de pixel art a escala entera | Arte por página | El más fiel al plan | Necesita arte de Eito y no escala con los textos |
+
+Con 16 px (que ya está en la escala) sale nítida a 100 % y a 150 %, pero no a 125 %.
+
+## Lo que falta de la piel
+
+- **Íconos de navegación en pixel art:** necesitan arte.
+- **Línea de luz de 1 px:** no se hizo.
+- **Texto completo de la OFL:** hay que añadirlo junto a las fuentes antes de distribuirlas.
+- **Estado vacío:** su ícono usa el color del filete (`Border`) y casi no se ve. Pasa igual en `main`, y la ilustración temática está prevista.
+- **Hecho:** la barra de progreso ya no es cian. Los colores de `Tone` (azul para «info», naranja para «solo campaña») se quedan: cada uno tiene un único papel.
+
+## Siguiente: jornada 4 (la última)
+
+Aplicar la alternativa de Silkscreen que se elija, hacer que Narrador anuncie los avisos si cabe en el tiempo, comprobar la piel en el monitor de Juan a 125 % y con los efectos de Windows apagados, y dejar preparada la sesión con jugadores. Alto contraste (DU21): sin probar; cambiar el tema de Windows es un ajuste del sistema.
