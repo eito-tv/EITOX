@@ -234,7 +234,7 @@ Los dos lanzadores se probaron. Falta que Juan reclute de 3 a 5 jugadores.
 
 ## Queda sin hacer al cerrar las 4 jornadas
 
-- **Narrador no anuncia los avisos (3d).** Falla también en `main`, así que es un arreglo para `main`, no para la piel.
+- **Narrador no anuncia los avisos (3d).** Fallaba también en `main`, así que se arregló ahí (rama `fix/narrador-avisos`, el mismo día): ahora cada aviso se anuncia al aparecer. La piel lo recibe cuando se rebase sobre `main`.
 - **Pendiente de revisar con Juan:**
   - la piel en su monitor a 125 %;
   - la piel con los efectos de Windows apagados;

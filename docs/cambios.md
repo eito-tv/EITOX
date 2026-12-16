@@ -15,6 +15,17 @@ Aquí quedan las dos últimas semanas. Las entradas anteriores están, sin cambi
 
 ---
 
+## 2026-12-16 — Narrador anuncia los avisos
+Claude Code (Opus 5.5) para Juan · fix/narrador-avisos · 1 commit
+- Los avisos de abajo a la derecha (toasts) ya se anuncian al aparecer. En WPF, marcar una región activa no basta: hay que lanzar `LiveRegionChanged` desde código. Lo hace la propiedad adjunta `LiveNotice.Announce` (`Infrastructure/LiveNotice.cs`) en el texto del aviso. Hallazgo de la prueba de concepto, criterio 3d de §4.7.
+- `--screenshots` muestra ahora un aviso y lo guarda en `toast.png`.
+- Validación:
+  - `scripts/pruebas/escuchar-avisos.cs` escucha lo que Windows recibe para Narrador: 0 anuncios sin el arreglo y 1 con él, con el texto del aviso;
+  - `dotnet test` 601/601.
+- Pendiente: oírlo con Narrador encendido (lo comprueba Juan); los diálogos no lo necesitan porque toman el foco.
+
+---
+
 ## 2026-12-16 — Prueba de concepto de la Biblioteca: Silkscreen y sesión preparada (DU19, jornada 4 de 4)
 Claude Code (Opus 5.5) para Juan · poc/refugio-minimalista (sin fusionar), docs/poc-jornada-4 · 1 commit en la rama de prueba y 1 de documentos
 - Alternativa B, elegida por Juan: el título en Silkscreen se ajusta al escalado para que cada píxel de la fuente ocupe píxeles enteros de pantalla. Mide 16 px a 100 %, 19,2 px a 125 % y 21,3 px a 150 %, y se recalcula al cambiar de monitor. Además, `UseLayoutRounding` en la ventana evita que el título empiece a mitad de píxel.

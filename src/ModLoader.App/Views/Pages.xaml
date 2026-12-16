@@ -41,7 +41,8 @@
                     <TextBlock Text="{Binding Tone, Converter={StaticResource Tone}, ConverterParameter=glyph}" Style="{StaticResource Icon}" FontSize="13"
                                Foreground="{Binding Tone, Converter={StaticResource Tone}}" HorizontalAlignment="Center"/>
                 </Border>
-                <TextBlock Grid.Column="1" Text="{Binding Text}" TextWrapping="Wrap" VerticalAlignment="Center" FontSize="13" LineHeight="18"/>
+                <TextBlock Grid.Column="1" Text="{Binding Text}" TextWrapping="Wrap" VerticalAlignment="Center" FontSize="13" LineHeight="18"
+                           inf:LiveNotice.Announce="True"/>
                 <Button Grid.Column="2" Style="{StaticResource Ghost}" Padding="4" Margin="8,0,0,0" VerticalAlignment="Top" AutomationProperties.Name="Cerrar aviso"
                         Command="{Binding DataContext.DismissToastCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}">
                     <TextBlock Text="&#xE711;" Style="{StaticResource Icon}" FontSize="11"/>
