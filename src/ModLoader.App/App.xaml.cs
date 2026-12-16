@@ -91,6 +91,15 @@ public partial class App : Application
 
         var shotDir = Arg(args, "--screenshots");
         var perfFile = Arg(args, "--perf");
+        var auditFile = Arg(args, "--a11y");
+        if (auditFile is not null)
+        {
+            window.RememberPlacement = false;
+            await PerfMode.AuditAsync(window, main, auditFile);
+            Shutdown(0);
+            return;
+        }
+
         if (shotDir is not null || perfFile is not null)
         {
             window.RememberPlacement = false;
@@ -632,7 +641,10 @@ public static class ScreenshotMode
             dc.DrawRectangle(new VisualBrush(root) { Viewbox = bounds, ViewboxUnits = BrushMappingMode.Absolute, Stretch = Stretch.None, AlignmentX = AlignmentX.Left, AlignmentY = AlignmentY.Top }, null, bounds);
         }
 
-        var bmp = new RenderTargetBitmap((int)bounds.Width, (int)bounds.Height, 96, 96, PixelFormats.Pbgra32);
+        // poc/medicion: EITOX_SCREENSHOT_DPI=120 or 144 draws the same layout at 125 % or 150 % pixel density (an
+        // approximation of Windows scaling: layout rounding still follows the monitor).
+        var dpi = double.TryParse(Environment.GetEnvironmentVariable("EITOX_SCREENSHOT_DPI"), out var d) && d >= 96 ? d : 96;
+        var bmp = new RenderTargetBitmap((int)(bounds.Width * dpi / 96), (int)(bounds.Height * dpi / 96), dpi, dpi, PixelFormats.Pbgra32);
         bmp.Render(composed);
         var enc = new PngBitmapEncoder();
         enc.Frames.Add(BitmapFrame.Create(bmp));

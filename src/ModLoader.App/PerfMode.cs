@@ -70,6 +70,79 @@ public static class PerfMode
         return p.PrivateMemorySize64 / 1048576.0;
     }
 
+    /// <summary>
+    /// <c>EITOX --a11y &lt;file.csv&gt;</c>: every control of the Library you can reach with Tab, in list, grid and with the
+    /// detail open, with what Narrator reads, its size and whether it shows the focus ring. One CSV line per control.
+    /// </summary>
+    public static async Task AuditAsync(Window window, MainViewModel main, string csv)
+    {
+        ArgumentNullException.ThrowIfNull(window);
+        ArgumentNullException.ThrowIfNull(main);
+        window.Show();
+        await main.InitializeAsync();
+        main.Current = main.Library;
+        await WaitIdleAsync(main);
+        await Task.Delay(2000);
+        var library = main.Library;
+        var lines = new List<string> { "vista;control;nombre;ancho;alto;foco_visible;problema" };
+        foreach (var (view, grid, detail) in new[] { ("lista", false, false), ("cuadricula", true, false), ("detalle", false, true) })
+        {
+            library.IsGridView = grid;
+            library.Selected = detail ? library.Items.FirstOrDefault() : null;
+            await Task.Delay(1200);
+            await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
+            foreach (var c in TabStops(window))
+            {
+                var name = System.Windows.Automation.Peers.UIElementAutomationPeer.CreatePeerForElement(c)?.GetName() ?? string.Empty;
+                var problems = new List<string>();
+                if (name.Trim().Length == 0)
+                {
+                    problems.Add("sin nombre");
+                }
+
+                if (c.ActualWidth < 24 && c.ActualHeight < 24)
+                {
+                    problems.Add("menor de 24x24");
+                }
+
+                var ring = c.FocusVisualStyle is not null;
+                if (!ring)
+                {
+                    problems.Add("sin foco visible");
+                }
+
+                lines.Add(string.Join(';', view, c.GetType().Name, name.Replace(';', ',').Replace('\n', ' '),
+                    c.ActualWidth.ToString("0", CultureInfo.InvariantCulture), c.ActualHeight.ToString("0", CultureInfo.InvariantCulture),
+                    ring ? "si" : "no", string.Join(", ", problems)));
+            }
+        }
+
+        library.Selected = null;
+        await File.WriteAllLinesAsync(csv, lines);
+        window.Close();
+    }
+
+    /// <summary>Visible controls that take keyboard focus with Tab, in tree order (the order Tab follows here).</summary>
+    private static IEnumerable<Control> TabStops(DependencyObject root)
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var child = VisualTreeHelper.GetChild(root, i);
+            if (child is UIElement { IsVisible: true } e)
+            {
+                if (e is Control control && control.Focusable && control.IsTabStop && control.IsEnabled)
+                {
+                    yield return control;
+                }
+
+                foreach (var inner in TabStops(child))
+                {
+                    yield return inner;
+                }
+            }
+        }
+    }
+
     private static string Line(string name, double value, string unit) => string.Create(CultureInfo.InvariantCulture, $"{name},{value:0.##},{unit}");
 
     /// <summary>From the change until the list is laid out and drawn again.</summary>
