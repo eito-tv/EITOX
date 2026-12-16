@@ -25,6 +25,15 @@ public partial class App : Application
         base.OnStartup(e);
         var args = e.Args;
 
+        // Motion tokens (Theme.xaml): with «Efectos de animación» off in Windows, nothing moves (auditoría de interfaz §4.3).
+        if (!SystemParameters.ClientAreaAnimation)
+        {
+            foreach (var key in new[] { "MotionFast", "MotionMid", "MotionPage", "MotionMoment" })
+            {
+                Resources[key] = new Duration(TimeSpan.Zero);
+            }
+        }
+
         // Error handlers first: from here on anything that fails is logged and explained, never a silent close (A2, A3).
         DispatcherUnhandledException += OnUnhandled;
         AppDomain.CurrentDomain.UnhandledException += OnDomainUnhandled;

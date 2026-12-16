@@ -352,20 +352,20 @@
                     </StackPanel>
                 </StackPanel>
                 <WrapPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="16,0,10,0">
-                    <Button Style="{StaticResource StatChip}" Command="{Binding ShowCompatCommand}" CommandParameter="{x:Static vm:CompatFilter.All}" ToolTip="Ver todos los mods">
+                    <Button Style="{StaticResource StatChip}" Command="{Binding ShowCompatCommand}" CommandParameter="{x:Static vm:CompatFilter.All}" ToolTip="Ver todos los mods" AutomationProperties.Name="{Binding TotalCount, StringFormat={}{0} mods; ver todos}">
                         <StackPanel Orientation="Horizontal"><TextBlock Text="{Binding TotalCount}" Style="{StaticResource ChipNumber}"/><TextBlock Text="mods" Style="{StaticResource ChipLabel}"/></StackPanel>
                     </Button>
-                    <Button Style="{StaticResource StatChip}" Command="{Binding ShowCompatCommand}" CommandParameter="{x:Static vm:CompatFilter.Compatible}" ToolTip="Ver los que funcionan en Versus">
+                    <Button Style="{StaticResource StatChip}" Command="{Binding ShowCompatCommand}" CommandParameter="{x:Static vm:CompatFilter.Compatible}" ToolTip="Ver los que funcionan en Versus" AutomationProperties.Name="{Binding CompatibleCount, StringFormat={}{0} funcionan en Versus}">
                         <StackPanel Orientation="Horizontal"><Ellipse Width="8" Height="8" Fill="{StaticResource Ok}" Margin="0,0,6,0" VerticalAlignment="Center"/><TextBlock Text="{Binding CompatibleCount}" Style="{StaticResource ChipNumber}"/><TextBlock Text="funcionan en Versus" Style="{StaticResource ChipLabel}"/></StackPanel>
                     </Button>
-                    <Button Style="{StaticResource StatChip}" Command="{Binding ShowCompatCommand}" CommandParameter="{x:Static vm:CompatFilter.Warnings}" ToolTip="Ver los que funcionan con alguna advertencia">
+                    <Button Style="{StaticResource StatChip}" Command="{Binding ShowCompatCommand}" CommandParameter="{x:Static vm:CompatFilter.Warnings}" ToolTip="Ver los que funcionan con alguna advertencia" AutomationProperties.Name="{Binding WarningCount, StringFormat={}{0} con advertencia}">
                         <StackPanel Orientation="Horizontal"><Ellipse Width="8" Height="8" Fill="{StaticResource Warn}" Margin="0,0,6,0" VerticalAlignment="Center"/><TextBlock Text="{Binding WarningCount}" Style="{StaticResource ChipNumber}"/><TextBlock Text="con advertencia" Style="{StaticResource ChipLabel}"/></StackPanel>
                     </Button>
-                    <Button Style="{StaticResource StatChip}" Command="{Binding ShowCompatCommand}" CommandParameter="{x:Static vm:CompatFilter.Incompatible}" ToolTip="Ver los que no pueden ir en el paquete Versus"
+                    <Button Style="{StaticResource StatChip}" Command="{Binding ShowCompatCommand}" CommandParameter="{x:Static vm:CompatFilter.Incompatible}" ToolTip="Ver los que no pueden ir en el paquete Versus" AutomationProperties.Name="{Binding IncompatibleCount, StringFormat={}{0} incompatibles}"
                             Visibility="{Binding IncompatibleCount, Converter={StaticResource Vis}}">
                         <StackPanel Orientation="Horizontal"><Ellipse Width="8" Height="8" Fill="{StaticResource Danger}" Margin="0,0,6,0" VerticalAlignment="Center"/><TextBlock Text="{Binding IncompatibleCount}" Style="{StaticResource ChipNumber}"/><TextBlock Text="incompatibles" Style="{StaticResource ChipLabel}"/></StackPanel>
                     </Button>
-                    <Button Style="{StaticResource StatChip}" Command="{Binding ShowCompatCommand}" CommandParameter="{x:Static vm:CompatFilter.Packaged}" ToolTip="Ver los que ya están en tu paquete"
+                    <Button Style="{StaticResource StatChip}" Command="{Binding ShowCompatCommand}" CommandParameter="{x:Static vm:CompatFilter.Packaged}" ToolTip="Ver los que ya están en tu paquete" AutomationProperties.Name="{Binding PackagedCount, StringFormat={}{0} en el paquete}"
                             Background="{StaticResource AccentSoft}" BorderBrush="{StaticResource Accent}" Margin="0">
                         <StackPanel Orientation="Horizontal"><Ellipse Width="8" Height="8" Fill="{StaticResource Accent}" Margin="0,0,6,0" VerticalAlignment="Center"/><TextBlock Text="{Binding PackagedCount}" Style="{StaticResource ChipNumber}"/><TextBlock Text="en el paquete" Style="{StaticResource ChipLabel}"/></StackPanel>
                     </Button>
@@ -615,14 +615,14 @@
                                             ToolTip="Lo saca del paquete y lo deja como estaba antes (cargándose por separado si así estaba). El archivo no se toca.">
                                         <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE7A7;" Style="{StaticResource Icon}" FontSize="{StaticResource FsXs}" Margin="0,0,6,0"/><TextBlock Text="Sacar del paquete"/></StackPanel>
                                     </Button>
-                                    <Button Command="{Binding DataContext.OpenInSteamCommand, RelativeSource={RelativeSource AncestorType=Grid}}" Margin="0,0,6,6" ToolTip="Abre su página del Workshop en Steam"
+                                    <Button Command="{Binding DataContext.OpenInSteamCommand, RelativeSource={RelativeSource AncestorType=Grid}}" Margin="0,0,6,6" ToolTip="Abre su página del Workshop en Steam" AutomationProperties.Name="Ver en Steam"
                                             Visibility="{Binding Mod.WorkshopId, Converter={StaticResource Vis}}">
                                         <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8A7;" Style="{StaticResource Icon}" FontSize="{StaticResource FsXs}" Margin="0,0,6,0"/><TextBlock Text="Ver en Steam"/></StackPanel>
                                     </Button>
-                                    <Button Command="{Binding DataContext.OpenLocationCommand, RelativeSource={RelativeSource AncestorType=Grid}}" Margin="0,0,6,6" ToolTip="Muestra el archivo en el Explorador">
+                                    <Button Command="{Binding DataContext.OpenLocationCommand, RelativeSource={RelativeSource AncestorType=Grid}}" Margin="0,0,6,6" ToolTip="Muestra el archivo en el Explorador" AutomationProperties.Name="Ubicación">
                                         <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE838;" Style="{StaticResource Icon}" FontSize="{StaticResource FsXs}" Margin="0,0,6,0"/><TextBlock Text="Ubicación"/></StackPanel>
                                     </Button>
-                                    <Button Command="{Binding DataContext.UninstallCommand, RelativeSource={RelativeSource AncestorType=Grid}}" Style="{StaticResource DangerButton}" Margin="0,0,0,6">
+                                    <Button Command="{Binding DataContext.UninstallCommand, RelativeSource={RelativeSource AncestorType=Grid}}" Style="{StaticResource DangerButton}" Margin="0,0,0,6" AutomationProperties.Name="Desinstalar">
                                         <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE74D;" Style="{StaticResource Icon}" FontSize="{StaticResource FsXs}" Margin="0,0,6,0"/><TextBlock Text="Desinstalar"/></StackPanel>
                                     </Button>
                                 </WrapPanel>

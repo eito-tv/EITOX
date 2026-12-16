@@ -101,6 +101,13 @@
     <FontFamily x:Key="UiFont">/EITOX;component/Assets/Fonts/#Rubik, Segoe UI</FontFamily>
     <FontFamily x:Key="DisplayFont">/EITOX;component/Assets/Fonts/#Silkscreen, Segoe UI</FontFamily>
 
+    <!-- Motion: hover 100 ms, pop-ups 150 ms, page and dialog 250 ms; the arrival «moment» 450 ms. All zero when
+         Windows animations are off (App.OnStartup). -->
+    <Duration x:Key="MotionFast">0:0:0.1</Duration>
+    <Duration x:Key="MotionMid">0:0:0.15</Duration>
+    <Duration x:Key="MotionPage">0:0:0.25</Duration>
+    <Duration x:Key="MotionMoment">0:0:0.45</Duration>
+
     <!-- Type scale: the only five sizes. -->
     <sys:Double x:Key="FsXs">12</sys:Double>
     <sys:Double x:Key="FsS">13</sys:Double>
