@@ -796,7 +796,7 @@
 
     <Style TargetType="ProgressBar" x:Key="Thin">
         <Setter Property="Height" Value="3"/>
-        <Setter Property="Foreground" Value="{StaticResource Accent}"/>
+        <Setter Property="Foreground" Value="{StaticResource Text}"/>
         <Setter Property="Background" Value="Transparent"/>
         <Setter Property="BorderThickness" Value="0"/>
     </Style>
