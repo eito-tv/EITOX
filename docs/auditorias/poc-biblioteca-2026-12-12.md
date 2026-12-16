@@ -188,3 +188,59 @@ Con 16 px (que ya está en la escala) sale nítida a 100 % y a 150 %, pero no a 
 ## Siguiente: jornada 4 (la última)
 
 Aplicar la alternativa de Silkscreen que se elija, hacer que Narrador anuncie los avisos si cabe en el tiempo, comprobar la piel en el monitor de Juan a 125 % y con los efectos de Windows apagados, y dejar preparada la sesión con jugadores. Alto contraste (DU21): sin probar; cambiar el tema de Windows es un ajuste del sistema.
+
+# Jornada 4 — Silkscreen al escalado y sesión preparada
+
+Juan eligió la alternativa B el 2026-12-16. Commit `e41e385` en `poc/refugio-minimalista`.
+
+## Qué cambia
+
+- **Tamaño del título según el escalado.** `App.FitPixelTitles` elige cuántos píxeles de pantalla ocupa cada píxel de la fuente: el número entero más cercano al tamaño de diseño de 20 px, y ante empate, el menor. Resultado: 16 px a 100 %, 19,2 px a 125 %, 21,3 px a 150 % y 20 px a 200 %. Se recalcula al arrancar y al mover la ventana a otro monitor (`DpiChanged`). Son 15 líneas.
+- **Posiciones en píxeles enteros.** Con el tamaño correcto, el título aún salía con una columna gris en cada trazo porque empezaba a mitad de píxel. `UseLayoutRounding` en el estilo de la ventana redondea todas las posiciones a píxeles de pantalla. Afecta a toda la ventana; en las capturas no se ve ningún desplazamiento.
+
+## Resultado
+
+Corrección a la jornada 3: el PC de Juan, donde se hicieron las capturas, está a 125 %. La maqueta se redondea al escalado del monitor, así que solo las capturas a 125 % reflejan lo que se ve en pantalla. Las de 100 % y 150 % son aproximaciones y no sirven para juzgar si un píxel cae entero.
+
+Título a 125 % (captura real), en la zona del título de la Biblioteca:
+
+| | Píxeles grises | Anchos de trazo (px) |
+|---|---|---|
+| Antes (20 px fijo) | 381 | 2, 3, 6, 8, 9, 12: desiguales |
+| Después | 115 | 3, 6, 9, 12: todos múltiplos de 3 |
+
+Los grises que quedan están en el hueco interior de la D y la B, por cómo está dibujada la fuente.
+
+- **Criterio 4b:** cumple a 125 %. A 100 % y 150 % el cálculo da píxeles enteros (2 y 4), pero falta verlo en un monitor a ese escalado.
+- **Sin regresiones:** las 601 pruebas pasan. La auditoría de accesibilidad da los mismos resultados (246 controles; sube porque el redondeo deja visible «Actividad» en la barra lateral a 672 px de alto). Las capturas a 1280×672 no muestran nada cortado.
+
+## Prueba de desenfoque (§4.6)
+
+Se compararon `main` y la piel con mods marcados, desenfocadas unos 8 px.
+
+- **En `main`** destaca el botón verde «Crear paquete», pero compite con el violeta de la barra lateral y del botón de vista.
+- **En la piel** destaca «Crear paquete» en blanco. El único elemento que compite es el botón de jugar de la barra lateral, que es la otra superficie blanca. Si en la sesión alguien lo confunde con la acción principal, ese botón pasa a contorno.
+- **Aviso:** las miniaturas de prueba son ruido de colores y pesan más que las reales.
+
+## Sesión con jugadores: preparada
+
+El kit está fuera del repositorio, en `C:\modloader-eitox\_poc-sesion-jugadores\`:
+- `main` y `piel`;
+- una plantilla con 100 addons y un juego de prueba;
+- `abrir-main.cmd` y `abrir-piel.cmd`, que empiezan de cero en cada arranque y no tocan el juego real;
+- `HOJA-DE-SESION.md`, con el protocolo de §4.6 y una ficha por participante sin datos personales.
+
+Los dos lanzadores se probaron. Falta que Juan reclute de 3 a 5 jugadores.
+
+## Queda sin hacer al cerrar las 4 jornadas
+
+- **Narrador no anuncia los avisos (3d).** Falla también en `main`, así que es un arreglo para `main`, no para la piel.
+- **Pendiente de revisar con Juan:**
+  - la piel en su monitor a 125 %;
+  - la piel con los efectos de Windows apagados;
+  - el alto contraste.
+
+  Son ajustes del sistema que no se tocan sin él.
+- **Fuera de la piel:** el diálogo y la página de Eito usan Silkscreen con negrita sintética y tamaños sin ajustar.
+- **De jornadas anteriores:** el texto completo de la OFL y los íconos en pixel art.
+- **Decisión:** la sesión con jugadores decide, con DU19, si la piel sigue adelante.

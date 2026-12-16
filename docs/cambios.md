@@ -15,6 +15,22 @@ Aquí quedan las dos últimas semanas. Las entradas anteriores están, sin cambi
 
 ---
 
+## 2026-12-16 — Prueba de concepto de la Biblioteca: Silkscreen y sesión preparada (DU19, jornada 4 de 4)
+Claude Code (Opus 5.5) para Juan · poc/refugio-minimalista (sin fusionar), docs/poc-jornada-4 · 1 commit en la rama de prueba y 1 de documentos
+- Alternativa B, elegida por Juan: el título en Silkscreen se ajusta al escalado para que cada píxel de la fuente ocupe píxeles enteros de pantalla. Mide 16 px a 100 %, 19,2 px a 125 % y 21,3 px a 150 %, y se recalcula al cambiar de monitor. Además, `UseLayoutRounding` en la ventana evita que el título empiece a mitad de píxel.
+- A 125 % (el monitor de este PC) los trazos pasan de anchos desiguales a múltiplos exactos de 3 px. Corrección a la jornada 3: solo las capturas a 125 % son reales en este PC.
+- Prueba de desenfoque: en la piel destaca «Crear paquete», aunque el botón de jugar de la barra lateral compite un poco.
+- Kit de la sesión con jugadores fuera del repositorio (`..\_poc-sesion-jugadores\`): las dos versiones, 100 addons de prueba que se reinician en cada arranque y la hoja de sesión. Los dos lanzadores están probados.
+- Validación: `dotnet test` 601/601; la auditoría de accesibilidad no cambia; las capturas a 1280×672 están sin cortes.
+- Pendiente:
+  - Juan revisa la piel en su monitor y con los efectos de Windows apagados, y recluta de 3 a 5 jugadores;
+  - Narrador y los avisos, como arreglo aparte para `main`;
+  - el texto de la OFL.
+
+  Informe: [auditorias/poc-biblioteca-2026-12-12.md](auditorias/poc-biblioteca-2026-12-12.md).
+
+---
+
 ## 2026-12-16 — Prueba de concepto de la Biblioteca: comprobación (DU19, jornada 3 de 4)
 Claude Code (Opus 5.5) para Juan · poc/medicion y poc/refugio-minimalista (sin fusionar), docs/poc-jornada-3 · 4 commits en las ramas de prueba y 1 de documentos
 - Herramientas en `poc/medicion`: `EITOX --a11y <csv>` (controles alcanzables con Tab, lo que lee Narrador, tamaño y foco) y `EITOX_SCREENSHOT_DPI` para capturar a 125 y 150 %.
