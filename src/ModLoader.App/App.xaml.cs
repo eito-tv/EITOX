@@ -97,6 +97,8 @@ public partial class App : Application
         var main = new MainViewModel(new AppState(_context, dialogs));
         var window = new MainWindow { DataContext = main };
         MainWindow = window;
+        window.SourceInitialized += (_, _) => FitPixelTitles(VisualTreeHelper.GetDpi(window).DpiScaleX);
+        window.DpiChanged += (_, e) => FitPixelTitles(e.NewDpi.DpiScaleX);
 
         var shotDir = Arg(args, "--screenshots");
         var perfFile = Arg(args, "--perf");
@@ -298,6 +300,14 @@ public partial class App : Application
     {
         var i = Array.IndexOf(args, name);
         return i >= 0 && i + 1 < args.Length ? args[i + 1] : null;
+    }
+
+    // Silkscreen has 8 font pixels per em: a title is crisp only when each one covers whole device pixels (DU19, day 4).
+    // Picks the whole number of device pixels per font pixel nearest to the 20 px design size; a tie goes to the smaller.
+    internal static void FitPixelTitles(double scale)
+    {
+        var dots = Math.Max(1, Math.Round(20 * scale / 8 - 0.01));
+        Current.Resources["TitleSize"] = dots * 8 / scale;
     }
 }
 
@@ -637,6 +647,11 @@ public static class ScreenshotMode
 
     private static async Task CaptureAsync(Window window, string file)
     {
+        if (double.TryParse(Environment.GetEnvironmentVariable("EITOX_SCREENSHOT_DPI"), out var shotDpi) && shotDpi >= 96)
+        {
+            App.FitPixelTitles(shotDpi / 96);
+        }
+
         await Task.Delay(700);
         await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
         var root = (FrameworkElement)window.Content;

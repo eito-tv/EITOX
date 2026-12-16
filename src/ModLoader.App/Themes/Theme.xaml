@@ -114,6 +114,7 @@
     <sys:Double x:Key="FsM">14</sys:Double>
     <sys:Double x:Key="FsL">16</sys:Double>
     <sys:Double x:Key="FsXl">20</sys:Double>
+    <sys:Double x:Key="TitleSize">16</sys:Double>
     <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
 
     <!-- Crosshair outline (no reliable font glyph for it). -->
@@ -137,6 +138,8 @@
         <Setter Property="Foreground" Value="{StaticResource Text}"/>
         <Setter Property="FontFamily" Value="{StaticResource UiFont}"/>
         <Setter Property="FontSize" Value="{StaticResource FsS}"/>
+        <!-- Whole device pixels for every position: without it a pixel-font title starts mid-pixel and grows a grey edge. -->
+        <Setter Property="UseLayoutRounding" Value="True"/>
     </Style>
 
     <Style TargetType="TextBlock">
@@ -145,7 +148,8 @@
     </Style>
     <Style TargetType="TextBlock" x:Key="Title">
         <Setter Property="FontFamily" Value="{StaticResource DisplayFont}"/>
-        <Setter Property="FontSize" Value="{StaticResource FsXl}"/>
+        <!-- About FsXl, fitted to the screen scaling so each font pixel is whole device pixels (App.FitPixelTitles). -->
+        <Setter Property="FontSize" Value="{DynamicResource TitleSize}"/>
         <!-- Silkscreen is drawn for whole pixels: no synthetic bold. -->
         <Setter Property="FontWeight" Value="Normal"/>
         <Setter Property="TextOptions.TextRenderingMode" Value="Aliased"/>
