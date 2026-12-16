@@ -58,6 +58,9 @@ Cierra EITOX antes de usar `danar.ps1` y vuelve a abrirlo después (`& '<EITOX.e
 ### Sprays
 - `foto.ps1` antes y después de crear el spray. Deben aparecer `materials\vgui\logos\custom\<n>.vtf/.vmt`, `materials\vgui\logos\UI\<n>.vmt` y `sprays\<n>.vtf`, y cambiar `cfg\autoexec.cfg` al equiparlo.
 
+### Accesibilidad
+- **Narrador anuncia los avisos:** `dotnet run scripts/pruebas/escuchar-avisos.cs -- <EITOX.exe> --screenshots <carpeta>`, con `EITOX_DATA`, `L4D2_DIR` y `EITOX_SCREENSHOT_SIZE` del kit. Debe listar «Paquete creado: 12 mods en Versus.», el aviso que muestran las capturas. Antes del arreglo listaba 0.
+
 ### Final
 - **Restaurar originales:** `comparar.ps1` entre la foto inicial y una foto tras «Restaurar originales». `gameinfo.txt` y `addonlist.txt` no deben salir como cambiados.
 - **Desinstalar:** se prueba con el instalador, fuera del kit. Mira qué queda en `%LOCALAPPDATA%\EITOX` y en el juego (si existía `%LOCALAPPDATA%\ModLoader` de una versión anterior, EITOX la renombra a `EITOX` al arrancar).

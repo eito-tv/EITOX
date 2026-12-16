@@ -495,6 +495,11 @@ public static class ScreenshotMode
         await CaptureAsync(notice, Path.Combine(dir, "notice.png"));
         notice.Close();
 
+        // A toast: its look, and the moment Narrator should announce it.
+        main.State.Notify("Paquete creado: 12 mods en Versus.", ToastKind.Success);
+        await CaptureAsync(window, Path.Combine(dir, "toast.png"));
+        main.State.Toasts.Clear();
+
         var mods = main.State.Mods;
         var saved = main.State.Context.Profiles.List();
         var sample = (saved.Count > 0 ? saved[0] : null)
