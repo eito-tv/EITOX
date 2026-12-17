@@ -3,6 +3,7 @@
 *Actualizado: 2026-12-16*
 
 ## Última sesión
+- **2026-12-16 · Configuración, primera versión** (rama `feat/configuracion`, sobre `fix/barra-lateral`): página nueva al pie de la barra lateral con General (al pulsar «Jugar»), Juego (carpeta y detalles del Workshop), Carpetas (datos, respaldos, registros) y Accesibilidad (tamaño de la interfaz y animaciones). La Biblioteca y la barra plegada se recuerdan. Tema, colores y alto contraste esperan a K2. Falta que Eito lo revise (DU23 actualizada). Detalle en [docs/cambios.md](docs/cambios.md).
 - **2026-12-16 · Barra lateral: logo y botón de plegar** (rama `fix/barra-lateral`): con la barra plegada el logo se recortaba desde siempre; ahora cabe centrado. El botón de plegar estaba vacío: ahora muestra la flecha y «Plegar menú», y se oculta cuando la ventana es tan estrecha que la barra no se puede abrir. Detalle en [docs/cambios.md](docs/cambios.md).
 - **2026-12-16 · Redes con ícono y color** (rama `feat/redes-iconos`): los enlaces a redes (Inicio, Eito, Feedback) muestran el ícono y el color de cada red. En la página de Eito el borde de cada tarjeta lleva ese color. Se añade el TikTok de Juan. Lo pidió Juan; falta que Eito lo vea, porque la página es suya (DU24). Detalle en [docs/cambios.md](docs/cambios.md).
 - **2026-12-16 · Narrador anuncia los avisos** (rama `fix/narrador-avisos`): los avisos de abajo a la derecha se anuncian al aparecer; antes no los leía. Lo confirma `scripts/pruebas/escuchar-avisos.cs`, pero falta oírlo con Narrador encendido. Detalle en [docs/cambios.md](docs/cambios.md).

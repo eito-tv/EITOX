@@ -1,6 +1,7 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:sys="clr-namespace:System;assembly=System.Runtime">
+                    xmlns:sys="clr-namespace:System;assembly=System.Runtime"
+                    xmlns:inf="clr-namespace:ModLoader.App.Infrastructure">
 
     <!-- «El Refugio — Minimalismo temático» (DU17, auditoría de interfaz §4.2–4.3), proof of concept (DU19).
          One colour, one role: cyan = selection and focus; light = the primary action; green, amber and red = states;
@@ -316,7 +317,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="RadioButton">
-                    <Border x:Name="Bd" Background="Transparent" CornerRadius="0" Padding="12,9" BorderThickness="1" BorderBrush="Transparent">
+                    <Border x:Name="Bd" Background="Transparent" CornerRadius="0" Padding="12,7" BorderThickness="1" BorderBrush="Transparent">
                         <Grid>
                             <Border x:Name="Pip" Width="3" HorizontalAlignment="Left" Margin="-13,-9,0,-9" CornerRadius="0" Background="{StaticResource Accent}" Visibility="Collapsed"/>
                             <ContentPresenter TextElement.Foreground="{TemplateBinding Foreground}"/>

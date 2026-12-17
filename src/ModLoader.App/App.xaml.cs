@@ -25,14 +25,6 @@ public partial class App : Application
         base.OnStartup(e);
         var args = e.Args;
 
-        // Motion tokens (Theme.xaml): with «Efectos de animación» off in Windows, nothing moves (auditoría de interfaz §4.3).
-        if (!SystemParameters.ClientAreaAnimation)
-        {
-            foreach (var key in new[] { "MotionFast", "MotionMid", "MotionPage", "MotionMoment" })
-            {
-                Resources[key] = new Duration(TimeSpan.Zero);
-            }
-        }
 
         // Error handlers first: from here on anything that fails is logged and explained, never a silent close (A2, A3).
         DispatcherUnhandledException += OnUnhandled;
@@ -91,6 +83,20 @@ public partial class App : Application
             Views.EitoxDialog.Show(null, Views.DialogKind.Info, "EITOX ya está abierto", "Busca la ventana de EITOX en la barra de tareas.", "Entendido", cancel: null);
             Shutdown(0);
             return;
+        }
+
+        // Configuración › Accesibilidad: interface scale and animations, for this window and every one opened later.
+        UiPrefs.Current.Apply(_context.Settings);
+        UiPrefs.ScaleEveryWindow();
+
+        // Motion tokens (Theme.xaml): with fewer animations (Configuración, or «Efectos de animación» off in Windows) nothing
+        // moves (auditoría de interfaz §4.3). Read at startup: a change in Configuración reaches these on the next start.
+        if (!UiPrefs.Current.Animate)
+        {
+            foreach (var key in new[] { "MotionFast", "MotionMid", "MotionPage", "MotionMoment" })
+            {
+                Resources[key] = new Duration(TimeSpan.Zero);
+            }
         }
 
         var dialogs = new DialogService();
@@ -413,6 +419,17 @@ public static class ScreenshotMode
             await CaptureAsync(window, Path.Combine(dir, $"{main.Pages.IndexOf(page) + 1}-{page.GetType().Name.Replace("ViewModel", string.Empty, StringComparison.Ordinal)}.png"));
         }
 
+        // Configuración, one category at a time (the page capture above shows «General»).
+        main.Current = main.Settings;
+        for (var i = 1; i < main.Settings.Categories.Count; i++)
+        {
+            main.Settings.CategoryIndex = i;
+            await WaitIdleAsync(main);
+            await CaptureAsync(window, Path.Combine(dir, $"settings-{main.Settings.Categories[i]}.png"));
+        }
+
+        main.Settings.CategoryIndex = 0;
+
         // Spray creator with a sample image (EITOX_SCREENSHOT_SPRAY = path of a PNG/GIF): loaded, then without background. Nothing is installed.
         if (Environment.GetEnvironmentVariable("EITOX_SCREENSHOT_SPRAY") is { Length: > 0 } sprayImage && File.Exists(sprayImage))
         {
@@ -661,19 +678,23 @@ public static class ScreenshotMode
         await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
         var root = (FrameworkElement)window.Content;
         var bounds = new Rect(0, 0, root.ActualWidth, root.ActualHeight);
+        // The content's own size leaves out the interface scale (its LayoutTransform), which the brush does draw: the
+        // captured area grows by that scale, so the whole window fits as on screen.
+        var scale = UiPrefs.Current.Scale;
+        var target = new Rect(0, 0, bounds.Width * scale, bounds.Height * scale);
         var composed = new DrawingVisual();
         using (var dc = composed.RenderOpen())
         {
             // The window background is not part of its content tree; paint it so the capture matches the screen.
-            dc.DrawRectangle(window.Background, null, bounds);
+            dc.DrawRectangle(window.Background, null, target);
             // Absolute viewbox: a child drawn past the window edge must not shrink the whole capture.
-            dc.DrawRectangle(new VisualBrush(root) { Viewbox = bounds, ViewboxUnits = BrushMappingMode.Absolute, Stretch = Stretch.None, AlignmentX = AlignmentX.Left, AlignmentY = AlignmentY.Top }, null, bounds);
+            dc.DrawRectangle(new VisualBrush(root) { Viewbox = target, ViewboxUnits = BrushMappingMode.Absolute, Stretch = Stretch.None, AlignmentX = AlignmentX.Left, AlignmentY = AlignmentY.Top }, null, target);
         }
 
         // poc/medicion: EITOX_SCREENSHOT_DPI=120 or 144 draws the same layout at 125 % or 150 % pixel density (an
         // approximation of Windows scaling: layout rounding still follows the monitor).
         var dpi = double.TryParse(Environment.GetEnvironmentVariable("EITOX_SCREENSHOT_DPI"), out var d) && d >= 96 ? d : 96;
-        var bmp = new RenderTargetBitmap((int)(bounds.Width * dpi / 96), (int)(bounds.Height * dpi / 96), dpi, dpi, PixelFormats.Pbgra32);
+        var bmp = new RenderTargetBitmap((int)(target.Width * dpi / 96), (int)(target.Height * dpi / 96), dpi, dpi, PixelFormats.Pbgra32);
         bmp.Render(composed);
         var enc = new PngBitmapEncoder();
         enc.Frames.Add(BitmapFrame.Create(bmp));
