@@ -15,6 +15,73 @@ Aquí quedan las dos últimas semanas. Las entradas anteriores están, sin cambi
 
 ---
 
+## 2026-12-16 — Narrador anuncia los avisos
+Claude Code (Opus 5.5) para Juan · fix/narrador-avisos · 1 commit
+- Los avisos de abajo a la derecha (toasts) ya se anuncian al aparecer. En WPF, marcar una región activa no basta: hay que lanzar `LiveRegionChanged` desde código. Lo hace la propiedad adjunta `LiveNotice.Announce` (`Infrastructure/LiveNotice.cs`) en el texto del aviso. Hallazgo de la prueba de concepto, criterio 3d de §4.7.
+- `--screenshots` muestra ahora un aviso y lo guarda en `toast.png`.
+- Validación:
+  - `scripts/pruebas/escuchar-avisos.cs` escucha lo que Windows recibe para Narrador: 0 anuncios sin el arreglo y 1 con él, con el texto del aviso;
+  - `dotnet test` 601/601.
+- Pendiente: oírlo con Narrador encendido (lo comprueba Juan); los diálogos no lo necesitan porque toman el foco.
+
+---
+
+## 2026-12-16 — Prueba de concepto de la Biblioteca: Silkscreen y sesión preparada (DU19, jornada 4 de 4)
+Claude Code (Opus 5.5) para Juan · poc/refugio-minimalista (sin fusionar), docs/poc-jornada-4 · 1 commit en la rama de prueba y 1 de documentos
+- Alternativa B, elegida por Juan: el título en Silkscreen se ajusta al escalado para que cada píxel de la fuente ocupe píxeles enteros de pantalla. Mide 16 px a 100 %, 19,2 px a 125 % y 21,3 px a 150 %, y se recalcula al cambiar de monitor. Además, `UseLayoutRounding` en la ventana evita que el título empiece a mitad de píxel.
+- A 125 % (el monitor de este PC) los trazos pasan de anchos desiguales a múltiplos exactos de 3 px. Corrección a la jornada 3: solo las capturas a 125 % son reales en este PC.
+- Prueba de desenfoque: en la piel destaca «Crear paquete», aunque el botón de jugar de la barra lateral compite un poco.
+- Kit de la sesión con jugadores fuera del repositorio (`..\_poc-sesion-jugadores\`): las dos versiones, 100 addons de prueba que se reinician en cada arranque y la hoja de sesión. Los dos lanzadores están probados.
+- Validación: `dotnet test` 601/601; la auditoría de accesibilidad no cambia; las capturas a 1280×672 están sin cortes.
+- Pendiente:
+  - Juan revisa la piel en su monitor y con los efectos de Windows apagados, y recluta de 3 a 5 jugadores;
+  - Narrador y los avisos, como arreglo aparte para `main`;
+  - el texto de la OFL.
+
+  Informe: [auditorias/poc-biblioteca-2026-12-12.md](auditorias/poc-biblioteca-2026-12-12.md).
+
+---
+
+## 2026-12-16 — Prueba de concepto de la Biblioteca: comprobación (DU19, jornada 3 de 4)
+Claude Code (Opus 5.5) para Juan · poc/medicion y poc/refugio-minimalista (sin fusionar), docs/poc-jornada-3 · 4 commits en las ramas de prueba y 1 de documentos
+- Herramientas en `poc/medicion`: `EITOX --a11y <csv>` (controles alcanzables con Tab, lo que lee Narrador, tamaño y foco) y `EITOX_SCREENSHOT_DPI` para capturar a 125 y 150 %.
+- Piel: nombres accesibles para las cifras de la cabecera y los botones del detalle (7 sin nombre en `main`); las animaciones de la ventana usan las duraciones de §4.3 y valen cero con «Efectos de animación» apagado; la barra de progreso deja el cian.
+- Capturas a 1024×600, 1280×672 y 1400×860, a 100, 125 y 150 %, de `main` y de la piel: sin textos cortados en ninguna.
+- No cumple: Silkscreen a 20 px no cae en su rejilla de píxeles (grises a 100 %, trazos desiguales a 125 %), y Narrador no anuncia los avisos (tampoco en `main`). Alternativas de Silkscreen en el informe: [auditorias/poc-biblioteca-2026-12-12.md](auditorias/poc-biblioteca-2026-12-12.md).
+- Validación: `dotnet test` 601/601 en la piel.
+- Pendiente (jornada 4): elegir y aplicar la alternativa de Silkscreen, avisos para Narrador si cabe, prueba en el monitor de Juan a 125 % y con los efectos apagados, y preparar la sesión con jugadores.
+
+---
+
+## 2026-12-12 — Prueba de concepto de la Biblioteca: la piel (DU19, jornada 2 de 4)
+Claude Code (Opus 5.5) para Juan · poc/refugio-minimalista y poc/medicion (sin fusionar), docs/poc-jornada-2 · 4 commits en las ramas de prueba y 1 de documentos
+- `poc/refugio-minimalista`: paleta de §4.3 con un color por papel, esquinas rectas, escala de 5 tamaños, Rubik y Silkscreen incrustadas, botones de 36/32/44 px y sin animación en el paso del ratón; la Biblioteca pasa de 42 colores escritos a mano a 0 y sin plurales «(s)». Sin cambios de lógica; `dotnet test` 601/601.
+- La primera comparación daba la piel más lenta, pero `main` medido otra vez también había empeorado: deriva del PC entre sesiones. `medir-biblioteca.ps1` alterna ahora las ramas en la misma sesión; medida así, la piel no empeora CPU, memoria ni búsqueda (§4.7.2).
+- Rubik frente a Segoe UI en la misma piel: sin diferencia clara al medir alternando.
+- Detalle en [auditorias/poc-biblioteca-2026-12-12.md](auditorias/poc-biblioteca-2026-12-12.md).
+- Pendiente (jornada 3): adaptabilidad y escalado (Silkscreen a 125 %, pesos de Rubik), accesibilidad (Tab, Narrador, 24×24 px), integridad funcional y lo que falta de la piel (íconos de pixel art, colores de `Tone`, barra de progreso, texto de la OFL).
+
+---
+
+## 2026-12-12 — Prueba de concepto de la Biblioteca: medición de `main` (DU19, jornada 1 de 4)
+Claude Code (Opus 5.5) para Juan · poc/medicion (sin fusionar) y docs/poc-medicion-main · 1 commit cada una
+- DU19: tiempo máximo de 4 jornadas, decidido por Juan.
+- `poc/medicion`: `EITOX --perf <csv>` (desplazamiento de 10 s a velocidad fija en lista y cuadrícula, memoria, búsqueda y seleccionar todos), `scripts/pruebas/generar-biblioteca.cs` (bibliotecas con la misma semilla, sin material de terceros) y `scripts/medicion/medir-biblioteca.ps1` (calentamiento y mediana de 3).
+- Resultados e interpretación en [auditorias/poc-biblioteca-2026-12-12.md](auditorias/poc-biblioteca-2026-12-12.md). El percentil 95 queda topado a 16,7 ms por el monitor de 60 Hz; se comparan los fotogramas de más de 33 ms, la CPU y la memoria.
+- Hallazgo en `main`: la cuadrícula (vista por defecto) no se virtualiza; 862 MB al abrir la Biblioteca con 1 000 addons y 1,28 GB tras desplazar. La prueba de concepto no lo corrige; opciones en el informe.
+- Restaurada la entrada de la publicación de 0.6.0-beta.2 (#77), que se perdió al resolver el conflicto de #76.
+- Pendiente: punto de control con Juan antes de la jornada 2.
+
+---
+
+## 2026-12-12 — Publicación de 0.6.0-beta.2 para testers
+Claude Code (Opus 5.5) para Juan · chore/publicar-beta2 · 1 commit
+- CHANGELOG con fecha, `CREDITOS.md` con la versión y versión publicada anotada en `ESTADO.md`.
+- Instalador de la edición Beta con `build.ps1` (pruebas incluidas) desde `main` tras esta fusión; copia y SHA-256 en `..\_archive-ModLoader\2026-12-12_release-v0.6.0-beta.2\`; etiqueta `v0.6.0-beta.2` sobre ese commit.
+- No lleva los créditos de #76.
+
+---
+
 ## 2026-12-12 — Créditos con fichas del equipo (DU24, pendiente de Eito)
 Claude Code (Opus 5.5) para Juan · feat/creditos-equipo · 1 commit
 - La tarjeta «Créditos» de Feedback muestra fichas por persona (nombre, rol, aportes y enlaces): Eito primero, como creador y autor original, con sus redes de `Branding.Socials`; Juan como codesarrollador, con su GitHub e Instagram. Debajo, sin cambios, IA, componentes de terceros y el aviso de Valve. Los enlaces siguen la regla de siempre: solo los `https` tienen botón (`PublicLink`).
