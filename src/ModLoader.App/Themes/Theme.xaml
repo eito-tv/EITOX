@@ -233,20 +233,16 @@
         <Setter Property="BorderBrush" Value="{StaticResource Action}"/>
         <Setter Property="Foreground" Value="{StaticResource ActionText}"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
-        <!-- Plain text content («Analizar»): the TextBlock WPF makes for it sits inside the template, where the
-             Style.Resources below do not reach, so the app-wide style painted it light on light. -->
-        <Setter Property="ContentTemplate">
-            <Setter.Value>
-                <DataTemplate>
-                    <TextBlock Text="{Binding}" Foreground="{StaticResource ActionText}"/>
-                </DataTemplate>
-            </Setter.Value>
-        </Setter>
         <Style.Resources>
             <!-- The app-wide TextBlock style paints text light; on the light action it must be dark. -->
             <Style TargetType="TextBlock">
                 <Setter Property="Foreground" Value="{StaticResource ActionText}"/>
             </Style>
+            <!-- Plain text content («Analizar»): the TextBlock WPF makes for it sits inside the template, where the
+                 style above does not reach, so it came out light on light. Only strings: other content keeps its own. -->
+            <DataTemplate DataType="{x:Type sys:String}">
+                <TextBlock Text="{Binding}" Foreground="{StaticResource ActionText}"/>
+            </DataTemplate>
         </Style.Resources>
         <Style.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
