@@ -56,7 +56,7 @@
                             </Style.Triggers>
                         </Style>
                     </Grid.Style>
-                    <Button Style="{StaticResource Ghost}" Padding="6" HorizontalContentAlignment="Left"
+                    <Button Style="{StaticResource Ghost}" Padding="6" Margin="0" HorizontalContentAlignment="Left"
                             Command="{Binding NavigateCommand}" CommandParameter="{Binding Home}" AutomationProperties.Name="Inicio de EITOX" ToolTip="Inicio">
                         <StackPanel Orientation="Horizontal">
                             <Image Source="{StaticResource LogoImage}" Width="40" Height="40" RenderOptions.BitmapScalingMode="HighQuality"/>
