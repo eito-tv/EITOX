@@ -29,6 +29,12 @@ aplicación, en la carpeta `licencias`.
 - Uso: ejecutar en el propio PC el modelo de «Eliminar fondo» del Creador de Sprays.
 - Archivos: `licencias/onnxruntime-LICENSE.txt`, `licencias/onnxruntime-ThirdPartyNotices.txt`.
 
+### Simple Icons 16.41.0 (íconos de redes sociales)
+- https://simpleicons.org — https://github.com/simple-icons/simple-icons
+- Licencia: CC0 1.0 (dominio público). Las marcas siguen siendo de sus dueños: ver «Marcas».
+- Uso: los íconos de YouTube, Twitch, TikTok, X, Discord, GitHub e Instagram junto a los enlaces a los perfiles
+  (`Infrastructure/Branding.cs`, `SocialIcons`).
+
 ## Descargado aparte, solo si lo usas (no va en el instalador)
 
 ### anime-segmentation (`isnetis.onnx`)
@@ -63,3 +69,6 @@ aplicación, en la carpeta `licencias`.
 ## Marcas
 Left 4 Dead 2, Steam y Valve son marcas de Valve Corporation. Left 4 Dead se creó con Turtle Rock Studios. EITOX es un
 proyecto independiente y no es un producto oficial de Valve ni de Turtle Rock Studios, ni está patrocinado por ellos.
+
+YouTube, Twitch, TikTok, X, Discord, GitHub e Instagram son marcas de sus respectivos dueños. Sus íconos solo se usan
+para enlazar a los perfiles del equipo; no implican patrocinio ni relación con EITOX.

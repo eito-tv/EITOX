@@ -6,7 +6,8 @@
 ## Codesarrollador
 **Juan Manuel Velasco Duque** — desarrollo de correcciones y mejoras, coordinación del equipo, auditorías de código y de
 seguridad, revisión de cambios y diseño UI/UX: auditoría de la interfaz, propuesta de la 0.7 y accesibilidad.
-GitHub: https://github.com/JuanVelasco-tsx · Instagram: https://www.instagram.com/juanvelasco.tsx
+GitHub: https://github.com/JuanVelasco-tsx · Instagram: https://www.instagram.com/juanvelasco.tsx ·
+TikTok: https://www.tiktok.com/@juanvelasco.tsx
 
 ## Herramientas de IA
 Durante el desarrollo se usaron **ChatGPT**, **Claude** y **DeepSeek** como herramientas para acelerar la
