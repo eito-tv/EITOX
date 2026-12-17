@@ -78,6 +78,46 @@ public class ContextTests
     }
 
     [Fact]
+    public void ConfiguracionSettingsRoundTripAndOldFilesGetDefaults()
+    {
+        using var t = new TempDir();
+        var paths = new AppDataPaths(t.Combine("app"));
+
+        // A settings.json from before Configuración existed: the new options take their defaults.
+        File.WriteAllText(Path.Combine(paths.Config, "settings.json"), "{ \"FetchWorkshopDetails\": false }");
+        var old = new SettingsStore(paths).Load();
+        Assert.False(old.FetchWorkshopDetails);
+        Assert.Equal(AfterLaunch.StayOpen, old.AfterLaunch);
+        Assert.Equal(MotionPreference.FollowWindows, old.Motion);
+        Assert.Equal(1, old.UiScaleOrDefault());
+        Assert.True(old.LibraryGrid);
+        Assert.False(old.RailCollapsed);
+
+        old.AfterLaunch = AfterLaunch.Minimize;
+        old.Motion = MotionPreference.Reduced;
+        old.UiScale = 1.25;
+        old.RailCollapsed = true;
+        old.LibraryGrid = false;
+        old.LibrarySort = 2;
+        new SettingsStore(paths).Save(old);
+
+        var back = new SettingsStore(paths).Load();
+        Assert.Equal(AfterLaunch.Minimize, back.AfterLaunch);
+        Assert.Equal(MotionPreference.Reduced, back.Motion);
+        Assert.Equal(1.25, back.UiScaleOrDefault());
+        Assert.True(back.RailCollapsed);
+        Assert.False(back.LibraryGrid);
+        Assert.Equal(2, back.LibrarySort);
+    }
+
+    [Theory]
+    [InlineData(0.2)]
+    [InlineData(3)]
+    [InlineData(double.NaN)]
+    public void HandEditedScaleOutsideTheOfferedOnesFallsBackTo100(double scale) =>
+        Assert.Equal(1, new AppSettings { UiScale = scale }.UiScaleOrDefault());
+
+    [Fact]
     public void UnreadableSettingsAreNeverOverwrittenWithDefaults()
     {
         using var t = new TempDir();

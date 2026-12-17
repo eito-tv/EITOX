@@ -84,6 +84,10 @@ public partial class App : Application
             return;
         }
 
+        // Configuración › Accesibilidad: interface scale and animations, for this window and every one opened later.
+        UiPrefs.Current.Apply(_context.Settings);
+        UiPrefs.ScaleEveryWindow();
+
         var dialogs = new DialogService();
         var main = new MainViewModel(new AppState(_context, dialogs));
         var window = new MainWindow { DataContext = main };
@@ -383,6 +387,17 @@ public static class ScreenshotMode
             await CaptureAsync(window, Path.Combine(dir, $"{main.Pages.IndexOf(page) + 1}-{page.GetType().Name.Replace("ViewModel", string.Empty, StringComparison.Ordinal)}.png"));
         }
 
+        // Configuración, one category at a time (the page capture above shows «General»).
+        main.Current = main.Settings;
+        for (var i = 1; i < main.Settings.Categories.Count; i++)
+        {
+            main.Settings.CategoryIndex = i;
+            await WaitIdleAsync(main);
+            await CaptureAsync(window, Path.Combine(dir, $"settings-{main.Settings.Categories[i]}.png"));
+        }
+
+        main.Settings.CategoryIndex = 0;
+
         // Spray creator with a sample image (EITOX_SCREENSHOT_SPRAY = path of a PNG/GIF): loaded, then without background. Nothing is installed.
         if (Environment.GetEnvironmentVariable("EITOX_SCREENSHOT_SPRAY") is { Length: > 0 } sprayImage && File.Exists(sprayImage))
         {
@@ -626,16 +641,20 @@ public static class ScreenshotMode
         await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
         var root = (FrameworkElement)window.Content;
         var bounds = new Rect(0, 0, root.ActualWidth, root.ActualHeight);
+        // The content's own size leaves out the interface scale (its LayoutTransform), which the brush does draw: the
+        // captured area grows by that scale, so the whole window fits as on screen.
+        var scale = UiPrefs.Current.Scale;
+        var target = new Rect(0, 0, bounds.Width * scale, bounds.Height * scale);
         var composed = new DrawingVisual();
         using (var dc = composed.RenderOpen())
         {
             // The window background is not part of its content tree; paint it so the capture matches the screen.
-            dc.DrawRectangle(window.Background, null, bounds);
+            dc.DrawRectangle(window.Background, null, target);
             // Absolute viewbox: a child drawn past the window edge must not shrink the whole capture.
-            dc.DrawRectangle(new VisualBrush(root) { Viewbox = bounds, ViewboxUnits = BrushMappingMode.Absolute, Stretch = Stretch.None, AlignmentX = AlignmentX.Left, AlignmentY = AlignmentY.Top }, null, bounds);
+            dc.DrawRectangle(new VisualBrush(root) { Viewbox = target, ViewboxUnits = BrushMappingMode.Absolute, Stretch = Stretch.None, AlignmentX = AlignmentX.Left, AlignmentY = AlignmentY.Top }, null, target);
         }
 
-        var bmp = new RenderTargetBitmap((int)bounds.Width, (int)bounds.Height, 96, 96, PixelFormats.Pbgra32);
+        var bmp = new RenderTargetBitmap((int)target.Width, (int)target.Height, 96, 96, PixelFormats.Pbgra32);
         bmp.Render(composed);
         var enc = new PngBitmapEncoder();
         enc.Frames.Add(BitmapFrame.Create(bmp));

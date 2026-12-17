@@ -14,22 +14,29 @@
     <!-- Toast: a short notice at the bottom right with the tone's colour; it slides in and closes on its own. -->
     <DataTemplate x:Key="ToastTemplate">
         <Border Margin="0,0,0,8" MinWidth="300" MaxWidth="420" CornerRadius="12" Background="{StaticResource Surface2}" BorderBrush="{StaticResource Border}" BorderThickness="1"
-                Padding="12,10" RenderTransformOrigin="1,1" Opacity="0">
+                Padding="12,10" RenderTransformOrigin="1,1">
             <Border.RenderTransform>
-                <TranslateTransform x:Name="Slide" Y="12"/>
+                <TranslateTransform x:Name="Slide"/>
             </Border.RenderTransform>
-            <Border.Triggers>
-                <EventTrigger RoutedEvent="Loaded">
-                    <BeginStoryboard>
-                        <Storyboard>
-                            <DoubleAnimation Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.2"/>
-                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)" To="0" Duration="0:0:0.2">
-                                <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
-                            </DoubleAnimation>
-                        </Storyboard>
-                    </BeginStoryboard>
-                </EventTrigger>
-            </Border.Triggers>
+            <!-- Slides in only when animations are on (Configuración › Accesibilidad); otherwise it simply appears. -->
+            <Border.Style>
+                <Style TargetType="Border">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding Animate, Source={x:Static inf:UiPrefs.Current}}" Value="True">
+                            <DataTrigger.EnterActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0" To="1" Duration="0:0:0.2"/>
+                                        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)" From="12" To="0" Duration="0:0:0.2">
+                                            <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
+                                        </DoubleAnimation>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </DataTrigger.EnterActions>
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto"/>
@@ -127,13 +134,20 @@
                                                 </DataTrigger>
                                                 <Trigger Property="IsMouseOver" Value="True">
                                                     <Setter Property="Background" Value="{StaticResource Surface2}"/>
-                                                    <Trigger.EnterActions>
-                                                        <BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)" To="-3" Duration="0:0:0.12"/></Storyboard></BeginStoryboard>
-                                                    </Trigger.EnterActions>
-                                                    <Trigger.ExitActions>
-                                                        <BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)" To="0" Duration="0:0:0.12"/></Storyboard></BeginStoryboard>
-                                                    </Trigger.ExitActions>
                                                 </Trigger>
+                                                <!-- The lift under the cursor is decorative: off with fewer animations. -->
+                                                <MultiDataTrigger>
+                                                    <MultiDataTrigger.Conditions>
+                                                        <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Self}}" Value="True"/>
+                                                        <Condition Binding="{Binding Animate, Source={x:Static inf:UiPrefs.Current}}" Value="True"/>
+                                                    </MultiDataTrigger.Conditions>
+                                                    <MultiDataTrigger.EnterActions>
+                                                        <BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)" To="-3" Duration="0:0:0.12"/></Storyboard></BeginStoryboard>
+                                                    </MultiDataTrigger.EnterActions>
+                                                    <MultiDataTrigger.ExitActions>
+                                                        <BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)" To="0" Duration="0:0:0.12"/></Storyboard></BeginStoryboard>
+                                                    </MultiDataTrigger.ExitActions>
+                                                </MultiDataTrigger>
                                             </Style.Triggers>
                                         </Style>
                                     </Border.Style>
@@ -273,6 +287,142 @@
     </DataTemplate>
 
     <!-- ===================== Game ===================== -->
+    <!-- ===================== Configuración =====================
+         Categories on the left, options on the right (Steam, Discord, Vortex). Each row: what it is and why on the left,
+         the control on the right, like Windows' own Settings. Every change is saved at once. -->
+    <DataTemplate DataType="{x:Type vm:SettingsViewModel}">
+        <Grid Margin="28,22,28,20">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+            <StackPanel>
+                <TextBlock Text="Configuración" Style="{StaticResource Title}"/>
+                <TextBlock Text="Cada cambio se guarda al momento." Style="{StaticResource Dim}" Margin="0,2,0,18"/>
+            </StackPanel>
+            <Grid Grid.Row="1">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="190"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <ListBox ItemsSource="{Binding Categories}" SelectedIndex="{Binding CategoryIndex}" VerticalAlignment="Top" Margin="0,0,18,0"
+                         AutomationProperties.Name="Categorías de configuración">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding}" FontSize="14"/>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" Focusable="False">
+                    <StackPanel MaxWidth="780" HorizontalAlignment="Left">
+
+                        <!-- General -->
+                        <StackPanel Visibility="{Binding IsGeneral, Converter={StaticResource BoolVis}}">
+                            <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                                <DockPanel>
+                                    <ComboBox DockPanel.Dock="Right" ItemsSource="{Binding AfterLaunchOptions}" SelectedIndex="{Binding AfterLaunchIndex}" MinWidth="210"
+                                              VerticalAlignment="Center" Margin="16,0,0,0" AutomationProperties.Name="Al pulsar Jugar"/>
+                                    <StackPanel>
+                                        <TextBlock Text="Al pulsar «Jugar»" Style="{StaticResource Subtitle}"/>
+                                        <TextBlock Text="Qué hace EITOX cuando Steam abre el juego. Si hay una operación en curso, se minimiza en lugar de cerrarse." Style="{StaticResource Dim}" Margin="0,4,0,0"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                            <TextBlock Text="La vista y el orden de la Biblioteca y la barra lateral plegada se recuerdan solos." Style="{StaticResource Dim}" FontSize="12" Margin="2,0,0,0"/>
+                        </StackPanel>
+
+                        <!-- Juego -->
+                        <StackPanel Visibility="{Binding IsGame, Converter={StaticResource BoolVis}}">
+                            <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                                <StackPanel>
+                                    <TextBlock Text="Carpeta de Left 4 Dead 2" Style="{StaticResource Subtitle}"/>
+                                    <TextBlock Text="{Binding Game.GamePath}" Style="{StaticResource Dim}" Margin="0,6,0,12"/>
+                                    <WrapPanel>
+                                        <Button Content="Abrir carpeta" Command="{Binding Game.OpenFolderCommand}"/>
+                                        <Button Content="Elegir carpeta…" Command="{Binding Game.ChangePathCommand}"/>
+                                        <Button Content="Detectar automáticamente" Command="{Binding Game.AutoDetectCommand}"/>
+                                    </WrapPanel>
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                                <DockPanel>
+                                    <ToggleButton DockPanel.Dock="Right" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding FetchWorkshopDetails}" VerticalAlignment="Center"
+                                                  Margin="16,0,0,0" AutomationProperties.Name="Detalles del Workshop"/>
+                                    <StackPanel>
+                                        <TextBlock Text="Detalles del Workshop" Style="{StaticResource Subtitle}"/>
+                                        <TextBlock Text="Títulos, descripciones y fechas oficiales de tus mods del Workshop. Necesita internet y se aplica la próxima vez que se analice la biblioteca." Style="{StaticResource Dim}" Margin="0,4,0,0"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                        </StackPanel>
+
+                        <!-- Carpetas -->
+                        <StackPanel Visibility="{Binding IsFolders, Converter={StaticResource BoolVis}}">
+                            <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Content="Abrir" Command="{Binding OpenFolderCommand}" CommandParameter="data" VerticalAlignment="Center" Margin="16,0,0,0"
+                                            AutomationProperties.Name="Abrir la carpeta de datos"/>
+                                    <StackPanel>
+                                        <TextBlock Text="Datos de EITOX" Style="{StaticResource Subtitle}"/>
+                                        <TextBlock Text="{Binding DataFolder}" Style="{StaticResource Dim}" Margin="0,4,0,0"/>
+                                        <TextBlock Text="Tu biblioteca, los paquetes y la configuración. No se mueve desde aquí, para no poner en riesgo los respaldos." Style="{StaticResource Dim}" FontSize="12" Margin="0,4,0,0"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                            <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Content="Abrir" Command="{Binding OpenFolderCommand}" CommandParameter="backups" VerticalAlignment="Center" Margin="16,0,0,0"
+                                            AutomationProperties.Name="Abrir la carpeta de respaldos"/>
+                                    <StackPanel>
+                                        <TextBlock Text="Respaldos" Style="{StaticResource Subtitle}"/>
+                                        <TextBlock Text="{Binding BackupsFolder}" Style="{StaticResource Dim}" Margin="0,4,0,0"/>
+                                        <TextBlock Text="Las copias que EITOX hace antes de cambiar el juego. Para restaurarlas, ve a «Juego»." Style="{StaticResource Dim}" FontSize="12" Margin="0,4,0,0"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                            <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Content="Abrir" Command="{Binding OpenFolderCommand}" CommandParameter="logs" VerticalAlignment="Center" Margin="16,0,0,0"
+                                            AutomationProperties.Name="Abrir la carpeta de registros"/>
+                                    <StackPanel>
+                                        <TextBlock Text="Registros" Style="{StaticResource Subtitle}"/>
+                                        <TextBlock Text="{Binding LogsFolder}" Style="{StaticResource Dim}" Margin="0,4,0,0"/>
+                                        <TextBlock Text="Lo que hizo EITOX y los errores. Adjúntalos cuando reportes un problema." Style="{StaticResource Dim}" FontSize="12" Margin="0,4,0,0"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                        </StackPanel>
+
+                        <!-- Accesibilidad -->
+                        <StackPanel Visibility="{Binding IsAccessibility, Converter={StaticResource BoolVis}}">
+                            <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                                <DockPanel>
+                                    <ComboBox DockPanel.Dock="Right" ItemsSource="{Binding ScaleOptions}" SelectedIndex="{Binding ScaleIndex}" MinWidth="120"
+                                              VerticalAlignment="Center" Margin="16,0,0,0" AutomationProperties.Name="Tamaño de la interfaz"/>
+                                    <StackPanel>
+                                        <TextBlock Text="Tamaño de la interfaz" Style="{StaticResource Subtitle}"/>
+                                        <TextBlock Text="Agranda toda la ventana de EITOX: textos, íconos y botones. Con tamaños grandes conviene maximizar la ventana." Style="{StaticResource Dim}" Margin="0,4,0,0"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                            <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                                <DockPanel>
+                                    <ComboBox DockPanel.Dock="Right" ItemsSource="{Binding MotionOptions}" SelectedIndex="{Binding MotionIndex}" MinWidth="210"
+                                              VerticalAlignment="Center" Margin="16,0,0,0" AutomationProperties.Name="Animaciones"/>
+                                    <StackPanel>
+                                        <TextBlock Text="Animaciones" Style="{StaticResource Subtitle}"/>
+                                        <TextBlock Text="«Como en Windows» sigue Accesibilidad › Efectos visuales › Efectos de animación. Las barras de progreso y la vista previa de los sprays animados se mueven siempre." Style="{StaticResource Dim}" Margin="0,4,0,0"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                            <TextBlock Text="El alto contraste y los temas de color llegarán más adelante." Style="{StaticResource Dim}" FontSize="12" Margin="2,0,0,0"/>
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
+        </Grid>
+    </DataTemplate>
+
     <DataTemplate DataType="{x:Type vm:GameViewModel}">
         <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="28,22,28,20">

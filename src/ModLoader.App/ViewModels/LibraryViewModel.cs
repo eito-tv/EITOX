@@ -293,6 +293,10 @@ public sealed partial class LibraryViewModel : PageViewModel
     public LibraryViewModel(AppState state)
         : base(state)
     {
+        // The view and the order from last time (a hand-edited value out of range keeps the default).
+        var saved = state.Context.Settings;
+        _isGridView = saved.LibraryGrid;
+        _sortIndex = saved.LibrarySort >= 0 && saved.LibrarySort < Sorts.Count ? saved.LibrarySort : 0;
         State.LibraryReloaded += OnLibraryReloaded;
         State.PropertyChanged += (_, e) =>
         {
@@ -382,7 +386,7 @@ public sealed partial class LibraryViewModel : PageViewModel
     [ObservableProperty]
     private int _sortIndex;
 
-    /// <summary>Cards with large previews (default) or rows; the choice lasts while EITOX is open.</summary>
+    /// <summary>Cards with large previews (default) or rows; remembered for next time, like the order.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsListView))]
     private bool _isGridView = true;
@@ -528,7 +532,13 @@ public sealed partial class LibraryViewModel : PageViewModel
     partial void OnFavoritesOnlyChanged(bool value) => Rebuild();
     partial void OnEnabledOnlyChanged(bool value) => Rebuild();
     partial void OnSelectedOnlyChanged(bool value) => Rebuild();
-    partial void OnSortIndexChanged(int value) => Rebuild();
+    partial void OnSortIndexChanged(int value)
+    {
+        Context.Settings.LibrarySort = value;
+        Rebuild();
+    }
+
+    partial void OnIsGridViewChanged(bool value) => Context.Settings.LibraryGrid = value;
 
     partial void OnSelectedChanged(ModItemViewModel? value)
     {

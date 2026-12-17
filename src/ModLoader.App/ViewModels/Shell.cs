@@ -127,6 +127,37 @@ public sealed partial class AppState : ObservableObject
         {
             Context.Log.Error("ui", ex.Message, ex);
             Dialogs.ShowError("EITOX", ex.Message);
+            return;
+        }
+
+        // Configuración › General. EITOX never closes in the middle of an operation: it minimizes instead.
+        if (System.Windows.Application.Current?.MainWindow is not { } window)
+        {
+            return;
+        }
+
+        switch (Context.Settings.AfterLaunch)
+        {
+            case AfterLaunch.Close when RunningOperations == 0:
+                window.Close();
+                break;
+            case AfterLaunch.Close or AfterLaunch.Minimize:
+                window.WindowState = System.Windows.WindowState.Minimized;
+                break;
+        }
+    }
+
+    /// <summary>Writes settings.json now (Configuración saves each change at once). A failure is a notice, never a crash.</summary>
+    public void SaveSettings()
+    {
+        try
+        {
+            Context.SettingsStore.Save(Context.Settings);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ModLoaderException)
+        {
+            Context.Log.Warn("ajustes", $"No se pudo guardar la configuración: {ex.Message}");
+            Notify($"No se pudo guardar la configuración: {ex.Message}", ToastKind.Warning);
         }
     }
 
@@ -383,12 +414,14 @@ public sealed partial class MainViewModel : ObservableObject
         Home = new HomeViewModel(state, this);
         Eito = new EitoViewModel(state);
         Feedback = new FeedbackViewModel(state);
+        Settings = new SettingsViewModel(state, Game);
         // The Beta hides the technical activity log (still reachable from Feedback → «Abrir registros»).
         NavPages = AppEdition.IsBeta
             ? [Home, Library, Packages, Sprays, Backgrounds, Tools, Game, Diagnostics, Feedback]
             : [Home, Library, Packages, Sprays, Backgrounds, Tools, Game, Diagnostics, new ActivityViewModel(state), Feedback];
-        Pages = [.. NavPages, Eito];
+        Pages = [.. NavPages, Settings, Eito];
         _current = Home;
+        _railCollapsed = state.Context.Settings.RailCollapsed;
         State.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(AppState.IsCompact))
@@ -411,6 +444,9 @@ public sealed partial class MainViewModel : ObservableObject
     public DiagnosticsViewModel Diagnostics { get; }
     public EitoViewModel Eito { get; }
     public FeedbackViewModel Feedback { get; }
+
+    /// <summary>«Configuración»: at the bottom of the rail, above «Eito» (DU8, DU23).</summary>
+    public SettingsViewModel Settings { get; }
 
     /// <summary>Main navigation rail; «Eito» sits apart at the bottom.</summary>
     public IReadOnlyList<PageViewModel> NavPages { get; }
@@ -451,6 +487,9 @@ public sealed partial class MainViewModel : ObservableObject
 
     [RelayCommand]
     private void ToggleRail() => RailCollapsed = !RailCollapsed;
+
+    /// <summary>Remembered for the next time EITOX opens (saved with the window placement on close).</summary>
+    partial void OnRailCollapsedChanged(bool value) => State.Context.Settings.RailCollapsed = value;
 
     [RelayCommand]
     private void DismissToast(ToastItem toast) => toast?.Dismiss();
