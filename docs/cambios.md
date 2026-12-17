@@ -29,6 +29,16 @@ Claude Code (Opus 5.5) para Juan · feat/redes-iconos · 1 commit
   - los trazos se compararon con los SVG de Simple Icons 16.41.0;
   - `dotnet test` 601/601.
 - Pendiente: que Eito lo vea, porque la página es suya (DU24).
+## 2026-12-16 — Narrador comprobado de oído y piel al día
+Claude Code (Opus 5.5) para Juan · docs/narrador-oido · 1 commit
+- Juan encendió Narrador con una compilación de `main` en el sandbox: leyó el aviso «Paquete creado…». El pendiente de la entrada anterior queda cerrado.
+- `poc/refugio-minimalista`: se fusionó `main` sin conflictos, así que la piel también anuncia los avisos.
+- Validación en la piel:
+  - `dotnet test` 601/601;
+  - `escuchar-avisos.cs` capta 1 anuncio con el texto del aviso.
+- Pendiente:
+  - revisar la piel en el monitor de Juan, con los efectos apagados y con alto contraste;
+  - la sesión con jugadores.
 
 ---
 
