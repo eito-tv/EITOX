@@ -3,6 +3,7 @@
 *Actualizado: 2026-12-16*
 
 ## Última sesión
+- **2026-12-16 · Barra lateral: logo y botón de plegar** (rama `fix/barra-lateral`): con la barra plegada el logo se recortaba desde siempre; ahora cabe centrado. El botón de plegar estaba vacío: ahora muestra la flecha y «Plegar menú», y se oculta cuando la ventana es tan estrecha que la barra no se puede abrir. Detalle en [docs/cambios.md](docs/cambios.md).
 - **2026-12-16 · Redes con ícono y color** (rama `feat/redes-iconos`): los enlaces a redes (Inicio, Eito, Feedback) muestran el ícono y el color de cada red. En la página de Eito el borde de cada tarjeta lleva ese color. Se añade el TikTok de Juan. Lo pidió Juan; falta que Eito lo vea, porque la página es suya (DU24). Detalle en [docs/cambios.md](docs/cambios.md).
 - **2026-12-16 · Narrador comprobado y piel al día** (rama `docs/narrador-oido`): Juan oyó con Narrador el aviso del paquete, así que el arreglo de los avisos queda comprobado. La rama `poc/refugio-minimalista` trae ya ese arreglo de `main`. Sigue pendiente revisar la piel en su monitor, con los efectos apagados y con alto contraste, y la sesión con jugadores. Detalle en [docs/auditorias/poc-biblioteca-2026-12-12.md](docs/auditorias/poc-biblioteca-2026-12-12.md).
 - **2026-12-16 · Narrador anuncia los avisos** (rama `fix/narrador-avisos`): los avisos de abajo a la derecha se anuncian al aparecer; antes no los leía. Lo confirma `scripts/pruebas/escuchar-avisos.cs`, pero falta oírlo con Narrador encendido. Detalle en [docs/cambios.md](docs/cambios.md).
