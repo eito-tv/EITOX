@@ -44,14 +44,14 @@
             </Border.Style>
             <DockPanel>
                 <!-- Logo and rail toggle -->
-                <!-- Narrow rail: 8 px sides, so the 40 px logo plus the button padding (52) fits the 68 px rail centred. -->
+                <!-- Narrow rail: 67 px inside its 1 px edge; 7 px sides leave 53 for the 40 px logo plus padding (52), centred like the icons. -->
                 <Grid DockPanel.Dock="Top">
                     <Grid.Style>
                         <Style TargetType="Grid">
                             <Setter Property="Margin" Value="12,14,12,12"/>
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding IsRailNarrow}" Value="True">
-                                    <Setter Property="Margin" Value="8,14,8,12"/>
+                                    <Setter Property="Margin" Value="7,14,7,12"/>
                                 </DataTrigger>
                             </Style.Triggers>
                         </Style>
