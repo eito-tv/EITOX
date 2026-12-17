@@ -15,6 +15,20 @@ Aquí quedan las dos últimas semanas. Las entradas anteriores están, sin cambi
 
 ---
 
+## 2026-12-16 — Redes con ícono y color
+Claude Code (Opus 5.5) para Juan · feat/redes-iconos · 1 commit
+- Los botones de redes llevan el ícono de la red en su color: la tarjeta «Redes de Eito» de Inicio, la página de Eito y los créditos de Feedback.
+- En la página de Eito, cada tarjeta lleva además el borde en ese color.
+- Los íconos son de Simple Icons (CC0) y van como trazos dentro de `SocialIcons` (`Infrastructure/Branding.cs`), sin archivos de imagen.
+- TikTok, X y GitHub van en blanco: su color de marca es negro, y sus guías permiten el blanco sobre fondo oscuro. El resto de colores dan al menos 3:1 sobre las tarjetas.
+- Los botones mantienen su nombre para Narrador.
+- Juan añade su TikTok (`@juanvelasco.tsx`) en los créditos y en `CREDITOS.md`.
+- `THIRD-PARTY-NOTICES.md` cita Simple Icons y aclara que las marcas son de sus dueños.
+- Validación:
+  - capturas de Inicio, Eito y Feedback;
+  - los trazos se compararon con los SVG de Simple Icons 16.41.0;
+  - `dotnet test` 601/601.
+- Pendiente: que Eito lo vea, porque la página es suya (DU24).
 ## 2026-12-16 — Narrador comprobado de oído y piel al día
 Claude Code (Opus 5.5) para Juan · docs/narrador-oido · 1 commit
 - Juan encendió Narrador con una compilación de `main` en el sandbox: leyó el aviso «Paquete creado…». El pendiente de la entrada anterior queda cerrado.
