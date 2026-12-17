@@ -782,4 +782,17 @@
         <Setter Property="Background" Value="Transparent"/>
         <Setter Property="BorderThickness" Value="0"/>
     </Style>
+
+    <!-- A social profile (SocialLink): the network's icon in its colour, then its name. The button sets the readable name. -->
+    <DataTemplate x:Key="SocialLabel">
+        <StackPanel Orientation="Horizontal">
+            <Path x:Name="Glyph" Data="{Binding Icon}" Fill="{Binding Brand}" Width="14" Height="14" Stretch="Uniform" Margin="0,0,7,0" VerticalAlignment="Center"/>
+            <TextBlock Text="{Binding Name}" VerticalAlignment="Center"/>
+        </StackPanel>
+        <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding Icon}" Value="{x:Null}">
+                <Setter TargetName="Glyph" Property="Visibility" Value="Collapsed"/>
+            </DataTrigger>
+        </DataTemplate.Triggers>
+    </DataTemplate>
 </ResourceDictionary>

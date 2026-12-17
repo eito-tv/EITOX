@@ -17,7 +17,11 @@ public sealed record HomeCard(string Title, string Description, string Glyph, st
 }
 
 /// <summary>A public profile with its address; profiles without one are not listed (<see cref="Branding.UsableSocials"/>).</summary>
-public sealed record SocialLink(string Name, string Url);
+public sealed record SocialLink(string Name, string Url)
+{
+    public Geometry? Icon { get; } = SocialIcons.Icon(Name);
+    public Brush? Brand { get; } = SocialIcons.Brand(Name);
+}
 
 public sealed partial class HomeViewModel : PageViewModel
 {

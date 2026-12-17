@@ -237,7 +237,7 @@
                                 </ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate DataType="{x:Type vm:SocialLink}">
-                                        <Button Content="{Binding Name}" Padding="10,4" Margin="0,0,6,6" FontSize="12"
+                                        <Button Content="{Binding}" ContentTemplate="{StaticResource SocialLabel}" AutomationProperties.Name="{Binding Name}" Padding="10,4" Margin="0,0,6,6" FontSize="12"
                                                 Command="{Binding DataContext.OpenSocialCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"
                                                 ToolTip="{Binding Url}"/>
                                     </DataTemplate>
@@ -298,12 +298,17 @@
                                 </ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate DataType="{x:Type vm:SocialLink}">
-                                        <Button Style="{StaticResource CardButton}" Background="{StaticResource Surface2}" Margin="5" Padding="18,10" MinWidth="120"
+                                        <!-- The network's colour on the edge and the icon, so each card reads at a glance. -->
+                                        <Button Style="{StaticResource CardButton}" Background="{StaticResource Surface2}" BorderBrush="{Binding Brand, TargetNullValue={StaticResource Border}}"
+                                                Margin="5" Padding="16,10" MinWidth="120"
                                                 Command="{Binding DataContext.OpenSocialCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"
                                                 AutomationProperties.Name="{Binding Name}" HorizontalContentAlignment="Center">
-                                            <StackPanel HorizontalAlignment="Center">
-                                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" HorizontalAlignment="Center"/>
-                                                <TextBlock Text="{Binding Url}" Foreground="{StaticResource TextDim}" FontSize="11" HorizontalAlignment="Center"/>
+                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                                <Path Data="{Binding Icon}" Fill="{Binding Brand}" Width="22" Height="22" Stretch="Uniform" Margin="0,0,12,0" VerticalAlignment="Center"/>
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
+                                                    <TextBlock Text="{Binding Url}" Foreground="{StaticResource TextDim}" FontSize="11"/>
+                                                </StackPanel>
                                             </StackPanel>
                                         </Button>
                                     </DataTemplate>
@@ -337,7 +342,8 @@
                                                 </ItemsControl.ItemsPanel>
                                                 <ItemsControl.ItemTemplate>
                                                     <DataTemplate DataType="{x:Type vm:SocialLink}">
-                                                        <Button Content="{Binding Name}" Padding="10,4" Margin="3" FontSize="12" ToolTip="{Binding Url}"
+                                                        <Button Content="{Binding}" ContentTemplate="{StaticResource SocialLabel}" AutomationProperties.Name="{Binding Name}"
+                                                                Padding="10,4" Margin="3" FontSize="12" ToolTip="{Binding Url}"
                                                                 AutomationProperties.HelpText="{Binding Url}"
                                                                 Command="{Binding DataContext.OpenSocialCommand, RelativeSource={RelativeSource AncestorType=ItemsControl, AncestorLevel=2}}"
                                                                 CommandParameter="{Binding}"/>
