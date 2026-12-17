@@ -15,6 +15,19 @@ Aquí quedan las dos últimas semanas. Las entradas anteriores están, sin cambi
 
 ---
 
+## 2026-12-16 — Narrador comprobado de oído y piel al día
+Claude Code (Opus 5.5) para Juan · docs/narrador-oido · 1 commit
+- Juan encendió Narrador con una compilación de `main` en el sandbox: leyó el aviso «Paquete creado…». El pendiente de la entrada anterior queda cerrado.
+- `poc/refugio-minimalista`: se fusionó `main` sin conflictos, así que la piel también anuncia los avisos.
+- Validación en la piel:
+  - `dotnet test` 601/601;
+  - `escuchar-avisos.cs` capta 1 anuncio con el texto del aviso.
+- Pendiente:
+  - revisar la piel en el monitor de Juan, con los efectos apagados y con alto contraste;
+  - la sesión con jugadores.
+
+---
+
 ## 2026-12-16 — Narrador anuncia los avisos
 Claude Code (Opus 5.5) para Juan · fix/narrador-avisos · 1 commit
 - Los avisos de abajo a la derecha (toasts) ya se anuncian al aparecer. En WPF, marcar una región activa no basta: hay que lanzar `LiveRegionChanged` desde código. Lo hace la propiedad adjunta `LiveNotice.Announce` (`Infrastructure/LiveNotice.cs`) en el texto del aviso. Hallazgo de la prueba de concepto, criterio 3d de §4.7.
