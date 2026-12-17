@@ -2,6 +2,18 @@
 
 Una entrada por versión, la más nueva arriba. La bitácora de cada sesión de trabajo está en `docs/cambios.md`. Solo se incluyen versiones que existen en git o como ejecutables verificados.
 
+## v0.6.0-beta.3 (sin publicar)
+
+### Novedades
+- **Configuración**, al pie de la barra lateral: qué hace EITOX al pulsar «Jugar» (quedarse abierto, minimizarse o cerrarse), la carpeta del juego, los detalles del Workshop, las carpetas de datos, respaldos y registros, el tamaño de la interfaz (100 a 150 %) y las animaciones («Como en Windows», «Menos» o «Todas»). Cada cambio se guarda al momento.
+- La vista y el orden de la Biblioteca y la barra lateral plegada se recuerdan al cerrar EITOX.
+- Las redes de Inicio, Eito y Feedback llevan el ícono y el color de cada una.
+- Créditos con fichas del equipo: Eito como creador y autor original y Juan como codesarrollador.
+
+### Correcciones
+- Narrador lee los avisos de abajo a la derecha al aparecer.
+- El logo de la barra lateral se ve entero y centrado al plegarla, y el botón de plegar se ve (ahora arriba, junto al logo).
+
 ## v0.6.0-beta.2 (2026-12-12, beta para testers)
 
 Incluye todo lo de 0.6.0-beta.1, que no llegó a publicarse.

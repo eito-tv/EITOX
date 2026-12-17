@@ -15,6 +15,16 @@ Aquí quedan las dos últimas semanas. Las entradas anteriores están, sin cambi
 
 ---
 
+## 2026-12-17 — Versión 0.6.0-beta.3 e instaladores para Eito
+Claude Code (Opus 5.5) para Juan · chore/version-beta3 · 1 commit
+- Fusionados #83, #84, #85 y #86 (con `gh pr checks` en verde antes de cada uno); ramas guardadas como `archivo/<rama>` y borradas.
+- Versión a `0.6.0-beta.3` (`FileVersion` 0.6.0.3) en `Directory.Build.props`, `installer/EITOX.iss`, `LICENSE.txt` y `CHANGELOG.md`, para que el instalador con Configuración, redes y barra nueva no se confunda con el beta.2 de los testers. Lo decidió Juan.
+- Instaladores de las dos ediciones con `build.ps1` para que Eito los revise: `EITOX-Setup-0.6.0-beta.3.exe` (Beta) y `EITOX-Setup-0.6.0-beta.3-Developer.exe` (Full), en `..\_archive-ModLoader\2026-12-17_v0.6.0-beta.3-para-eito\` con `SHA256.txt`. Comparten `AppId`: instalar uno reemplaza al otro.
+- Validación: 605/605 pruebas; las dos ediciones arrancan en un sandbox con `EITOX_DATA` y su versión en el registro («0.6.0-beta.3 (Beta)» y «· Developer»), y capturan todas sus páginas, Configuración incluida.
+- Pendiente: no está publicada (sin etiqueta `v0.6.0-beta.3`); se publica cuando Eito la apruebe (DU23, DU24). Sin probar la instalación en sí ni «Jugar» con Steam real.
+
+---
+
 ## 2026-12-16 — Configuración (primera versión)
 Claude Code (Opus 5.5) para Juan · feat/configuracion · 1 commit
 - **Dónde y cómo.** Página nueva «Configuración» al pie de la barra lateral, encima de «Eito» (DU8, DU23). Sigue el patrón de Steam, Discord y Vortex:

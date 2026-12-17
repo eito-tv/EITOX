@@ -1,13 +1,13 @@
 ﻿; EITOX installer (Inno Setup 6.5 or later; built and tested with 6.7). Built by build.ps1, which publishes the app first
-; and passes the version from Directory.Build.props (/DAppVersion=0.6.0-beta.2 /DFileVersion=0.6.0.2).
+; and passes the version from Directory.Build.props (/DAppVersion=0.6.0-beta.3 /DFileVersion=0.6.0.3).
 ; Per-user install by default (no administrator), with an option to install for all users.
 
 #define AppName "EITOX"
 #ifndef AppVersion
-  #define AppVersion "0.6.0-beta.2"
+  #define AppVersion "0.6.0-beta.3"
 #endif
 #ifndef FileVersion
-  #define FileVersion "0.6.0.2"
+  #define FileVersion "0.6.0.3"
 #endif
 #define AppPublisher "Eito"
 #define PublishDir "..\build\publish\EITOX"
