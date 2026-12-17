@@ -26,6 +26,44 @@ public sealed class AppSettings
     public string? BetaWelcomeVersion { get; set; }
 
     public WindowPlacement? Window { get; set; }
+
+    // ---------- Configuración ----------
+
+    /// <summary>What EITOX does once «Jugar» has started the game.</summary>
+    public AfterLaunch AfterLaunch { get; set; } = AfterLaunch.StayOpen;
+
+    /// <summary>Size of the whole interface (1 = 100 %). Read through <see cref="UiScaleOrDefault"/>: the file can be edited by hand.</summary>
+    public double UiScale { get; set; } = 1;
+
+    public MotionPreference Motion { get; set; } = MotionPreference.FollowWindows;
+
+    /// <summary>The navigation rail folded by the user (a narrow window folds it anyway).</summary>
+    public bool RailCollapsed { get; set; }
+
+    /// <summary>Biblioteca: cards (true) or list, and the sort order (a <c>LibrarySort</c> value).</summary>
+    public bool LibraryGrid { get; set; } = true;
+
+    public int LibrarySort { get; set; }
+
+    /// <summary>The scales Configuración offers; anything else in the file falls back to 100 %.</summary>
+    public static readonly IReadOnlyList<double> UiScales = [1, 1.1, 1.25, 1.5];
+
+    public double UiScaleOrDefault() => UiScales.Contains(UiScale) ? UiScale : 1;
+}
+
+public enum AfterLaunch
+{
+    StayOpen,
+    Minimize,
+    Close,
+}
+
+public enum MotionPreference
+{
+    /// <summary>Animations follow Windows (Accesibilidad › Efectos de animación).</summary>
+    FollowWindows,
+    Reduced,
+    Full,
 }
 
 public sealed class SettingsStore(AppDataPaths paths, IOperationLog? log = null)

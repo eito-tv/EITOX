@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Controls;
 using ModLoader.App.ViewModels;
 using ModLoader.Logging;
@@ -14,13 +14,32 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        SizeChanged += (_, e) =>
+        SizeChanged += (_, _) => UpdateCompact();
+        Infrastructure.UiPrefs.Current.PropertyChanged += (_, e) =>
         {
-            if (DataContext is MainViewModel vm)
+            if (e.PropertyName == nameof(Infrastructure.UiPrefs.Scale))
             {
-                vm.State.IsCompact = e.NewSize.Width < CompactWidth;
+                UpdateCompact();
             }
         };
+    }
+
+    /// <summary>Compact is measured in the interface's own pixels: at 150 % the same window holds less.</summary>
+    private void UpdateCompact()
+    {
+        if (DataContext is MainViewModel vm)
+        {
+            vm.State.IsCompact = ActualWidth / Infrastructure.UiPrefs.Current.Scale < CompactWidth;
+        }
+    }
+
+    /// <summary>The new page fades and slides in, unless Configuración › Accesibilidad asks for fewer animations.</summary>
+    private void PageHost_TargetUpdated(object? sender, System.Windows.Data.DataTransferEventArgs e)
+    {
+        if (Infrastructure.UiPrefs.Current.Animate)
+        {
+            ((System.Windows.Media.Animation.Storyboard)PageHost.Resources["PageIn"]).Begin(PageHost);
+        }
     }
 
     /// <summary>Off for the screenshot mode, whose window sits off screen on purpose.</summary>

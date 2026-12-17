@@ -15,6 +15,47 @@ Aquí quedan las dos últimas semanas. Las entradas anteriores están, sin cambi
 
 ---
 
+## 2026-12-16 — Configuración (primera versión)
+Claude Code (Opus 5.5) para Juan · feat/configuracion · 1 commit
+- **Dónde y cómo.** Página nueva «Configuración» al pie de la barra lateral, encima de «Eito» (DU8, DU23). Sigue el patrón de Steam, Discord y Vortex:
+  - categorías a la izquierda y ajustes a la derecha;
+  - cada fila lleva su explicación y el control a la derecha, como en la Configuración de Windows;
+  - cada cambio se guarda al momento en `config\settings.json`, sin botón «Guardar».
+- **General:** al pulsar «Jugar», dejar EITOX abierto, minimizarlo o cerrarlo. Si hay una operación en curso, minimiza en vez de cerrar.
+- **Juego:**
+  - la carpeta del juego, con los mismos comandos que la página Juego;
+  - los detalles del Workshop, que ya se guardaban pero no tenían interruptor.
+- **Carpetas:** datos, respaldos y registros, solo para verlas y abrirlas. Moverlas arriesgaría los respaldos.
+- **Accesibilidad:**
+  - **Tamaño de la interfaz** (100, 110, 125, 150 %): una escala sobre el contenido de cada ventana (`UiPrefs`).
+    - El modo compacto se mide en píxeles de la interfaz.
+    - Los diálogos crecen con ella para que no se corten.
+  - **Animaciones** («Como en Windows», «Menos», «Todas»). Se apagan las decorativas:
+    - la entrada de la página, de los avisos y de los diálogos;
+    - la elevación de las tarjetas;
+    - el destello de un spray guardado;
+    - la del logo de carga.
+  - Los indicadores de progreso y la vista previa de los sprays animados se siguen moviendo. «Como en Windows» sigue *Efectos de animación* también con EITOX abierto.
+- **Sin interruptor:** la vista y el orden de la Biblioteca y la barra plegada se recuerdan al cerrar.
+- **Barra lateral:**
+  - el botón de plegar sube a la cabecera, junto al logo (debajo con la barra plegada);
+  - los elementos pasan de 9 a 7 px de relleno vertical.
+
+  Sin eso, «Configuración» no cabía a 1080p al 125 %.
+- **Modo de capturas:** saca las cuatro categorías (`settings-*.png`) y aplica la escala de la interfaz.
+- **Fuera:** tema, colores y alto contraste, que esperan a K2 (DU23, actualizada).
+- **Validación:**
+  - `dotnet test` 605/605: 4 pruebas nuevas de ajustes, que se guardan, se leen, y un archivo viejo o editado a mano da los valores por defecto;
+  - capturas a 1536×816 al 100 % y a 1700×950 al 150 %;
+  - todos los controles con nombre para Narrador;
+  - en vivo, elegir 125 % lo guarda en `settings.json` al momento.
+- **Pendiente:**
+  - que Eito lo revise;
+  - probar «Jugar» con «Minimizar» y «Cerrar» con Steam real;
+  - probar «Menos animaciones» a ojo.
+
+---
+
 ## 2026-12-16 — Barra lateral: logo entero y botón de plegar visible
 Claude Code (Opus 5.5) para Juan · fix/barra-lateral · 1 commit
 - **Logo.** Con la barra plegada (68 px) no cabía: el logo mide 40 px más 12 de relleno, y el hueco era de 44. Se recortaba por la derecha desde que existe la barra. Ahora los márgenes laterales bajan a 8 px en ese modo, y el botón del logo ya no lleva el margen derecho de 8 px del estilo base de los botones, que se comía ese espacio. El logo queda entero y centrado (comprobado con la captura ampliada).
