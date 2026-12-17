@@ -29,6 +29,17 @@ Claude Code (Opus 5.5) para Juan · feat/redes-iconos · 1 commit
   - los trazos se compararon con los SVG de Simple Icons 16.41.0;
   - `dotnet test` 601/601.
 - Pendiente: que Eito lo vea, porque la página es suya (DU24).
+## 2026-12-16 — Barra lateral: logo entero y botón de plegar visible
+Claude Code (Opus 5.5) para Juan · fix/barra-lateral · 1 commit
+- **Logo.** Con la barra plegada (68 px) no cabía: el logo mide 40 px más 12 de relleno, y el hueco era de 44. Se recortaba por la derecha desde que existe la barra. Ahora los márgenes laterales bajan a 8 px en ese modo y el logo queda entero y centrado.
+- **Botón de plegar.** No mostraba nada, porque el estilo con las flechas estaba como estilo implícito en `TextBlock.Resources` y el estilo explícito `Icon` lo pisaba. Ahora:
+  - lleva la flecha y el texto «Plegar menú», o solo la flecha con la barra plegada;
+  - se oculta cuando la ventana es tan estrecha que la barra va plegada a la fuerza (`State.IsCompact`), porque ahí no hacía nada.
+- Abrir la barra al pasar el cursor por encima se descartó:
+  - se abre sin querer al ir hacia el contenido;
+  - no sirve con teclado;
+  - tapa la página.
+- Validación: capturas a 1280×800 (barra plegada) y 1700×900 (desplegada), a 120 ppp.
 
 ---
 

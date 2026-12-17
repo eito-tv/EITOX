@@ -44,7 +44,18 @@
             </Border.Style>
             <DockPanel>
                 <!-- Logo and rail toggle -->
-                <Grid DockPanel.Dock="Top" Margin="12,14,12,12">
+                <!-- Narrow rail: 8 px sides, so the 40 px logo plus the button padding (52) fits the 68 px rail centred. -->
+                <Grid DockPanel.Dock="Top">
+                    <Grid.Style>
+                        <Style TargetType="Grid">
+                            <Setter Property="Margin" Value="12,14,12,12"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsRailNarrow}" Value="True">
+                                    <Setter Property="Margin" Value="8,14,8,12"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Grid.Style>
                     <Button Style="{StaticResource Ghost}" Padding="6" HorizontalContentAlignment="Left"
                             Command="{Binding NavigateCommand}" CommandParameter="{Binding Home}" AutomationProperties.Name="Inicio de EITOX" ToolTip="Inicio">
                         <StackPanel Orientation="Horizontal">
@@ -125,20 +136,26 @@
                             <TextBlock Text="Eito" Margin="10,0,0,0" FontSize="{StaticResource FsM}" VerticalAlignment="Center" DataContext="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}" Style="{StaticResource WideText}"/>
                         </StackPanel>
                     </RadioButton>
-                    <Button Style="{StaticResource Ghost}" Command="{Binding ToggleRailCommand}" HorizontalAlignment="Right" Margin="10,2,12,4" Padding="8,4"
-                            AutomationProperties.Name="Plegar o desplegar el menú" ToolTip="Plegar o desplegar el menú">
-                        <TextBlock Style="{StaticResource Icon}" FontSize="{StaticResource FsXs}">
-                            <TextBlock.Resources>
-                                <Style TargetType="TextBlock" BasedOn="{StaticResource Icon}">
-                                    <Setter Property="Text" Value="&#xE76B;"/>
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding IsRailNarrow}" Value="True">
-                                            <Setter Property="Text" Value="&#xE76C;"/>
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </TextBlock.Resources>
-                        </TextBlock>
+                    <!-- The arrow is set by the TextBlock's own style: an implicit style in its Resources never applied
+                         over an explicit one, so the button used to be empty. Wide: arrow and label; narrow: the arrow. -->
+                    <Button Style="{StaticResource Ghost}" Command="{Binding ToggleRailCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Margin="10,2,10,4" Padding="17,6"
+                            AutomationProperties.Name="Plegar o desplegar el menú" ToolTip="Plegar o desplegar el menú"
+                            Visibility="{Binding State.IsCompact, Converter={StaticResource Vis}, ConverterParameter=invert}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock FontSize="{StaticResource FsM}">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource Icon}">
+                                        <Setter Property="Text" Value="&#xE76B;"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsRailNarrow}" Value="True">
+                                                <Setter Property="Text" Value="&#xE76C;"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                            <TextBlock Text="Plegar menú" Margin="10,0,0,0" FontSize="{StaticResource FsS}" VerticalAlignment="Center" Foreground="{StaticResource TextDim}" Style="{StaticResource WideText}"/>
+                        </StackPanel>
                     </Button>
                 </StackPanel>
 
