@@ -15,6 +15,16 @@ Aquí quedan las dos últimas semanas. Las entradas anteriores están, sin cambi
 
 ---
 
+## 2026-12-21 — Publicación de 0.6.0-beta.3 para testers
+Claude Code (Opus 5.6) para Juan · chore/publicar-beta3 · 1 commit
+- Eito aprobó la versión, incluidas la primera Configuración (DU23) y los créditos con Juan como codesarrollador (DU24, cerrada). Lo comunicó Juan.
+- CHANGELOG con fecha y versión publicada anotada en `ESTADO.md`.
+- `CREDITOS.md` decía todavía beta.2 y `docs/beta/LEEME-BETA.md`, beta.1; los dos van dentro del instalador: corregidos. Por eso el instalador publicado se genera de nuevo y no es el que revisó Eito; el código de la app es el mismo.
+- Instalador de la edición Beta con `build.ps1` (pruebas incluidas) desde `main` tras esta fusión; copia y SHA-256 en `..\_archive-ModLoader\2026-12-21_release-v0.6.0-beta.3\`; etiqueta `v0.6.0-beta.3` sobre ese commit.
+- Pendiente: entregarlo a los testers y probar «Jugar» con Minimizar y Cerrar en Steam real.
+
+---
+
 ## 2026-12-17 — Versión 0.6.0-beta.3 e instaladores para Eito
 Claude Code (Opus 5.5) para Juan · chore/version-beta3 · 1 commit
 - Fusionados #83, #84, #85 y #86 (con `gh pr checks` en verde antes de cada uno); ramas guardadas como `archivo/<rama>` y borradas.

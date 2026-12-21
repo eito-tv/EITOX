@@ -1,8 +1,9 @@
 # Estado de EITOX
 
-*Actualizado: 2026-12-17*
+*Actualizado: 2026-12-21*
 
 ## Última sesión
+- **2026-12-21 · Beta 0.6.0-beta.3 publicada para testers** (rama `chore/publicar-beta3`): Eito aprobó la versión, con Configuración (DU23) y los créditos (DU24, cerrada); lo comunicó Juan. Etiqueta `v0.6.0-beta.3` e instalador de la edición Beta en `..\_archive-ModLoader\2026-12-21_release-v0.6.0-beta.3\`. Falta entregarlo a los testers y probar «Jugar» con Steam real. Detalle en [docs/cambios.md](docs/cambios.md).
 - **2026-12-17 · Versión 0.6.0-beta.3 para Eito** (rama `chore/version-beta3`): fusionados #83–#86; versión a beta.3 e instaladores Beta y Developer en `..\_archive-ModLoader\2026-12-17_v0.6.0-beta.3-para-eito\` para que Eito los revise. Sin publicar ni etiquetar hasta que la apruebe (DU23, DU24). Detalle en [docs/cambios.md](docs/cambios.md).
 - **2026-12-16 · Configuración, primera versión** (rama `feat/configuracion`, sobre `fix/barra-lateral`): página nueva al pie de la barra lateral con General (al pulsar «Jugar»), Juego (carpeta y detalles del Workshop), Carpetas (datos, respaldos, registros) y Accesibilidad (tamaño de la interfaz y animaciones). La Biblioteca y la barra plegada se recuerdan. Tema, colores y alto contraste esperan a K2. Falta que Eito lo revise (DU23 actualizada). Detalle en [docs/cambios.md](docs/cambios.md).
 - **2026-12-16 · Barra lateral: logo y botón de plegar** (rama `fix/barra-lateral`): con la barra plegada el logo se recortaba desde siempre; ahora cabe centrado. El botón de plegar estaba vacío: ahora muestra la flecha y «Plegar menú», y se oculta cuando la ventana es tan estrecha que la barra no se puede abrir. Detalle en [docs/cambios.md](docs/cambios.md).
@@ -40,9 +41,9 @@
 - Íconos de los modos (#62), addon propio `addons\eitox_menu_iconos.vpk` que la biblioteca no lista: **falta que Eito lo vea en el juego.**
 
 ## Versión
-- En `main`: **0.6.0-beta.3**, sin publicar (beta.2 más Narrador, redes, barra lateral y Configuración, #82–#86); la publicada para testers sigue siendo 0.6.0-beta.2. con la auditoría, las correcciones, el rendimiento y la concha renovada ya integrados (#49, #48, #47, #50). Respaldo previo a esa tanda: tag `pre-mejoras` (= `4c696ae`). Detalle en [docs/auditorias/auditoria-2026-11-13.md §6](docs/auditorias/auditoria-2026-11-13.md) y [docs/planes/plan-mejoras-2026-11-13.md](docs/planes/plan-mejoras-2026-11-13.md).
+- En `main`: **0.6.0-beta.3** (beta.2 más créditos, Narrador, redes, barra lateral y Configuración: #76 y #82–#86), con la auditoría, las correcciones, el rendimiento y la concha renovada ya integrados (#49, #48, #47, #50). Respaldo previo a esa tanda: tag `pre-mejoras` (= `4c696ae`). Detalle en [docs/auditorias/auditoria-2026-11-13.md §6](docs/auditorias/auditoria-2026-11-13.md) y [docs/planes/plan-mejoras-2026-11-13.md](docs/planes/plan-mejoras-2026-11-13.md).
 - `dotnet test`: 591/591 (2026-12-06, rama `fix/coherencia-marca-y-docs` sobre `56b1e37`).
-- Publicada (instalador entregado a usuarios): **0.6.0-beta.2** (2026-12-12, beta para testers), etiqueta `v0.6.0-beta.2`. Instalador y su SHA-256 en `..\_archive-ModLoader\2026-12-12_release-v0.6.0-beta.2\`.
+- Publicada (instalador entregado a usuarios): **0.6.0-beta.3** (2026-12-21, beta para testers), etiqueta `v0.6.0-beta.3`. Instalador y su SHA-256 en `..\_archive-ModLoader\2026-12-21_release-v0.6.0-beta.3\`. Para volver atrás: 0.6.0-beta.2, en `..\_archive-ModLoader\2026-12-12_release-v0.6.0-beta.2\`.
 - Ramas: en GitHub solo quedan `main` y las de PR abiertos (2026-12-06). Las 12 ramas ya fusionadas se guardaron como etiquetas `archivo/<rama>` antes de borrarlas (`git checkout -b <rama> archivo/<rama>` las recupera); `fix/activar-mods-versus` se borró sin etiqueta porque ya está dentro de `main`.
 
 ## Issue #15 — checklist de la v0.6.0
