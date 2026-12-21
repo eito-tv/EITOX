@@ -1,4 +1,4 @@
-EITOX 0.6.0-beta.1 — Guía rápida para probar la beta
+EITOX 0.6.0-beta.3 — Guía rápida para probar la beta
 =====================================================
 
 EITOX es una suite de herramientas para Left 4 Dead 2: mods para Versus, sprays y configuración del juego.

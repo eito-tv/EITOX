@@ -2,7 +2,7 @@
 
 Una entrada por versión, la más nueva arriba. La bitácora de cada sesión de trabajo está en `docs/cambios.md`. Solo se incluyen versiones que existen en git o como ejecutables verificados.
 
-## v0.6.0-beta.3 (sin publicar)
+## v0.6.0-beta.3 (2026-12-21, beta para testers)
 
 ### Novedades
 - **Configuración**, al pie de la barra lateral: qué hace EITOX al pulsar «Jugar» (quedarse abierto, minimizarse o cerrarse), la carpeta del juego, los detalles del Workshop, las carpetas de datos, respaldos y registros, el tamaño de la interfaz (100 a 150 %) y las animaciones («Como en Windows», «Menos» o «Todas»). Cada cambio se guarda al momento.
