@@ -1,8 +1,9 @@
 # Estado de EITOX
 
-*Actualizado: 2026-12-21*
+*Actualizado: 2026-12-22*
 
 ## Última sesión
+- **2026-12-22 · Kit de la sesión con jugadores al día** (DU19, rama `docs/kit-sesion`): `main` (la beta.3 publicada) y la piel sobre beta.3, las dos en edición Beta, con las 7 tareas ya posibles; el kit del día 16 tenía fallos y no debe usarse. En la piel, el botón de las tarjetas ya no sale cortado a 125 %. Falta reclutar de 3 a 5 jugadores. Detalle en [docs/cambios.md](docs/cambios.md).
 - **2026-12-21 · Beta 0.6.0-beta.3 publicada para testers** (rama `chore/publicar-beta3`): Eito aprobó la versión, con Configuración (DU23) y los créditos (DU24, cerrada); lo comunicó Juan. Etiqueta `v0.6.0-beta.3` e instalador de la edición Beta en `..\_archive-ModLoader\2026-12-21_release-v0.6.0-beta.3\`. Falta entregarlo a los testers y probar «Jugar» con Steam real. Detalle en [docs/cambios.md](docs/cambios.md).
 - **2026-12-17 · Versión 0.6.0-beta.3 para Eito** (rama `chore/version-beta3`): fusionados #83–#86; versión a beta.3 e instaladores Beta y Developer en `..\_archive-ModLoader\2026-12-17_v0.6.0-beta.3-para-eito\` para que Eito los revise. Sin publicar ni etiquetar hasta que la apruebe (DU23, DU24). Detalle en [docs/cambios.md](docs/cambios.md).
 - **2026-12-16 · Configuración, primera versión** (rama `feat/configuracion`, sobre `fix/barra-lateral`): página nueva al pie de la barra lateral con General (al pulsar «Jugar»), Juego (carpeta y detalles del Workshop), Carpetas (datos, respaldos, registros) y Accesibilidad (tamaño de la interfaz y animaciones). La Biblioteca y la barra plegada se recuerdan. Tema, colores y alto contraste esperan a K2. Falta que Eito lo revise (DU23 actualizada). Detalle en [docs/cambios.md](docs/cambios.md).
