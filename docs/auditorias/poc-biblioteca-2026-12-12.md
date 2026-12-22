@@ -237,9 +237,9 @@ Los dos lanzadores se probaron. Falta que Juan reclute de 3 a 5 jugadores.
 - Las tareas 1 y 2 no se podían hacer: todos los «Tank» eran locales (bloqueados) y ningún mod tenía advertencias.
 - `main` mostraba en cada arranque el diálogo de bienvenida de la beta.
 
-Ahora las dos son edición Beta de 0.6.0-beta.3 (`main` es el ejecutable publicado; `piel` sale de `f095e1e`). Dos de los 100 addons se cambiaron por «Tank dorado» y «Rifle con cargador doble» (con advertencia), también generados. La hoja ajusta las tareas 1, 2, 4 y 6 a los textos y reglas de la app.
+Ahora las dos son edición Beta de 0.6.0-beta.3 (`main` es el ejecutable publicado; `piel` sale de `feb0f6b`). Dos de los 100 addons se cambiaron por «Tank dorado» y «Rifle con cargador doble» (con advertencia), también generados. La hoja ajusta las tareas 1, 2, 4 y 6 a los textos y reglas de la app.
 
-Defecto de la piel visto al comprobarlo: a 125 %, el botón «Bloqueado» pierde el borde de abajo en las tarjetas con etiqueta (VScript). Sin arreglar.
+Defecto de la piel visto al comprobarlo y arreglado el mismo día (`feb0f6b`): a 125 y 175 %, el botón de las tarjetas con etiqueta perdía el borde de abajo. El relleno del marco (9 + 9) daba medio píxel, que se perdía al redondear. Medida la tarjeta real a 100, 125, 150, 175 y 200 %, marcada y sin marcar: ya no se recorta.
 
 ## Queda sin hacer al cerrar las 4 jornadas
 

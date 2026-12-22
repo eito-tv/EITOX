@@ -16,11 +16,12 @@ Aquí quedan las dos últimas semanas. Las entradas anteriores están, sin cambi
 ---
 
 ## 2026-12-22 — Kit de la sesión con jugadores al día (DU19)
-Claude Code (Opus 5.6) para Juan · docs/kit-sesion · 1 commit (y `f095e1e` en poc/refugio-minimalista)
-- La piel trae 0.6.0-beta.3 (#87, #88); su código no cambia. Kit de `..\_poc-sesion-jugadores\` con las dos versiones en edición Beta.
+Claude Code (Opus 5.6) para Juan · docs/kit-sesion · 2 commits (y `f095e1e` y `feb0f6b` en poc/refugio-minimalista)
+- La piel trae 0.6.0-beta.3 (#87, #88). Kit de `..\_poc-sesion-jugadores\` con las dos versiones en edición Beta.
 - Corregidos tres fallos del kit del día 16: ediciones distintas en cada versión, tareas 1 y 2 imposibles con los addons de prueba y diálogo de bienvenida en cada arranque. Detalle en [auditorias/poc-biblioteca-2026-12-12.md](auditorias/poc-biblioteca-2026-12-12.md).
-- Validación: 605/605 en la piel. Con los lanzadores y por UI Automation, en las dos versiones: buscar, marcar, ver advertencias, filtrar los marcados, quitar uno, cancelar una desinstalación y crear el paquete, sin avisos ni errores en el registro.
-- Pendiente: reclutar de 3 a 5 jugadores y decidir si se arregla el botón «Bloqueado» de la piel, que pierde el borde de abajo a 125 %.
+- Piel: el marco de la tarjeta ya no corta el botón de abajo a 125 y 175 % (`Theme.xaml`, estilo `ModRow`).
+- Validación: 605/605 en la piel, también tras ese arreglo. Con los lanzadores y por UI Automation, en las dos versiones: buscar, marcar, ver advertencias, filtrar los marcados, quitar uno, cancelar una desinstalación y crear el paquete, sin avisos ni errores en el registro.
+- Pendiente: reclutar de 3 a 5 jugadores.
 
 ---
 
