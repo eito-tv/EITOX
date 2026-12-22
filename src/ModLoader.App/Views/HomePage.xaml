@@ -2,22 +2,21 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:vm="clr-namespace:ModLoader.App.ViewModels">
 
-    <!-- Coloured icon tile used by home cards: a soft square of the card colour with the glyph (or the crosshair outline). -->
+    <!-- Icon tile of the home cards, the same one as in the page headers: the glyph or the crosshair outline. -->
     <DataTemplate x:Key="CardIcon" DataType="{x:Type vm:HomeCard}">
-        <Grid Width="46" Height="46">
-            <Border CornerRadius="12" Background="{Binding Brush}" Opacity="0.16"/>
-            <Border CornerRadius="12" BorderBrush="{Binding Brush}" BorderThickness="1" Opacity="0.45"/>
-            <TextBlock Text="{Binding Glyph}" Style="{StaticResource Icon}" FontSize="22" Foreground="{Binding Brush}" HorizontalAlignment="Center"
+        <Grid Width="44" Height="44">
+            <Border CornerRadius="0" Background="{StaticResource Surface2}" BorderBrush="{StaticResource Border}" BorderThickness="1"/>
+            <TextBlock Text="{Binding Glyph}" Style="{StaticResource Icon}" FontSize="{StaticResource FsXl}" Foreground="{StaticResource TextDim}" HorizontalAlignment="Center"
                        Visibility="{Binding CrosshairIcon, Converter={StaticResource Vis}, ConverterParameter=invert}"/>
-            <Path Data="{StaticResource CrosshairGeo}" Stroke="{Binding Brush}" StrokeThickness="2" Width="24" Height="24" Stretch="Uniform"
+            <Path Data="{StaticResource CrosshairGeo}" Stroke="{StaticResource TextDim}" StrokeThickness="2" Width="24" Height="24" Stretch="Uniform"
                   Visibility="{Binding CrosshairIcon, Converter={StaticResource BoolVis}}"/>
         </Grid>
     </DataTemplate>
 
     <!-- «Próximamente» pill. -->
     <DataTemplate x:Key="SoonPill">
-        <Border Style="{StaticResource Pill}" Background="#1A2647" BorderBrush="#2E3D6B">
-            <TextBlock Text="Próximamente" FontSize="11" Foreground="{StaticResource TextDim}"/>
+        <Border Style="{StaticResource Pill}" Background="{StaticResource Surface2}" BorderBrush="{StaticResource Border}">
+            <TextBlock Text="Próximamente" FontSize="{StaticResource FsXs}" Foreground="{StaticResource TextDim}"/>
         </Border>
     </DataTemplate>
 
@@ -27,57 +26,40 @@
             <StackPanel Margin="26,20,26,24">
 
                 <!-- Hero -->
-                <Border Height="232" CornerRadius="18" ClipToBounds="True" BorderBrush="{StaticResource Border}" BorderThickness="1">
+                <Border Height="232" CornerRadius="0" ClipToBounds="True" BorderBrush="{StaticResource Border}" BorderThickness="1">
                     <Grid>
                         <!-- Pixel art: natural size (232 DIP tall), anchored right and sampled nearest-neighbour so every art pixel
                              stays a whole block (x2 at 100 %, x3 at 150 %, x4 at 200 %). Wider windows show the brand background. -->
-                        <Border CornerRadius="18" Background="#05070D"/>
-                        <Border CornerRadius="18" RenderOptions.BitmapScalingMode="NearestNeighbor">
+                        <Border CornerRadius="0" Background="{StaticResource Bg}"/>
+                        <Border CornerRadius="0" RenderOptions.BitmapScalingMode="NearestNeighbor">
                             <Border.Background>
                                 <ImageBrush ImageSource="{StaticResource BannerImage}" Stretch="None" AlignmentX="Right" AlignmentY="Center"
                                             RenderOptions.BitmapScalingMode="NearestNeighbor"/>
                             </Border.Background>
                         </Border>
-                        <Border CornerRadius="18">
-                            <Border.Background>
-                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                                    <GradientStop Color="#F50A0F1E" Offset="0"/>
-                                    <GradientStop Color="#C80A0F1E" Offset="0.42"/>
-                                    <GradientStop Color="#550E1430" Offset="1"/>
-                                </LinearGradientBrush>
-                            </Border.Background>
-                        </Border>
-                        <Border CornerRadius="18">
-                            <Border.Background>
-                                <RadialGradientBrush Center="0.12,0.5" GradientOrigin="0.12,0.5" RadiusX="0.35" RadiusY="0.9">
-                                    <GradientStop Color="#40A855F7" Offset="0"/>
-                                    <GradientStop Color="#00A855F7" Offset="1"/>
-                                </RadialGradientBrush>
-                            </Border.Background>
-                        </Border>
+                        <Border Background="{StaticResource BannerShade}"/>
 
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="34,0,0,0">
                             <Image Source="{StaticResource LogoImage}" Width="150" Height="150" RenderOptions.BitmapScalingMode="HighQuality"/>
-                            <Border Width="1" Height="112" Background="#40FFFFFF" Margin="26,0"/>
+                            <Border Width="1" Height="112" Background="{StaticResource ControlBorder}" Margin="26,0"/>
                             <StackPanel VerticalAlignment="Center">
-                                <TextBlock FontFamily="{StaticResource DisplayFont}" FontSize="60" FontWeight="Bold" Foreground="White">
-                                    <Run Text="EITO"/><Run Text="X" Foreground="{StaticResource Violet}"/>
+                                <TextBlock Style="{StaticResource LogoText}">
+                                    <Run Text="EITO"/><Run Text="X" Foreground="{StaticResource Rainbow}"/>
                                 </TextBlock>
-                                <TextBlock Text="Gaming Suite para Left 4 Dead 2" FontSize="17" Foreground="#D6DEF5" Margin="2,-6,0,0"/>
-                                <Border Height="3" Width="200" CornerRadius="2" Background="{StaticResource BrandGradient}" HorizontalAlignment="Left" Margin="2,12,0,0"/>
+                                <TextBlock Text="Gaming Suite para Left 4 Dead 2" FontSize="{StaticResource FsL}" Foreground="{StaticResource Text}" Margin="2,4,0,0"/>
                             </StackPanel>
                         </StackPanel>
 
                         <!-- Real numbers from the library scan -->
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,18,16">
-                            <Border Style="{StaticResource Pill}" Background="#CC10182F" BorderBrush="#3A4B80" Padding="12,5" Margin="0,0,8,0">
-                                <TextBlock FontSize="12"><Run Text="{Binding ModsText, Mode=OneWay}" FontWeight="SemiBold"/><Run Text=" mods en tu biblioteca" Foreground="{StaticResource TextDim}"/></TextBlock>
+                            <Border Style="{StaticResource Pill}" Background="{StaticResource Scrim}" BorderBrush="{StaticResource Border}" Padding="12,5" Margin="0,0,8,0">
+                                <TextBlock FontSize="{StaticResource FsXs}"><Run Text="{Binding ModsText, Mode=OneWay}" FontWeight="SemiBold"/><Run Text=" mods en tu biblioteca" Foreground="{StaticResource TextDim}"/></TextBlock>
                             </Border>
-                            <Border Style="{StaticResource Pill}" Background="#CC10182F" BorderBrush="#3A4B80" Padding="12,5" Margin="0,0,8,0">
-                                <TextBlock FontSize="12"><Run Text="{Binding CompatibleText, Mode=OneWay}" FontWeight="SemiBold" Foreground="{StaticResource Ok}"/><Run Text=" compatibles con Versus" Foreground="{StaticResource TextDim}"/></TextBlock>
+                            <Border Style="{StaticResource Pill}" Background="{StaticResource Scrim}" BorderBrush="{StaticResource Border}" Padding="12,5" Margin="0,0,8,0">
+                                <TextBlock FontSize="{StaticResource FsXs}"><Run Text="{Binding CompatibleText, Mode=OneWay}" FontWeight="SemiBold" Foreground="{StaticResource Ok}"/><Run Text=" compatibles con Versus" Foreground="{StaticResource TextDim}"/></TextBlock>
                             </Border>
-                            <Border Style="{StaticResource Pill}" Background="#CC10182F" BorderBrush="#3A4B80" Padding="12,5">
-                                <TextBlock FontSize="12"><Run Text="{Binding PackageText, Mode=OneWay}" FontWeight="SemiBold" Foreground="{StaticResource Accent}"/><Run Text=" en el paquete Versus" Foreground="{StaticResource TextDim}"/></TextBlock>
+                            <Border Style="{StaticResource Pill}" Background="{StaticResource Scrim}" BorderBrush="{StaticResource Border}" Padding="12,5">
+                                <TextBlock FontSize="{StaticResource FsXs}"><Run Text="{Binding PackageText, Mode=OneWay}" FontWeight="SemiBold" Foreground="{StaticResource Accent}"/><Run Text=" en el paquete Versus" Foreground="{StaticResource TextDim}"/></TextBlock>
                             </Border>
                         </StackPanel>
                     </Grid>
@@ -85,7 +67,7 @@
 
                 <!-- Tools -->
                 <DockPanel Margin="2,24,0,12">
-                    <TextBlock Text="Herramientas" Style="{StaticResource Subtitle}" FontSize="18"/>
+                    <TextBlock Text="Herramientas" Style="{StaticResource Subtitle}" FontSize="{StaticResource FsL}"/>
                     <TextBlock Text="Elige qué quieres hacer. Cada tarjeta abre su apartado." Style="{StaticResource Dim}" VerticalAlignment="Bottom" Margin="12,0,0,2"/>
                 </DockPanel>
                 <ItemsControl ItemsSource="{Binding Tools}">
@@ -98,17 +80,16 @@
                                     Command="{Binding DataContext.OpenCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"
                                     IsEnabled="{Binding Available}" AutomationProperties.Name="{Binding Title}">
                                 <DockPanel>
-                                    <Border DockPanel.Dock="Top" Height="3" Width="34" CornerRadius="2" Background="{Binding Brush}" HorizontalAlignment="Left" Margin="0,0,0,14"/>
                                     <Grid DockPanel.Dock="Bottom" Margin="0,12,0,0">
-                                        <TextBlock Foreground="{Binding Brush}" FontWeight="SemiBold" Visibility="{Binding Available, Converter={StaticResource BoolVis}}">
-                                            <Run Text="{Binding ActionLabel, Mode=OneWay}"/><Run Text="  &#xE76C;" FontFamily="{StaticResource IconFont}" FontSize="11"/>
+                                        <TextBlock FontWeight="SemiBold" Visibility="{Binding Available, Converter={StaticResource BoolVis}}">
+                                            <Run Text="{Binding ActionLabel, Mode=OneWay}"/><Run Text="  &#xE76C;" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource FsXs}"/>
                                         </TextBlock>
                                         <ContentControl ContentTemplate="{StaticResource SoonPill}" Visibility="{Binding Available, Converter={StaticResource Vis}, ConverterParameter=invert}" Focusable="False"/>
                                     </Grid>
                                     <StackPanel>
                                         <ContentControl Content="{Binding}" ContentTemplate="{StaticResource CardIcon}" HorizontalAlignment="Left" Focusable="False"/>
-                                        <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="SemiBold" Margin="0,12,0,3"/>
-                                        <TextBlock Text="{Binding Description}" Style="{StaticResource Dim}" FontSize="12"/>
+                                        <TextBlock Text="{Binding Title}" FontSize="{StaticResource FsL}" FontWeight="SemiBold" Margin="0,12,0,3"/>
+                                        <TextBlock Text="{Binding Description}" Style="{StaticResource Dim}" FontSize="{StaticResource FsXs}"/>
                                     </StackPanel>
                                 </DockPanel>
                             </Button>
@@ -126,12 +107,12 @@
                     <Border Style="{StaticResource Card}" Margin="0,0,12,0" Padding="18">
                         <StackPanel>
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="&#xE8FD;" Style="{StaticResource Icon}" FontSize="20" Foreground="{StaticResource Accent}"/>
+                                <TextBlock Text="&#xE8FD;" Style="{StaticResource Icon}" FontSize="{StaticResource FsXl}" Foreground="{StaticResource TextDim}"/>
                                 <StackPanel Margin="12,0,0,0">
                                     <TextBlock Text="Perfiles rápidos" Style="{StaticResource Subtitle}"/>
-                                    <TextBlock Style="{StaticResource Dim}" FontSize="12">
+                                    <TextBlock Style="{StaticResource Dim}" FontSize="{StaticResource FsXs}">
                                         <Run Text="Aplica una configuración completa en un clic."/>
-                                        <Run Text="{Binding ProfilesText, Mode=OneWay}" Foreground="{StaticResource Accent}"/>
+                                        <Run Text="{Binding ProfilesText, Mode=OneWay}" Foreground="{StaticResource Text}"/>
                                     </TextBlock>
                                 </StackPanel>
                             </StackPanel>
@@ -147,7 +128,7 @@
                                             <StackPanel HorizontalAlignment="Center">
                                                 <ContentControl Content="{Binding}" ContentTemplate="{StaticResource CardIcon}" HorizontalAlignment="Center" Focusable="False"/>
                                                 <TextBlock Text="{Binding Title}" FontWeight="SemiBold" Margin="0,10,0,2" HorizontalAlignment="Center"/>
-                                                <TextBlock Text="{Binding Description}" Style="{StaticResource Dim}" FontSize="11" TextAlignment="Center"/>
+                                                <TextBlock Text="{Binding Description}" Style="{StaticResource Dim}" FontSize="{StaticResource FsXs}" TextAlignment="Center"/>
                                                 <ContentControl ContentTemplate="{StaticResource SoonPill}" HorizontalAlignment="Center" Margin="0,8,0,0" Focusable="False"
                                                                 Visibility="{Binding Available, Converter={StaticResource Vis}, ConverterParameter=invert}"/>
                                             </StackPanel>
@@ -161,7 +142,7 @@
                     <Border Grid.Column="1" Style="{StaticResource Card}" Padding="18">
                         <StackPanel>
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
-                                <TextBlock Text="&#xE945;" Style="{StaticResource Icon}" FontSize="20" Foreground="{StaticResource Warn}"/>
+                                <TextBlock Text="&#xE945;" Style="{StaticResource Icon}" FontSize="{StaticResource FsXl}" Foreground="{StaticResource TextDim}"/>
                                 <TextBlock Text="Acciones rápidas" Style="{StaticResource Subtitle}" Margin="12,0,0,0" VerticalAlignment="Center"/>
                             </StackPanel>
                             <ItemsControl ItemsSource="{Binding QuickActions}">
@@ -176,12 +157,12 @@
                                                     <ColumnDefinition Width="*"/>
                                                     <ColumnDefinition Width="Auto"/>
                                                 </Grid.ColumnDefinitions>
-                                                <TextBlock Text="{Binding Glyph}" Style="{StaticResource Icon}" FontSize="18" Foreground="{Binding Brush}"/>
+                                                <TextBlock Text="{Binding Glyph}" Style="{StaticResource Icon}" FontSize="{StaticResource FsL}" Foreground="{StaticResource TextDim}"/>
                                                 <StackPanel Grid.Column="1">
                                                     <TextBlock Text="{Binding Title}" FontWeight="SemiBold"/>
-                                                    <TextBlock Text="{Binding Description}" Foreground="{StaticResource TextDim}" FontSize="11" TextTrimming="CharacterEllipsis"/>
+                                                    <TextBlock Text="{Binding Description}" Foreground="{StaticResource TextDim}" FontSize="{StaticResource FsXs}" TextTrimming="CharacterEllipsis"/>
                                                 </StackPanel>
-                                                <TextBlock Grid.Column="2" Text="&#xE76C;" Style="{StaticResource Icon}" FontSize="12" Foreground="{StaticResource TextDim}"
+                                                <TextBlock Grid.Column="2" Text="&#xE76C;" Style="{StaticResource Icon}" FontSize="{StaticResource FsXs}" Foreground="{StaticResource TextDim}"
                                                            Visibility="{Binding Available, Converter={StaticResource BoolVis}}"/>
                                                 <ContentControl Grid.Column="2" ContentTemplate="{StaticResource SoonPill}" Focusable="False"
                                                                 Visibility="{Binding Available, Converter={StaticResource Vis}, ConverterParameter=invert}"/>
@@ -217,10 +198,10 @@
                             </ColumnDefinition>
                         </Grid.ColumnDefinitions>
                         <DockPanel>
-                            <TextBlock DockPanel.Dock="Left" Text="&#xE946;" Style="{StaticResource Icon}" FontSize="22" Foreground="{StaticResource Violet}" VerticalAlignment="Top" Margin="0,2,0,0"/>
+                            <TextBlock DockPanel.Dock="Left" Text="&#xE946;" Style="{StaticResource Icon}" FontSize="{StaticResource FsXl}" Foreground="{StaticResource TextDim}" VerticalAlignment="Top" Margin="0,2,0,0"/>
                             <StackPanel Margin="12,0,0,0">
                                 <TextBlock Text="¿Qué es EITOX?" FontWeight="SemiBold"/>
-                                <TextBlock Style="{StaticResource Dim}" FontSize="12" Text="Una suite todo en uno para instalar mods, personalizar y mejorar tu experiencia en Left 4 Dead 2, con copias de seguridad antes de cada cambio."/>
+                                <TextBlock Style="{StaticResource Dim}" FontSize="{StaticResource FsXs}" Text="Una suite todo en uno para instalar mods, personalizar y mejorar tu experiencia en Left 4 Dead 2, con copias de seguridad antes de cada cambio."/>
                             </StackPanel>
                         </DockPanel>
                         <Border Grid.Column="1" Width="1" Background="{StaticResource Border}" Margin="18,0"/>
@@ -237,27 +218,27 @@
                                 </ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate DataType="{x:Type vm:SocialLink}">
-                                        <Button Content="{Binding}" ContentTemplate="{StaticResource SocialLabel}" AutomationProperties.Name="{Binding Name}" Padding="10,4" Margin="0,0,6,6" FontSize="12"
+                                        <Button Content="{Binding}" ContentTemplate="{StaticResource SocialLabel}" AutomationProperties.Name="{Binding Name}" Padding="10,4" Margin="0,0,6,6" FontSize="{StaticResource FsXs}"
                                                 Command="{Binding DataContext.OpenSocialCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"
                                                 ToolTip="{Binding Url}"/>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
-                            <TextBlock Text="Enlaces próximamente." Foreground="{StaticResource TextDim}" FontSize="11"
+                            <TextBlock Text="Enlaces próximamente." Foreground="{StaticResource TextDim}" FontSize="{StaticResource FsXs}"
                                        Visibility="{Binding Socials.Count, Converter={StaticResource Vis}, ConverterParameter=invert}"/>
                         </StackPanel>
                         <Border Grid.Column="3" Width="1" Background="{StaticResource Border}" Margin="18,0" Visibility="{Binding CanDonate, Converter={StaticResource Vis}}"/>
                         <DockPanel Grid.Column="4" Visibility="{Binding CanDonate, Converter={StaticResource Vis}}">
-                            <Button DockPanel.Dock="Right" Style="{StaticResource Cta}" Padding="16,9" Margin="10,0,0,0" VerticalAlignment="Center"
+                            <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryLarge}" Padding="16,9" Margin="10,0,0,0" VerticalAlignment="Center"
                                     Command="{Binding DonateCommand}">
                                 <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="&#xEB52;" Style="{StaticResource Icon}" FontSize="13" Margin="0,0,8,0"/>
+                                    <TextBlock Text="&#xEB52;" Style="{StaticResource Icon}" FontSize="{StaticResource FsS}" Margin="0,0,8,0"/>
                                     <TextBlock Text="Apoyar proyecto"/>
                                 </StackPanel>
                             </Button>
                             <StackPanel VerticalAlignment="Center">
-                                <TextBlock FontWeight="SemiBold"><Run Text="&#xEB52;" FontFamily="{StaticResource IconFont}" Foreground="{StaticResource Pink}"/><Run Text="  Apoya el proyecto"/></TextBlock>
-                                <TextBlock Style="{StaticResource Dim}" FontSize="12" Text="Tu apoyo ayuda a seguir mejorando EITOX."/>
+                                <TextBlock FontWeight="SemiBold"><Run Text="&#xEB52;" FontFamily="{StaticResource IconFont}" Foreground="{StaticResource TextDim}"/><Run Text="  Apoya el proyecto"/></TextBlock>
+                                <TextBlock Style="{StaticResource Dim}" FontSize="{StaticResource FsXs}" Text="Tu apoyo ayuda a seguir mejorando EITOX."/>
                             </StackPanel>
                         </DockPanel>
                     </Grid>
@@ -270,22 +251,15 @@
     <DataTemplate DataType="{x:Type vm:EitoViewModel}">
         <ScrollViewer VerticalScrollBarVisibility="Auto">
             <Grid Margin="26,20,26,24">
-                <Border CornerRadius="20" BorderBrush="{StaticResource Border}" BorderThickness="1" ClipToBounds="True" MinHeight="560">
-                    <Border.Background>
-                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                            <GradientStop Color="#1A1440" Offset="0"/>
-                            <GradientStop Color="#0E1733" Offset="0.55"/>
-                            <GradientStop Color="#0A1E2E" Offset="1"/>
-                        </LinearGradientBrush>
-                    </Border.Background>
+                <Border CornerRadius="0" BorderBrush="{StaticResource Border}" BorderThickness="1" ClipToBounds="True" MinHeight="560" Background="{StaticResource Surface}">
                     <Grid>
                         <Image Source="{StaticResource LogoWhite}" Opacity="0.05" Stretch="Uniform" Margin="40" IsHitTestVisible="False"/>
                         <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Margin="40">
                             <Image Source="{StaticResource LogoImage}" Width="200" Height="200" RenderOptions.BitmapScalingMode="HighQuality"/>
-                            <TextBlock Text="Eito" FontFamily="{StaticResource DisplayFont}" FontSize="48" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,16,0,0"/>
-                            <TextBlock HorizontalAlignment="Center" FontSize="14" Foreground="#C9D3F0" Margin="0,2,0,0">
+                            <TextBlock Text="Eito" Style="{StaticResource LogoText}" HorizontalAlignment="Center" Margin="0,16,0,0"/>
+                            <TextBlock HorizontalAlignment="Center" FontSize="{StaticResource FsM}" Foreground="{StaticResource TextDim}" Margin="0,2,0,0">
                                 <Run Text="Creador de"/>
-                                <Run Text="EITO" FontWeight="SemiBold"/><Run Text="X" FontWeight="SemiBold" Foreground="{StaticResource Violet}"/>
+                                <Run Text="EITO" FontWeight="SemiBold"/><Run Text="X" FontWeight="SemiBold" Foreground="{StaticResource Rainbow}"/>
                             </TextBlock>
                             <TextBlock Style="{StaticResource Dim}" TextAlignment="Center" MaxWidth="520" Margin="0,14,0,0"
                                        Text="Eito es la marca personal detrás de EITOX: herramientas hechas para que cualquier jugador de Left 4 Dead 2 pueda personalizar su juego con seguridad."/>
@@ -307,7 +281,7 @@
                                                 <Path Data="{Binding Icon}" Fill="{Binding Brand}" Width="22" Height="22" Stretch="Uniform" Margin="0,0,12,0" VerticalAlignment="Center"/>
                                                 <StackPanel>
                                                     <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
-                                                    <TextBlock Text="{Binding Url}" Foreground="{StaticResource TextDim}" FontSize="11"/>
+                                                    <TextBlock Text="{Binding Url}" Foreground="{StaticResource TextDim}" FontSize="{StaticResource FsXs}"/>
                                                 </StackPanel>
                                             </StackPanel>
                                         </Button>
@@ -315,14 +289,14 @@
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
 
-                            <Button Style="{StaticResource Cta}" HorizontalAlignment="Center" Margin="0,24,0,0" Command="{Binding DonateCommand}"
+                            <Button Style="{StaticResource PrimaryLarge}" HorizontalAlignment="Center" Margin="0,24,0,0" Command="{Binding DonateCommand}"
                                     Visibility="{Binding CanDonate, Converter={StaticResource Vis}}">
                                 <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="&#xEB52;" Style="{StaticResource Icon}" FontSize="14" Margin="0,0,10,0"/>
+                                    <TextBlock Text="&#xEB52;" Style="{StaticResource Icon}" FontSize="{StaticResource FsM}" Margin="0,0,10,0"/>
                                     <TextBlock Text="Apoyar proyecto"/>
                                 </StackPanel>
                             </Button>
-                            <TextBlock Text="{Binding PendingText}" Visibility="{Binding PendingText, Converter={StaticResource Vis}}" Foreground="{StaticResource TextDim}" FontSize="11"
+                            <TextBlock Text="{Binding PendingText}" Visibility="{Binding PendingText, Converter={StaticResource Vis}}" Foreground="{StaticResource TextDim}" FontSize="{StaticResource FsXs}"
                                        HorizontalAlignment="Center" Margin="0,8,0,0"/>
 
                             <!-- The rest of the team, small and below everything: this page stays Eito's (DU24). Full credits on Feedback. -->
@@ -331,7 +305,7 @@
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate DataType="{x:Type vm:TeamMember}">
                                         <StackPanel HorizontalAlignment="Center" Margin="0,0,0,6">
-                                            <TextBlock HorizontalAlignment="Center" FontSize="12" Foreground="{StaticResource TextDim}">
+                                            <TextBlock HorizontalAlignment="Center" FontSize="{StaticResource FsXs}" Foreground="{StaticResource TextDim}">
                                                 <Run Text="{Binding Role, Mode=OneWay}"/>
                                                 <Run Text="·"/>
                                                 <Run Text="{Binding Name, Mode=OneWay}" Foreground="{StaticResource Text}" FontWeight="SemiBold"/>
@@ -343,7 +317,7 @@
                                                 <ItemsControl.ItemTemplate>
                                                     <DataTemplate DataType="{x:Type vm:SocialLink}">
                                                         <Button Content="{Binding}" ContentTemplate="{StaticResource SocialLabel}" AutomationProperties.Name="{Binding Name}"
-                                                                Padding="10,4" Margin="3" FontSize="12" ToolTip="{Binding Url}"
+                                                                Padding="10,4" Margin="3" FontSize="{StaticResource FsXs}" ToolTip="{Binding Url}"
                                                                 AutomationProperties.HelpText="{Binding Url}"
                                                                 Command="{Binding DataContext.OpenSocialCommand, RelativeSource={RelativeSource AncestorType=ItemsControl, AncestorLevel=2}}"
                                                                 CommandParameter="{Binding}"/>

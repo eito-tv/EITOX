@@ -9,11 +9,10 @@ using ModLoader.Services;
 namespace ModLoader.App.ViewModels;
 
 /// <summary>A home page tile. Without an action it is shown as «Próximamente».</summary>
-public sealed record HomeCard(string Title, string Description, string Glyph, string ColorKey, Func<Task>? Action, bool CrosshairIcon = false)
+public sealed record HomeCard(string Title, string Description, string Glyph, Func<Task>? Action, bool CrosshairIcon = false)
 {
     public bool Available => Action is not null;
     public string ActionLabel => Available ? "Entrar" : "Próximamente";
-    public Brush? Brush => Application.Current?.TryFindResource(ColorKey) as Brush;
 }
 
 /// <summary>A public profile with its address; profiles without one are not listed (<see cref="Branding.UsableSocials"/>).</summary>
@@ -33,30 +32,30 @@ public sealed partial class HomeViewModel : PageViewModel
         _shell = shell;
         Tools =
         [
-            new("ModLoader", "Instala, organiza y administra mods.", "", "Violet", Go(() => _shell.Current = _shell.Library)),
-            new("Sprites", "Convierte imágenes en sprays e instálalos.", "", "Blue", Go(() => _shell.Current = _shell.Sprays)),
-            new("HUD", "Personaliza la interfaz del juego.", "", "Orange", null),
-            new("Crosshair", "Configura y personaliza la mira.", string.Empty, "Ok", Go(() => _shell.OpenTools("crosshair")), CrosshairIcon: true),
-            new("Autoexec", "Administra configuraciones y comandos.", "", "Accent", Go(() => _shell.OpenTools(null))),
-            new("Optimización", "Ajustes orientados a FPS y estabilidad.", "", "Warn", null),
-            new("Herramientas", "Glows, binds, LERP, controles y más.", "", "Pink", Go(() => _shell.Current = _shell.Tools)),
-            new("Eito", "Conoce a Eito y sigue sus redes.", "", "VioletHover", Go(() => _shell.Current = _shell.Eito)),
+            new("ModLoader", "Instala, organiza y administra mods.", "", Go(() => _shell.Current = _shell.Library)),
+            new("Sprites", "Convierte imágenes en sprays e instálalos.", "", Go(() => _shell.Current = _shell.Sprays)),
+            new("HUD", "Personaliza la interfaz del juego.", "", null),
+            new("Crosshair", "Configura y personaliza la mira.", string.Empty, Go(() => _shell.OpenTools("crosshair")), CrosshairIcon: true),
+            new("Autoexec", "Administra configuraciones y comandos.", "", Go(() => _shell.OpenTools(null))),
+            new("Optimización", "Ajustes orientados a FPS y estabilidad.", "", null),
+            new("Herramientas", "Glows, binds, LERP, controles y más.", "", Go(() => _shell.Current = _shell.Tools)),
+            new("Eito", "Conoce a Eito y sigue sus redes.", "", Go(() => _shell.Current = _shell.Eito)),
         ];
 
         // Only «Personalizado» exists today (the user's own mod packages); the presets are not implemented yet.
         Profiles =
         [
-            new("Casual", "Equilibrado y sencillo.", "", "Blue", null),
-            new("Rendimiento FPS", "Máximos FPS y menos lag.", "", "Ok", null),
-            new("Competitivo", "Mayor claridad y respuesta.", string.Empty, "Violet", null, CrosshairIcon: true),
-            new("Personalizado", "Tus paquetes de mods guardados.", "", "Accent", Go(() => _shell.Current = _shell.Packages)),
+            new("Casual", "Equilibrado y sencillo.", "", null),
+            new("Rendimiento FPS", "Máximos FPS y menos lag.", "", null),
+            new("Competitivo", "Mayor claridad y respuesta.", string.Empty, null, CrosshairIcon: true),
+            new("Personalizado", "Tus paquetes de mods guardados.", "", Go(() => _shell.Current = _shell.Packages)),
         ];
 
         QuickActions =
         [
-            new("Restaurar archivos del juego", "Analiza la instalación y repara lo que encuentre.", "", "Accent", Go(() => _shell.Current = _shell.Diagnostics)),
-            new("Volver a la configuración original", "gameinfo.txt y addonlist.txt como antes de EITOX.", "", "Orange", RestoreOriginalsAsync),
-            new("Limpiar caché", "Elimina datos temporales de EITOX.", "", "TextDim", null),
+            new("Restaurar archivos del juego", "Analiza la instalación y repara lo que encuentre.", "", Go(() => _shell.Current = _shell.Diagnostics)),
+            new("Volver a la configuración original", "gameinfo.txt y addonlist.txt como antes de EITOX.", "", RestoreOriginalsAsync),
+            new("Limpiar caché", "Elimina datos temporales de EITOX.", "", null),
         ];
 
         // The Beta shows only what works today; «Próximamente» cards stay on the full build.

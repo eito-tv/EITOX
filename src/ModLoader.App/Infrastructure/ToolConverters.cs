@@ -16,7 +16,7 @@ public sealed class ToolToneToBrushConverter : IValueConverter
             ToolTone.Ok => "Ok",
             ToolTone.Info => "Blue",
             ToolTone.Warn => "Warn",
-            ToolTone.Pending => "VioletHover",
+            ToolTone.Pending => "Warn",
             ToolTone.Off => "Danger",
             _ => "TextDim",
         };

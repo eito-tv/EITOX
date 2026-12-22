@@ -16,14 +16,14 @@
                 <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
-            <Border Width="128" Height="72" CornerRadius="10" ClipToBounds="True" Background="{StaticResource Surface2}" BorderBrush="{StaticResource Border}" BorderThickness="1">
+            <Border Width="128" Height="72" CornerRadius="0" ClipToBounds="True" Background="{StaticResource Surface2}" BorderBrush="{StaticResource Border}" BorderThickness="1">
                 <Grid>
                     <Image Source="{StaticResource LogoWhite}" Opacity="0.12" Margin="30,12"/>
                     <Image Source="{Binding Cover, Converter={StaticResource Img}, ConverterParameter=256}" Stretch="UniformToFill"/>
                 </Grid>
             </Border>
             <StackPanel Grid.Column="1" Margin="16,0,0,0">
-                <TextBlock Text="{Binding Name}" Style="{StaticResource Title}" TextTrimming="CharacterEllipsis"/>
+                <TextBlock Text="{Binding Name}" Style="{StaticResource Subtitle}" FontSize="{StaticResource FsXl}" TextTrimming="CharacterEllipsis"/>
                 <Grid Margin="0,6,0,0">
                     <TextBox Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Descripción del paquete" MaxLength="400"/>
                     <TextBlock Text="Descripción (opcional): para qué usas este paquete" Foreground="{StaticResource TextDim}" Margin="10,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"
@@ -44,10 +44,10 @@
                 <DockPanel>
                     <StackPanel DockPanel.Dock="Top" Margin="4,0,0,8">
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="&#xE7B8;" Style="{StaticResource Icon}" FontSize="15" Foreground="{StaticResource Accent}" Margin="0,0,8,0"/>
+                            <TextBlock Text="&#xE7B8;" Style="{StaticResource Icon}" FontSize="{StaticResource FsL}" Foreground="{StaticResource TextDim}" Margin="0,0,8,0"/>
                             <TextBlock Text="En el paquete" Style="{StaticResource Subtitle}"/>
                         </StackPanel>
-                        <TextBlock Text="Arrastra para ordenar. Si dos mods traen el mismo archivo, gana el de arriba." Style="{StaticResource Dim}" FontSize="12" Margin="0,2,0,0"/>
+                        <TextBlock Text="Arrastra para ordenar. Si dos mods traen el mismo archivo, gana el de arriba." Style="{StaticResource Dim}" FontSize="{StaticResource FsXs}" Margin="0,2,0,0"/>
                     </StackPanel>
                     <Grid>
                         <ListBox x:Name="EntryList" ItemsSource="{Binding Entries}" SelectedItem="{Binding SelectedEntry}" ItemContainerStyle="{StaticResource CardRow}"
@@ -55,26 +55,26 @@
                             <ListBox.ItemTemplate>
                                 <DataTemplate>
                                     <DockPanel>
-                                        <Button DockPanel.Dock="Right" Style="{StaticResource Ghost}" Content="&#xE711;" FontFamily="{StaticResource IconFont}" FontSize="11"
+                                        <Button DockPanel.Dock="Right" Style="{StaticResource Ghost}" Content="&#xE711;" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource FsXs}"
                                                 Command="{Binding DataContext.RemoveCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" ToolTip="Quitar del paquete" Margin="2,0,0,0"/>
-                                        <Button DockPanel.Dock="Right" Style="{StaticResource Ghost}" Content="&#xE70D;" FontFamily="{StaticResource IconFont}" FontSize="10"
+                                        <Button DockPanel.Dock="Right" Style="{StaticResource Ghost}" Content="&#xE70D;" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource FsXs}"
                                                 Command="{Binding DataContext.MoveDownCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" ToolTip="Bajar prioridad" Margin="0"/>
-                                        <Button DockPanel.Dock="Right" Style="{StaticResource Ghost}" Content="&#xE70E;" FontFamily="{StaticResource IconFont}" FontSize="10"
+                                        <Button DockPanel.Dock="Right" Style="{StaticResource Ghost}" Content="&#xE70E;" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource FsXs}"
                                                 Command="{Binding DataContext.MoveUpCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" ToolTip="Subir prioridad" Margin="0"/>
-                                        <TextBlock DockPanel.Dock="Left" Text="&#xE76F;" Style="{StaticResource Icon}" FontSize="14" Foreground="{StaticResource TextDim}" Cursor="SizeAll" ToolTip="Arrastra para cambiar la prioridad"/>
-                                        <Border DockPanel.Dock="Left" Width="26" Height="22" CornerRadius="6" Background="{StaticResource VioletSoft}" Margin="8,0,8,0">
-                                            <TextBlock Text="{Binding Position}" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource VioletHover}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        <TextBlock DockPanel.Dock="Left" Text="&#xE76F;" Style="{StaticResource Icon}" FontSize="{StaticResource FsM}" Foreground="{StaticResource TextDim}" Cursor="SizeAll" ToolTip="Arrastra para cambiar la prioridad"/>
+                                        <Border DockPanel.Dock="Left" Width="26" Height="22" CornerRadius="0" Background="{StaticResource Surface3}" Margin="8,0,8,0">
+                                            <TextBlock Text="{Binding Position}" FontSize="{StaticResource FsXs}" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                         </Border>
-                                        <Border DockPanel.Dock="Left" Width="52" Height="34" CornerRadius="6" ClipToBounds="True" Background="{StaticResource Surface3}" Margin="0,0,10,0">
+                                        <Border DockPanel.Dock="Left" Width="52" Height="34" CornerRadius="0" ClipToBounds="True" Background="{StaticResource Surface3}" Margin="0,0,10,0">
                                             <Image Source="{Binding Preview, Converter={StaticResource Img}, ConverterParameter=104}" Stretch="UniformToFill"/>
                                         </Border>
                                         <StackPanel VerticalAlignment="Center">
                                             <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Title}"/>
                                             <StackPanel Orientation="Horizontal">
-                                                <TextBlock Text="{Binding Tone, Converter={StaticResource Tone}, ConverterParameter=glyph}" FontFamily="{StaticResource IconFont}" FontSize="9"
+                                                <TextBlock Text="{Binding Tone, Converter={StaticResource Tone}, ConverterParameter=glyph}" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource FsXs}"
                                                            Foreground="{Binding Tone, Converter={StaticResource Tone}}" VerticalAlignment="Center" Margin="0,0,5,0"/>
-                                                <TextBlock Text="{Binding Note}" FontSize="11" Foreground="{Binding Tone, Converter={StaticResource Tone}}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Note}" MaxWidth="330"/>
-                                                <TextBlock Text="{Binding Size, StringFormat=' · {0}'}" FontSize="11" Foreground="{StaticResource TextDim}"/>
+                                                <TextBlock Text="{Binding Note}" FontSize="{StaticResource FsXs}" Foreground="{Binding Tone, Converter={StaticResource Tone}}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Note}" MaxWidth="330"/>
+                                                <TextBlock Text="{Binding Size, StringFormat=' · {0}'}" FontSize="{StaticResource FsXs}" Foreground="{StaticResource TextDim}"/>
                                             </StackPanel>
                                         </StackPanel>
                                     </DockPanel>
@@ -82,7 +82,7 @@
                             </ListBox.ItemTemplate>
                         </ListBox>
                         <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="300" Visibility="{Binding Entries.Count, Converter={StaticResource Vis}, ConverterParameter=invert}">
-                            <TextBlock Text="&#xE7B8;" Style="{StaticResource Icon}" FontSize="36" Foreground="{StaticResource Border}" HorizontalAlignment="Center"/>
+                            <TextBlock Text="&#xE7B8;" Style="{StaticResource Icon}" FontSize="{StaticResource FsXl}" Foreground="{StaticResource TextFaint}" HorizontalAlignment="Center"/>
                             <TextBlock Text="Todavía está vacío. Añade mods desde la lista de la derecha." Style="{StaticResource Dim}" TextAlignment="Center" Margin="0,8,0,0"/>
                         </StackPanel>
                     </Grid>
@@ -94,7 +94,7 @@
                 <DockPanel>
                     <StackPanel DockPanel.Dock="Top" Margin="4,0,0,8">
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="&#xEA86;" Style="{StaticResource Icon}" FontSize="15" Foreground="{StaticResource Violet}" Margin="0,0,8,0"/>
+                            <TextBlock Text="&#xEA86;" Style="{StaticResource Icon}" FontSize="{StaticResource FsL}" Foreground="{StaticResource TextDim}" Margin="0,0,8,0"/>
                             <TextBlock Text="Añadir de tu biblioteca" Style="{StaticResource Subtitle}"/>
                         </StackPanel>
                         <Grid Margin="0,8,0,0">
@@ -104,7 +104,7 @@
                             </Grid.ColumnDefinitions>
                             <Grid>
                                 <TextBox Text="{Binding Query, UpdateSourceTrigger=PropertyChanged, Delay=150}" Padding="30,6,8,6" AutomationProperties.Name="Buscar mods"/>
-                                <TextBlock Text="&#xE721;" Style="{StaticResource Icon}" FontSize="13" Foreground="{StaticResource TextDim}" Margin="10,0,0,0" IsHitTestVisible="False"/>
+                                <TextBlock Text="&#xE721;" Style="{StaticResource Icon}" FontSize="{StaticResource FsS}" Foreground="{StaticResource TextDim}" Margin="10,0,0,0" IsHitTestVisible="False"/>
                                 <TextBlock Text="Buscar por nombre…" Foreground="{StaticResource TextDim}" Margin="31,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"
                                            Visibility="{Binding Query, Converter={StaticResource Vis}, ConverterParameter=invert}"/>
                             </Grid>
@@ -121,20 +121,20 @@
                                     <Button DockPanel.Dock="Right" Command="{Binding DataContext.AddCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"
                                             IsEnabled="{Binding CanAdd}" Margin="6,0,0,0" Padding="10,5" AutomationProperties.Name="Añadir">
                                         <StackPanel Orientation="Horizontal">
-                                            <TextBlock Text="&#xE710;" Style="{StaticResource Icon}" FontSize="11" Foreground="{StaticResource Accent}" Margin="0,0,6,0"/>
+                                            <TextBlock Text="&#xE710;" Style="{StaticResource Icon}" FontSize="{StaticResource FsXs}" Foreground="{StaticResource Accent}" Margin="0,0,6,0"/>
                                             <TextBlock Text="Añadir"/>
                                         </StackPanel>
                                     </Button>
-                                    <Border DockPanel.Dock="Left" Width="52" Height="34" CornerRadius="6" ClipToBounds="True" Background="{StaticResource Surface3}" Margin="0,0,10,0">
+                                    <Border DockPanel.Dock="Left" Width="52" Height="34" CornerRadius="0" ClipToBounds="True" Background="{StaticResource Surface3}" Margin="0,0,10,0">
                                         <Image Source="{Binding Preview, Converter={StaticResource Img}, ConverterParameter=104}" Stretch="UniformToFill"/>
                                     </Border>
                                     <StackPanel VerticalAlignment="Center">
                                         <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
                                         <StackPanel Orientation="Horizontal">
-                                            <TextBlock Text="{Binding Tone, Converter={StaticResource Tone}, ConverterParameter=glyph}" FontFamily="{StaticResource IconFont}" FontSize="9"
+                                            <TextBlock Text="{Binding Tone, Converter={StaticResource Tone}, ConverterParameter=glyph}" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource FsXs}"
                                                        Foreground="{Binding Tone, Converter={StaticResource Tone}}" VerticalAlignment="Center" Margin="0,0,5,0"/>
-                                            <TextBlock Text="{Binding StatusText}" FontSize="11" Foreground="{Binding Tone, Converter={StaticResource Tone}}"/>
-                                            <TextBlock Text="{Binding Size, StringFormat=' · {0}'}" FontSize="11" Foreground="{StaticResource TextDim}"/>
+                                            <TextBlock Text="{Binding StatusText}" FontSize="{StaticResource FsXs}" Foreground="{Binding Tone, Converter={StaticResource Tone}}"/>
+                                            <TextBlock Text="{Binding Size, StringFormat=' · {0}'}" FontSize="{StaticResource FsXs}" Foreground="{StaticResource TextDim}"/>
                                         </StackPanel>
                                     </StackPanel>
                                 </DockPanel>
@@ -148,15 +148,15 @@
         <DockPanel Grid.Row="2" Margin="0,14,0,0">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                 <Button Content="Cancelar" IsCancel="True" Click="OnCancel"/>
-                <Button Style="{StaticResource Cta}" IsDefault="True" Click="OnAccept" Margin="0" AutomationProperties.Name="Guardar paquete">
+                <Button Style="{StaticResource PrimaryLarge}" IsDefault="True" Click="OnAccept" Margin="0" AutomationProperties.Name="Guardar paquete">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="&#xE74E;" Style="{StaticResource Icon}" FontSize="15" Margin="0,0,10,0"/>
+                        <TextBlock Text="&#xE74E;" Style="{StaticResource Icon}" FontSize="{StaticResource FsL}" Margin="0,0,10,0"/>
                         <TextBlock Text="Guardar paquete"/>
                     </StackPanel>
                 </Button>
             </StackPanel>
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                <TextBlock Text="&#xE946;" Style="{StaticResource Icon}" FontSize="13" Foreground="{StaticResource Accent}" Margin="0,0,8,0"/>
+                <TextBlock Text="&#xE946;" Style="{StaticResource Icon}" FontSize="{StaticResource FsS}" Foreground="{StaticResource Accent}" Margin="0,0,8,0"/>
                 <TextBlock Text="{Binding Summary}" Foreground="{StaticResource TextDim}"/>
                 <TextBlock Text=" · Guardar no cambia el juego: el paquete se aplica al activarlo." Foreground="{StaticResource TextDim}"/>
             </StackPanel>

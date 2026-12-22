@@ -22,7 +22,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bd" Width="26" Height="26" CornerRadius="7" Background="{Binding Brush}" BorderBrush="#33FFFFFF" BorderThickness="1" ToolTip="{Binding Name}"/>
+                        <Border x:Name="Bd" Width="26" Height="26" CornerRadius="0" Background="{Binding Brush}" BorderBrush="{StaticResource ControlBorder}" BorderThickness="1" ToolTip="{Binding Name}"/>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="Bd" Property="BorderBrush" Value="White"/>
@@ -39,7 +39,7 @@
             <Setter Property="Margin" Value="0,0,0,12"/>
             <Style.Triggers>
                 <DataTrigger Binding="{Binding IsSelected}" Value="True">
-                    <Setter Property="BorderBrush" Value="{StaticResource Violet}"/>
+                    <Setter Property="BorderBrush" Value="{StaticResource Accent}"/>
                 </DataTrigger>
             </Style.Triggers>
         </Style>
@@ -50,13 +50,13 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ListBoxItem">
-                        <Border x:Name="Bd" Padding="14,7" Margin="0,0,6,0" CornerRadius="9" Background="{StaticResource Surface2}" BorderBrush="{StaticResource Border}" BorderThickness="1">
+                        <Border x:Name="Bd" Padding="14,7" Margin="0,0,6,0" CornerRadius="0" Background="{StaticResource Surface2}" BorderBrush="{StaticResource Border}" BorderThickness="1">
                             <ContentPresenter TextElement.Foreground="{StaticResource TextDim}"/>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource VioletSoft}"/>
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Violet}"/>
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource AccentSoft}"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Accent}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -67,7 +67,7 @@
         <!-- Module icon: Fluent glyph, or the crosshair drawing. -->
         <DataTemplate x:Key="ModuleIcon" DataType="{x:Type vm:ToolModuleViewModel}">
             <Grid Width="22" Height="22">
-                <TextBlock Text="{Binding Glyph}" Style="{StaticResource Icon}" FontSize="18" HorizontalAlignment="Center" Foreground="{StaticResource Text}"
+                <TextBlock Text="{Binding Glyph}" Style="{StaticResource Icon}" FontSize="{StaticResource FsL}" HorizontalAlignment="Center" Foreground="{StaticResource Text}"
                            Visibility="{Binding UsesCrosshairIcon, Converter={StaticResource Vis}, ConverterParameter=invert}"/>
                 <Viewbox Visibility="{Binding UsesCrosshairIcon, Converter={StaticResource BoolVis}}">
                     <Path Data="{StaticResource CrosshairGeo}" Stroke="{StaticResource Text}" StrokeThickness="2" Width="24" Height="24"/>
@@ -85,7 +85,7 @@
                 </Grid.ColumnDefinitions>
                 <StackPanel VerticalAlignment="Center" Margin="0,0,14,0">
                     <TextBlock Text="{Binding Label}" FontWeight="SemiBold"/>
-                    <TextBlock Text="{Binding Help}" Style="{StaticResource Dim}" FontSize="11.5"/>
+                    <TextBlock Text="{Binding Help}" Style="{StaticResource Dim}" FontSize="{StaticResource FsXs}"/>
                 </StackPanel>
                 <Slider Grid.Column="1" Minimum="{Binding Min}" Maximum="{Binding Max}" Value="{Binding Value}" SmallChange="{Binding Step}" LargeChange="{Binding Step}"
                         TickFrequency="{Binding Step}" IsSnapToTickEnabled="True" VerticalAlignment="Center" AutomationProperties.Name="{Binding Label}"
@@ -118,7 +118,7 @@
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
                     <StackPanel>
-                        <Border CornerRadius="10" Height="230" ClipToBounds="True" BorderBrush="{StaticResource Border}" BorderThickness="1">
+                        <Border CornerRadius="0" Height="230" ClipToBounds="True" BorderBrush="{StaticResource Border}" BorderThickness="1">
                             <Border.Background>
                                 <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
                                     <GradientStop Color="#1B2236" Offset="0"/>
@@ -133,7 +133,7 @@
                                 </ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate DataType="{x:Type vm:GlowColorItem}">
-                                        <StackPanel Margin="7,6" Width="58" ToolTip="{Binding Label}">
+                                        <StackPanel Margin="3,6" Width="76" ToolTip="{Binding Label}">
                                             <Viewbox Height="78">
                                                 <Path Stroke="{Binding Brush}" StrokeThickness="1.6" Fill="#14000000" Width="40" Height="60">
                                                     <Path.Style>
@@ -151,13 +151,13 @@
                                                     </Path.Effect>
                                                 </Path>
                                             </Viewbox>
-                                            <TextBlock Text="{Binding Label}" FontSize="10" Foreground="{StaticResource TextDim}" TextAlignment="Center" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                                            <TextBlock Text="{Binding Label}" FontSize="{StaticResource FsXs}" Foreground="{StaticResource TextDim}" TextAlignment="Center" TextWrapping="Wrap" Margin="0,6,0,0"/>
                                         </StackPanel>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
                         </Border>
-                        <TextBlock Text="Vista previa aproximada: el color exacto depende del mapa y la iluminación." Style="{StaticResource Dim}" FontSize="11" Margin="2,6,0,0"/>
+                        <TextBlock Text="Vista previa aproximada: el color exacto depende del mapa y la iluminación." Style="{StaticResource Dim}" FontSize="{StaticResource FsXs}" Margin="2,6,0,0"/>
                     </StackPanel>
 
                     <StackPanel Grid.Row="2">
@@ -173,7 +173,7 @@
                                         <ToggleButton x:Name="Pick" Width="34" Height="34" Cursor="Hand" Margin="0,0,12,0" VerticalAlignment="Center" AutomationProperties.Name="{Binding Label}">
                                             <ToggleButton.Template>
                                                 <ControlTemplate TargetType="ToggleButton">
-                                                    <Border CornerRadius="9" Background="{Binding Brush}" BorderBrush="#55FFFFFF" BorderThickness="1">
+                                                    <Border CornerRadius="0" Background="{Binding Brush}" BorderBrush="{StaticResource ControlBorder}" BorderThickness="1">
                                                         <Border.Effect>
                                                             <DropShadowEffect Color="{Binding Color}" BlurRadius="10" ShadowDepth="0" Opacity="0.7"/>
                                                         </Border.Effect>
@@ -182,7 +182,7 @@
                                             </ToggleButton.Template>
                                         </ToggleButton>
                                         <Popup IsOpen="{Binding IsChecked, ElementName=Pick, Mode=TwoWay}" PlacementTarget="{Binding ElementName=Pick}" Placement="Bottom" StaysOpen="False" AllowsTransparency="True">
-                                            <Border Background="{StaticResource Surface3}" BorderBrush="{StaticResource Border}" BorderThickness="1" CornerRadius="10" Padding="12" Margin="0,6,0,0" Width="220">
+                                            <Border Background="{StaticResource Surface3}" BorderBrush="{StaticResource Border}" BorderThickness="1" CornerRadius="0" Padding="12" Margin="0,6,0,0" Width="220">
                                                 <StackPanel>
                                                     <TextBlock Text="Elige un color" FontWeight="SemiBold" Margin="0,0,0,8"/>
                                                     <ItemsControl ItemsSource="{x:Static vm:Swatch.Palette}">
@@ -196,7 +196,7 @@
                                                             </DataTemplate>
                                                         </ItemsControl.ItemTemplate>
                                                     </ItemsControl>
-                                                    <TextBlock Text="Color propio (#RRGGBB)" Style="{StaticResource Dim}" FontSize="11" Margin="0,4,0,4"/>
+                                                    <TextBlock Text="Color propio (#RRGGBB)" Style="{StaticResource Dim}" FontSize="{StaticResource FsXs}" Margin="0,4,0,4"/>
                                                     <TextBox Text="{Binding HexInput, UpdateSourceTrigger=PropertyChanged}" FontFamily="Consolas" AutomationProperties.Name="Color en hexadecimal"/>
                                                 </StackPanel>
                                             </Border>
@@ -204,10 +204,10 @@
                                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                             <DockPanel LastChildFill="False">
                                                 <TextBlock Text="{Binding Label}" FontWeight="SemiBold" TextWrapping="Wrap"/>
-                                                <Ellipse Width="7" Height="7" Fill="{StaticResource VioletHover}" Margin="8,0,0,0" VerticalAlignment="Center" ToolTip="Cambio sin aplicar"
+                                                <Ellipse Width="7" Height="7" Fill="{StaticResource Warn}" Margin="8,0,0,0" VerticalAlignment="Center" ToolTip="Cambio sin aplicar"
                                                          Visibility="{Binding IsModified, Converter={StaticResource BoolVis}}"/>
                                             </DockPanel>
-                                            <TextBlock Text="{Binding Detail}" Style="{StaticResource Dim}" FontSize="11.5"/>
+                                            <TextBlock Text="{Binding Detail}" Style="{StaticResource Dim}" FontSize="{StaticResource FsXs}"/>
                                         </StackPanel>
                                         <TextBlock Grid.Column="2" Text="{Binding Hex}" FontFamily="Consolas" Foreground="{StaticResource TextDim}" VerticalAlignment="Center" ToolTip="{Binding Cvar}"/>
                                     </Grid>
@@ -227,8 +227,8 @@
                     <CheckBox Style="{StaticResource TickBox}" IsChecked="{Binding SameInColorblind}" AutomationProperties.Name="Mismos colores en modo daltónico"/>
                     <TextBlock Text="Usar los mismos colores con el modo daltónico del juego" Margin="10,0,0,0" VerticalAlignment="Center"/>
                 </StackPanel>
-                <Border Background="#141E2A4D" BorderBrush="{StaticResource Border}" BorderThickness="1" CornerRadius="8" Padding="12,9" Margin="0,12,0,0">
-                    <TextBlock Style="{StaticResource Dim}" FontSize="11.5"
+                <Border Background="{StaticResource Surface2}" BorderBrush="{StaticResource Border}" BorderThickness="1" CornerRadius="0" Padding="12,9" Margin="0,12,0,0">
+                    <TextBlock Style="{StaticResource Dim}" FontSize="{StaticResource FsXs}"
                                Text="Left 4 Dead 2 no deja cambiar el brillo ni el grosor del contorno (cl_glow_brightness y cl_glow_blur_scale requieren sv_cheats). Tampoco hay parpadeo entre dos colores: haría falta un script con «wait» que puede congelar el juego, así que EITOX solo usa el pulso nativo."/>
                 </Border>
             </StackPanel>
@@ -243,7 +243,7 @@
                     <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
                 <StackPanel>
-                    <Border CornerRadius="10" Height="200" ClipToBounds="True" BorderBrush="{StaticResource Border}" BorderThickness="1">
+                    <Border CornerRadius="0" Height="200" ClipToBounds="True" BorderBrush="{StaticResource Border}" BorderThickness="1">
                         <Border.Background>
                             <RadialGradientBrush Center="0.5,0.55" RadiusX="0.8" RadiusY="0.8">
                                 <GradientStop Color="#3A4458" Offset="0"/>
@@ -264,7 +264,7 @@
                         </Grid>
                     </Border>
                     <Button Command="{Binding SimulateShotCommand}" HorizontalAlignment="Left" Margin="0,8,0,0">
-                        <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE768;" Style="{StaticResource Icon}" FontSize="12" Margin="0,0,8,0"/><TextBlock Text="Simular disparo"/></StackPanel>
+                        <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE768;" Style="{StaticResource Icon}" FontSize="{StaticResource FsXs}" Margin="0,0,8,0"/><TextBlock Text="Simular disparo"/></StackPanel>
                     </Button>
                 </StackPanel>
                 <StackPanel Grid.Column="2">
@@ -276,7 +276,7 @@
                         </Grid.ColumnDefinitions>
                         <StackPanel Margin="0,0,14,0">
                             <TextBlock Text="Color" FontWeight="SemiBold"/>
-                            <TextBlock Text="Elige uno o escribe el tuyo (#RRGGBB)." Style="{StaticResource Dim}" FontSize="11.5"/>
+                            <TextBlock Text="Elige uno o escribe el tuyo (#RRGGBB)." Style="{StaticResource Dim}" FontSize="{StaticResource FsXs}"/>
                         </StackPanel>
                         <StackPanel Grid.Column="1">
                             <ItemsControl ItemsSource="{Binding Palette}">
@@ -296,8 +296,8 @@
                     <ContentControl Content="{Binding Alpha}" ContentTemplate="{StaticResource FieldRow}"/>
                     <ContentControl Content="{Binding Thickness}" ContentTemplate="{StaticResource FieldRow}"/>
                     <ContentControl Content="{Binding Dynamic}" ContentTemplate="{StaticResource FieldRow}"/>
-                    <Border Background="#141E2A4D" BorderBrush="{StaticResource Border}" BorderThickness="1" CornerRadius="8" Padding="12,9" Margin="0,8,0,0">
-                        <TextBlock Style="{StaticResource Dim}" FontSize="11.5"
+                    <Border Background="{StaticResource Surface2}" BorderBrush="{StaticResource Border}" BorderThickness="1" CornerRadius="0" Padding="12,9" Margin="0,8,0,0">
+                        <TextBlock Style="{StaticResource Dim}" FontSize="{StaticResource FsXs}"
                                    Text="Left 4 Dead 2 no permite cambiar el tamaño, la separación ni el estilo de la mira (no existen cl_crosshair_size, _gap ni _style en este juego). Solo color, opacidad, grosor y si es dinámica."/>
                     </Border>
                 </StackPanel>
@@ -320,14 +320,14 @@
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding IsSelected}" Value="True">
                                                 <Setter Property="BorderBrush" Value="{StaticResource Ok}"/>
-                                                <Setter Property="Background" Value="#1434D399"/>
+                                                <Setter Property="Background" Value="{StaticResource OkSoft}"/>
                                             </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
                                 </Button.Style>
                                 <StackPanel>
                                     <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
-                                    <TextBlock Text="{Binding Tagline}" FontSize="11.5">
+                                    <TextBlock Text="{Binding Tagline}" FontSize="{StaticResource FsXs}">
                                         <TextBlock.Style>
                                             <Style TargetType="TextBlock">
                                                 <Setter Property="Foreground" Value="{StaticResource TextDim}"/>
@@ -356,27 +356,27 @@
                                     <ColumnDefinition Width="*"/>
                                 </Grid.ColumnDefinitions>
                                 <TextBlock Text="{Binding Server}" Foreground="{StaticResource TextDim}"/>
-                                <Border Grid.Column="1" Width="{Binding Width}" Height="10" CornerRadius="5" Background="{StaticResource BrandGradient}" VerticalAlignment="Center"/>
+                                <Border Grid.Column="1" Width="{Binding Width}" Height="10" CornerRadius="0" Background="{StaticResource TextDim}" VerticalAlignment="Center"/>
                                 <TextBlock Grid.Column="2" Text="{Binding Text}" FontFamily="Consolas" Margin="10,0,0,0"/>
                             </Grid>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
-                <TextBlock Style="{StaticResource Dim}" FontSize="11.5" Margin="0,6,0,0"
+                <TextBlock Style="{StaticResource Dim}" FontSize="{StaticResource FsXs}" Margin="0,6,0,0"
                            Text="Menos retraso = ves la posición de los demás más al día; más retraso = movimiento más suave cuando la red falla. Ningún valor es «el mejor» en todos los casos."/>
                 <StackPanel Visibility="{Binding IsCustom, Converter={StaticResource BoolVis}}" Margin="0,10,0,0">
                     <ContentControl Content="{Binding InterpMs}" ContentTemplate="{StaticResource FieldRow}"/>
                     <ContentControl Content="{Binding Ratio}" ContentTemplate="{StaticResource FieldRow}"/>
                     <ContentControl Content="{Binding UpdateRate}" ContentTemplate="{StaticResource FieldRow}"/>
                 </StackPanel>
-                <TextBlock Text="{Binding ValuesText}" FontFamily="Consolas" FontSize="11.5" Foreground="{StaticResource TextDim}" TextWrapping="Wrap" Margin="0,10,0,0"/>
+                <TextBlock Text="{Binding ValuesText}" FontFamily="Consolas" FontSize="{StaticResource FsXs}" Foreground="{StaticResource TextDim}" TextWrapping="Wrap" Margin="0,10,0,0"/>
             </StackPanel>
         </DataTemplate>
 
         <!-- ============================== Binds ============================== -->
         <DataTemplate DataType="{x:Type vm:BindsToolModule}">
             <StackPanel>
-                <Border BorderBrush="{StaticResource Border}" BorderThickness="1" CornerRadius="10" Padding="12" Background="{StaticResource Surface2}">
+                <Border BorderBrush="{StaticResource Border}" BorderThickness="1" CornerRadius="0" Padding="12" Background="{StaticResource Surface2}">
                     <StackPanel>
                         <!-- Shares the width and puts «Agregar bind» on its own line (DU20): with fixed 150 + 200 px the button did
                              not fit in the centre column and was cut. -->
@@ -390,12 +390,12 @@
                                 <RowDefinition Height="Auto"/>
                                 <RowDefinition Height="Auto"/>
                             </Grid.RowDefinitions>
-                            <Border x:Name="KeyBox" Focusable="True" Cursor="Hand" CornerRadius="8" BorderThickness="1" Padding="10,7" Margin="0,0,8,0"
+                            <Border x:Name="KeyBox" Focusable="True" Cursor="Hand" CornerRadius="0" BorderThickness="1" Padding="10,7" Margin="0,0,8,0"
                                     Background="{StaticResource Surface}" BorderBrush="{StaticResource Border}" FocusVisualStyle="{StaticResource FocusRing}"
                                     PreviewKeyDown="OnKeyCapture" PreviewMouseDown="OnKeyBoxMouse" MouseWheel="OnKeyBoxWheel"
                                     AutomationProperties.Name="Tecla del bind" ToolTip="Haz clic y pulsa la tecla (también botones laterales y rueda del ratón)">
                                 <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="&#xE765;" Style="{StaticResource Icon}" FontSize="13" Foreground="{StaticResource TextDim}" Margin="0,0,8,0"/>
+                                    <TextBlock Text="&#xE765;" Style="{StaticResource Icon}" FontSize="{StaticResource FsS}" Foreground="{StaticResource TextDim}" Margin="0,0,8,0"/>
                                     <TextBlock Text="{Binding NewKeyDisplay}"/>
                                 </StackPanel>
                             </Border>
@@ -406,10 +406,10 @@
                                            Visibility="{Binding NewText, Converter={StaticResource Vis}, ConverterParameter=invert}"/>
                             </Grid>
                             <Button Grid.Row="1" Grid.ColumnSpan="3" HorizontalAlignment="Right" Style="{StaticResource Primary}" Command="{Binding AddBindCommand}" Margin="0,8,0,0">
-                                <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE710;" Style="{StaticResource Icon}" FontSize="12" Margin="0,0,8,0"/><TextBlock Text="Agregar bind"/></StackPanel>
+                                <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE710;" Style="{StaticResource Icon}" FontSize="{StaticResource FsXs}" Margin="0,0,8,0"/><TextBlock Text="Agregar bind"/></StackPanel>
                             </Button>
                         </Grid>
-                        <TextBlock Text="{Binding NewKeyWarning}" Foreground="{StaticResource Warn}" FontSize="11.5" Margin="2,6,0,0" Visibility="{Binding NewKeyWarning, Converter={StaticResource Vis}}"/>
+                        <TextBlock Text="{Binding NewKeyWarning}" Foreground="{StaticResource Warn}" FontSize="{StaticResource FsXs}" Margin="2,6,0,0" Visibility="{Binding NewKeyWarning, Converter={StaticResource Vis}}"/>
                     </StackPanel>
                 </Border>
                 <TextBlock Text="No hay binds en tu autoexec." Style="{StaticResource Dim}" Margin="2,12,0,0"
@@ -425,7 +425,7 @@
                                         <ColumnDefinition Width="*"/>
                                         <ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
-                                    <Border CornerRadius="8" BorderBrush="{StaticResource Violet}" BorderThickness="1.5" Background="{StaticResource VioletSoft}" Padding="10,6" Margin="0,0,8,0" HorizontalAlignment="Left" MinWidth="44">
+                                    <Border CornerRadius="0" BorderBrush="{StaticResource ControlBorder}" BorderThickness="1" Background="{StaticResource Surface2}" Padding="10,6" Margin="0,0,8,0" HorizontalAlignment="Left" MinWidth="44">
                                         <TextBlock Text="{Binding KeyDisplay}" FontWeight="SemiBold" HorizontalAlignment="Center"/>
                                     </Border>
                                     <ComboBox Grid.Column="1" ItemsSource="{x:Static vm:BindsToolModule.Actions}" SelectedItem="{Binding Action}" DisplayMemberPath="Label" Margin="0,0,8,0"
@@ -434,15 +434,15 @@
                                              Visibility="{Binding NeedsText, Converter={StaticResource BoolVis}}"/>
                                     <Button Grid.Column="3" Style="{StaticResource Ghost}" ToolTip="Quitar bind" AutomationProperties.Name="Quitar bind"
                                             Command="{Binding DataContext.RemoveBindCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}">
-                                        <TextBlock Text="&#xE74D;" Style="{StaticResource Icon}" FontSize="14"/>
+                                        <TextBlock Text="&#xE74D;" Style="{StaticResource Icon}" FontSize="{StaticResource FsM}"/>
                                     </Button>
                                 </Grid>
-                                <TextBlock Text="{Binding Warning}" Foreground="{StaticResource Warn}" FontSize="11.5" Margin="118,3,0,0" Visibility="{Binding Warning, Converter={StaticResource Vis}}"/>
+                                <TextBlock Text="{Binding Warning}" Foreground="{StaticResource Warn}" FontSize="{StaticResource FsXs}" Margin="118,3,0,0" Visibility="{Binding Warning, Converter={StaticResource Vis}}"/>
                             </StackPanel>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
-                <TextBlock Style="{StaticResource Dim}" FontSize="11.5" Margin="2,4,0,0"
+                <TextBlock Style="{StaticResource Dim}" FontSize="{StaticResource FsXs}" Margin="2,4,0,0"
                            Text="EITOX escribe la sintaxis correcta (bind &quot;b&quot; &quot;say_team …&quot;). Las teclas de movimiento del null movement se gestionan en Controles."/>
             </StackPanel>
         </DataTemplate>
@@ -460,14 +460,14 @@
                                     Margin="0,0,8,0" Padding="10,8" HorizontalContentAlignment="Stretch">
                                 <StackPanel>
                                     <TextBlock Text="{Binding Label}" FontWeight="SemiBold"/>
-                                    <TextBlock Text="{Binding Hint}" FontSize="11" Foreground="{StaticResource TextDim}" TextWrapping="Wrap"/>
+                                    <TextBlock Text="{Binding Hint}" FontSize="{StaticResource FsXs}" Foreground="{StaticResource TextDim}" TextWrapping="Wrap"/>
                                 </StackPanel>
                             </Button>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
                 <ItemsControl ItemsSource="{Binding Fields}" ItemTemplate="{StaticResource FieldRow}" Margin="0,8,0,0"/>
-                <Border Background="#141E2A4D" BorderBrush="{StaticResource Border}" BorderThickness="1" CornerRadius="8" Padding="12,10" Margin="0,8,0,0">
+                <Border Background="{StaticResource Surface2}" BorderBrush="{StaticResource Border}" BorderThickness="1" CornerRadius="0" Padding="12,10" Margin="0,8,0,0">
                     <StackPanel>
                         <TextBlock Text="Lo que EITOX no incluye, y por qué" FontWeight="SemiBold" Margin="0,0,0,6"/>
                         <ItemsControl ItemsSource="{Binding LeftOut}">
@@ -475,7 +475,7 @@
                                 <DataTemplate>
                                     <DockPanel Margin="0,2">
                                         <TextBlock Text="•" Foreground="{StaticResource TextDim}" Margin="0,0,8,0"/>
-                                        <TextBlock Text="{Binding}" Style="{StaticResource Dim}" FontSize="11.5"/>
+                                        <TextBlock Text="{Binding}" Style="{StaticResource Dim}" FontSize="{StaticResource FsXs}"/>
                                     </DockPanel>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
@@ -488,23 +488,23 @@
         <!-- ============================== Controles ============================== -->
         <DataTemplate DataType="{x:Type vm:ControlsToolModule}">
             <StackPanel>
-                <Border BorderBrush="{StaticResource Border}" BorderThickness="1" CornerRadius="10" Padding="14" Background="{StaticResource Surface2}">
+                <Border BorderBrush="{StaticResource Border}" BorderThickness="1" CornerRadius="0" Padding="14" Background="{StaticResource Surface2}">
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
                         <StackPanel>
-                            <TextBlock Text="Null movement" FontWeight="SemiBold" FontSize="14"/>
+                            <TextBlock Text="Null movement" FontWeight="SemiBold" FontSize="{StaticResource FsM}"/>
                             <TextBlock Style="{StaticResource Dim}" Margin="0,4,0,8"
                                        Text="Si pulsas dos direcciones opuestas a la vez (A y D), normalmente se anulan y te quedas quieto. Con null movement manda la última tecla que pulsaste, y al soltarla sigues hacia la otra. Algunos servidores o ligas pueden no permitirlo."/>
                             <StackPanel Orientation="Horizontal">
-                                <Border CornerRadius="6" BorderBrush="{StaticResource Border}" BorderThickness="1" Padding="9,4"><TextBlock Text="A" FontWeight="SemiBold"/></Border>
+                                <Border CornerRadius="0" BorderBrush="{StaticResource Border}" BorderThickness="1" Padding="9,4"><TextBlock Text="A" FontWeight="SemiBold"/></Border>
                                 <TextBlock Text=" + " Foreground="{StaticResource TextDim}" VerticalAlignment="Center" Margin="6,0"/>
-                                <Border CornerRadius="6" BorderBrush="{StaticResource Violet}" BorderThickness="1.5" Padding="9,4"><TextBlock Text="D" FontWeight="SemiBold"/></Border>
+                                <Border CornerRadius="0" BorderBrush="{StaticResource ControlBorder}" BorderThickness="1" Padding="9,4"><TextBlock Text="D" FontWeight="SemiBold"/></Border>
                                 <TextBlock Text="→  vas a la derecha (la última pulsada)" Foreground="{StaticResource TextDim}" VerticalAlignment="Center" Margin="10,0,0,0"/>
                             </StackPanel>
-                            <TextBlock Margin="0,8,0,0" Style="{StaticResource Dim}" FontSize="11.5">
+                            <TextBlock Margin="0,8,0,0" Style="{StaticResource Dim}" FontSize="{StaticResource FsXs}">
                                 <Run Text="Teclas de movimiento detectadas:"/> <Run Text="{Binding KeysText, Mode=OneWay}" Foreground="{StaticResource Text}"/>
                                 <Run Text=". Al desactivarlo, EITOX vuelve a asignarlas al movimiento normal (el juego las guarda en config.cfg)."/>
                             </TextBlock>
@@ -526,7 +526,7 @@
                 </Grid.ColumnDefinitions>
                 <ItemsControl ItemsSource="{Binding Fields}" ItemTemplate="{StaticResource FieldRow}"/>
                 <StackPanel Grid.Column="2">
-                    <Border CornerRadius="10" Height="120" BorderBrush="{StaticResource Border}" BorderThickness="1" Background="#0B0F19" ClipToBounds="True">
+                    <Border CornerRadius="0" Height="120" BorderBrush="{StaticResource Border}" BorderThickness="1" Background="{StaticResource Bg}" ClipToBounds="True">
                         <Grid>
                             <Line X1="110" Y1="112" X2="110" Y2="0" Stroke="{StaticResource Accent}" StrokeThickness="2" RenderTransformOrigin="0,0">
                                 <Line.RenderTransform>
@@ -538,11 +538,11 @@
                                     <RotateTransform CenterX="110" CenterY="112" Angle="{Binding HalfFov}"/>
                                 </Line.RenderTransform>
                             </Line>
-                            <Ellipse Width="10" Height="10" Fill="{StaticResource Violet}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="105,107,0,0"/>
-                            <TextBlock Text="Campo de visión (vista desde arriba)" FontSize="10" Foreground="{StaticResource TextDim}" Margin="8,6,0,0"/>
+                            <Ellipse Width="10" Height="10" Fill="{StaticResource Accent}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="105,107,0,0"/>
+                            <TextBlock Text="Campo de visión (vista desde arriba)" FontSize="{StaticResource FsXs}" Foreground="{StaticResource TextDim}" Margin="8,6,0,0"/>
                         </Grid>
                     </Border>
-                    <Border CornerRadius="10" Height="60" Margin="0,10,0,0" BorderBrush="{StaticResource Border}" BorderThickness="1" ClipToBounds="True">
+                    <Border CornerRadius="0" Height="60" Margin="0,10,0,0" BorderBrush="{StaticResource Border}" BorderThickness="1" ClipToBounds="True">
                         <Grid>
                             <Grid.Background>
                                 <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
@@ -552,7 +552,7 @@
                                 </LinearGradientBrush>
                             </Grid.Background>
                             <Border Background="Black" Opacity="{Binding GammaShade}"/>
-                            <TextBlock Text="Brillo aproximado" FontSize="10" Foreground="#DDFFFFFF" Margin="8,6,0,0"/>
+                            <TextBlock Text="Brillo aproximado" FontSize="{StaticResource FsXs}" Foreground="#DDFFFFFF" Margin="8,6,0,0"/>
                         </Grid>
                     </Border>
                 </StackPanel>
@@ -563,7 +563,7 @@
         <DataTemplate DataType="{x:Type vm:AudioToolModule}">
             <StackPanel>
                 <ItemsControl ItemsSource="{Binding Fields}" ItemTemplate="{StaticResource FieldRow}"/>
-                <TextBlock Style="{StaticResource Dim}" FontSize="11.5" Margin="0,6,0,0"
+                <TextBlock Style="{StaticResource Dim}" FontSize="{StaticResource FsXs}" Margin="0,6,0,0"
                            Text="Solo ajustes que también están en el menú de opciones. Los trucos de latencia de sonido (snd_mixahead…) dependen de la tarjeta de sonido y se quedan fuera."/>
             </StackPanel>
         </DataTemplate>
@@ -572,7 +572,7 @@
         <DataTemplate DataType="{x:Type vm:InfectedVisionToolModule}">
             <StackPanel>
                 <TextBlock Text="{Binding Detail}" TextWrapping="Wrap"/>
-                <TextBlock Style="{StaticResource Dim}" FontSize="11.5" Margin="0,6,0,10"
+                <TextBlock Style="{StaticResource Dim}" FontSize="{StaticResource FsXs}" Margin="0,6,0,10"
                            Text="No forma parte del autoexec: el filtro son tablas de color del juego. EITOX las renombra (no borra nada) y guarda una copia antes de cada cambio. Solo cambia lo que ves tú. Algunos servidores o ligas pueden no permitirlo."/>
                 <TextBlock Text="ARCHIVOS AFECTADOS" Style="{StaticResource SectionLabel}"/>
                 <ItemsControl ItemsSource="{Binding Files}">
@@ -584,14 +584,14 @@
                                     <ColumnDefinition Width="170"/>
                                     <ColumnDefinition Width="*"/>
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Text="&#xE8A5;" Style="{StaticResource Icon}" FontSize="13" Foreground="{StaticResource TextDim}"/>
+                                <TextBlock Text="&#xE8A5;" Style="{StaticResource Icon}" FontSize="{StaticResource FsS}" Foreground="{StaticResource TextDim}"/>
                                 <TextBlock Grid.Column="1" Text="{Binding Name}" FontFamily="Consolas"/>
                                 <TextBlock Grid.Column="2" Text="{Binding StateText}" Foreground="{StaticResource TextDim}"/>
                             </Grid>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
-                <TextBlock Text="{Binding Folder}" FontFamily="Consolas" FontSize="11" Foreground="{StaticResource TextDim}" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                <TextBlock Text="{Binding Folder}" FontFamily="Consolas" FontSize="{StaticResource FsXs}" Foreground="{StaticResource TextDim}" TextWrapping="Wrap" Margin="0,6,0,0"/>
                 <TextBlock Text="{Binding ModsNote}" Foreground="{StaticResource Warn}" TextWrapping="Wrap" Margin="0,8,0,0" Visibility="{Binding ModsNote, Converter={StaticResource Vis}}"/>
                 <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
                     <Button Style="{StaticResource Primary}" Command="{Binding RemoveFilterCommand}" Content="Quitar filtro naranja"/>
@@ -610,20 +610,20 @@
         <!-- Header -->
         <DockPanel Margin="0,0,0,16">
             <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
-                <Border Style="{StaticResource Pill}" Background="{StaticResource VioletSoft}" BorderBrush="{StaticResource Violet}" Margin="0,0,10,0"
+                <Border Style="{StaticResource Pill}" Background="{StaticResource WarnSoft}" BorderBrush="{StaticResource Warn}" Margin="0,0,10,0"
                         Visibility="{Binding PendingCount, Converter={StaticResource Vis}}">
-                    <TextBlock Foreground="{StaticResource VioletHover}" FontSize="12">
+                    <TextBlock Foreground="{StaticResource Warn}" FontSize="{StaticResource FsXs}">
                         <Run Text="{Binding PendingCount, Mode=OneWay}"/><Run Text=" módulo(s) con cambios sin aplicar"/>
                     </TextBlock>
                 </Border>
                 <Button Command="{Binding ImportCommand}" Margin="0" ToolTip="Analiza un autoexec.cfg antes de añadirlo. También puedes arrastrarlo aquí.">
-                    <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8B5;" Style="{StaticResource Icon}" FontSize="13" Margin="0,0,8,0"/><TextBlock Text="Importar autoexec"/></StackPanel>
+                    <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8B5;" Style="{StaticResource Icon}" FontSize="{StaticResource FsS}" Margin="0,0,8,0"/><TextBlock Text="Importar autoexec"/></StackPanel>
                 </Button>
             </StackPanel>
             <StackPanel Orientation="Horizontal">
-                <Grid Width="50" Height="50">
-                    <Border CornerRadius="14" Background="{StaticResource NeonGradient}" Effect="{StaticResource SoftGlow}"/>
-                    <TextBlock Text="{Binding Glyph}" Style="{StaticResource Icon}" FontSize="24" Foreground="White" HorizontalAlignment="Center"/>
+                <Grid Width="44" Height="44">
+                    <Border CornerRadius="0" Background="{StaticResource Surface2}" BorderBrush="{StaticResource Border}" BorderThickness="1"/>
+                    <TextBlock Text="{Binding Glyph}" Style="{StaticResource Icon}" FontSize="{StaticResource FsXl}" Foreground="{StaticResource TextDim}" HorizontalAlignment="Center"/>
                 </Grid>
                 <StackPanel Margin="14,0,0,0" VerticalAlignment="Center">
                     <TextBlock Text="Herramientas" Style="{StaticResource Title}"/>
@@ -650,13 +650,13 @@
                 <DockPanel>
                     <StackPanel DockPanel.Dock="Top" Margin="4,2,4,12">
                         <TextBlock Text="¿Qué quieres configurar?" Style="{StaticResource Subtitle}"/>
-                        <TextBlock Text="Activa, desactiva y abre cada módulo." Style="{StaticResource Dim}" FontSize="12"/>
+                        <TextBlock Text="Activa, desactiva y abre cada módulo." Style="{StaticResource Dim}" FontSize="{StaticResource FsXs}"/>
                     </StackPanel>
                     <ScrollViewer VerticalScrollBarVisibility="Auto">
                         <ItemsControl ItemsSource="{Binding Modules}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate DataType="{x:Type vm:ToolModuleViewModel}">
-                                    <Border CornerRadius="10" Padding="10,8" Margin="0,0,0,6" BorderThickness="1" Cursor="Hand">
+                                    <Border CornerRadius="0" Padding="10,8" Margin="0,0,0,6" BorderThickness="1" Cursor="Hand">
                                         <Border.InputBindings>
                                             <MouseBinding MouseAction="LeftClick" Command="{Binding DataContext.SelectCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"/>
                                         </Border.InputBindings>
@@ -669,8 +669,8 @@
                                                         <Setter Property="BorderBrush" Value="{StaticResource Border}"/>
                                                     </Trigger>
                                                     <DataTrigger Binding="{Binding IsSelected}" Value="True">
-                                                        <Setter Property="Background" Value="{StaticResource VioletSoft}"/>
-                                                        <Setter Property="BorderBrush" Value="{StaticResource Violet}"/>
+                                                        <Setter Property="Background" Value="{StaticResource AccentSoft}"/>
+                                                        <Setter Property="BorderBrush" Value="{StaticResource Accent}"/>
                                                     </DataTrigger>
                                                 </Style.Triggers>
                                             </Style>
@@ -685,13 +685,13 @@
                                             <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource ModuleIcon}" VerticalAlignment="Center" HorizontalAlignment="Left"/>
                                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                                 <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap"/>
-                                                <TextBlock Text="{Binding StateText}" FontSize="11" Foreground="{Binding Tone, Converter={StaticResource ToneBrush}}" TextWrapping="Wrap"/>
+                                                <TextBlock Text="{Binding StateText}" FontSize="{StaticResource FsXs}" Foreground="{Binding Tone, Converter={StaticResource ToneBrush}}" TextWrapping="Wrap"/>
                                             </StackPanel>
                                             <ToggleButton Grid.Column="2" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding IsOn}" VerticalAlignment="Center"
                                                           AutomationProperties.Name="{Binding Name}" ToolTip="Activar o desactivar en el autoexec"/>
                                             <Button Grid.Column="3" Style="{StaticResource Ghost}" Command="{Binding ToggleExpandedCommand}" Margin="2,0,0,0" Padding="4"
                                                     AutomationProperties.Name="Expandir o contraer" ToolTip="Expandir o contraer">
-                                                <TextBlock FontFamily="{StaticResource IconFont}" FontSize="11">
+                                                <TextBlock FontFamily="{StaticResource IconFont}" FontSize="{StaticResource FsXs}">
                                                     <TextBlock.Style>
                                                         <Style TargetType="TextBlock">
                                                             <Setter Property="Text" Value="&#xE70D;"/>
@@ -732,19 +732,19 @@
                                             <ColumnDefinition Width="Auto"/>
                                         </Grid.ColumnDefinitions>
                                         <Grid Width="40" Height="40" Margin="0,0,12,0">
-                                            <Border CornerRadius="11" Background="{StaticResource Surface2}" BorderBrush="{StaticResource Border}" BorderThickness="1"/>
+                                            <Border CornerRadius="0" Background="{StaticResource Surface2}" BorderBrush="{StaticResource Border}" BorderThickness="1"/>
                                             <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource ModuleIcon}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                         </Grid>
                                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                             <TextBlock Text="{Binding Name}" Style="{StaticResource Subtitle}" TextWrapping="Wrap"/>
-                                            <TextBlock Text="{Binding Summary}" Style="{StaticResource Dim}" FontSize="12"/>
+                                            <TextBlock Text="{Binding Summary}" Style="{StaticResource Dim}" FontSize="{StaticResource FsXs}"/>
                                         </StackPanel>
-                                        <Border Grid.Column="2" Style="{StaticResource Pill}" BorderBrush="{Binding Tone, Converter={StaticResource ToneBrush}}" Background="#10FFFFFF" Margin="10,0">
-                                            <TextBlock Text="{Binding StateText}" FontSize="11.5" Foreground="{Binding Tone, Converter={StaticResource ToneBrush}}"/>
+                                        <Border Grid.Column="2" Style="{StaticResource Pill}" BorderBrush="{Binding Tone, Converter={StaticResource ToneBrush}}" Background="{StaticResource Surface2}" Margin="10,0">
+                                            <TextBlock Text="{Binding StateText}" FontSize="{StaticResource FsXs}" Foreground="{Binding Tone, Converter={StaticResource ToneBrush}}"/>
                                         </Border>
                                         <ToggleButton Grid.Column="3" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding IsOn}" VerticalAlignment="Center" AutomationProperties.Name="{Binding Name}"/>
                                         <Button Grid.Column="4" Style="{StaticResource Ghost}" Command="{Binding ToggleExpandedCommand}" Margin="6,0,0,0" Padding="6" AutomationProperties.Name="Expandir o contraer">
-                                            <TextBlock FontFamily="{StaticResource IconFont}" FontSize="12">
+                                            <TextBlock FontFamily="{StaticResource IconFont}" FontSize="{StaticResource FsXs}">
                                                 <TextBlock.Style>
                                                     <Style TargetType="TextBlock">
                                                         <Setter Property="Text" Value="&#xE70D;"/>
@@ -765,8 +765,8 @@
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate>
                                                     <DockPanel Margin="0,2">
-                                                        <TextBlock Text="&#xE7BA;" Style="{StaticResource Icon}" FontSize="12" Foreground="{StaticResource Warn}" Margin="0,0,8,0" VerticalAlignment="Top"/>
-                                                        <TextBlock Text="{Binding}" Foreground="{StaticResource Warn}" TextWrapping="Wrap" FontSize="12"/>
+                                                        <TextBlock Text="&#xE7BA;" Style="{StaticResource Icon}" FontSize="{StaticResource FsXs}" Foreground="{StaticResource Warn}" Margin="0,0,8,0" VerticalAlignment="Top"/>
+                                                        <TextBlock Text="{Binding}" Foreground="{StaticResource Warn}" TextWrapping="Wrap" FontSize="{StaticResource FsXs}"/>
                                                     </DockPanel>
                                                 </DataTemplate>
                                             </ItemsControl.ItemTemplate>
@@ -774,14 +774,14 @@
                                         <!-- The footnote goes above the buttons, full width: next to them it only got what the three buttons left
                                              and wrapped one word per line. -->
                                         <DockPanel Margin="18,4,18,14" Visibility="{Binding IsAutoexecModule, Converter={StaticResource BoolVis}}">
-                                            <TextBlock DockPanel.Dock="Top" Text="{Binding Footnote}" Style="{StaticResource Dim}" FontSize="11" Margin="0,0,0,10"
+                                            <TextBlock DockPanel.Dock="Top" Text="{Binding Footnote}" Style="{StaticResource Dim}" FontSize="{StaticResource FsXs}" Margin="0,0,0,10"
                                                        Visibility="{Binding Footnote, Converter={StaticResource Vis}}"/>
                                             <!-- WrapPanel: in a narrow centre the buttons move to a second line instead of cutting the first one. -->
                                             <WrapPanel HorizontalAlignment="Right" VerticalAlignment="Center">
                                                 <Button Style="{StaticResource Ghost}" Command="{Binding ResetToGameCommand}" Content="Valores del juego" ToolTip="Pone en el borrador los valores de fábrica de Left 4 Dead 2"/>
                                                 <Button Command="{Binding CancelCommand}" Content="Cancelar cambios"/>
-                                                <Button Style="{StaticResource Cta}" Command="{Binding ApplyCommand}" Margin="0" Padding="18,9">
-                                                    <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE73E;" Style="{StaticResource Icon}" FontSize="13" Margin="0,0,8,0"/><TextBlock Text="{Binding ApplyLabel}"/></StackPanel>
+                                                <Button Style="{StaticResource PrimaryLarge}" Command="{Binding ApplyCommand}" Margin="0" Padding="18,9">
+                                                    <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE73E;" Style="{StaticResource Icon}" FontSize="{StaticResource FsS}" Margin="0,0,8,0"/><TextBlock Text="{Binding ApplyLabel}"/></StackPanel>
                                                 </Button>
                                             </WrapPanel>
                                         </DockPanel>
@@ -799,43 +799,43 @@
                     <StackPanel DockPanel.Dock="Top" Margin="16,14,16,8">
                         <StackPanel Orientation="Horizontal">
                             <Grid Width="36" Height="36" Margin="0,0,12,0">
-                                <Border CornerRadius="10" Background="{StaticResource AccentSoft}" BorderBrush="#16506B" BorderThickness="1"/>
+                                <Border CornerRadius="0" Background="{StaticResource AccentSoft}" BorderBrush="{StaticResource Border}" BorderThickness="1"/>
                                 <Viewbox Width="18" Height="20"><Path Data="{StaticResource FileGeo}" Stroke="{StaticResource Accent}" StrokeThickness="1.6" StrokeLineJoin="Round"/></Viewbox>
                             </Grid>
                             <StackPanel VerticalAlignment="Center">
                                 <TextBlock Text="Tu autoexec actual" Style="{StaticResource Subtitle}"/>
-                                <TextBlock Text="Esto es lo que EITOX está haciendo por ti." Style="{StaticResource Dim}" FontSize="12"/>
+                                <TextBlock Text="Esto es lo que EITOX está haciendo por ti." Style="{StaticResource Dim}" FontSize="{StaticResource FsXs}"/>
                             </StackPanel>
                         </StackPanel>
-                        <TextBlock Text="{Binding FileSummary}" Style="{StaticResource Dim}" FontSize="11.5" Margin="0,10,0,0"/>
-                        <TextBlock Text="{Binding SelectionHint}" Foreground="{StaticResource VioletHover}" FontSize="11.5" TextWrapping="Wrap" Margin="0,4,0,0"/>
-                        <Border Background="#1AFBBF24" BorderBrush="#55FBBF24" BorderThickness="1" CornerRadius="8" Padding="10,7" Margin="0,8,0,0"
+                        <TextBlock Text="{Binding FileSummary}" Style="{StaticResource Dim}" FontSize="{StaticResource FsXs}" Margin="0,10,0,0"/>
+                        <TextBlock Text="{Binding SelectionHint}" Foreground="{StaticResource TextDim}" FontSize="{StaticResource FsXs}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                        <Border Background="{StaticResource WarnSoft}" BorderBrush="{StaticResource Warn}" BorderThickness="1" CornerRadius="0" Padding="10,7" Margin="0,8,0,0"
                                 Visibility="{Binding ExternalChange, Converter={StaticResource Vis}}">
-                            <TextBlock Text="{Binding ExternalChange}" TextWrapping="Wrap" FontSize="11.5"/>
+                            <TextBlock Text="{Binding ExternalChange}" TextWrapping="Wrap" FontSize="{StaticResource FsXs}"/>
                         </Border>
                         <Expander Margin="0,8,0,0" Visibility="{Binding NotInGameSummary, Converter={StaticResource Vis}}">
                             <Expander.Header>
-                                <TextBlock Text="{Binding NotInGameSummary}" Foreground="{StaticResource Warn}" TextWrapping="Wrap" FontSize="11.5" MaxWidth="330"/>
+                                <TextBlock Text="{Binding NotInGameSummary}" Foreground="{StaticResource Warn}" TextWrapping="Wrap" FontSize="{StaticResource FsXs}" MaxWidth="330"/>
                             </Expander.Header>
                             <ItemsControl ItemsSource="{Binding NotInGame}" Margin="4,4,0,0">
                                 <ItemsControl.ItemTemplate>
-                                    <DataTemplate><TextBlock Text="{Binding}" FontFamily="Consolas" FontSize="11" Foreground="{StaticResource TextDim}" TextTrimming="CharacterEllipsis" ToolTip="{Binding}"/></DataTemplate>
+                                    <DataTemplate><TextBlock Text="{Binding}" FontFamily="Consolas" FontSize="{StaticResource FsXs}" Foreground="{StaticResource TextDim}" TextTrimming="CharacterEllipsis" ToolTip="{Binding}"/></DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
                         </Expander>
                     </StackPanel>
 
                     <StackPanel DockPanel.Dock="Bottom" Margin="12,8,12,12">
-                        <Border Background="{StaticResource Surface2}" CornerRadius="10" Padding="12,9">
+                        <Border Background="{StaticResource Surface2}" CornerRadius="0" Padding="12,9">
                             <ToggleButton Style="{StaticResource ToggleSwitch}" IsChecked="{Binding ManualEdit}" AutomationProperties.Name="Habilitar edición a mano">
-                                <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE70F;" Style="{StaticResource Icon}" FontSize="14" Margin="0,0,10,0"/><TextBlock Text="Habilitar edición a mano" FontSize="13.5"/></StackPanel>
+                                <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE70F;" Style="{StaticResource Icon}" FontSize="{StaticResource FsM}" Margin="0,0,10,0"/><TextBlock Text="Habilitar edición a mano" FontSize="{StaticResource FsS}"/></StackPanel>
                             </ToggleButton>
                         </Border>
-                        <Border Background="#1FFBBF24" BorderBrush="{StaticResource Warn}" BorderThickness="1" CornerRadius="10" Padding="12,9" Margin="0,8,0,0"
+                        <Border Background="{StaticResource WarnSoft}" BorderBrush="{StaticResource Warn}" BorderThickness="1" CornerRadius="0" Padding="12,9" Margin="0,8,0,0"
                                 Visibility="{Binding ManualEdit, Converter={StaticResource BoolVis}}">
                             <DockPanel>
                                 <TextBlock Text="&#xE7BA;" Style="{StaticResource Icon}" Foreground="{StaticResource Warn}" Margin="0,0,10,0" VerticalAlignment="Top"/>
-                                <TextBlock TextWrapping="Wrap" FontSize="12" Text="Si modificas el autoexec manualmente y algo no funciona, puedes volver a la configuración administrada por EITOX desde «Restaurar»."/>
+                                <TextBlock TextWrapping="Wrap" FontSize="{StaticResource FsXs}" Text="Si modificas el autoexec manualmente y algo no funciona, puedes volver a la configuración administrada por EITOX desde «Restaurar»."/>
                             </DockPanel>
                         </Border>
                         <StackPanel Orientation="Horizontal" Margin="0,8,0,0" HorizontalAlignment="Right" Visibility="{Binding ManualEdit, Converter={StaticResource BoolVis}}">
@@ -849,21 +849,21 @@
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
                             <Button Command="{Binding CopyCommand}" HorizontalContentAlignment="Center">
-                                <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8C8;" Style="{StaticResource Icon}" FontSize="13" Margin="0,0,8,0"/><TextBlock Text="Copiar"/></StackPanel>
+                                <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8C8;" Style="{StaticResource Icon}" FontSize="{StaticResource FsS}" Margin="0,0,8,0"/><TextBlock Text="Copiar"/></StackPanel>
                             </Button>
                             <Button x:Name="RestoreButton" Grid.Column="1" Command="{Binding ToggleBackupsCommand}" HorizontalContentAlignment="Center">
-                                <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE777;" Style="{StaticResource Icon}" FontSize="13" Margin="0,0,8,0"/><TextBlock Text="Restaurar"/></StackPanel>
+                                <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE777;" Style="{StaticResource Icon}" FontSize="{StaticResource FsS}" Margin="0,0,8,0"/><TextBlock Text="Restaurar"/></StackPanel>
                             </Button>
                             <Button Grid.Column="2" Style="{StaticResource Ghost}" Command="{Binding OpenFolderCommand}" Margin="0" ToolTip="Mostrar autoexec.cfg en el Explorador" AutomationProperties.Name="Abrir carpeta">
-                                <TextBlock Text="&#xE838;" Style="{StaticResource Icon}" FontSize="14"/>
+                                <TextBlock Text="&#xE838;" Style="{StaticResource Icon}" FontSize="{StaticResource FsM}"/>
                             </Button>
                             <Popup IsOpen="{Binding BackupsOpen, Mode=TwoWay}" PlacementTarget="{Binding ElementName=RestoreButton}" Placement="Top" StaysOpen="False" AllowsTransparency="True">
-                                <Border Background="{StaticResource Surface3}" BorderBrush="{StaticResource Border}" BorderThickness="1" CornerRadius="10" Padding="10" Margin="0,0,0,6" Width="380">
+                                <Border Background="{StaticResource Surface3}" BorderBrush="{StaticResource Border}" BorderThickness="1" CornerRadius="0" Padding="10" Margin="0,0,0,6" Width="380">
                                     <StackPanel>
                                         <Button Style="{StaticResource Primary}" Command="{Binding RestoreManagedCommand}" IsEnabled="{Binding CanRestoreManaged}" HorizontalContentAlignment="Left" Margin="0,0,0,8">
                                             <StackPanel>
                                                 <TextBlock Text="Volver a la configuración de EITOX" FontWeight="SemiBold"/>
-                                                <TextBlock Text="El último autoexec que escribió EITOX desde sus módulos." FontSize="11" Opacity="0.85"/>
+                                                <TextBlock Text="El último autoexec que escribió EITOX desde sus módulos." FontSize="{StaticResource FsXs}" Opacity="0.85"/>
                                             </StackPanel>
                                         </Button>
                                         <TextBlock Text="COPIAS DE SEGURIDAD" Style="{StaticResource SectionLabel}" Margin="2,4,0,6"/>
@@ -877,7 +877,7 @@
                                                 </ItemsControl.ItemTemplate>
                                             </ItemsControl>
                                         </ScrollViewer>
-                                        <TextBlock Text="Aún no hay copias: se crean antes de cada cambio." Style="{StaticResource Dim}" FontSize="11.5"
+                                        <TextBlock Text="Aún no hay copias: se crean antes de cada cambio." Style="{StaticResource Dim}" FontSize="{StaticResource FsXs}"
                                                    Visibility="{Binding BackupChoices.Count, Converter={StaticResource Vis}, ConverterParameter=invert}"/>
                                     </StackPanel>
                                 </Border>
@@ -886,7 +886,7 @@
                     </StackPanel>
 
                     <Grid Margin="8,0,8,0">
-                        <ListBox x:Name="LinesList" ItemsSource="{Binding Lines}" Background="#0A0F1E" BorderBrush="{StaticResource Border}" BorderThickness="1"
+                        <ListBox x:Name="LinesList" ItemsSource="{Binding Lines}" Background="{StaticResource Bg}" BorderBrush="{StaticResource Border}" BorderThickness="1"
                                  VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" ScrollViewer.HorizontalScrollBarVisibility="Auto"
                                  Visibility="{Binding ManualEdit, Converter={StaticResource Vis}, ConverterParameter=invert}" AutomationProperties.Name="Contenido del autoexec">
                             <ListBox.ItemContainerStyle>
@@ -909,7 +909,7 @@
                                                 <Setter Property="Background" Value="Transparent"/>
                                                 <Style.Triggers>
                                                     <DataTrigger Binding="{Binding IsHighlighted}" Value="True">
-                                                        <Setter Property="Background" Value="#26A855F7"/>
+                                                        <Setter Property="Background" Value="{StaticResource AccentSoft}"/>
                                                     </DataTrigger>
                                                 </Style.Triggers>
                                             </Style>
@@ -920,13 +920,13 @@
                                             <ColumnDefinition Width="*"/>
                                         </Grid.ColumnDefinitions>
                                         <Border Background="{StaticResource Ok}" Visibility="{Binding IsChanged, Converter={StaticResource BoolVis}}" ToolTip="Cambiado por EITOX en la última escritura"/>
-                                        <TextBlock Grid.Column="1" Text="{Binding Number}" FontFamily="Consolas" FontSize="11.5" Foreground="#4A5578" TextAlignment="Right" Margin="0,0,10,0"/>
-                                        <TextBlock Grid.Column="2" FontFamily="Consolas" FontSize="12" xml:space="preserve"><Run Text="{Binding Name, Mode=OneWay}" Foreground="{Binding Tone, Converter={StaticResource LineBrush}}"/><Run Text="{Binding Rest, Mode=OneWay}" Foreground="#E3C08D"/><Run Text="{Binding Comment, Mode=OneWay}" Foreground="{Binding Tone, Converter={StaticResource LineBrush}, ConverterParameter=comment}"/></TextBlock>
+                                        <TextBlock Grid.Column="1" Text="{Binding Number}" FontFamily="Consolas" FontSize="{StaticResource FsXs}" Foreground="{StaticResource TextFaint}" TextAlignment="Right" Margin="0,0,10,0"/>
+                                        <TextBlock Grid.Column="2" FontFamily="Consolas" FontSize="{StaticResource FsXs}" xml:space="preserve"><Run Text="{Binding Name, Mode=OneWay}" Foreground="{Binding Tone, Converter={StaticResource LineBrush}}"/><Run Text="{Binding Rest, Mode=OneWay}" Foreground="#E3C08D"/><Run Text="{Binding Comment, Mode=OneWay}" Foreground="{Binding Tone, Converter={StaticResource LineBrush}, ConverterParameter=comment}"/></TextBlock>
                                     </Grid>
                                 </DataTemplate>
                             </ListBox.ItemTemplate>
                         </ListBox>
-                        <TextBox Text="{Binding ManualText, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" AcceptsTab="True" FontFamily="Consolas" FontSize="12"
+                        <TextBox Text="{Binding ManualText, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" AcceptsTab="True" FontFamily="Consolas" FontSize="{StaticResource FsXs}"
                                  VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" TextWrapping="NoWrap" VerticalContentAlignment="Top"
                                  Visibility="{Binding ManualEdit, Converter={StaticResource BoolVis}}" AutomationProperties.Name="Editar autoexec a mano"/>
                     </Grid>
@@ -935,17 +935,17 @@
         </Grid>
 
         <!-- Import: analysis first, nothing is written until a choice is made -->
-        <Grid Grid.RowSpan="2" Margin="-28,-22,-28,-20" Background="#C0050912" Visibility="{Binding ImportOpen, Converter={StaticResource BoolVis}}">
-            <Border Style="{StaticResource Card}" Width="660" MaxHeight="640" Padding="22" HorizontalAlignment="Center" VerticalAlignment="Center" Effect="{StaticResource SoftGlow}">
+        <Grid Grid.RowSpan="2" Margin="-28,-22,-28,-20" Background="{StaticResource Veil}" Visibility="{Binding ImportOpen, Converter={StaticResource BoolVis}}">
+            <Border Style="{StaticResource Card}" Width="660" MaxHeight="640" Padding="22" HorizontalAlignment="Center" VerticalAlignment="Center">
                 <DockPanel>
                     <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12">
-                        <TextBlock Text="{Binding ImportTitle}" Style="{StaticResource Title}" FontSize="20"/>
+                        <TextBlock Text="{Binding ImportTitle}" Style="{StaticResource Subtitle}" FontSize="{StaticResource FsXl}"/>
                         <TextBlock Text="{Binding ImportSummary}" Style="{StaticResource Dim}" Margin="0,4,0,0"/>
                     </StackPanel>
                     <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
                         <Button Command="{Binding CancelImportCommand}" Content="Cancelar"/>
                         <Button Style="{StaticResource DangerButton}" Command="{Binding ImportReplaceCommand}" Content="Reemplazar mi autoexec"/>
-                        <Button Style="{StaticResource Cta}" Command="{Binding ImportMergeCommand}" Content="Combinar con mi autoexec" Margin="0"/>
+                        <Button Style="{StaticResource PrimaryLarge}" Command="{Binding ImportMergeCommand}" Content="Combinar con mi autoexec" Margin="0"/>
                     </StackPanel>
                     <ScrollViewer VerticalScrollBarVisibility="Auto">
                         <StackPanel>
@@ -969,7 +969,7 @@
                                        Visibility="{Binding ImportForeign.Count, Converter={StaticResource Vis}}"/>
                             <ItemsControl ItemsSource="{Binding ImportForeign}">
                                 <ItemsControl.ItemTemplate>
-                                    <DataTemplate><TextBlock Text="{Binding}" FontFamily="Consolas" FontSize="11.5" Foreground="{StaticResource TextDim}" TextTrimming="CharacterEllipsis" Margin="0,1"/></DataTemplate>
+                                    <DataTemplate><TextBlock Text="{Binding}" FontFamily="Consolas" FontSize="{StaticResource FsXs}" Foreground="{StaticResource TextDim}" TextTrimming="CharacterEllipsis" Margin="0,1"/></DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
 
@@ -977,7 +977,7 @@
                                        Visibility="{Binding ImportNotInGame.Count, Converter={StaticResource Vis}}"/>
                             <ItemsControl ItemsSource="{Binding ImportNotInGame}">
                                 <ItemsControl.ItemTemplate>
-                                    <DataTemplate><TextBlock Text="{Binding}" FontFamily="Consolas" FontSize="11.5" Foreground="{StaticResource Warn}" TextTrimming="CharacterEllipsis" Margin="0,1"/></DataTemplate>
+                                    <DataTemplate><TextBlock Text="{Binding}" FontFamily="Consolas" FontSize="{StaticResource FsXs}" Foreground="{StaticResource Warn}" TextTrimming="CharacterEllipsis" Margin="0,1"/></DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
                         </StackPanel>

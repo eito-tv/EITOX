@@ -13,7 +13,7 @@
 
     <!-- Toast: a short notice at the bottom right with the tone's colour; it slides in and closes on its own. -->
     <DataTemplate x:Key="ToastTemplate">
-        <Border Margin="0,0,0,8" MinWidth="300" MaxWidth="420" CornerRadius="12" Background="{StaticResource Surface2}" BorderBrush="{StaticResource Border}" BorderThickness="1"
+        <Border Margin="0,0,0,8" MinWidth="300" MaxWidth="420" CornerRadius="0" Background="{StaticResource Surface2}" BorderBrush="{StaticResource Border}" BorderThickness="1"
                 Padding="12,10" RenderTransformOrigin="1,1">
             <Border.RenderTransform>
                 <TranslateTransform x:Name="Slide"/>
@@ -43,16 +43,16 @@
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
-                <Border Width="28" Height="28" CornerRadius="14" VerticalAlignment="Top" Margin="0,0,10,0"
+                <Border Width="28" Height="28" CornerRadius="0" VerticalAlignment="Top" Margin="0,0,10,0"
                         Background="{Binding Tone, Converter={StaticResource Tone}, ConverterParameter=bg}">
-                    <TextBlock Text="{Binding Tone, Converter={StaticResource Tone}, ConverterParameter=glyph}" Style="{StaticResource Icon}" FontSize="13"
+                    <TextBlock Text="{Binding Tone, Converter={StaticResource Tone}, ConverterParameter=glyph}" Style="{StaticResource Icon}" FontSize="{StaticResource FsS}"
                                Foreground="{Binding Tone, Converter={StaticResource Tone}}" HorizontalAlignment="Center"/>
                 </Border>
-                <TextBlock Grid.Column="1" Text="{Binding Text}" TextWrapping="Wrap" VerticalAlignment="Center" FontSize="13" LineHeight="18"
+                <TextBlock Grid.Column="1" Text="{Binding Text}" TextWrapping="Wrap" VerticalAlignment="Center" FontSize="{StaticResource FsS}" LineHeight="18"
                            inf:LiveNotice.Announce="True"/>
                 <Button Grid.Column="2" Style="{StaticResource Ghost}" Padding="4" Margin="8,0,0,0" VerticalAlignment="Top" AutomationProperties.Name="Cerrar aviso"
                         Command="{Binding DataContext.DismissToastCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}">
-                    <TextBlock Text="&#xE711;" Style="{StaticResource Icon}" FontSize="11"/>
+                    <TextBlock Text="&#xE711;" Style="{StaticResource Icon}" FontSize="{StaticResource FsXs}"/>
                 </Button>
             </Grid>
         </Border>
@@ -71,16 +71,16 @@
             <DockPanel>
                 <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
                     <Button Command="{Binding ImportCommand}" ToolTip="Abre un archivo .mlpack que te hayan pasado">
-                        <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8B5;" Style="{StaticResource Icon}" FontSize="13" Margin="0,0,8,0"/><TextBlock Text="Importar"/></StackPanel>
+                        <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8B5;" Style="{StaticResource Icon}" FontSize="{StaticResource FsS}" Margin="0,0,8,0"/><TextBlock Text="Importar"/></StackPanel>
                     </Button>
-                    <Button Style="{StaticResource Cta}" Command="{Binding CreateCommand}" Margin="0" AutomationProperties.Name="Nuevo paquete">
-                        <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE710;" Style="{StaticResource Icon}" FontSize="14" Margin="0,0,10,0"/><TextBlock Text="Nuevo paquete"/></StackPanel>
+                    <Button Style="{StaticResource PrimaryLarge}" Command="{Binding CreateCommand}" Margin="0" AutomationProperties.Name="Nuevo paquete">
+                        <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE710;" Style="{StaticResource Icon}" FontSize="{StaticResource FsM}" Margin="0,0,10,0"/><TextBlock Text="Nuevo paquete"/></StackPanel>
                     </Button>
                 </StackPanel>
                 <StackPanel Orientation="Horizontal">
-                    <Grid Width="46" Height="46">
-                        <Border CornerRadius="13" Background="{StaticResource AccentSoft}" BorderBrush="#16506B" BorderThickness="1"/>
-                        <TextBlock Text="&#xE7B8;" Style="{StaticResource Icon}" FontSize="22" Foreground="{StaticResource Accent}" HorizontalAlignment="Center"/>
+                    <Grid Width="44" Height="44">
+                        <Border CornerRadius="0" Background="{StaticResource Surface2}" BorderBrush="{StaticResource Border}" BorderThickness="1"/>
+                        <TextBlock Text="&#xE7B8;" Style="{StaticResource Icon}" FontSize="{StaticResource FsXl}" Foreground="{StaticResource TextDim}" HorizontalAlignment="Center"/>
                     </Grid>
                     <StackPanel Margin="14,0,0,0" VerticalAlignment="Center">
                         <TextBlock Text="Paquetes de mods" Style="{StaticResource Title}"/>
@@ -93,19 +93,19 @@
 
             <!-- Search + notice about an unsaved installed package -->
             <StackPanel Grid.Row="1" Margin="0,16,0,0">
-                <Border Background="#1A34D399" BorderBrush="#3334D399" BorderThickness="1" CornerRadius="10" Padding="14,10" Margin="0,0,0,12"
+                <Border Background="{StaticResource OkSoft}" BorderBrush="{StaticResource Ok}" BorderThickness="1" CornerRadius="0" Padding="14,10" Margin="0,0,0,12"
                         Visibility="{Binding UnsavedText, Converter={StaticResource Vis}}">
                     <DockPanel>
                         <Button DockPanel.Dock="Right" Command="{Binding SaveInstalledCommand}" Style="{StaticResource Primary}" Margin="12,0,0,0" VerticalAlignment="Center">
-                            <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE74E;" Style="{StaticResource Icon}" FontSize="12" Margin="0,0,6,0"/><TextBlock Text="Guardar el paquete instalado"/></StackPanel>
+                            <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE74E;" Style="{StaticResource Icon}" FontSize="{StaticResource FsXs}" Margin="0,0,6,0"/><TextBlock Text="Guardar el paquete instalado"/></StackPanel>
                         </Button>
-                        <TextBlock Text="&#xE946;" DockPanel.Dock="Left" Style="{StaticResource Icon}" FontSize="15" Foreground="{StaticResource Ok}" Margin="0,0,10,0"/>
+                        <TextBlock Text="&#xE946;" DockPanel.Dock="Left" Style="{StaticResource Icon}" FontSize="{StaticResource FsL}" Foreground="{StaticResource Ok}" Margin="0,0,10,0"/>
                         <TextBlock Text="{Binding UnsavedText}" TextWrapping="Wrap" VerticalAlignment="Center"/>
                     </DockPanel>
                 </Border>
                 <Grid Width="420" HorizontalAlignment="Left">
                     <TextBox Text="{Binding Query, UpdateSourceTrigger=PropertyChanged, Delay=150}" Padding="30,7,8,7" AutomationProperties.Name="Buscar paquetes"/>
-                    <TextBlock Text="&#xE721;" Style="{StaticResource Icon}" FontSize="13" Foreground="{StaticResource TextDim}" Margin="10,0,0,0" IsHitTestVisible="False"/>
+                    <TextBlock Text="&#xE721;" Style="{StaticResource Icon}" FontSize="{StaticResource FsS}" Foreground="{StaticResource TextDim}" Margin="10,0,0,0" IsHitTestVisible="False"/>
                     <TextBlock Text="Buscar paquetes…" Foreground="{StaticResource TextDim}" Margin="31,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"
                                Visibility="{Binding Query, Converter={StaticResource Vis}, ConverterParameter=invert}"/>
                 </Grid>
@@ -120,75 +120,51 @@
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Border Width="330" Margin="0,0,16,16" CornerRadius="14" Background="{StaticResource Surface}" BorderThickness="1" ClipToBounds="True">
-                                    <Border.RenderTransform><TranslateTransform/></Border.RenderTransform>
+                                <Border Width="330" Margin="0,0,16,16" CornerRadius="0" Background="{StaticResource Surface}" BorderThickness="1" ClipToBounds="True">
                                     <Border.Style>
                                         <Style TargetType="Border">
                                             <Setter Property="BorderBrush" Value="{StaticResource Border}"/>
                                             <Style.Triggers>
                                                 <DataTrigger Binding="{Binding IsActive}" Value="True">
                                                     <Setter Property="BorderBrush" Value="{StaticResource Ok}"/>
-                                                    <Setter Property="Effect">
-                                                        <Setter.Value><DropShadowEffect Color="#34D399" BlurRadius="18" ShadowDepth="0" Opacity="0.35"/></Setter.Value>
-                                                    </Setter>
                                                 </DataTrigger>
                                                 <Trigger Property="IsMouseOver" Value="True">
                                                     <Setter Property="Background" Value="{StaticResource Surface2}"/>
                                                 </Trigger>
-                                                <!-- The lift under the cursor is decorative: off with fewer animations. -->
-                                                <MultiDataTrigger>
-                                                    <MultiDataTrigger.Conditions>
-                                                        <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Self}}" Value="True"/>
-                                                        <Condition Binding="{Binding Animate, Source={x:Static inf:UiPrefs.Current}}" Value="True"/>
-                                                    </MultiDataTrigger.Conditions>
-                                                    <MultiDataTrigger.EnterActions>
-                                                        <BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)" To="-3" Duration="0:0:0.12"/></Storyboard></BeginStoryboard>
-                                                    </MultiDataTrigger.EnterActions>
-                                                    <MultiDataTrigger.ExitActions>
-                                                        <BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)" To="0" Duration="0:0:0.12"/></Storyboard></BeginStoryboard>
-                                                    </MultiDataTrigger.ExitActions>
-                                                </MultiDataTrigger>
                                             </Style.Triggers>
                                         </Style>
                                     </Border.Style>
                                     <StackPanel>
                                         <!-- Cover -->
                                         <Grid Height="150">
-                                            <Border Background="{StaticResource Surface2}" CornerRadius="13,13,0,0">
+                                            <Border Background="{StaticResource Surface2}" CornerRadius="0">
                                                 <Image Source="{StaticResource LogoWhite}" Opacity="0.1" Margin="100,30" Stretch="Uniform"/>
                                             </Border>
                                             <!-- An ImageBrush on a rounded border keeps the card's top corners round -->
-                                            <Border CornerRadius="13,13,0,0">
+                                            <Border CornerRadius="0">
                                                 <Border.Background>
                                                     <ImageBrush ImageSource="{Binding Cover, Converter={StaticResource Img}, ConverterParameter=660}" Stretch="UniformToFill"/>
                                                 </Border.Background>
                                             </Border>
-                                            <Border VerticalAlignment="Bottom" Height="70">
-                                                <Border.Background>
-                                                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                                        <GradientStop Color="#0010182F" Offset="0"/>
-                                                        <GradientStop Color="#F010182F" Offset="1"/>
-                                                    </LinearGradientBrush>
-                                                </Border.Background>
-                                            </Border>
-                                            <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10" CornerRadius="9" Padding="8,2" BorderThickness="1"
+                                            <Border VerticalAlignment="Bottom" Height="70" Background="{StaticResource FadeToSurface}"/>
+                                            <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10" CornerRadius="0" Padding="8,2" BorderThickness="1"
                                                     Background="{Binding StateTone, Converter={StaticResource Tone}, ConverterParameter=bg}"
                                                     BorderBrush="{Binding StateTone, Converter={StaticResource Tone}, ConverterParameter=line}">
                                                 <StackPanel Orientation="Horizontal">
-                                                    <TextBlock Text="{Binding StateTone, Converter={StaticResource Tone}, ConverterParameter=glyph}" FontFamily="{StaticResource IconFont}" FontSize="9"
+                                                    <TextBlock Text="{Binding StateTone, Converter={StaticResource Tone}, ConverterParameter=glyph}" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource FsXs}"
                                                                Foreground="{Binding StateTone, Converter={StaticResource Tone}}" VerticalAlignment="Center" Margin="0,0,5,0"/>
-                                                    <TextBlock Text="{Binding StateLabel}" FontSize="11" FontWeight="SemiBold" Foreground="{Binding StateTone, Converter={StaticResource Tone}}"/>
+                                                    <TextBlock Text="{Binding StateLabel}" FontSize="{StaticResource FsXs}" FontWeight="SemiBold" Foreground="{Binding StateTone, Converter={StaticResource Tone}}"/>
                                                 </StackPanel>
                                             </Border>
-                                            <Border HorizontalAlignment="Right" VerticalAlignment="Top" Margin="10" CornerRadius="9" Padding="8,2" Background="#B30A0F1E">
-                                                <TextBlock Text="{Binding ModeLabel}" FontSize="11" Foreground="{StaticResource TextDim}"/>
+                                            <Border HorizontalAlignment="Right" VerticalAlignment="Top" Margin="10" CornerRadius="0" Padding="8,2" Background="{StaticResource Scrim}">
+                                                <TextBlock Text="{Binding ModeLabel}" FontSize="{StaticResource FsXs}" Foreground="{StaticResource TextDim}"/>
                                             </Border>
                                             <!-- Peek at the mods inside -->
                                             <ItemsControl ItemsSource="{Binding Thumbs}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,10,8" Focusable="False">
                                                 <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                                 <ItemsControl.ItemTemplate>
                                                     <DataTemplate>
-                                                        <Border Width="30" Height="30" CornerRadius="15" Margin="-8,0,0,0" BorderBrush="{StaticResource Surface}" BorderThickness="2" Background="{StaticResource Surface3}">
+                                                        <Border Width="30" Height="30" CornerRadius="0" Margin="-8,0,0,0" BorderBrush="{StaticResource Surface}" BorderThickness="2" Background="{StaticResource Surface3}">
                                                             <Ellipse Width="26" Height="26">
                                                                 <Ellipse.Fill>
                                                                     <ImageBrush ImageSource="{Binding Converter={StaticResource Img}, ConverterParameter=64}" Stretch="UniformToFill"/>
@@ -202,53 +178,53 @@
 
                                         <!-- Body -->
                                         <StackPanel Margin="16,4,16,14">
-                                            <TextBlock Text="{Binding Name}" FontFamily="{StaticResource DisplayFont}" FontSize="17" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}"/>
-                                            <TextBlock Text="{Binding Description}" Style="{StaticResource Dim}" FontSize="12" Height="34" TextTrimming="CharacterEllipsis" Margin="0,2,0,8" ToolTip="{Binding Description}"/>
+                                            <TextBlock Text="{Binding Name}" FontSize="{StaticResource FsL}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}"/>
+                                            <TextBlock Text="{Binding Description}" Style="{StaticResource Dim}" FontSize="{StaticResource FsXs}" Height="34" TextTrimming="CharacterEllipsis" Margin="0,2,0,8" ToolTip="{Binding Description}"/>
                                             <StackPanel Orientation="Horizontal">
-                                                <TextBlock Text="&#xEA86;" Style="{StaticResource Icon}" FontSize="12" Foreground="{StaticResource Violet}" Margin="0,0,5,0"/>
-                                                <TextBlock Text="{Binding ModsText}" FontSize="12"/>
-                                                <TextBlock Text="&#xEDA2;" Style="{StaticResource Icon}" FontSize="12" Foreground="{StaticResource Accent}" Margin="12,0,5,0"/>
-                                                <TextBlock Text="{Binding SizeText}" FontSize="12"/>
-                                                <TextBlock Text="&#xE787;" Style="{StaticResource Icon}" FontSize="12" Foreground="{StaticResource TextDim}" Margin="12,0,5,0"/>
-                                                <TextBlock Text="{Binding DateText}" FontSize="12" Foreground="{StaticResource TextDim}"/>
+                                                <TextBlock Text="&#xEA86;" Style="{StaticResource Icon}" FontSize="{StaticResource FsXs}" Foreground="{StaticResource TextDim}" Margin="0,0,5,0"/>
+                                                <TextBlock Text="{Binding ModsText}" FontSize="{StaticResource FsXs}"/>
+                                                <TextBlock Text="&#xEDA2;" Style="{StaticResource Icon}" FontSize="{StaticResource FsXs}" Foreground="{StaticResource TextDim}" Margin="12,0,5,0"/>
+                                                <TextBlock Text="{Binding SizeText}" FontSize="{StaticResource FsXs}"/>
+                                                <TextBlock Text="&#xE787;" Style="{StaticResource Icon}" FontSize="{StaticResource FsXs}" Foreground="{StaticResource TextDim}" Margin="12,0,5,0"/>
+                                                <TextBlock Text="{Binding DateText}" FontSize="{StaticResource FsXs}" Foreground="{StaticResource TextDim}"/>
                                             </StackPanel>
-                                            <Border Background="#1AFBBF24" CornerRadius="8" Padding="8,6" Margin="0,10,0,0" Visibility="{Binding Notes, Converter={StaticResource Vis}}">
-                                                <TextBlock Text="{Binding Notes}" Foreground="{StaticResource Warn}" FontSize="11" TextWrapping="Wrap"/>
+                                            <Border Background="{StaticResource WarnSoft}" CornerRadius="0" Padding="8,6" Margin="0,10,0,0" Visibility="{Binding Notes, Converter={StaticResource Vis}}">
+                                                <TextBlock Text="{Binding Notes}" Foreground="{StaticResource Warn}" FontSize="{StaticResource FsXs}" TextWrapping="Wrap"/>
                                             </Border>
 
                                             <!-- Actions -->
                                             <DockPanel Margin="0,12,0,0">
                                                 <Button DockPanel.Dock="Right" Margin="0" Padding="9,7" inf:DropDown.OpensMenu="True" ToolTip="Más opciones" AutomationProperties.Name="Más opciones del paquete">
-                                                    <TextBlock Text="&#xE712;" Style="{StaticResource Icon}" FontSize="14"/>
+                                                    <TextBlock Text="&#xE712;" Style="{StaticResource Icon}" FontSize="{StaticResource FsM}"/>
                                                     <Button.ContextMenu>
                                                         <ContextMenu>
                                                             <MenuItem Header="Cambiar nombre…" Command="{Binding Owner.RenameCommand}" CommandParameter="{Binding}">
-                                                                <MenuItem.Icon><TextBlock Text="&#xE8AC;" Style="{StaticResource Icon}" FontSize="14"/></MenuItem.Icon>
+                                                                <MenuItem.Icon><TextBlock Text="&#xE8AC;" Style="{StaticResource Icon}" FontSize="{StaticResource FsM}"/></MenuItem.Icon>
                                                             </MenuItem>
                                                             <MenuItem Header="Cambiar portada…" Command="{Binding Owner.ChangeCoverCommand}" CommandParameter="{Binding}">
-                                                                <MenuItem.Icon><TextBlock Text="&#xEB9F;" Style="{StaticResource Icon}" FontSize="14"/></MenuItem.Icon>
+                                                                <MenuItem.Icon><TextBlock Text="&#xEB9F;" Style="{StaticResource Icon}" FontSize="{StaticResource FsM}"/></MenuItem.Icon>
                                                             </MenuItem>
                                                             <MenuItem Header="Exportar (.mlpack)…" Command="{Binding Owner.ExportCommand}" CommandParameter="{Binding}">
-                                                                <MenuItem.Icon><TextBlock Text="&#xEDE1;" Style="{StaticResource Icon}" FontSize="14"/></MenuItem.Icon>
+                                                                <MenuItem.Icon><TextBlock Text="&#xEDE1;" Style="{StaticResource Icon}" FontSize="{StaticResource FsM}"/></MenuItem.Icon>
                                                             </MenuItem>
                                                             <MenuItem Header="Acceso directo en el escritorio" Command="{Binding Owner.CreateShortcutCommand}" CommandParameter="{Binding}">
-                                                                <MenuItem.Icon><TextBlock Text="&#xE71B;" Style="{StaticResource Icon}" FontSize="14"/></MenuItem.Icon>
+                                                                <MenuItem.Icon><TextBlock Text="&#xE71B;" Style="{StaticResource Icon}" FontSize="{StaticResource FsM}"/></MenuItem.Icon>
                                                             </MenuItem>
                                                             <!-- Hidden on Versus packages in 0.6.0 (DU14): the Versus package is the main mode. Still shown on a
                                                                  classic (addons) package so it can be switched back to Versus. The mode code is reviewed in 0.7. -->
                                                             <MenuItem Header="Cambiar modo de carga…" Command="{Binding Owner.ToggleModeCommand}" CommandParameter="{Binding}"
                                                                       Visibility="{Binding IsVersus, Converter={StaticResource Vis}, ConverterParameter=invert}">
-                                                                <MenuItem.Icon><TextBlock Text="&#xE8AB;" Style="{StaticResource Icon}" FontSize="14"/></MenuItem.Icon>
+                                                                <MenuItem.Icon><TextBlock Text="&#xE8AB;" Style="{StaticResource Icon}" FontSize="{StaticResource FsM}"/></MenuItem.Icon>
                                                             </MenuItem>
                                                             <Separator/>
                                                             <MenuItem Header="Eliminar…" Command="{Binding Owner.DeleteCommand}" CommandParameter="{Binding}" Foreground="{StaticResource Danger}">
-                                                                <MenuItem.Icon><TextBlock Text="&#xE74D;" Style="{StaticResource Icon}" FontSize="14" Foreground="{StaticResource Danger}"/></MenuItem.Icon>
+                                                                <MenuItem.Icon><TextBlock Text="&#xE74D;" Style="{StaticResource Icon}" FontSize="{StaticResource FsM}" Foreground="{StaticResource Danger}"/></MenuItem.Icon>
                                                             </MenuItem>
                                                         </ContextMenu>
                                                     </Button.ContextMenu>
                                                 </Button>
                                                 <Button DockPanel.Dock="Right" Command="{Binding Owner.EditCommand}" CommandParameter="{Binding}" Margin="0,0,6,0" ToolTip="Añadir, quitar u ordenar sus mods">
-                                                    <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE70F;" Style="{StaticResource Icon}" FontSize="12" Margin="0,0,6,0"/><TextBlock Text="Editar"/></StackPanel>
+                                                    <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE70F;" Style="{StaticResource Icon}" FontSize="{StaticResource FsXs}" Margin="0,0,6,0"/><TextBlock Text="Editar"/></StackPanel>
                                                 </Button>
                                                 <Button Command="{Binding Owner.ToggleCommand}" CommandParameter="{Binding}" Margin="0,0,6,0" HorizontalContentAlignment="Center">
                                                     <Button.Style>
@@ -263,7 +239,7 @@
                                                         </Style>
                                                     </Button.Style>
                                                     <StackPanel Orientation="Horizontal">
-                                                        <TextBlock Text="{Binding PrimaryGlyph}" Style="{StaticResource Icon}" FontSize="12" Margin="0,0,6,0"/>
+                                                        <TextBlock Text="{Binding PrimaryGlyph}" Style="{StaticResource Icon}" FontSize="{StaticResource FsXs}" Margin="0,0,6,0"/>
                                                         <TextBlock Text="{Binding PrimaryLabel}"/>
                                                     </StackPanel>
                                                 </Button>
@@ -276,10 +252,10 @@
                     </ItemsControl>
                 </ScrollViewer>
                 <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="420" Visibility="{Binding EmptyText, Converter={StaticResource Vis}}">
-                    <TextBlock Text="&#xE7B8;" Style="{StaticResource Icon}" FontSize="48" Foreground="{StaticResource Border}" HorizontalAlignment="Center"/>
+                    <TextBlock Text="&#xE7B8;" Style="{StaticResource Icon}" FontSize="{StaticResource FsXl}" Foreground="{StaticResource TextFaint}" HorizontalAlignment="Center"/>
                     <TextBlock Text="{Binding EmptyText}" Style="{StaticResource Dim}" TextAlignment="Center" Margin="0,12,0,14"/>
-                    <Button Style="{StaticResource Cta}" Command="{Binding CreateCommand}" HorizontalAlignment="Center" Margin="0">
-                        <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE710;" Style="{StaticResource Icon}" FontSize="14" Margin="0,0,10,0"/><TextBlock Text="Crear un paquete"/></StackPanel>
+                    <Button Style="{StaticResource PrimaryLarge}" Command="{Binding CreateCommand}" HorizontalAlignment="Center" Margin="0">
+                        <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE710;" Style="{StaticResource Icon}" FontSize="{StaticResource FsM}" Margin="0,0,10,0"/><TextBlock Text="Crear un paquete"/></StackPanel>
                     </Button>
                 </StackPanel>
             </Grid>
@@ -309,7 +285,7 @@
                          AutomationProperties.Name="Categorías de configuración">
                     <ListBox.ItemTemplate>
                         <DataTemplate>
-                            <TextBlock Text="{Binding}" FontSize="14"/>
+                            <TextBlock Text="{Binding}" FontSize="{StaticResource FsM}"/>
                         </DataTemplate>
                     </ListBox.ItemTemplate>
                 </ListBox>
@@ -328,7 +304,7 @@
                                     </StackPanel>
                                 </DockPanel>
                             </Border>
-                            <TextBlock Text="La vista y el orden de la Biblioteca y la barra lateral plegada se recuerdan solos." Style="{StaticResource Dim}" FontSize="12" Margin="2,0,0,0"/>
+                            <TextBlock Text="La vista y el orden de la Biblioteca y la barra lateral plegada se recuerdan solos." Style="{StaticResource Dim}" FontSize="{StaticResource FsXs}" Margin="2,0,0,0"/>
                         </StackPanel>
 
                         <!-- Juego -->
@@ -365,7 +341,7 @@
                                     <StackPanel>
                                         <TextBlock Text="Datos de EITOX" Style="{StaticResource Subtitle}"/>
                                         <TextBlock Text="{Binding DataFolder}" Style="{StaticResource Dim}" Margin="0,4,0,0"/>
-                                        <TextBlock Text="Tu biblioteca, los paquetes y la configuración. No se mueve desde aquí, para no poner en riesgo los respaldos." Style="{StaticResource Dim}" FontSize="12" Margin="0,4,0,0"/>
+                                        <TextBlock Text="Tu biblioteca, los paquetes y la configuración. No se mueve desde aquí, para no poner en riesgo los respaldos." Style="{StaticResource Dim}" FontSize="{StaticResource FsXs}" Margin="0,4,0,0"/>
                                     </StackPanel>
                                 </DockPanel>
                             </Border>
@@ -376,7 +352,7 @@
                                     <StackPanel>
                                         <TextBlock Text="Respaldos" Style="{StaticResource Subtitle}"/>
                                         <TextBlock Text="{Binding BackupsFolder}" Style="{StaticResource Dim}" Margin="0,4,0,0"/>
-                                        <TextBlock Text="Las copias que EITOX hace antes de cambiar el juego. Para restaurarlas, ve a «Juego»." Style="{StaticResource Dim}" FontSize="12" Margin="0,4,0,0"/>
+                                        <TextBlock Text="Las copias que EITOX hace antes de cambiar el juego. Para restaurarlas, ve a «Juego»." Style="{StaticResource Dim}" FontSize="{StaticResource FsXs}" Margin="0,4,0,0"/>
                                     </StackPanel>
                                 </DockPanel>
                             </Border>
@@ -387,7 +363,7 @@
                                     <StackPanel>
                                         <TextBlock Text="Registros" Style="{StaticResource Subtitle}"/>
                                         <TextBlock Text="{Binding LogsFolder}" Style="{StaticResource Dim}" Margin="0,4,0,0"/>
-                                        <TextBlock Text="Lo que hizo EITOX y los errores. Adjúntalos cuando reportes un problema." Style="{StaticResource Dim}" FontSize="12" Margin="0,4,0,0"/>
+                                        <TextBlock Text="Lo que hizo EITOX y los errores. Adjúntalos cuando reportes un problema." Style="{StaticResource Dim}" FontSize="{StaticResource FsXs}" Margin="0,4,0,0"/>
                                     </StackPanel>
                                 </DockPanel>
                             </Border>
@@ -415,7 +391,7 @@
                                     </StackPanel>
                                 </DockPanel>
                             </Border>
-                            <TextBlock Text="El alto contraste y los temas de color llegarán más adelante." Style="{StaticResource Dim}" FontSize="12" Margin="2,0,0,0"/>
+                            <TextBlock Text="El alto contraste y los temas de color llegarán más adelante." Style="{StaticResource Dim}" FontSize="{StaticResource FsXs}" Margin="2,0,0,0"/>
                         </StackPanel>
                     </StackPanel>
                 </ScrollViewer>
@@ -460,7 +436,7 @@
                                     <DataTemplate>
                                         <StackPanel>
                                             <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis"/>
-                                            <TextBlock Text="{Binding CreatedAt, StringFormat=g}" Foreground="{StaticResource TextDim}" FontSize="11"/>
+                                            <TextBlock Text="{Binding CreatedAt, StringFormat=g}" Foreground="{StaticResource TextDim}" FontSize="{StaticResource FsXs}"/>
                                         </StackPanel>
                                     </DataTemplate>
                                 </ListBox.ItemTemplate>
@@ -474,13 +450,13 @@
                         <StackPanel>
                             <TextBlock Text="Papelera de EITOX" Style="{StaticResource Subtitle}"/>
                             <TextBlock Text="Nada se borra definitivamente sin tu confirmación." Style="{StaticResource Dim}" Margin="0,4,0,2"/>
-                            <TextBlock Text="{Binding TrashText}" Foreground="{StaticResource Accent}" FontSize="12" Margin="0,0,0,8"/>
+                            <TextBlock Text="{Binding TrashText}" Foreground="{StaticResource TextDim}" FontSize="{StaticResource FsXs}" Margin="0,0,0,8"/>
                             <ListBox ItemsSource="{Binding Trash}" SelectedItem="{Binding SelectedTrash}" Height="180">
                                 <ListBox.ItemTemplate>
                                     <DataTemplate>
                                         <StackPanel>
                                             <TextBlock Text="{Binding OriginalPath}" TextTrimming="CharacterEllipsis"/>
-                                            <TextBlock Text="{Binding Reason}" Foreground="{StaticResource TextDim}" FontSize="11"/>
+                                            <TextBlock Text="{Binding Reason}" Foreground="{StaticResource TextDim}" FontSize="{StaticResource FsXs}"/>
                                         </StackPanel>
                                     </DataTemplate>
                                 </ListBox.ItemTemplate>
@@ -513,9 +489,9 @@
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
                 <StackPanel Orientation="Horizontal">
-                    <Grid Width="50" Height="50">
-                        <Border CornerRadius="14" Background="{StaticResource NeonGradient}" Effect="{StaticResource SoftGlow}"/>
-                        <TextBlock Text="{Binding Glyph}" Style="{StaticResource Icon}" FontSize="24" Foreground="White" HorizontalAlignment="Center"/>
+                    <Grid Width="44" Height="44">
+                        <Border CornerRadius="0" Background="{StaticResource Surface2}" BorderBrush="{StaticResource Border}" BorderThickness="1"/>
+                        <TextBlock Text="{Binding Glyph}" Style="{StaticResource Icon}" FontSize="{StaticResource FsXl}" Foreground="{StaticResource TextDim}" HorizontalAlignment="Center"/>
                     </Grid>
                     <StackPanel Margin="14,0,0,0" VerticalAlignment="Center">
                         <TextBlock Text="Feedback" Style="{StaticResource Title}"/>
@@ -524,11 +500,11 @@
                 </StackPanel>
 
                 <!-- Beta notice: honest and calm -->
-                <Border Grid.Row="1" Style="{StaticResource Card}" Margin="0,18,0,0" BorderBrush="{StaticResource Violet}">
+                <Border Grid.Row="1" Style="{StaticResource Card}" Margin="0,18,0,0">
                     <DockPanel>
-                        <Border DockPanel.Dock="Left" Padding="8,3" CornerRadius="7" Background="{StaticResource VioletSoft}" BorderBrush="{StaticResource Violet}" BorderThickness="1"
+                        <Border DockPanel.Dock="Left" Padding="8,3" CornerRadius="0" Background="{StaticResource Surface2}" BorderBrush="{StaticResource ControlBorder}" BorderThickness="1"
                                 VerticalAlignment="Top" Margin="0,2,14,0">
-                            <TextBlock Text="{Binding VersionText}" FontWeight="SemiBold" Foreground="{StaticResource VioletHover}"/>
+                            <TextBlock Text="{Binding VersionText}" FontWeight="SemiBold"/>
                         </Border>
                         <TextBlock TextWrapping="Wrap" Foreground="{StaticResource Text}"
                                    Text="Esta versión está en pruebas y puede contener errores. Antes de cada cambio en el juego EITOX guarda una copia, y «Juego» → «Restaurar originales» lo deja todo como estaba. Tus reportes son lo que más ayuda a mejorarlo."/>
@@ -572,7 +548,7 @@
                                                 </Style>
                                             </Button.Style>
                                             <StackPanel Orientation="Horizontal">
-                                                <TextBlock Text="{Binding Glyph}" Style="{StaticResource Icon}" FontSize="13" Margin="0,0,8,0"/>
+                                                <TextBlock Text="{Binding Glyph}" Style="{StaticResource Icon}" FontSize="{StaticResource FsS}" Margin="0,0,8,0"/>
                                                 <TextBlock Text="{Binding Title}"/>
                                             </StackPanel>
                                         </Button>
@@ -582,14 +558,14 @@
                             <TextBlock Text="{Binding Hint}" Style="{StaticResource Dim}" Margin="0,6,0,6"/>
                             <TextBox Text="{Binding Message, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="150" MaxHeight="320"
                                      VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top" AutomationProperties.Name="Texto del reporte"/>
-                            <TextBlock Style="{StaticResource Dim}" FontSize="11.5" Margin="0,8,0,0"
+                            <TextBlock Style="{StaticResource Dim}" FontSize="{StaticResource FsXs}" Margin="0,8,0,0"
                                        Text="Al reporte se añaden la versión de EITOX, la de Windows y si se encontró el juego. No se añaden rutas ni nombres, y EITOX no envía nada por sí mismo."/>
                             <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
                                 <Button Style="{StaticResource Primary}" Command="{Binding CopyReportCommand}">
-                                    <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8C8;" Style="{StaticResource Icon}" FontSize="13" Margin="0,0,8,0"/><TextBlock Text="Copiar reporte"/></StackPanel>
+                                    <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8C8;" Style="{StaticResource Icon}" FontSize="{StaticResource FsS}" Margin="0,0,8,0"/><TextBlock Text="Copiar reporte"/></StackPanel>
                                 </Button>
                                 <Button Command="{Binding SaveReportCommand}">
-                                    <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE74E;" Style="{StaticResource Icon}" FontSize="13" Margin="0,0,8,0"/><TextBlock Text="Guardar como archivo"/></StackPanel>
+                                    <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE74E;" Style="{StaticResource Icon}" FontSize="{StaticResource FsS}" Margin="0,0,8,0"/><TextBlock Text="Guardar como archivo"/></StackPanel>
                                 </Button>
                             </StackPanel>
                         </StackPanel>
@@ -604,7 +580,7 @@
                                 <Button Style="{StaticResource Primary}" Command="{Binding OpenFeedbackChannelCommand}" HorizontalAlignment="Left" Margin="0,0,0,8"
                                         Visibility="{Binding HasFeedbackUrl, Converter={StaticResource BoolVis}}" Content="Abrir canal de feedback"/>
                                 <Button Command="{Binding OpenLogsCommand}" HorizontalAlignment="Left" ToolTip="Carpeta con el registro de lo que hizo EITOX; adjúntala si informas de un error">
-                                    <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE838;" Style="{StaticResource Icon}" FontSize="13" Margin="0,0,8,0"/><TextBlock Text="Abrir registros"/></StackPanel>
+                                    <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE838;" Style="{StaticResource Icon}" FontSize="{StaticResource FsS}" Margin="0,0,8,0"/><TextBlock Text="Abrir registros"/></StackPanel>
                                 </Button>
                             </StackPanel>
                         </Border>
@@ -621,7 +597,7 @@
                                                     <Run Text="·" Foreground="{StaticResource TextDim}"/>
                                                     <Run Text="{Binding Role, Mode=OneWay}" Foreground="{StaticResource Accent}"/>
                                                 </TextBlock>
-                                                <TextBlock Text="{Binding Summary}" TextWrapping="Wrap" FontSize="12.5" Foreground="{StaticResource TextDim}" Margin="0,2,0,0"/>
+                                                <TextBlock Text="{Binding Summary}" TextWrapping="Wrap" FontSize="{StaticResource FsS}" Foreground="{StaticResource TextDim}" Margin="0,2,0,0"/>
                                                 <ItemsControl ItemsSource="{Binding Links}" Margin="0,6,0,0">
                                                     <ItemsControl.ItemsPanel>
                                                         <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
@@ -629,7 +605,7 @@
                                                     <ItemsControl.ItemTemplate>
                                                         <DataTemplate DataType="{x:Type vm:SocialLink}">
                                                             <Button Content="{Binding}" ContentTemplate="{StaticResource SocialLabel}" AutomationProperties.Name="{Binding Name}"
-                                                                    Padding="10,4" Margin="0,0,6,6" FontSize="12" ToolTip="{Binding Url}"
+                                                                    Padding="10,4" Margin="0,0,6,6" FontSize="{StaticResource FsXs}" ToolTip="{Binding Url}"
                                                                     AutomationProperties.HelpText="{Binding Url}"
                                                                     Command="{Binding DataContext.OpenLinkCommand, RelativeSource={RelativeSource AncestorType=ItemsControl, AncestorLevel=2}}"
                                                                     CommandParameter="{Binding}"/>
@@ -646,7 +622,7 @@
                                         <DataTemplate>
                                             <DockPanel Margin="0,4">
                                                 <TextBlock Text="•" Foreground="{StaticResource Accent}" Margin="0,0,8,0"/>
-                                                <TextBlock Text="{Binding}" TextWrapping="Wrap" FontSize="12.5" Foreground="{StaticResource TextDim}"/>
+                                                <TextBlock Text="{Binding}" TextWrapping="Wrap" FontSize="{StaticResource FsS}" Foreground="{StaticResource TextDim}"/>
                                             </DockPanel>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
@@ -702,11 +678,11 @@
                     </Border.Resources>
                     <StackPanel Orientation="Horizontal">
                         <Grid Width="52" Height="52" Margin="0,0,18,0">
-                            <Border CornerRadius="26" Background="{StaticResource Surface2}" BorderBrush="{StaticResource Border}" BorderThickness="1"/>
-                            <TextBlock Text="{Binding StateGlyph}" Style="{StaticResource StateIcon}" FontSize="24" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            <Border CornerRadius="0" Background="{StaticResource Surface2}" BorderBrush="{StaticResource Border}" BorderThickness="1"/>
+                            <TextBlock Text="{Binding StateGlyph}" Style="{StaticResource StateIcon}" FontSize="{StaticResource FsXl}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Grid>
                         <StackPanel VerticalAlignment="Center" MaxWidth="720">
-                            <TextBlock Text="{Binding StateText}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                            <TextBlock Text="{Binding StateText}" FontSize="{StaticResource FsL}" FontWeight="SemiBold" TextWrapping="Wrap"/>
                             <ProgressBar Style="{StaticResource Thin}" IsIndeterminate="True" Height="4" Margin="0,10,0,0" Width="260" HorizontalAlignment="Left"
                                          Visibility="{Binding IsBusy, Converter={StaticResource BoolVis}}"/>
                         </StackPanel>
@@ -722,7 +698,7 @@
                                         <ColumnDefinition Width="*"/>
                                         <ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
-                                    <Border Background="{Binding Severity, Converter={StaticResource Sev}}" CornerRadius="10,0,0,10"/>
+                                    <Border Background="{Binding Severity, Converter={StaticResource Sev}}" CornerRadius="0"/>
                                     <StackPanel Grid.Column="1" Margin="16,12">
                                         <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap"/>
                                         <TextBlock Text="{Binding Detail}" Style="{StaticResource Dim}" Margin="0,4,0,0"/>

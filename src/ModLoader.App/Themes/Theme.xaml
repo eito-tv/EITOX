@@ -23,15 +23,11 @@
     <Color x:Key="ActionColor">#E8EDF5</Color>
     <Color x:Key="ActionHoverColor">#FFFFFF</Color>
     <Color x:Key="ActionTextColor">#05070D</Color>
-    <Color x:Key="VioletColor">#A855F7</Color>
-    <Color x:Key="VioletHoverColor">#C084FC</Color>
-    <Color x:Key="VioletSoftColor">#2A1B4D</Color>
     <Color x:Key="WarnColor">#FFB020</Color>
     <Color x:Key="DangerColor">#FF4D5E</Color>
     <Color x:Key="OkColor">#3DDC84</Color>
     <Color x:Key="OrangeColor">#FB923C</Color>
     <Color x:Key="BlueColor">#60A5FA</Color>
-    <Color x:Key="PinkColor">#F472B6</Color>
 
     <SolidColorBrush x:Key="Bg" Color="{StaticResource BgColor}"/>
     <SolidColorBrush x:Key="Surface" Color="{StaticResource SurfaceColor}"/>
@@ -53,6 +49,12 @@
         <GradientStop Color="#000C111B" Offset="0"/>
         <GradientStop Color="#F00C111B" Offset="1"/>
     </LinearGradientBrush>
+    <!-- Shade over the Inicio banner so the logo and the numbers read; the art shows on the right. -->
+    <LinearGradientBrush x:Key="BannerShade" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#F505070D" Offset="0"/>
+        <GradientStop Color="#C805070D" Offset="0.42"/>
+        <GradientStop Color="#5505070D" Offset="1"/>
+    </LinearGradientBrush>
     <!-- Rainbow: logo and «Jugar» only. -->
     <LinearGradientBrush x:Key="Rainbow" StartPoint="0,0" EndPoint="1,0">
         <GradientStop Color="#FF4D5E" Offset="0"/>
@@ -67,36 +69,11 @@
     <SolidColorBrush x:Key="Accent" Color="{StaticResource AccentColor}"/>
     <SolidColorBrush x:Key="AccentHover" Color="{StaticResource AccentHoverColor}"/>
     <SolidColorBrush x:Key="AccentSoft" Color="{StaticResource AccentSoftColor}"/>
-    <SolidColorBrush x:Key="Violet" Color="{StaticResource VioletColor}"/>
-    <SolidColorBrush x:Key="VioletHover" Color="{StaticResource VioletHoverColor}"/>
-    <SolidColorBrush x:Key="VioletSoft" Color="{StaticResource VioletSoftColor}"/>
     <SolidColorBrush x:Key="Warn" Color="{StaticResource WarnColor}"/>
     <SolidColorBrush x:Key="Danger" Color="{StaticResource DangerColor}"/>
     <SolidColorBrush x:Key="Ok" Color="{StaticResource OkColor}"/>
     <SolidColorBrush x:Key="Orange" Color="{StaticResource OrangeColor}"/>
     <SolidColorBrush x:Key="Blue" Color="{StaticResource BlueColor}"/>
-    <SolidColorBrush x:Key="Pink" Color="{StaticResource PinkColor}"/>
-
-    <LinearGradientBrush x:Key="BrandGradient" StartPoint="0,0" EndPoint="1,0">
-        <GradientStop Color="#8B5CF6" Offset="0"/>
-        <GradientStop Color="#22D3EE" Offset="1"/>
-    </LinearGradientBrush>
-    <LinearGradientBrush x:Key="BrandGradientHover" StartPoint="0,0" EndPoint="1,0">
-        <GradientStop Color="#A78BFA" Offset="0"/>
-        <GradientStop Color="#67E8F9" Offset="1"/>
-    </LinearGradientBrush>
-
-    <!-- Neon violet used by the main action and the selected navigation item -->
-    <LinearGradientBrush x:Key="NeonGradient" StartPoint="0,0" EndPoint="1,1">
-        <GradientStop Color="#7C3AED" Offset="0"/>
-        <GradientStop Color="#C026D3" Offset="1"/>
-    </LinearGradientBrush>
-    <LinearGradientBrush x:Key="NeonGradientHover" StartPoint="0,0" EndPoint="1,1">
-        <GradientStop Color="#8B5CF6" Offset="0"/>
-        <GradientStop Color="#D946EF" Offset="1"/>
-    </LinearGradientBrush>
-    <DropShadowEffect x:Key="NeonGlow" Color="#A855F7" BlurRadius="22" ShadowDepth="0" Opacity="0.65"/>
-    <DropShadowEffect x:Key="SoftGlow" Color="#A855F7" BlurRadius="14" ShadowDepth="0" Opacity="0.4"/>
 
     <!-- Rubik for every text and button; Silkscreen only for page titles and the logo (§4.2). Both SIL OFL 1.1, embedded. -->
     <FontFamily x:Key="UiFont">/EITOX;component/Assets/Fonts/#Rubik, Segoe UI</FontFamily>
@@ -116,6 +93,7 @@
     <sys:Double x:Key="FsL">16</sys:Double>
     <sys:Double x:Key="FsXl">20</sys:Double>
     <sys:Double x:Key="TitleSize">16</sys:Double>
+    <sys:Double x:Key="LogoSize">56</sys:Double>
     <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
 
     <!-- Crosshair outline (no reliable font glyph for it). -->
@@ -156,6 +134,10 @@
         <Setter Property="TextOptions.TextRenderingMode" Value="Aliased"/>
         <Setter Property="Foreground" Value="{StaticResource Text}"/>
     </Style>
+    <!-- The big logo (Inicio, Eito, start-up), fitted like the titles. -->
+    <Style TargetType="TextBlock" x:Key="LogoText" BasedOn="{StaticResource Title}">
+        <Setter Property="FontSize" Value="{DynamicResource LogoSize}"/>
+    </Style>
     <Style TargetType="TextBlock" x:Key="Subtitle">
         <Setter Property="FontSize" Value="{StaticResource FsL}"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
@@ -181,13 +163,13 @@
         <Setter Property="Background" Value="{StaticResource Surface}"/>
         <Setter Property="BorderBrush" Value="{StaticResource Border}"/>
         <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="CornerRadius" Value="12"/>
+        <Setter Property="CornerRadius" Value="0"/>
         <Setter Property="Padding" Value="16"/>
     </Style>
 
     <!-- Small status pill: set Background/BorderBrush and the TextBlock foreground at the call site. -->
     <Style TargetType="Border" x:Key="Pill">
-        <Setter Property="CornerRadius" Value="10"/>
+        <Setter Property="CornerRadius" Value="0"/>
         <Setter Property="Padding" Value="8,2"/>
         <Setter Property="BorderThickness" Value="1"/>
         <Setter Property="VerticalAlignment" Value="Center"/>
@@ -251,17 +233,20 @@
             </Trigger>
         </Style.Triggers>
     </Style>
+    <!-- The main action of a page or window: 44 px (DU18). -->
+    <Style TargetType="Button" x:Key="PrimaryLarge" BasedOn="{StaticResource Primary}">
+        <Setter Property="FontSize" Value="{StaticResource FsM}"/>
+        <Setter Property="Padding" Value="20,9"/>
+        <Setter Property="MinHeight" Value="44"/>
+    </Style>
     <Style TargetType="Button" x:Key="DangerButton" BasedOn="{StaticResource BaseButton}">
         <Setter Property="Foreground" Value="{StaticResource Danger}"/>
         <Setter Property="BorderBrush" Value="{StaticResource Danger}"/>
     </Style>
     <!-- «Jugar»: the primary action with the rainbow edge (the only other place the rainbow appears is the logo). -->
-    <Style TargetType="Button" x:Key="Cta" BasedOn="{StaticResource Primary}">
+    <Style TargetType="Button" x:Key="Cta" BasedOn="{StaticResource PrimaryLarge}">
         <Setter Property="BorderBrush" Value="{StaticResource Rainbow}"/>
         <Setter Property="BorderThickness" Value="2"/>
-        <Setter Property="FontSize" Value="{StaticResource FsM}"/>
-        <Setter Property="Padding" Value="20,9"/>
-        <Setter Property="MinHeight" Value="44"/>
     </Style>
     <!-- Borderless text/icon button. -->
     <Style TargetType="Button" x:Key="Ghost" BasedOn="{StaticResource BaseButton}">
@@ -615,7 +600,7 @@
 
     <!-- Rounded pill used in the package bar -->
     <Style TargetType="Border" x:Key="BarPill">
-        <Setter Property="CornerRadius" Value="10"/>
+        <Setter Property="CornerRadius" Value="0"/>
         <Setter Property="Padding" Value="12,7"/>
         <Setter Property="BorderThickness" Value="1"/>
         <Setter Property="Background" Value="{StaticResource Surface2}"/>

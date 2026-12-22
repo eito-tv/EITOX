@@ -104,7 +104,7 @@
                         <StackPanel Orientation="Horizontal">
                             <Image Source="{StaticResource LogoImage}" Width="40" Height="40" RenderOptions.BitmapScalingMode="HighQuality"/>
                             <StackPanel Margin="10,0,0,0" VerticalAlignment="Center" Style="{StaticResource WideOnly}">
-                                <TextBlock FontFamily="{StaticResource DisplayFont}" FontSize="{StaticResource FsXl}" TextOptions.TextRenderingMode="Aliased" Foreground="{StaticResource Text}">
+                                <TextBlock Style="{StaticResource Title}">
                                     <Run Text="EITO"/><Run Text="X" Foreground="{StaticResource Rainbow}"/>
                                 </TextBlock>
                                 <TextBlock Text="Gaming Suite L4D2" Foreground="{StaticResource TextFaint}" FontSize="{StaticResource FsXs}" Margin="1,-2,0,0"/>
@@ -141,7 +141,7 @@
                                 <Ellipse Width="8" Height="8" VerticalAlignment="Center" Margin="0,0,8,0" Fill="{StaticResource Accent}"/>
                                 <TextBlock Text="{Binding State.PackageSummary}" Foreground="{StaticResource TextDim}" FontSize="{StaticResource FsXs}" TextTrimming="CharacterEllipsis"/>
                             </StackPanel>
-                            <Button Style="{StaticResource Primary}" Command="{Binding State.LaunchGameCommand}" Margin="0,12,0,0" Padding="12,9" HorizontalContentAlignment="Center"
+                            <Button Style="{StaticResource Cta}" Command="{Binding State.LaunchGameCommand}" Margin="0,12,0,0" Padding="12,9" HorizontalContentAlignment="Center"
                                     AutomationProperties.Name="Jugar Left 4 Dead 2" ToolTip="{Binding State.LaunchHint}" ToolTipService.ShowOnDisabled="True">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="&#xE768;" Style="{StaticResource Icon}" FontSize="{StaticResource FsM}" Margin="0,0,8,0"/>
@@ -151,7 +151,7 @@
                         </StackPanel>
                     </Border>
                     <Grid Style="{StaticResource NarrowOnly}" HorizontalAlignment="Center">
-                        <Button Style="{StaticResource Primary}" Command="{Binding State.LaunchGameCommand}" Width="44" Height="44" Padding="0" Margin="0"
+                        <Button Style="{StaticResource Cta}" Command="{Binding State.LaunchGameCommand}" Width="44" Height="44" Padding="0" Margin="0"
                                 AutomationProperties.Name="Jugar Left 4 Dead 2" ToolTip="{Binding State.LaunchHint}" ToolTipService.ShowOnDisabled="True">
                             <TextBlock Text="&#xE768;" Style="{StaticResource Icon}" FontSize="{StaticResource FsL}"/>
                         </Button>
@@ -301,7 +301,7 @@
                         </Style>
                     </Image.Style>
                 </Image>
-                <TextBlock HorizontalAlignment="Center" Margin="0,18,0,0" FontFamily="{StaticResource DisplayFont}" FontSize="30" FontWeight="Bold">
+                <TextBlock HorizontalAlignment="Center" Margin="0,18,0,0" Style="{StaticResource LogoText}">
                     <Run Text="EITO"/><Run Text="X" Foreground="{StaticResource Rainbow}"/>
                 </TextBlock>
                 <TextBlock Text="Analizando tu biblioteca de mods…" Foreground="{StaticResource TextDim}" HorizontalAlignment="Center" Margin="0,4,0,14"/>

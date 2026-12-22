@@ -50,7 +50,7 @@ public partial class EitoxDialog : Window
         var (brushKey, glyph) = kind switch
         {
             DialogKind.Success => ("Ok", ""),
-            DialogKind.Question => ("Violet", ""),
+            DialogKind.Question => ("Accent", ""),
             DialogKind.Warning => ("Warn", ""),
             DialogKind.Danger => ("Danger", ""),
             DialogKind.Error => ("Danger", ""),

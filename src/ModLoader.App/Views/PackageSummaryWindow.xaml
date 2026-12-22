@@ -11,11 +11,11 @@
                     <ColumnDefinition Width="24"/>
                     <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
-                <TextBlock Text="{Binding Tone, Converter={StaticResource Tone}, ConverterParameter=glyph}" Style="{StaticResource Icon}" FontSize="12"
+                <TextBlock Text="{Binding Tone, Converter={StaticResource Tone}, ConverterParameter=glyph}" Style="{StaticResource Icon}" FontSize="{StaticResource FsXs}"
                            Foreground="{Binding Tone, Converter={StaticResource Tone}}" VerticalAlignment="Top" Margin="0,3,0,0"/>
                 <StackPanel Grid.Column="1">
                     <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-                    <TextBlock Text="{Binding Detail}" Style="{StaticResource Dim}" FontSize="12"/>
+                    <TextBlock Text="{Binding Detail}" Style="{StaticResource Dim}" FontSize="{StaticResource FsXs}"/>
                 </StackPanel>
             </Grid>
         </DataTemplate>
@@ -32,8 +32,8 @@
 
         <DockPanel Margin="0,0,0,14">
             <Grid Width="46" Height="46" VerticalAlignment="Top">
-                <Border CornerRadius="12" Background="{StaticResource AccentSoft}" BorderBrush="#16506B" BorderThickness="1"/>
-                <TextBlock Text="&#xE7B8;" Style="{StaticResource Icon}" FontSize="22" Foreground="{StaticResource Accent}" HorizontalAlignment="Center"/>
+                <Border CornerRadius="0" Background="{StaticResource Surface2}" BorderBrush="{StaticResource Border}" BorderThickness="1"/>
+                <TextBlock Text="&#xE7B8;" Style="{StaticResource Icon}" FontSize="{StaticResource FsXl}" Foreground="{StaticResource TextDim}" HorizontalAlignment="Center"/>
             </Grid>
             <StackPanel Margin="14,0,0,0">
                 <TextBlock x:Name="Heading" Text="Antes de crear el paquete" Style="{StaticResource Title}"/>
@@ -46,7 +46,7 @@
         <Border Grid.Row="1" Style="{StaticResource Card}" Padding="0">
             <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="18,14">
                 <StackPanel>
-                    <Border Background="#3A2226" CornerRadius="8" Padding="12,10" Margin="0,0,0,14" Visibility="{Binding Blocker, Converter={StaticResource Vis}}">
+                    <Border Background="{StaticResource DangerSoft}" CornerRadius="0" Padding="12,10" Margin="0,0,0,14" Visibility="{Binding Blocker, Converter={StaticResource Vis}}">
                         <TextBlock Text="{Binding Blocker}" Foreground="{StaticResource Danger}" TextWrapping="Wrap" FontWeight="SemiBold"/>
                     </Border>
 
@@ -75,10 +75,10 @@
                         <ItemsControl ItemsSource="{Binding Excluded}" ItemTemplate="{StaticResource SummaryLine}"/>
                     </StackPanel>
 
-                    <Border Background="{StaticResource Surface2}" CornerRadius="8" Padding="12,10">
+                    <Border Background="{StaticResource Surface2}" CornerRadius="0" Padding="12,10">
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="&#xE72E;" Style="{StaticResource Icon}" FontSize="13" Foreground="{StaticResource Ok}" VerticalAlignment="Top" Margin="0,2,10,0"/>
-                            <TextBlock x:Name="Note" Style="{StaticResource Dim}" FontSize="12" MaxWidth="620"
+                            <TextBlock Text="&#xE72E;" Style="{StaticResource Icon}" FontSize="{StaticResource FsS}" Foreground="{StaticResource Ok}" VerticalAlignment="Top" Margin="0,2,10,0"/>
+                            <TextBlock x:Name="Note" Style="{StaticResource Dim}" FontSize="{StaticResource FsXs}" MaxWidth="620"
                                        Text="Antes de cambiar nada se guarda una copia de gameinfo.txt y addonlist.txt. El paquete nuevo se crea aparte y se comprueba; si algo falla, el paquete anterior se queda como estaba. Ningún archivo de tus mods se mueve ni se borra."/>
                         </StackPanel>
                     </Border>
@@ -88,10 +88,10 @@
 
         <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
             <Button Content="Cancelar" IsCancel="True" Click="OnCancel"/>
-            <Button x:Name="CreateButton" Style="{StaticResource Cta}" IsDefault="True" Click="OnAccept" Margin="8,0,0,0" AutomationProperties.Name="Crear e instalar"
+            <Button x:Name="CreateButton" Style="{StaticResource PrimaryLarge}" IsDefault="True" Click="OnAccept" Margin="8,0,0,0" AutomationProperties.Name="Crear e instalar"
                     IsEnabled="{Binding CanCreate}">
                 <StackPanel Orientation="Horizontal">
-                    <TextBlock Text="&#xE7B8;" Style="{StaticResource Icon}" FontSize="15" Margin="0,0,10,0"/>
+                    <TextBlock Text="&#xE7B8;" Style="{StaticResource Icon}" FontSize="{StaticResource FsL}" Margin="0,0,10,0"/>
                     <TextBlock x:Name="AcceptText" Text="Crear e instalar"/>
                 </StackPanel>
             </Button>

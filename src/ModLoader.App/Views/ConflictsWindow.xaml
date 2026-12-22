@@ -4,16 +4,9 @@
         Title="EITOX · ¿Qué prefieres ver?" Width="1060" Height="760" MinWidth="820" MinHeight="540"
         Style="{StaticResource AppWindow}" WindowStartupLocation="CenterOwner" ShowInTaskbar="False" Icon="{StaticResource LogoImage}">
     <Window.Resources>
-        <!-- «Elegir este»: the green action of each card. -->
+        <!-- «Elegir este»: a plain button on each card; green marks the chosen one, light the final «Aceptar». -->
         <Style x:Key="KeepButton" TargetType="Button" BasedOn="{StaticResource BaseButton}">
-            <Setter Property="Foreground" Value="White"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="BorderBrush" Value="#4ADE80"/>
-            <Setter Property="Background">
-                <Setter.Value>
-                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#15803D" Offset="0"/><GradientStop Color="#22C55E" Offset="1"/></LinearGradientBrush>
-                </Setter.Value>
-            </Setter>
             <Setter Property="Padding" Value="12,9"/>
             <Setter Property="Margin" Value="0"/>
             <Setter Property="HorizontalContentAlignment" Value="Center"/>
@@ -31,16 +24,16 @@
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                 <Button Command="{Binding PreferNewestCommand}" Padding="12,7" AutomationProperties.Name="Priorizar más recientes"
                         ToolTip="En cada caso se verá el mod actualizado más recientemente.">
-                    <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE823;" Style="{StaticResource Icon}" FontSize="13" Margin="0,0,8,0"/><TextBlock Text="Priorizar más recientes"/></StackPanel>
+                    <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE823;" Style="{StaticResource Icon}" FontSize="{StaticResource FsS}" Margin="0,0,8,0"/><TextBlock Text="Priorizar más recientes"/></StackPanel>
                 </Button>
-                <Button Command="{Binding ResolveAllCommand}" Style="{StaticResource Primary}" Padding="12,7" Margin="0" AutomationProperties.Name="Resolver todo automáticamente"
+                <Button Command="{Binding ResolveAllCommand}" Padding="12,7" Margin="0" AutomationProperties.Name="Resolver todo automáticamente"
                         ToolTip="En cada caso se verá el mod más completo (el más grande; si empatan, el más reciente). No se quita ningún mod.">
-                    <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE945;" Style="{StaticResource Icon}" FontSize="13" Margin="0,0,8,0"/><TextBlock Text="Resolver todo automáticamente"/></StackPanel>
+                    <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE945;" Style="{StaticResource Icon}" FontSize="{StaticResource FsS}" Margin="0,0,8,0"/><TextBlock Text="Resolver todo automáticamente"/></StackPanel>
                 </Button>
             </StackPanel>
-            <Grid Width="50" Height="50" VerticalAlignment="Center">
-                <Border CornerRadius="25" Background="{StaticResource VioletSoft}" BorderBrush="{StaticResource VioletHover}" BorderThickness="1.5"/>
-                <TextBlock Text="&#xE7B3;" Style="{StaticResource Icon}" FontSize="22" Foreground="{StaticResource VioletHover}" HorizontalAlignment="Center"/>
+            <Grid Width="44" Height="44" VerticalAlignment="Center">
+                <Border CornerRadius="0" Background="{StaticResource Surface2}" BorderBrush="{StaticResource Border}" BorderThickness="1"/>
+                <TextBlock Text="&#xE7B3;" Style="{StaticResource Icon}" FontSize="{StaticResource FsXl}" Foreground="{StaticResource TextDim}" HorizontalAlignment="Center"/>
             </Grid>
             <StackPanel Margin="14,0,16,0" VerticalAlignment="Center">
                 <TextBlock Text="¿Qué prefieres ver?" Style="{StaticResource Title}"/>
@@ -57,20 +50,20 @@
                             <Border Style="{StaticResource Card}" Margin="0,0,0,14" Padding="18,14">
                                 <StackPanel>
                                     <DockPanel Margin="0,0,0,12">
-                                        <Border DockPanel.Dock="Right" CornerRadius="10" Padding="10,3">
+                                        <Border DockPanel.Dock="Right" CornerRadius="0" Padding="10,3">
                                             <Border.Style>
                                                 <Style TargetType="Border">
-                                                    <Setter Property="Background" Value="#33A855F7"/>
+                                                    <Setter Property="Background" Value="{StaticResource Surface3}"/>
                                                     <Style.Triggers>
                                                         <DataTrigger Binding="{Binding Resolved}" Value="True">
-                                                            <Setter Property="Background" Value="#3334D399"/>
+                                                            <Setter Property="Background" Value="{StaticResource OkSoft}"/>
                                                         </DataTrigger>
                                                     </Style.Triggers>
                                                 </Style>
                                             </Border.Style>
-                                            <TextBlock Text="{Binding WinnerText}" FontWeight="SemiBold" FontSize="12"/>
+                                            <TextBlock Text="{Binding WinnerText}" FontWeight="SemiBold" FontSize="{StaticResource FsXs}"/>
                                         </Border>
-                                        <TextBlock Text="Estos mods cambian lo mismo. Elige cuál quieres que se vea en el juego." FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                        <TextBlock Text="Estos mods cambian lo mismo. Elige cuál quieres que se vea en el juego." FontSize="{StaticResource FsL}" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap"/>
                                     </DockPanel>
 
                                     <ItemsControl ItemsSource="{Binding Mods}" HorizontalAlignment="Center">
@@ -80,14 +73,14 @@
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
                                                 <StackPanel Orientation="Horizontal">
-                                                    <Border x:Name="Card" Width="300" Margin="10,0,10,6" CornerRadius="14" Background="{StaticResource Surface2}" Padding="10" BorderThickness="2"
+                                                    <Border x:Name="Card" Width="300" Margin="10,0,10,6" CornerRadius="0" Background="{StaticResource Surface2}" Padding="10" BorderThickness="2"
                                                             BorderBrush="{StaticResource Border}">
                                                         <StackPanel>
                                                             <Grid Height="170">
-                                                                <Border CornerRadius="9" ClipToBounds="True" Background="{StaticResource Surface3}">
+                                                                <Border CornerRadius="0" ClipToBounds="True" Background="{StaticResource Surface3}">
                                                                     <Grid>
                                                                         <Image Source="{StaticResource LogoWhite}" Opacity="0.12" Margin="80,36" Stretch="Uniform"/>
-                                                                        <Border CornerRadius="9">
+                                                                        <Border CornerRadius="0">
                                                                             <Border.Background>
                                                                                 <ImageBrush ImageSource="{Binding Preview, Converter={StaticResource Img}, ConverterParameter=600}" Stretch="UniformToFill"/>
                                                                             </Border.Background>
@@ -95,29 +88,26 @@
                                                                     </Grid>
                                                                 </Border>
                                                                 <!-- Chosen: check; left out of this conflict: big X -->
-                                                                <Border x:Name="Check" Width="34" Height="34" CornerRadius="17" Background="#22C55E" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8" Visibility="Collapsed">
-                                                                    <TextBlock Text="&#xE73E;" Style="{StaticResource Icon}" FontSize="17" Foreground="White" HorizontalAlignment="Center"/>
+                                                                <Border x:Name="Check" Width="34" Height="34" CornerRadius="0" Background="{StaticResource Ok}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8" Visibility="Collapsed">
+                                                                    <TextBlock Text="&#xE73E;" Style="{StaticResource Icon}" FontSize="{StaticResource FsL}" Foreground="{StaticResource ActionText}" HorizontalAlignment="Center"/>
                                                                 </Border>
-                                                                <TextBlock x:Name="Cross" Text="&#xE711;" Style="{StaticResource Icon}" FontSize="80" Foreground="#CCEF4444" HorizontalAlignment="Center" Visibility="Collapsed"/>
+                                                                <TextBlock x:Name="Cross" Text="&#xE711;" Style="{StaticResource Icon}" FontSize="80" Foreground="{StaticResource Danger}" HorizontalAlignment="Center" Visibility="Collapsed"/>
                                                             </Grid>
-                                                            <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="SemiBold" Margin="2,10,2,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding Title}"/>
+                                                            <TextBlock Text="{Binding Title}" FontSize="{StaticResource FsL}" FontWeight="SemiBold" Margin="2,10,2,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding Title}"/>
                                                             <DockPanel Margin="2,2,2,10">
-                                                                <TextBlock DockPanel.Dock="Right" Text="{Binding Badge}" FontSize="12" Foreground="{StaticResource TextDim}"/>
-                                                                <TextBlock Text="{Binding Size}" FontSize="12" Foreground="{StaticResource TextDim}"/>
+                                                                <TextBlock DockPanel.Dock="Right" Text="{Binding Badge}" FontSize="{StaticResource FsXs}" Foreground="{StaticResource TextDim}"/>
+                                                                <TextBlock Text="{Binding Size}" FontSize="{StaticResource FsXs}" Foreground="{StaticResource TextDim}"/>
                                                             </DockPanel>
                                                             <Button x:Name="Keep" Style="{StaticResource KeepButton}" Command="{Binding DataContext.KeepCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"
                                                                     AutomationProperties.Name="Elegir este">
-                                                                <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE73E;" Style="{StaticResource Icon}" FontSize="14" Margin="0,0,8,0"/><TextBlock Text="Elegir este"/></StackPanel>
+                                                                <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE73E;" Style="{StaticResource Icon}" FontSize="{StaticResource FsM}" Margin="0,0,8,0"/><TextBlock Text="Elegir este"/></StackPanel>
                                                             </Button>
                                                         </StackPanel>
                                                     </Border>
                                                 </StackPanel>
                                                 <DataTemplate.Triggers>
                                                     <DataTrigger Binding="{Binding IsWinner}" Value="True">
-                                                        <Setter TargetName="Card" Property="BorderBrush" Value="#22C55E"/>
-                                                        <Setter TargetName="Card" Property="Effect">
-                                                            <Setter.Value><DropShadowEffect Color="#22C55E" BlurRadius="18" ShadowDepth="0" Opacity="0.55"/></Setter.Value>
-                                                        </Setter>
+                                                        <Setter TargetName="Card" Property="BorderBrush" Value="{StaticResource Ok}"/>
                                                         <Setter TargetName="Check" Property="Visibility" Value="Visible"/>
                                                         <Setter TargetName="Keep" Property="Visibility" Value="Collapsed"/>
                                                     </DataTrigger>
@@ -131,17 +121,17 @@
                                     </ItemsControl>
 
                                     <StackPanel Margin="10,8,0,0">
-                                        <TextBlock Text="El otro seguirá aportando sus demás archivos." Style="{StaticResource Dim}" FontSize="12" TextWrapping="Wrap"
+                                        <TextBlock Text="El otro seguirá aportando sus demás archivos." Style="{StaticResource Dim}" FontSize="{StaticResource FsXs}" TextWrapping="Wrap"
                                                    ToolTip="De lo que cambian los dos no queda nada del otro (ni texturas ni piezas), para que no se mezcle con el que elijas."/>
-                                        <TextBlock Text="{Binding MixWarning}" Foreground="{StaticResource Warn}" FontSize="12" Margin="0,3,0,0"
+                                        <TextBlock Text="{Binding MixWarning}" Foreground="{StaticResource Warn}" FontSize="{StaticResource FsXs}" Margin="0,3,0,0"
                                                    Visibility="{Binding MixWarning, Converter={StaticResource Vis}}"/>
                                     </StackPanel>
 
                                     <Expander Header="Ver detalles técnicos" Margin="0,10,0,0" IsExpanded="False">
                                         <StackPanel Margin="4,8,0,0">
                                             <TextBlock Text="{Binding FilesSummary}" FontWeight="SemiBold" Foreground="{StaticResource Text}"/>
-                                            <TextBlock Text="{Binding Consequence}" Style="{StaticResource Dim}" FontSize="12" Margin="0,4,0,6"/>
-                                            <TextBlock Text="{Binding SampleFiles}" FontFamily="Consolas" FontSize="12" Foreground="{StaticResource TextDim}"/>
+                                            <TextBlock Text="{Binding Consequence}" Style="{StaticResource Dim}" FontSize="{StaticResource FsXs}" Margin="0,4,0,6"/>
+                                            <TextBlock Text="{Binding SampleFiles}" FontFamily="Consolas" FontSize="{StaticResource FsXs}" Foreground="{StaticResource TextDim}"/>
                                         </StackPanel>
                                     </Expander>
                                 </StackPanel>
@@ -153,35 +143,35 @@
                 <!-- Everything technical, closed by default: full load order, model mixes, identical files, exclusions -->
                 <Expander Header="Ver detalles técnicos del paquete (orden de carga)" IsExpanded="False" Margin="0,0,0,8">
                     <StackPanel Margin="4,10,0,0">
-                        <TextBlock Text="{Binding InvolvedText}" Style="{StaticResource Dim}" FontSize="12"/>
-                        <TextBlock Text="Arrastra para ordenar: se ve el de arriba en los archivos compartidos. Desmarca un mod para dejarlo fuera." Style="{StaticResource Dim}" FontSize="12" Margin="0,2,0,8"/>
+                        <TextBlock Text="{Binding InvolvedText}" Style="{StaticResource Dim}" FontSize="{StaticResource FsXs}"/>
+                        <TextBlock Text="Arrastra para ordenar: se ve el de arriba en los archivos compartidos. Desmarca un mod para dejarlo fuera." Style="{StaticResource Dim}" FontSize="{StaticResource FsXs}" Margin="0,2,0,8"/>
                         <ListBox x:Name="OrderList" ItemsSource="{Binding Order}" SelectedItem="{Binding SelectedItem}" AutomationProperties.Name="Prioridad de los mods implicados"
                                  ItemContainerStyle="{StaticResource CardRow}" MaxHeight="320">
                             <ListBox.ItemTemplate>
                                 <DataTemplate>
                                     <DockPanel>
-                                        <Button DockPanel.Dock="Right" Content="&#xE70D;" FontFamily="{StaticResource IconFont}" FontSize="10" Command="{Binding DataContext.MoveDownCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" Padding="7,4" Margin="2,0,0,0" ToolTip="Bajar prioridad" Style="{StaticResource Ghost}"/>
-                                        <Button DockPanel.Dock="Right" Content="&#xE70E;" FontFamily="{StaticResource IconFont}" FontSize="10" Command="{Binding DataContext.MoveUpCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" Padding="7,4" Margin="2,0,0,0" ToolTip="Subir prioridad" Style="{StaticResource Ghost}"/>
-                                        <TextBlock DockPanel.Dock="Left" Text="&#xE76F;" Style="{StaticResource Icon}" FontSize="14" Foreground="{StaticResource TextDim}" Cursor="SizeAll" ToolTip="Arrastra para cambiar la prioridad" Margin="0,0,8,0"/>
+                                        <Button DockPanel.Dock="Right" Content="&#xE70D;" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource FsXs}" Command="{Binding DataContext.MoveDownCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" Padding="7,4" Margin="2,0,0,0" ToolTip="Bajar prioridad" Style="{StaticResource Ghost}"/>
+                                        <Button DockPanel.Dock="Right" Content="&#xE70E;" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource FsXs}" Command="{Binding DataContext.MoveUpCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" Padding="7,4" Margin="2,0,0,0" ToolTip="Subir prioridad" Style="{StaticResource Ghost}"/>
+                                        <TextBlock DockPanel.Dock="Left" Text="&#xE76F;" Style="{StaticResource Icon}" FontSize="{StaticResource FsM}" Foreground="{StaticResource TextDim}" Cursor="SizeAll" ToolTip="Arrastra para cambiar la prioridad" Margin="0,0,8,0"/>
                                         <CheckBox DockPanel.Dock="Left" Style="{StaticResource TickBox}" IsChecked="{Binding Included}" ToolTip="Incluir en el paquete"/>
-                                        <Border DockPanel.Dock="Left" Width="26" Height="22" CornerRadius="6" Background="{StaticResource VioletSoft}" Margin="8,0,8,0">
-                                            <TextBlock Text="{Binding Position}" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource VioletHover}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        <Border DockPanel.Dock="Left" Width="26" Height="22" CornerRadius="0" Background="{StaticResource Surface3}" Margin="8,0,8,0">
+                                            <TextBlock Text="{Binding Position}" FontSize="{StaticResource FsXs}" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                         </Border>
                                         <TextBlock Text="{Binding Title}" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding Changes}"/>
                                     </DockPanel>
                                 </DataTemplate>
                             </ListBox.ItemTemplate>
                         </ListBox>
-                        <TextBlock Text="{Binding HarmlessNote}" Foreground="{StaticResource Ok}" FontSize="12" Margin="0,8,0,0" TextWrapping="Wrap"
+                        <TextBlock Text="{Binding HarmlessNote}" Foreground="{StaticResource Ok}" FontSize="{StaticResource FsXs}" Margin="0,8,0,0" TextWrapping="Wrap"
                                    Visibility="{Binding HarmlessNote, Converter={StaticResource Vis}}"/>
                         <ItemsControl ItemsSource="{Binding PotentialMixes}" Margin="0,6,0,0">
                             <ItemsControl.ItemTemplate>
-                                <DataTemplate><TextBlock Text="{Binding}" Foreground="{StaticResource Warn}" FontSize="12" TextWrapping="Wrap" Margin="0,2"/></DataTemplate>
+                                <DataTemplate><TextBlock Text="{Binding}" Foreground="{StaticResource Warn}" FontSize="{StaticResource FsXs}" TextWrapping="Wrap" Margin="0,2"/></DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
                         <ItemsControl ItemsSource="{Binding Excluded}" Margin="0,6,0,0">
                             <ItemsControl.ItemTemplate>
-                                <DataTemplate><TextBlock Text="{Binding}" Style="{StaticResource Dim}" FontSize="12" Margin="0,2"/></DataTemplate>
+                                <DataTemplate><TextBlock Text="{Binding}" Style="{StaticResource Dim}" FontSize="{StaticResource FsXs}" Margin="0,2"/></DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
                     </StackPanel>
@@ -191,9 +181,9 @@
 
         <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
             <Button Content="Cancelar" IsCancel="True" Click="OnCancel"/>
-            <Button Style="{StaticResource Cta}" IsDefault="True" Click="OnAccept" Margin="0" AutomationProperties.Name="Aceptar este orden">
+            <Button Style="{StaticResource PrimaryLarge}" IsDefault="True" Click="OnAccept" Margin="0" AutomationProperties.Name="Aceptar este orden">
                 <StackPanel Orientation="Horizontal">
-                    <TextBlock Text="&#xE73E;" Style="{StaticResource Icon}" FontSize="15" Margin="0,0,10,0"/>
+                    <TextBlock Text="&#xE73E;" Style="{StaticResource Icon}" FontSize="{StaticResource FsL}" Margin="0,0,10,0"/>
                     <TextBlock Text="Aceptar"/>
                 </StackPanel>
             </Button>

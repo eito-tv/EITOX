@@ -3,10 +3,10 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:inf="clr-namespace:ModLoader.App.Infrastructure"
         Width="500" SizeToContent="Height" ResizeMode="NoResize" WindowStyle="None" AllowsTransparency="True" Background="Transparent"
-        FontFamily="{StaticResource UiFont}" FontSize="13" Foreground="{StaticResource Text}"
+        FontFamily="{StaticResource UiFont}" FontSize="{StaticResource FsS}" Foreground="{StaticResource Text}"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False" Icon="{StaticResource LogoImage}">
     <!-- EITOX notice: replaces Windows' MessageBox. Kind sets the colour and icon; text stays short. -->
-    <Border x:Name="Root" Margin="18" CornerRadius="16" Background="{StaticResource Surface}" BorderThickness="1" BorderBrush="{StaticResource Border}"
+    <Border x:Name="Root" Margin="18" CornerRadius="0" Background="{StaticResource Surface}" BorderThickness="1" BorderBrush="{StaticResource Border}"
             RenderTransformOrigin="0.5,0.5" MouseLeftButtonDown="OnDrag">
         <Border.RenderTransform>
             <ScaleTransform/>
@@ -43,7 +43,7 @@
                 <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
             <!-- Coloured top edge in the notice's tone -->
-            <Border x:Name="Edge" CornerRadius="16,16,0,0" Background="{StaticResource Accent}"/>
+            <Border x:Name="Edge" CornerRadius="0" Background="{StaticResource Accent}"/>
 
             <Grid Grid.Row="1" Margin="22,18,22,6">
                 <Grid.ColumnDefinitions>
@@ -51,11 +51,11 @@
                     <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
                 <Grid Width="44" Height="44" VerticalAlignment="Top">
-                    <Border x:Name="Badge" CornerRadius="12" BorderThickness="1"/>
-                    <TextBlock x:Name="Glyph" Style="{StaticResource Icon}" FontSize="20" HorizontalAlignment="Center"/>
+                    <Border x:Name="Badge" CornerRadius="0" BorderThickness="1"/>
+                    <TextBlock x:Name="Glyph" Style="{StaticResource Icon}" FontSize="{StaticResource FsXl}" HorizontalAlignment="Center"/>
                 </Grid>
                 <StackPanel Grid.Column="1" Margin="14,0,0,0">
-                    <TextBlock x:Name="Heading" FontFamily="{StaticResource DisplayFont}" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                    <TextBlock x:Name="Heading" FontSize="{StaticResource FsL}" FontWeight="SemiBold" TextWrapping="Wrap"/>
                     <ScrollViewer MaxHeight="380" VerticalScrollBarVisibility="Auto" Margin="0,6,0,0">
                         <TextBlock x:Name="Body" TextWrapping="Wrap" Foreground="{StaticResource TextDim}" LineHeight="19"/>
                     </ScrollViewer>
