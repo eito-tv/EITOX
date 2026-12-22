@@ -15,20 +15,19 @@ Aquí quedan las dos últimas semanas. Las entradas anteriores están, sin cambi
 
 ---
 
-## 2026-12-16 — Redes con ícono y color
-Claude Code (Opus 5.5) para Juan · feat/redes-iconos · 1 commit
-- Los botones de redes llevan el ícono de la red en su color: la tarjeta «Redes de Eito» de Inicio, la página de Eito y los créditos de Feedback.
-- En la página de Eito, cada tarjeta lleva además el borde en ese color.
-- Los íconos son de Simple Icons (CC0) y van como trazos dentro de `SocialIcons` (`Infrastructure/Branding.cs`), sin archivos de imagen.
-- TikTok, X y GitHub van en blanco: su color de marca es negro, y sus guías permiten el blanco sobre fondo oscuro. El resto de colores dan al menos 3:1 sobre las tarjetas.
-- Los botones mantienen su nombre para Narrador.
-- Juan añade su TikTok (`@juanvelasco.tsx`) en los créditos y en `CREDITOS.md`.
-- `THIRD-PARTY-NOTICES.md` cita Simple Icons y aclara que las marcas son de sus dueños.
-- Validación:
-  - capturas de Inicio, Eito y Feedback;
-  - los trazos se compararon con los SVG de Simple Icons 16.41.0;
-  - `dotnet test` 601/601.
-- Pendiente: que Eito lo vea, porque la página es suya (DU24).
+## 2026-12-22 — Piel «El Refugio» en toda la app, lista para revisar (DU17, DU18)
+Claude Code (Opus 5.6) para Juan · feat/piel-refugio · PR en borrador, sin fusionar hasta que Eito apruebe
+- La piel de la prueba de concepto llega a todas las páginas, ventanas y diálogos: colores, esquinas y tamaños de letra salen de `Theme.xaml`. Fuera el violeta y los brillos; el arcoíris queda solo en el logo y en «Jugar» (antes lo llevaban otros botones y «Jugar» no); Silkscreen, solo en títulos de página y logo.
+- Se dejan a mano los colores que son contenido: vista previa del menú y de los glows, selectores de color, cuadrícula de transparencia y redes.
+- Licencias SIL OFL 1.1 de Rubik y Silkscreen en `licenses/`, `THIRD-PARTY-NOTICES.md`, `CREDITOS.md` y créditos de la app.
+- Fuera el código de medición (`PerfMode`, `--perf`, `--a11y`, `medir-biblioteca.ps1`): sigue en `poc/*`.
+- Textos ilegibles o cortados corregidos: «Desactivar» y «Activo» en un paquete activo, «Combinar con mi autoexec», «Elegir este», «Mis Sprays», los rótulos de Glows y «Listo para Left 4 Dead 2».
+- Validación: `dotnet test` 605/605; todas las páginas a 1536×816 y 1024×600; ventanas de conflictos, resumen, paquete guardado, importar autoexec, spray con imagen y diálogo de peligro, abiertas en un sandbox sin avisos ni errores. 55 combinaciones de color cumplen (texto ≥4,5:1, controles ≥3:1). Con «Menos animaciones», 0 % de píxeles cambian tras pasar de página.
+- Antes y después: [auditorias/piel-2026-12-22/antes-despues.png](auditorias/piel-2026-12-22/antes-despues.png).
+- Pendiente: visto bueno de Eito; alto contraste de Windows (DU21), sin soporte ni probado: los estilos usan `StaticResource` y no cambian con el tema de Windows, así que no sale barato. A 1024 px de ancho el panel del autoexec sigue cortado, igual que en `main`. Quedan plurales «(s)» fuera de la Biblioteca y el velo detrás de los diálogos.
+
+---
+
 ## 2026-12-22 — Kit de la sesión con jugadores al día (DU19)
 Claude Code (Opus 5.6) para Juan · docs/kit-sesion · 2 commits (y `f095e1e` y `feb0f6b` en poc/refugio-minimalista)
 - La piel trae 0.6.0-beta.3 (#87, #88). Kit de `..\_poc-sesion-jugadores\` con las dos versiones en edición Beta.
