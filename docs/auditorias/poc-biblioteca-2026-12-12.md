@@ -232,6 +232,15 @@ El kit está fuera del repositorio, en `C:\modloader-eitox\_poc-sesion-jugadores
 
 Los dos lanzadores se probaron. Falta que Juan reclute de 3 a 5 jugadores.
 
+**Puesto al día el 2026-12-22.** El kit del día 16 no servía para la sesión:
+- `main` era edición Beta y `piel`, Full: se comparaban interfaces distintas.
+- Las tareas 1 y 2 no se podían hacer: todos los «Tank» eran locales (bloqueados) y ningún mod tenía advertencias.
+- `main` mostraba en cada arranque el diálogo de bienvenida de la beta.
+
+Ahora las dos son edición Beta de 0.6.0-beta.3 (`main` es el ejecutable publicado; `piel` sale de `f095e1e`). Dos de los 100 addons se cambiaron por «Tank dorado» y «Rifle con cargador doble» (con advertencia), también generados. La hoja ajusta las tareas 1, 2, 4 y 6 a los textos y reglas de la app.
+
+Defecto de la piel visto al comprobarlo: a 125 %, el botón «Bloqueado» pierde el borde de abajo en las tarjetas con etiqueta (VScript). Sin arreglar.
+
 ## Queda sin hacer al cerrar las 4 jornadas
 
 - **Narrador no anuncia los avisos (3d): resuelto.**
