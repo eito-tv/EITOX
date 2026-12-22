@@ -29,6 +29,26 @@ Claude Code (Opus 5.5) para Juan · feat/redes-iconos · 1 commit
   - los trazos se compararon con los SVG de Simple Icons 16.41.0;
   - `dotnet test` 601/601.
 - Pendiente: que Eito lo vea, porque la página es suya (DU24).
+## 2026-12-21 — Publicación de 0.6.0-beta.3 para testers
+Claude Code (Opus 5.6) para Juan · chore/publicar-beta3 · 1 commit
+- Eito aprobó la versión, incluidas la primera Configuración (DU23) y los créditos con Juan como codesarrollador (DU24, cerrada). Lo comunicó Juan.
+- CHANGELOG con fecha y versión publicada anotada en `ESTADO.md`.
+- `CREDITOS.md` decía todavía beta.2 y `docs/beta/LEEME-BETA.md`, beta.1; los dos van dentro del instalador: corregidos. Por eso el instalador publicado se genera de nuevo y no es el que revisó Eito; el código de la app es el mismo.
+- Instalador de la edición Beta con `build.ps1` (pruebas incluidas) desde `main` tras esta fusión; copia y SHA-256 en `..\_archive-ModLoader\2026-12-21_release-v0.6.0-beta.3\`; etiqueta `v0.6.0-beta.3` sobre ese commit.
+- Pendiente: entregarlo a los testers y probar «Jugar» con Minimizar y Cerrar en Steam real.
+
+---
+
+## 2026-12-17 — Versión 0.6.0-beta.3 e instaladores para Eito
+Claude Code (Opus 5.5) para Juan · chore/version-beta3 · 1 commit
+- Fusionados #83, #84, #85 y #86 (con `gh pr checks` en verde antes de cada uno); ramas guardadas como `archivo/<rama>` y borradas.
+- Versión a `0.6.0-beta.3` (`FileVersion` 0.6.0.3) en `Directory.Build.props`, `installer/EITOX.iss`, `LICENSE.txt` y `CHANGELOG.md`, para que el instalador con Configuración, redes y barra nueva no se confunda con el beta.2 de los testers. Lo decidió Juan.
+- Instaladores de las dos ediciones con `build.ps1` para que Eito los revise: `EITOX-Setup-0.6.0-beta.3.exe` (Beta) y `EITOX-Setup-0.6.0-beta.3-Developer.exe` (Full), en `..\_archive-ModLoader\2026-12-17_v0.6.0-beta.3-para-eito\` con `SHA256.txt`. Comparten `AppId`: instalar uno reemplaza al otro.
+- Validación: 605/605 pruebas; las dos ediciones arrancan en un sandbox con `EITOX_DATA` y su versión en el registro («0.6.0-beta.3 (Beta)» y «· Developer»), y capturan todas sus páginas, Configuración incluida.
+- Pendiente: no está publicada (sin etiqueta `v0.6.0-beta.3`); se publica cuando Eito la apruebe (DU23, DU24). Sin probar la instalación en sí ni «Jugar» con Steam real.
+
+---
+
 ## 2026-12-16 — Configuración (primera versión)
 Claude Code (Opus 5.5) para Juan · feat/configuracion · 1 commit
 - **Dónde y cómo.** Página nueva «Configuración» al pie de la barra lateral, encima de «Eito» (DU8, DU23). Sigue el patrón de Steam, Discord y Vortex:
@@ -81,6 +101,30 @@ Claude Code (Opus 5.5) para Juan · fix/barra-lateral · 1 commit
   - no sirve con teclado;
   - tapa la página.
 - Validación: capturas a 1280×800 (barra plegada) y 1700×900 (desplegada), a 120 ppp.
+## 2026-12-16 — Redes con ícono y color
+Claude Code (Opus 5.5) para Juan · feat/redes-iconos · 1 commit
+- Los botones de redes llevan el ícono de la red en su color: la tarjeta «Redes de Eito» de Inicio, la página de Eito y los créditos de Feedback.
+- En la página de Eito, cada tarjeta lleva además el borde en ese color.
+- Los íconos son de Simple Icons (CC0) y van como trazos dentro de `SocialIcons` (`Infrastructure/Branding.cs`), sin archivos de imagen.
+- TikTok, X y GitHub van en blanco: su color de marca es negro, y sus guías permiten el blanco sobre fondo oscuro. El resto de colores dan al menos 3:1 sobre las tarjetas.
+- Los botones mantienen su nombre para Narrador.
+- Juan añade su TikTok (`@juanvelasco.tsx`) en los créditos y en `CREDITOS.md`.
+- `THIRD-PARTY-NOTICES.md` cita Simple Icons y aclara que las marcas son de sus dueños.
+- Validación:
+  - capturas de Inicio, Eito y Feedback;
+  - los trazos se compararon con los SVG de Simple Icons 16.41.0;
+  - `dotnet test` 601/601.
+- Pendiente: que Eito lo vea, porque la página es suya (DU24).
+## 2026-12-16 — Narrador comprobado de oído y piel al día
+Claude Code (Opus 5.5) para Juan · docs/narrador-oido · 1 commit
+- Juan encendió Narrador con una compilación de `main` en el sandbox: leyó el aviso «Paquete creado…». El pendiente de la entrada anterior queda cerrado.
+- `poc/refugio-minimalista`: se fusionó `main` sin conflictos, así que la piel también anuncia los avisos.
+- Validación en la piel:
+  - `dotnet test` 601/601;
+  - `escuchar-avisos.cs` capta 1 anuncio con el texto del aviso.
+- Pendiente:
+  - revisar la piel en el monitor de Juan, con los efectos apagados y con alto contraste;
+  - la sesión con jugadores.
 
 ---
 
