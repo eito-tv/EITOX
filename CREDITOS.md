@@ -20,6 +20,7 @@ la dirección del proyecto se hicieron dentro del proyecto, por su creador.
 | Logo EITO (`Assets/eito-rgb.png`, `Assets/eito-white.png`) | Arte de marca de Eito | Propiedad de Eito |
 | Banner de Inicio (`Assets/banner-eitox.png`) | Pixel art original de EITO, generado con `scripts/arte/banner_eitox.py` a partir del kit de escenarios procedurales y de los sprites de infectados comunes de la biblioteca de pixel art de EITO (en silueta). No usa capturas, texturas, logos ni tipografías de Valve. | Propiedad de Eito |
 | Pintada «EITOX» del banner | Fuente Press Start 2P de CodeMan38, rasterizada sin modificar | SIL OFL 1.1 (ver `THIRD-PARTY-NOTICES`) |
+| Fuentes de la interfaz | Rubik y Silkscreen, incrustadas sin modificar | SIL OFL 1.1 (ver `THIRD-PARTY-NOTICES`) |
 | Paleta del banner | Colores de los escenarios del kit y de la web de EITO (eito-tv.github.io) | Propiedad de Eito |
 
 ## Componentes de terceros

@@ -35,6 +35,12 @@ aplicación, en la carpeta `licencias`.
 - Uso: los íconos de YouTube, Twitch, TikTok, X, Discord, GitHub e Instagram junto a los enlaces a los perfiles
   (`Infrastructure/Branding.cs`, `SocialIcons`).
 
+### Rubik y Silkscreen (fuentes)
+- Rubik: Copyright 2015 The Rubik Project Authors (https://github.com/googlefonts/rubik).
+- Silkscreen: Copyright 2001 The Silkscreen Project Authors (https://github.com/googlefonts/silkscreen).
+- Licencia: SIL Open Font License 1.1. Textos completos en `licencias/Rubik-OFL.txt` y `licencias/Silkscreen-OFL.txt`.
+- Uso: van incrustadas en `EITOX.exe`, sin modificar: Rubik en los textos y Silkscreen en los títulos de página y el logo.
+
 ## Descargado aparte, solo si lo usas (no va en el instalador)
 
 ### anime-segmentation (`isnetis.onnx`)
