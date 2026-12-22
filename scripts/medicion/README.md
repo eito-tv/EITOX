@@ -24,22 +24,6 @@ Dos guiones de PowerShell y uno de C# que repiten las mediciones de `docs/audito
 - `-Rebuild` borra y vuelve a crear el sandbox; `-RealGame` cambia la instalación de origen.
 - El sandbox ocupa unos 2 GB (el pak fusionado); bórralo al terminar.
 
-## `medir-biblioteca.ps1` — Biblioteca con 100, 500 y 1 000 addons (prueba de concepto, DU19; solo en `poc/*`)
-
-```powershell
-dotnet run scripts\pruebas\generar-biblioteca.cs -c Release -- <gameinfo.txt de una copia> <carpeta>\game-1000 1000
-.\scripts\medicion\medir-biblioteca.ps1 -Exe <ruta\EITOX.exe> -Bibliotecas <carpeta> -Salida <carpeta de resultados>
-```
-
-- `generar-biblioteca.cs` crea un juego falso con N addons generados (misma semilla, mismos addons): títulos, autores y miniaturas de unos 50 KB generados, títulos largos, seis tipos de contenido (personaje, arma, sonido, script, campaña e interfaz) y uno de cada cinco en `workshop` con un número que no existe en Steam. Nada de terceros. Se niega a escribir en una carpeta con contenido o dentro de `steamapps\common`.
-- `medir-biblioteca.ps1 -Exe <main.exe>,<piel.exe> -Etiquetas main,piel` abre `EITOX --perf <csv>` con cada biblioteca: una pasada por ejecutable para llenar la caché de miniaturas y tres medidas **alternando los ejecutables** (main, piel, main, piel…), cada una con su copia de esa carpeta de datos. Guarda la mediana de cada medida y rama en `resumen.csv`.
-- Alternar es obligatorio para comparar: el estado del PC cambia entre sesiones. El mismo ejecutable de `main` dio 3,7 % y 5,9 % de CPU en la cuadrícula con dos horas de diferencia; dos medidas de sesiones distintas no se comparan.
-- `--perf` (`src/ModLoader.App/PerfMode.cs`) muestra la ventana (1400×860 por defecto, `-Ventana` para otro tamaño), espera a la biblioteca y mide, cada cosa por separado:
-  - desplazamiento continuo de 10 s en lista y en cuadrícula a velocidad fija: fotogramas, percentil 95 del tiempo de fotograma, porcentaje de fotogramas de más de 33 ms y CPU media;
-  - memoria privada en reposo y tras desplazar;
-  - búsqueda («tank»), borrar la búsqueda, «Seleccionar todos» y deshacerlo: desde el cambio hasta que la lista se vuelve a dibujar.
-- Cierra EITOX antes de medir y no uses el PC durante la medida: cualquier otra actividad cambia las cifras. Las dos ramas se miden en el mismo equipo, con el mismo plan de energía y las mismas bibliotecas.
-
 ## `medir-paquete.cs` — combinar y verificar el paquete (sin tocar el juego)
 
 ```powershell

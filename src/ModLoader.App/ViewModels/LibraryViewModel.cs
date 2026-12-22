@@ -652,11 +652,8 @@ public sealed partial class LibraryViewModel : PageViewModel
     /// <summary>Item view models by mod id, reused between rebuilds while the record is the same (keeps the loaded file list).</summary>
     private readonly Dictionary<string, ModItemViewModel> _itemCache = new(StringComparer.Ordinal);
 
-    private static readonly bool PerfLog = Environment.GetEnvironmentVariable("EITOX_PERF") == "1";
-
     private void Rebuild()
     {
-        var watch = PerfLog ? System.Diagnostics.Stopwatch.StartNew() : null;
         var store = Context.LibraryStore;
         var mods = State.Mods;
         var query = new LibraryQuery(Query, null, FavoritesOnly, EnabledOnly ? true : null, (LibrarySort)SortIndex);
@@ -720,10 +717,6 @@ public sealed partial class LibraryViewModel : PageViewModel
             : "Ningún mod coincide con la búsqueda o los filtros.";
         UpdatePackage();
         UpdateSelection();
-        if (watch is not null)
-        {
-            Context.Log.Write(new Logging.OperationLogEntry(DateTimeOffset.Now, Logging.LogLevel.Debug, "perf", $"Rebuild de la biblioteca: {Items.Count} elementos en {watch.ElapsedMilliseconds} ms"));
-        }
     }
 
     private void UpdateSelection()

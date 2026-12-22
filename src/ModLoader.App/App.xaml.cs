@@ -25,7 +25,6 @@ public partial class App : Application
         base.OnStartup(e);
         var args = e.Args;
 
-
         // Error handlers first: from here on anything that fails is logged and explained, never a silent close (A2, A3).
         DispatcherUnhandledException += OnUnhandled;
         AppDomain.CurrentDomain.UnhandledException += OnDomainUnhandled;
@@ -107,17 +106,7 @@ public partial class App : Application
         window.DpiChanged += (_, e) => FitPixelTitles(e.NewDpi.DpiScaleX);
 
         var shotDir = Arg(args, "--screenshots");
-        var perfFile = Arg(args, "--perf");
-        var auditFile = Arg(args, "--a11y");
-        if (auditFile is not null)
-        {
-            window.RememberPlacement = false;
-            await PerfMode.AuditAsync(window, main, auditFile);
-            Shutdown(0);
-            return;
-        }
-
-        if (shotDir is not null || perfFile is not null)
+        if (shotDir is not null)
         {
             window.RememberPlacement = false;
             // EITOX_SCREENSHOT_SIZE=1280x672 renders every page at that window size (a 1080p screen at 150 %).
@@ -128,7 +117,7 @@ public partial class App : Application
                 window.Height = height;
             }
 
-            await (perfFile is not null ? PerfMode.RunAsync(window, main, perfFile) : ScreenshotMode.RunAsync(window, main, shotDir!));
+            await ScreenshotMode.RunAsync(window, main, shotDir);
             Shutdown(0);
             return;
         }
@@ -309,11 +298,13 @@ public partial class App : Application
     }
 
     // Silkscreen has 8 font pixels per em: a title is crisp only when each one covers whole device pixels (DU19, day 4).
-    // Picks the whole number of device pixels per font pixel nearest to the 20 px design size; a tie goes to the smaller.
+    // Picks the whole number of device pixels per font pixel nearest to the design size; a tie goes to the smaller.
     internal static void FitPixelTitles(double scale)
     {
-        var dots = Math.Max(1, Math.Round(20 * scale / 8 - 0.01));
-        Current.Resources["TitleSize"] = dots * 8 / scale;
+        foreach (var (key, size) in new[] { ("TitleSize", 20.0), ("LogoSize", 56.0) })
+        {
+            Current.Resources[key] = Math.Max(1, Math.Round(size * scale / 8 - 0.01)) * 8 / scale;
+        }
     }
 }
 
@@ -691,7 +682,7 @@ public static class ScreenshotMode
             dc.DrawRectangle(new VisualBrush(root) { Viewbox = target, ViewboxUnits = BrushMappingMode.Absolute, Stretch = Stretch.None, AlignmentX = AlignmentX.Left, AlignmentY = AlignmentY.Top }, null, target);
         }
 
-        // poc/medicion: EITOX_SCREENSHOT_DPI=120 or 144 draws the same layout at 125 % or 150 % pixel density (an
+        // EITOX_SCREENSHOT_DPI=120 or 144 draws the same layout at 125 % or 150 % pixel density (an
         // approximation of Windows scaling: layout rounding still follows the monitor).
         var dpi = double.TryParse(Environment.GetEnvironmentVariable("EITOX_SCREENSHOT_DPI"), out var d) && d >= 96 ? d : 96;
         var bmp = new RenderTargetBitmap((int)(target.Width * dpi / 96), (int)(target.Height * dpi / 96), dpi, dpi, PixelFormats.Pbgra32);
