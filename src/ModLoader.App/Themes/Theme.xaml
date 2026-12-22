@@ -558,9 +558,12 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ListBoxItem">
-                    <Border x:Name="Bd" Background="{StaticResource Surface}" BorderBrush="{StaticResource Border}" BorderThickness="1" CornerRadius="0" Padding="11,9" Margin="3,3,6,5">
-                        <ContentPresenter/>
-                    </Border>
+                    <!-- The edge is drawn beside the content, not around it: as Border padding, 9 + 9 is 22.5 px at 125 %
+                         and the half pixel cut the bottom of the card's button. A margin is rounded on each side. -->
+                    <Grid Margin="3,3,6,5">
+                        <Border x:Name="Bd" Background="{StaticResource Surface}" BorderBrush="{StaticResource Border}" BorderThickness="1" CornerRadius="0"/>
+                        <ContentPresenter Margin="12,10"/>
+                    </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="Bd" Property="Background" Value="{StaticResource Surface2}"/>
@@ -570,7 +573,6 @@
                             <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Accent}"/>
                             <!-- Ticked: the 2 px edge of selection, without moving the content. -->
                             <Setter TargetName="Bd" Property="BorderThickness" Value="2"/>
-                            <Setter TargetName="Bd" Property="Padding" Value="10,8"/>
                         </DataTrigger>
                         <MultiDataTrigger>
                             <MultiDataTrigger.Conditions>
