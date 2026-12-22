@@ -148,7 +148,7 @@
                                             </Border>
                                             <Border VerticalAlignment="Bottom" Height="70" Background="{StaticResource FadeToSurface}"/>
                                             <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10" CornerRadius="0" Padding="8,2" BorderThickness="1"
-                                                    Background="{Binding StateTone, Converter={StaticResource Tone}, ConverterParameter=bg}"
+                                                    Background="{StaticResource Scrim}"
                                                     BorderBrush="{Binding StateTone, Converter={StaticResource Tone}, ConverterParameter=line}">
                                                 <StackPanel Orientation="Horizontal">
                                                     <TextBlock Text="{Binding StateTone, Converter={StaticResource Tone}, ConverterParameter=glyph}" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource FsXs}"
@@ -165,11 +165,11 @@
                                                 <ItemsControl.ItemTemplate>
                                                     <DataTemplate>
                                                         <Border Width="30" Height="30" CornerRadius="0" Margin="-8,0,0,0" BorderBrush="{StaticResource Surface}" BorderThickness="2" Background="{StaticResource Surface3}">
-                                                            <Ellipse Width="26" Height="26">
-                                                                <Ellipse.Fill>
+                                                            <Rectangle>
+                                                                <Rectangle.Fill>
                                                                     <ImageBrush ImageSource="{Binding Converter={StaticResource Img}, ConverterParameter=64}" Stretch="UniformToFill"/>
-                                                                </Ellipse.Fill>
-                                                            </Ellipse>
+                                                                </Rectangle.Fill>
+                                                            </Rectangle>
                                                         </Border>
                                                     </DataTemplate>
                                                 </ItemsControl.ItemTemplate>
@@ -239,8 +239,9 @@
                                                         </Style>
                                                     </Button.Style>
                                                     <StackPanel Orientation="Horizontal">
-                                                        <TextBlock Text="{Binding PrimaryGlyph}" Style="{StaticResource Icon}" FontSize="{StaticResource FsXs}" Margin="0,0,6,0"/>
-                                                        <TextBlock Text="{Binding PrimaryLabel}"/>
+                                                        <!-- From the button: the Primary style darkens its text, unreadable on the dark «Desactivar». -->
+                                                        <TextBlock Text="{Binding PrimaryGlyph}" Style="{StaticResource Icon}" FontSize="{StaticResource FsXs}" Margin="0,0,6,0" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                                                        <TextBlock Text="{Binding PrimaryLabel}" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
                                                     </StackPanel>
                                                 </Button>
                                             </DockPanel>

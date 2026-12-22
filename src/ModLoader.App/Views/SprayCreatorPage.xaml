@@ -1178,10 +1178,10 @@
                                         </Style>
                                     </TextBlock.Style>
                                 </TextBlock>
-                                <StackPanel Orientation="Horizontal" Margin="0,8,0,0" Visibility="{Binding ReadyText, Converter={StaticResource Vis}}">
+                                <DockPanel Margin="0,8,0,0" Visibility="{Binding ReadyText, Converter={StaticResource Vis}}">
                                     <TextBlock Text="&#xE73E;" Style="{StaticResource Icon}" FontSize="{StaticResource FsS}" Foreground="{StaticResource Ok}" Margin="0,0,6,0" VerticalAlignment="Center"/>
-                                    <TextBlock Text="{Binding ReadyText}" FontSize="{StaticResource FsXs}" Foreground="{StaticResource Ok}" FontWeight="SemiBold" AutomationProperties.Name="Estado del spray"/>
-                                </StackPanel>
+                                    <TextBlock Text="{Binding ReadyText}" TextWrapping="Wrap" FontSize="{StaticResource FsXs}" Foreground="{StaticResource Ok}" FontWeight="SemiBold" AutomationProperties.Name="Estado del spray"/>
+                                </DockPanel>
                                 <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
                                     <TextBlock Text="Optimizando…" Style="{StaticResource Dim}" FontSize="{StaticResource FsXs}" Margin="0,0,10,0" Visibility="{Binding IsBuilding, Converter={StaticResource BoolVis}}"/>
                                     <TextBlock Text="Preparando fotogramas…" Style="{StaticResource Dim}" FontSize="{StaticResource FsXs}" Visibility="{Binding IsPreparing, Converter={StaticResource BoolVis}}"/>

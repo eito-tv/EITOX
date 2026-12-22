@@ -33,7 +33,7 @@ public sealed partial class UiPrefs : ObservableObject
     public double Scale => Transform.ScaleX;
 
     /// <summary>
-    /// Decorative motion (page and notice entrances, the lift of a card under the cursor). Progress spinners and the
+    /// Decorative motion (page, notice and dialog entrances). Progress spinners and the
     /// spray animation preview always move: they carry information.
     /// </summary>
     public bool Animate => _motion switch

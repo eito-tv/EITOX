@@ -76,7 +76,7 @@
                                                     <Border x:Name="Card" Width="300" Margin="10,0,10,6" CornerRadius="0" Background="{StaticResource Surface2}" Padding="10" BorderThickness="2"
                                                             BorderBrush="{StaticResource Border}">
                                                         <StackPanel>
-                                                            <Grid Height="170">
+                                                            <Grid x:Name="Picture" Height="170">
                                                                 <Border CornerRadius="0" ClipToBounds="True" Background="{StaticResource Surface3}">
                                                                     <Grid>
                                                                         <Image Source="{StaticResource LogoWhite}" Opacity="0.12" Margin="80,36" Stretch="Uniform"/>
@@ -112,7 +112,8 @@
                                                         <Setter TargetName="Keep" Property="Visibility" Value="Collapsed"/>
                                                     </DataTrigger>
                                                     <DataTrigger Binding="{Binding IsWinner}" Value="False">
-                                                        <Setter TargetName="Card" Property="Opacity" Value="0.55"/>
+                                                        <!-- Only the picture dims: «Elegir este» below must not look disabled. -->
+                                                        <Setter TargetName="Picture" Property="Opacity" Value="0.55"/>
                                                         <Setter TargetName="Cross" Property="Visibility" Value="Visible"/>
                                                     </DataTrigger>
                                                 </DataTemplate.Triggers>
