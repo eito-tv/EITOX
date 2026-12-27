@@ -23,7 +23,8 @@ Varias personas, cada una con su agente de IA, y un chat de planeación trabajan
 3. En `docs/cambios.md` quedan solo las dos últimas semanas: lo anterior se pasa, sin cambiarlo, arriba de `docs/cambios/AAAA-MM.md` (el mes de cada entrada).
 4. Actualizar la sección «Última sesión» de [ESTADO.md](../../ESTADO.md): fecha, qué se hizo, qué falta y PR.
 5. `git fetch`, `git push` de tu rama y PR a `main`; comprobar que `git status -sb` dice `## <tu rama>...origin/<tu rama>` sin `ahead`/`behind`.
-6. Informe final con 4 secciones:
+6. No se termina una sesión con commits sin subir ni ramas locales sin PR, salvo que se diga por qué en la «Última sesión» de `ESTADO.md`. Una rama ya fusionada se guarda como etiqueta `archivo/<rama>` y solo después se borra (DU25).
+7. Informe final con 4 secciones:
    - **Trabajo realizado**
    - **Estado de git**: rama, commits, conflictos, sin `--force`
    - **Validación**: qué se probó y qué quedó sin probar
