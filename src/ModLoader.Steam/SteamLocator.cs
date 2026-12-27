@@ -16,9 +16,17 @@ public sealed class WindowsSteamRegistry : ISteamRegistry
     [SupportedOSPlatform("windows")]
     private static string? ReadWindows()
     {
-        using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Valve\Steam");
-        var value = key?.GetValue("SteamPath") as string;
-        return string.IsNullOrWhiteSpace(value) ? null : Path.GetFullPath(value.Replace('/', Path.DirectorySeparatorChar));
+        try
+        {
+            using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Valve\Steam");
+            var value = key?.GetValue("SteamPath") as string;
+            return string.IsNullOrWhiteSpace(value) ? null : Path.GetFullPath(value.Replace('/', Path.DirectorySeparatorChar));
+        }
+        catch (Exception ex) when (ex is System.Security.SecurityException or UnauthorizedAccessException or IOException or ArgumentException)
+        {
+            // A key that cannot be read or holds an invalid path is the same as no Steam: the user can still choose the game folder.
+            return null;
+        }
     }
 }
 
