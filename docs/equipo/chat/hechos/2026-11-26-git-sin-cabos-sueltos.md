@@ -26,3 +26,5 @@ Bajo, con una excepción: borrar ramas remotas, que requiere el OK de Juan.
 - `git status` limpio y ningún commit local sin subir.
 - ESTADO.md ya no tiene la línea «Pendiente decidir si se archivan…».
 - PR abierto con el cambio de FLUJO_TRABAJO.md y este archivo movido a `hechos/`.
+
+Resultado: #91 (rama `fix/cabos-sueltos`). Las ramas propias ya no estaban en GitHub; las que quedan son de Juan.
