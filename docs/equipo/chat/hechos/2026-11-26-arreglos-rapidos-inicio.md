@@ -28,3 +28,5 @@ Bajo: textos y estilos de interfaz.
 - Ningún texto de la interfaz dice «Sprites», «Crosshair», «Feedback» ni «Próximamente» (búsqueda en `src/ModLoader.App`).
 - E10 pasa a corregido en ESTADO.md.
 - `dotnet test` en verde, PR abierto, y este archivo movido a `hechos/`.
+
+Resultado: #92 (rama `fix/arreglos-inicio`, sobre #90). El banner nítido ya estaba en `main` a 100, 150 y 200 %; a 125 % no hay escala entera.
