@@ -153,7 +153,7 @@ public sealed partial class PackagesViewModel : PageViewModel
             : string.Empty;
         EmptyText = Packages.Count > 0 ? string.Empty
             : all.Count > 0 ? "Ningún paquete coincide con la búsqueda."
-            : "Crea tu primer paquete: elige mods, ponle nombre y portada, y actívalo cuando quieras. El que crees en ModLoader no se guarda aquí solo: guárdalo con «Guardar el paquete instalado».";
+            : "Crea tu primer paquete: elige mods, ponle nombre y portada, y actívalo cuando quieras. El que crees en «Mis mods» no se guarda aquí solo: guárdalo con «Guardar el paquete instalado».";
     }
 
     private IReadOnlyList<string> SafeMounted()
@@ -424,7 +424,7 @@ public sealed partial class PackagesViewModel : PageViewModel
             return Task.CompletedTask;
         }
 
-        var extra = card.IsActive ? "\n\nEstá activo: el juego no cambia. Sus mods siguen instalados hasta que actives otro paquete o los quites en el ModLoader." : string.Empty;
+        var extra = card.IsActive ? "\n\nEstá activo: el juego no cambia. Sus mods siguen instalados hasta que actives otro paquete o los quites en «Mis mods»." : string.Empty;
         if (!Dialogs.Confirm("Eliminar paquete", $"¿Eliminar «{card.Name}»? Tus mods no se borran; solo desaparece este paquete guardado.{extra}", danger: true, confirmText: "Eliminar"))
         {
             return Task.CompletedTask;

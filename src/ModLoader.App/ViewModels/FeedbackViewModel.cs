@@ -20,7 +20,7 @@ public sealed record TeamMember(string Name, string Role, string Summary, IReadO
 }
 
 /// <summary>
-/// «Feedback»: what the beta is, a simple way to write a report (copied or saved as a text file, there is no server
+/// «Comentarios»: what the beta is, a simple way to write a report (copied or saved as a text file, there is no server
 /// behind it), where to send it, and the credits. Nothing is sent anywhere by EITOX.
 /// </summary>
 public sealed partial class FeedbackViewModel : PageViewModel
@@ -31,7 +31,7 @@ public sealed partial class FeedbackViewModel : PageViewModel
         _kind = Kinds[0];
     }
 
-    public override string Title => "Feedback";
+    public override string Title => "Comentarios";
     public override string Glyph => "";
 
     public string VersionText => AppEdition.DisplayName;

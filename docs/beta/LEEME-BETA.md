@@ -18,7 +18,7 @@ Qué probar
 1. Sprays: crea un spray con una imagen (arrastrar, pegar o hacer clic), prueba «Eliminar fondo», texto, marco y
    «Fondo»; guárdalo y pulsa «Equipar en el juego». La primera vez que uses «Eliminar fondo», EITOX te pedirá
    descargar un modelo de IA de 176 MB (una sola vez; tus imágenes nunca salen de tu PC).
-2. ModLoader: marca mods de tu biblioteca y pulsa «Crear e instalar» para jugarlos en Versus.
+2. Mis mods: marca mods de tu biblioteca y pulsa «Crear e instalar» para jugarlos en Versus.
 3. Herramientas: cambia la mira, los glows o los binds y pulsa «Aplicar».
 4. Diagnóstico: comprueba si tu instalación tiene algún problema.
 
@@ -29,7 +29,7 @@ Si algo sale mal
 
 Enviar feedback
 ---------------
-Abre «Feedback» en el menú de la izquierda, elige qué quieres contar, escríbelo y pulsa «Copiar reporte». Pégalo en el
+Abre «Comentarios» en el menú de la izquierda, elige qué quieres contar, escríbelo y pulsa «Copiar reporte». Pégalo en el
 canal de la beta en Discord o envíaselo a Eito. Si es un error, adjunta la carpeta de «Abrir registros».
 
 Dónde guarda EITOX sus datos

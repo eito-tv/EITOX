@@ -495,7 +495,7 @@
                         <TextBlock Text="{Binding Glyph}" Style="{StaticResource Icon}" FontSize="{StaticResource FsXl}" Foreground="{StaticResource TextDim}" HorizontalAlignment="Center"/>
                     </Grid>
                     <StackPanel Margin="14,0,0,0" VerticalAlignment="Center">
-                        <TextBlock Text="Feedback" Style="{StaticResource Title}"/>
+                        <TextBlock Text="Comentarios" Style="{StaticResource Title}"/>
                         <TextBlock Text="Cuéntanos qué falla, qué no se entiende o qué te gustaría tener." Style="{StaticResource Dim}"/>
                     </StackPanel>
                 </StackPanel>
@@ -579,7 +579,7 @@
                                 <TextBlock Text="Cómo enviarlo" Style="{StaticResource Subtitle}"/>
                                 <TextBlock Text="{Binding ContactText}" TextWrapping="Wrap" Margin="0,6,0,10"/>
                                 <Button Style="{StaticResource Primary}" Command="{Binding OpenFeedbackChannelCommand}" HorizontalAlignment="Left" Margin="0,0,0,8"
-                                        Visibility="{Binding HasFeedbackUrl, Converter={StaticResource BoolVis}}" Content="Abrir canal de feedback"/>
+                                        Visibility="{Binding HasFeedbackUrl, Converter={StaticResource BoolVis}}" Content="Abrir canal de comentarios"/>
                                 <Button Command="{Binding OpenLogsCommand}" HorizontalAlignment="Left" ToolTip="Carpeta con el registro de lo que hizo EITOX; adjúntala si informas de un error">
                                     <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE838;" Style="{StaticResource Icon}" FontSize="{StaticResource FsS}" Margin="0,0,8,0"/><TextBlock Text="Abrir registros"/></StackPanel>
                                 </Button>

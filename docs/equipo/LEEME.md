@@ -40,7 +40,7 @@ Rutas dentro de `src/ModLoader.App/` salvo que se diga otra cosa:
 | Sprays | `Views/SprayCreatorPage.xaml`, `ViewModels/SprayCreatorViewModel.cs` |
 | Menú principal (fondos e íconos) | `Views/BackgroundsPage.xaml`, `ViewModels/BackgroundsViewModel.cs`, `BackgroundSlotViewModel.cs`, `MenuIconItemViewModel.cs` |
 | Herramientas | `Views/ToolsPage.xaml`, `ViewModels/ToolsViewModel.cs`, `ToolModules.cs` |
-| Juego, Diagnóstico, Actividad, Feedback | `Views/Pages.xaml`; `ViewModels/GameViewModel.cs` (Juego y Diagnóstico), `Shell.cs` (Actividad), `FeedbackViewModel.cs` |
+| Juego, Diagnóstico, Actividad, Comentarios | `Views/Pages.xaml`; `ViewModels/GameViewModel.cs` (Juego y Diagnóstico), `Shell.cs` (Actividad), `FeedbackViewModel.cs` |
 | Avisos propios y diálogos | `Views/EitoxDialog.xaml`, `Infrastructure/UiServices.cs` (`IDialogService`) |
 | Arrastrar para ordenar, menús desplegables | `Infrastructure/ListReorder.cs`, `Infrastructure/DropDown.cs` |
 | Textos de estado y explicaciones (con pruebas) | `src/ModLoader.Services/ModPresentation.cs`, `PackageGuide.cs` |

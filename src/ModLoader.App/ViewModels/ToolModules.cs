@@ -603,7 +603,7 @@ public sealed partial class CrosshairToolModule : AutoexecToolModule
         _shot.Tick += (_, _) => ShotTick();
     }
 
-    public override string ShortName => "Crosshair";
+    public override string ShortName => "Mira";
     public override bool UsesCrosshairIcon => true;
     public IReadOnlyList<Swatch> Palette => Swatch.Palette;
 

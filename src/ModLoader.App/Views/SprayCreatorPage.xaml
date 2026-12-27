@@ -1013,7 +1013,7 @@
             <!-- ===== Right: how it will look in the game, weight and light ===== -->
             <Border Grid.Column="4" Style="{StaticResource Card}">
               <DockPanel>
-                <!-- Main action, bottom right: «Habilitar Edición» on a locked spray, otherwise save («Guardar en carpeta de Sprays» / «Actualizar Spray») -->
+                <!-- Main action, bottom right: «Habilitar Edición» on a locked spray, otherwise save («Guardar spray» / «Actualizar spray») -->
                 <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
                     <Button Style="{StaticResource Primary}" Padding="16,12" HorizontalContentAlignment="Center" Command="{Binding EnableEditingCommand}"
                             Visibility="{Binding IsReadOnly, Converter={StaticResource BoolVis}}" AutomationProperties.Name="Habilitar Edición"

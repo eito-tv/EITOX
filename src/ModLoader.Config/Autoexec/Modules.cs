@@ -112,7 +112,7 @@ public sealed class CrosshairModule : AutoexecModule
     ];
 
     public override string Id => "crosshair";
-    public override string Name => "Crosshair (Mira)";
+    public override string Name => "Mira";
     public override string Summary => "Color, opacidad, grosor y si la mira se abre al disparar.";
     public override string Glyph => string.Empty;
     public override IReadOnlyList<CvarDef> Cvars => AllCvars;

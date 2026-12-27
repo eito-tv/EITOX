@@ -13,13 +13,6 @@
         </Grid>
     </DataTemplate>
 
-    <!-- «Próximamente» pill. -->
-    <DataTemplate x:Key="SoonPill">
-        <Border Style="{StaticResource Pill}" Background="{StaticResource Surface2}" BorderBrush="{StaticResource Border}">
-            <TextBlock Text="Próximamente" FontSize="{StaticResource FsXs}" Foreground="{StaticResource TextDim}"/>
-        </Border>
-    </DataTemplate>
-
     <!-- ===================== Inicio ===================== -->
     <DataTemplate DataType="{x:Type vm:HomeViewModel}">
         <ScrollViewer VerticalScrollBarVisibility="Auto">
@@ -42,12 +35,8 @@
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="34,0,0,0">
                             <Image Source="{StaticResource LogoImage}" Width="150" Height="150" RenderOptions.BitmapScalingMode="HighQuality"/>
                             <Border Width="1" Height="112" Background="{StaticResource ControlBorder}" Margin="26,0"/>
-                            <StackPanel VerticalAlignment="Center">
-                                <TextBlock Style="{StaticResource LogoText}">
-                                    <Run Text="EITO"/><Run Text="X" Foreground="{StaticResource Rainbow}"/>
-                                </TextBlock>
-                                <TextBlock Text="Gaming Suite para Left 4 Dead 2" FontSize="{StaticResource FsL}" Foreground="{StaticResource Text}" Margin="2,4,0,0"/>
-                            </StackPanel>
+                            <!-- The wall already says EITOX in graffiti: no second title on top of it. -->
+                            <TextBlock Text="Gaming Suite para Left 4 Dead 2" FontSize="{StaticResource FsL}" Foreground="{StaticResource Text}" VerticalAlignment="Center"/>
                         </StackPanel>
 
                         <!-- Real numbers from the library scan -->
@@ -67,8 +56,8 @@
 
                 <!-- Tools -->
                 <DockPanel Margin="2,24,0,12">
-                    <TextBlock Text="Herramientas" Style="{StaticResource Subtitle}" FontSize="{StaticResource FsL}"/>
-                    <TextBlock Text="Elige qué quieres hacer. Cada tarjeta abre su apartado." Style="{StaticResource Dim}" VerticalAlignment="Bottom" Margin="12,0,0,2"/>
+                    <TextBlock Text="¿Qué quieres hacer?" Style="{StaticResource Subtitle}" FontSize="{StaticResource FsL}"/>
+                    <TextBlock Text="Cada tarjeta abre su apartado." Style="{StaticResource Dim}" VerticalAlignment="Bottom" Margin="12,0,0,2"/>
                 </DockPanel>
                 <ItemsControl ItemsSource="{Binding Tools}">
                     <ItemsControl.ItemsPanel>
@@ -78,13 +67,12 @@
                         <DataTemplate DataType="{x:Type vm:HomeCard}">
                             <Button Style="{StaticResource CardButton}" Margin="0,0,12,12" Padding="18,16" MinHeight="148"
                                     Command="{Binding DataContext.OpenCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"
-                                    IsEnabled="{Binding Available}" AutomationProperties.Name="{Binding Title}">
+                                    AutomationProperties.Name="{Binding Title}">
                                 <DockPanel>
                                     <Grid DockPanel.Dock="Bottom" Margin="0,12,0,0">
-                                        <TextBlock FontWeight="SemiBold" Visibility="{Binding Available, Converter={StaticResource BoolVis}}">
-                                            <Run Text="{Binding ActionLabel, Mode=OneWay}"/><Run Text="  &#xE76C;" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource FsXs}"/>
+                                        <TextBlock FontWeight="SemiBold">
+                                            <Run Text="Entrar"/><Run Text="  &#xE76C;" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource FsXs}"/>
                                         </TextBlock>
-                                        <ContentControl ContentTemplate="{StaticResource SoonPill}" Visibility="{Binding Available, Converter={StaticResource Vis}, ConverterParameter=invert}" Focusable="False"/>
                                     </Grid>
                                     <StackPanel>
                                         <ContentControl Content="{Binding}" ContentTemplate="{StaticResource CardIcon}" HorizontalAlignment="Left" Focusable="False"/>
@@ -109,28 +97,23 @@
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="&#xE8FD;" Style="{StaticResource Icon}" FontSize="{StaticResource FsXl}" Foreground="{StaticResource TextDim}"/>
                                 <StackPanel Margin="12,0,0,0">
-                                    <TextBlock Text="Perfiles rápidos" Style="{StaticResource Subtitle}"/>
-                                    <TextBlock Style="{StaticResource Dim}" FontSize="{StaticResource FsXs}">
-                                        <Run Text="Aplica una configuración completa en un clic."/>
-                                        <Run Text="{Binding ProfilesText, Mode=OneWay}" Foreground="{StaticResource Text}"/>
-                                    </TextBlock>
+                                    <TextBlock Text="Tus paquetes" Style="{StaticResource Subtitle}"/>
+                                    <TextBlock Text="{Binding ProfilesText}" Style="{StaticResource Dim}" FontSize="{StaticResource FsXs}"/>
                                 </StackPanel>
                             </StackPanel>
                             <ItemsControl ItemsSource="{Binding Profiles}" Margin="0,14,0,0">
                                 <ItemsControl.ItemsPanel>
-                                    <ItemsPanelTemplate><UniformGrid Columns="4"/></ItemsPanelTemplate>
+                                    <ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate>
                                 </ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate DataType="{x:Type vm:HomeCard}">
                                         <Button Style="{StaticResource CardButton}" Background="{StaticResource Surface2}" Margin="0,0,10,0" Padding="12,14"
                                                 Command="{Binding DataContext.OpenCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"
-                                                IsEnabled="{Binding Available}" AutomationProperties.Name="{Binding Title}" HorizontalContentAlignment="Center">
+                                                AutomationProperties.Name="{Binding Title}" HorizontalContentAlignment="Center">
                                             <StackPanel HorizontalAlignment="Center">
                                                 <ContentControl Content="{Binding}" ContentTemplate="{StaticResource CardIcon}" HorizontalAlignment="Center" Focusable="False"/>
                                                 <TextBlock Text="{Binding Title}" FontWeight="SemiBold" Margin="0,10,0,2" HorizontalAlignment="Center"/>
                                                 <TextBlock Text="{Binding Description}" Style="{StaticResource Dim}" FontSize="{StaticResource FsXs}" TextAlignment="Center"/>
-                                                <ContentControl ContentTemplate="{StaticResource SoonPill}" HorizontalAlignment="Center" Margin="0,8,0,0" Focusable="False"
-                                                                Visibility="{Binding Available, Converter={StaticResource Vis}, ConverterParameter=invert}"/>
                                             </StackPanel>
                                         </Button>
                                     </DataTemplate>
@@ -150,7 +133,7 @@
                                     <DataTemplate DataType="{x:Type vm:HomeCard}">
                                         <Button Style="{StaticResource CardButton}" Background="{StaticResource Surface2}" Margin="0,0,0,8" Padding="12,9"
                                                 Command="{Binding DataContext.OpenCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"
-                                                IsEnabled="{Binding Available}" AutomationProperties.Name="{Binding Title}">
+                                                AutomationProperties.Name="{Binding Title}">
                                             <Grid>
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="34"/>
@@ -162,10 +145,7 @@
                                                     <TextBlock Text="{Binding Title}" FontWeight="SemiBold"/>
                                                     <TextBlock Text="{Binding Description}" Foreground="{StaticResource TextDim}" FontSize="{StaticResource FsXs}" TextTrimming="CharacterEllipsis"/>
                                                 </StackPanel>
-                                                <TextBlock Grid.Column="2" Text="&#xE76C;" Style="{StaticResource Icon}" FontSize="{StaticResource FsXs}" Foreground="{StaticResource TextDim}"
-                                                           Visibility="{Binding Available, Converter={StaticResource BoolVis}}"/>
-                                                <ContentControl Grid.Column="2" ContentTemplate="{StaticResource SoonPill}" Focusable="False"
-                                                                Visibility="{Binding Available, Converter={StaticResource Vis}, ConverterParameter=invert}"/>
+                                                <TextBlock Grid.Column="2" Text="&#xE76C;" Style="{StaticResource Icon}" FontSize="{StaticResource FsXs}" Foreground="{StaticResource TextDim}"/>
                                             </Grid>
                                         </Button>
                                     </DataTemplate>

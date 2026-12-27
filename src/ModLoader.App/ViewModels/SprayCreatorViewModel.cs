@@ -549,7 +549,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
 
     private bool CanPickForSlot => !IsReadOnly;
 
-    /// <summary>Changed since it was opened or saved: a spray of the list is then «Actualizar Spray».</summary>
+    /// <summary>Changed since it was opened or saved: a spray of the list is then «Actualizar spray».</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(SaveButtonText))]
     private bool _isDirty;
@@ -585,7 +585,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
 
     public bool CanEdit => HasImage && !IsReadOnly;
 
-    public string SaveButtonText => EditingName is not null && IsDirty ? "Actualizar Spray" : "Guardar en carpeta de Sprays";
+    public string SaveButtonText => EditingName is not null && IsDirty ? "Actualizar spray" : "Guardar spray";
 
     private EditorState SaveState() => new(
         [.. Slots.Select(s => new SlotState(s.Original, s.Base, s.Edits, s.Working, s.Placement, s.Group))],
@@ -744,7 +744,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
     {
         IsReadOnly = false;
         IsImageSelected = true;
-        Status = "Edición habilitada: mueve, escala o limpia la imagen y pulsa «Actualizar Spray».";
+        Status = "Edición habilitada: mueve, escala o limpia la imagen y pulsa «Actualizar spray».";
     }
 
     /// <summary>«Nuevo spray»: a clean «Estático» canvas with no name, whatever kind was being made before.</summary>
@@ -3128,7 +3128,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
 
     // ---------- Installing ----------
 
-    /// <summary>«Guardar en carpeta de Sprays»: saves the spray in the game format; a spray opened from the list is replaced.</summary>
+    /// <summary>«Guardar spray»: saves the spray in the game format; a spray opened from the list is replaced.</summary>
     [RelayCommand(CanExecute = nameof(CanInstall))]
     private Task Install() => RunAsync("Guardando spray", async () =>
     {

@@ -8,12 +8,8 @@ using ModLoader.Services;
 
 namespace ModLoader.App.ViewModels;
 
-/// <summary>A home page tile. Without an action it is shown as «Próximamente».</summary>
-public sealed record HomeCard(string Title, string Description, string Glyph, Func<Task>? Action, bool CrosshairIcon = false)
-{
-    public bool Available => Action is not null;
-    public string ActionLabel => Available ? "Entrar" : "Próximamente";
-}
+/// <summary>A home page tile: only what works today, never a placeholder (E10).</summary>
+public sealed record HomeCard(string Title, string Description, string Glyph, Func<Task> Action, bool CrosshairIcon = false);
 
 /// <summary>A public profile with its address; profiles without one are not listed (<see cref="Branding.UsableSocials"/>).</summary>
 public sealed record SocialLink(string Name, string Url)
@@ -32,39 +28,27 @@ public sealed partial class HomeViewModel : PageViewModel
         _shell = shell;
         Tools =
         [
-            new("ModLoader", "Instala, organiza y administra mods.", "", Go(() => _shell.Current = _shell.Library)),
-            new("Sprites", "Convierte imágenes en sprays e instálalos.", "", Go(() => _shell.Current = _shell.Sprays)),
-            new("HUD", "Personaliza la interfaz del juego.", "", null),
-            new("Crosshair", "Configura y personaliza la mira.", string.Empty, Go(() => _shell.OpenTools("crosshair")), CrosshairIcon: true),
+            new("Mis mods", "Instala, organiza y administra mods.", "", Go(() => _shell.Current = _shell.Library)),
+            new("Sprays", "Convierte imágenes en sprays e instálalos.", "", Go(() => _shell.Current = _shell.Sprays)),
+            new("Menú principal", "Cambia el fondo del menú con una imagen o un video.", "\uE7F4", Go(() => _shell.Current = _shell.Backgrounds)),
+            new("Mira", "Configura y personaliza la mira.", string.Empty, Go(() => _shell.OpenTools("crosshair")), CrosshairIcon: true),
             new("Autoexec", "Administra configuraciones y comandos.", "", Go(() => _shell.OpenTools(null))),
-            new("Optimización", "Ajustes orientados a FPS y estabilidad.", "", null),
             new("Herramientas", "Glows, binds, LERP, controles y más.", "", Go(() => _shell.Current = _shell.Tools)),
+            new("Configuración", "Tamaño de la interfaz, carpeta del juego y más.", "\uE713", Go(() => _shell.Current = _shell.Settings)),
             new("Eito", "Conoce a Eito y sigue sus redes.", "", Go(() => _shell.Current = _shell.Eito)),
         ];
 
-        // Only «Personalizado» exists today (the user's own mod packages); the presets are not implemented yet.
+        // Only the user's own mod packages exist today; the FPS and competitive presets are #19.
         Profiles =
         [
-            new("Casual", "Equilibrado y sencillo.", "", null),
-            new("Rendimiento FPS", "Máximos FPS y menos lag.", "", null),
-            new("Competitivo", "Mayor claridad y respuesta.", string.Empty, null, CrosshairIcon: true),
-            new("Personalizado", "Tus paquetes de mods guardados.", "", Go(() => _shell.Current = _shell.Packages)),
+            new("Paquetes de mods", "Guarda combinaciones de mods y cambia de una a otra.", "", Go(() => _shell.Current = _shell.Packages)),
         ];
 
         QuickActions =
         [
             new("Restaurar archivos del juego", "Analiza la instalación y repara lo que encuentre.", "", Go(() => _shell.Current = _shell.Diagnostics)),
             new("Volver a la configuración original", "gameinfo.txt y addonlist.txt como antes de EITOX.", "", RestoreOriginalsAsync),
-            new("Limpiar caché", "Elimina datos temporales de EITOX.", "", null),
         ];
-
-        // The Beta shows only what works today; «Próximamente» cards stay on the full build.
-        if (AppEdition.IsBeta)
-        {
-            Tools = [.. Tools.Where(t => t.Action is not null)];
-            Profiles = [.. Profiles.Where(t => t.Action is not null)];
-            QuickActions = [.. QuickActions.Where(t => t.Action is not null)];
-        }
 
         Socials = [.. Branding.UsableSocials.Select(s => new SocialLink(s.Name, s.Url))];
         State.LibraryReloaded += RefreshStats;
@@ -111,7 +95,7 @@ public sealed partial class HomeViewModel : PageViewModel
     }
 
     [RelayCommand]
-    private Task Open(HomeCard card) => card?.Action?.Invoke() ?? Task.CompletedTask;
+    private Task Open(HomeCard card) => card?.Action() ?? Task.CompletedTask;
 
     [RelayCommand]
     private void OpenSocial(SocialLink link) => Guard(() => Branding.Open(link?.Url));

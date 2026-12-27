@@ -354,7 +354,7 @@ public sealed partial class LibraryViewModel : PageViewModel
         }
     }
 
-    public override string Title => "ModLoader";
+    public override string Title => "Mis mods";
     public override string Glyph => "";
 
     public ObservableCollection<ModItemViewModel> Items { get; } = [];
