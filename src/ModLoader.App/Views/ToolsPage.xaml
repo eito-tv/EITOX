@@ -84,7 +84,7 @@
                     <ColumnDefinition Width="96"/>
                 </Grid.ColumnDefinitions>
                 <StackPanel VerticalAlignment="Center" Margin="0,0,14,0">
-                    <TextBlock Text="{Binding Label}" FontWeight="SemiBold"/>
+                    <TextBlock Text="{Binding Label}" FontWeight="SemiBold" TextWrapping="Wrap"/>
                     <TextBlock Text="{Binding Help}" Style="{StaticResource Dim}" FontSize="{StaticResource FsXs}"/>
                 </StackPanel>
                 <Slider Grid.Column="1" Minimum="{Binding Min}" Maximum="{Binding Max}" Value="{Binding Value}" SmallChange="{Binding Step}" LargeChange="{Binding Step}"
@@ -326,7 +326,7 @@
                                     </Style>
                                 </Button.Style>
                                 <StackPanel>
-                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
+                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap"/>
                                     <TextBlock Text="{Binding Tagline}" FontSize="{StaticResource FsXs}">
                                         <TextBlock.Style>
                                             <Style TargetType="TextBlock">
