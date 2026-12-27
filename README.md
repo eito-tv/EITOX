@@ -46,8 +46,9 @@ powershell -ExecutionPolicy Bypass -File build.ps1
 Ejecuta las pruebas (`-SkipTests` las omite) y genera:
 - `build/publish/EITOX/EITOX.exe` (app autónoma, sin dependencias);
 - `build/publish/EITOX/eitox-cli.exe` (CLI);
-- `build/installer/EITOX-Setup-<versión>.exe` (instalador por usuario);
-- una copia lista para usar en `Escritorio\EITOX_Builds\EITOX-<versión>`: `build.ps1` pasa `-p:EitoxCopyBuild=true` a las pruebas. Un `dotnet build -c Release` a mano no copia nada salvo que añadas ese mismo parámetro.
+- `build/installer/EITOX-Setup-<versión>.exe` (instalador por usuario).
+
+No deja copias fuera de `build/`. Si quieres una en `Escritorio\EITOX_Builds\EITOX-<versión>`, compila con `dotnet build -c Release -p:EitoxCopyBuild=true`.
 
 La versión se cambia en un solo sitio: `<Version>` en `Directory.Build.props`. El instalador y el User-Agent la toman de ahí.
 

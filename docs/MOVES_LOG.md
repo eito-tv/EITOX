@@ -2,6 +2,49 @@
 
 Movimientos de carpetas y archivos del proyecto, el más reciente arriba. Las rutas personales se escriben como `%USERPROFILE%`; `<repo>` es la carpeta del repositorio y `<archivo>` es `<repo>\..\_archive-ModLoader` (fuera del repositorio desde el 2026-11-26).
 
+## 2026-12-27 — Una sola copia de EITOX en el equipo de Eito
+
+**Motivo:** lo pidió Eito: solo la última versión, sin copias viejas. Queda `%USERPROFILE%\Desktop\EITOX.exe`, que crea y renueva `C:\Proyectos\EITOX\actualizar-escritorio.ps1` desde `origin/main`.
+
+| Qué | Destino |
+|---|---|
+| `C:\Proyectos\EITOX\Builds\` e `Instaladores\` | Papelera |
+| `<archivo>\2026-11-02_builds-anteriores` (0.1.0 a 0.4.0) | Papelera |
+| `<repo>\build` (se regenera) | Papelera |
+| `C:\Respaldos\_respaldo-ModLoader-2026-12-10\escritorio-EITOX-2026-11-27` (solo un `EITOX.exe`) | Papelera |
+| `%USERPROFILE%\Downloads\EITOX-Setup-0.6.0-beta.1.exe` y `beta.2.exe` | Papelera |
+| `%LOCALAPPDATA%\Programs\EITOX` (beta.2 instalada) y su acceso del menú Inicio | Papelera; retirada su entrada de «Aplicaciones instaladas» |
+| En `C:\Respaldos\EITOX-migracion-2026-12-15\copia\`: `ModLoader\build`, `ModLoader-alto\build` y las compilaciones e instalador de `EITOX_Builds` | Papelera; el resto del respaldo, igual (3.281 archivos) |
+| `C:\workspace\EITOX-UI` (propuesta de interfaz del 2026-12-15, sin aplicar) | Parche, capturas y nota en `<archivo>\2026-12-15_propuesta-interfaz`; el resto, a la Papelera |
+| Worktree `C:\Proyectos\EITOX\repo-alto` | `git worktree remove`; su rama queda como etiqueta `archivo/fix/revision-juan-49-alto` |
+| `<repo>\docs\archivo\` (`cambios-historico.md` y `contexto-v0.5.md`, nunca estuvieron en git) | `<archivo>\2026-12-27_docs-historicos\`, mismo SHA-256 |
+
+**Sin tocar:** `%LOCALAPPDATA%\EITOX` (688 archivos antes y después), `reference/`, el stash y el código, historial, notas y `reference\` del respaldo `C:\Respaldos\EITOX-migracion-2026-12-15`.
+
+**Cómo deshacerlo:** restaurar desde la Papelera; el worktree, con `git worktree add -b fix/revision-juan-49-alto ..\repo-alto archivo/fix/revision-juan-49-alto`.
+
+## 2026-12-15 — El proyecto en una sola carpeta en el equipo de Eito
+
+**Antes de mover:** `main` en `a38cf3c`, al día con `origin/main`; 1 stash y archivos sin seguimiento en `docs/`. Respaldo completo fuera del proyecto (`C:\Respaldos\EITOX-migracion-2026-12-15\`): copia de todo lo que se movía comprobada archivo por archivo con SHA-256, `git bundle --all` (50 referencias, incluido `refs/stash`) y el estado de git antes y después. Nada pasó por git: es un cambio de carpetas del equipo, no del repositorio.
+
+| # | Origen | Destino | Archivos | Motivo |
+|---|---|---|---:|---|
+| 1 | `C:\REA-Projects\software\ModLoader` | `C:\Proyectos\EITOX\repo` | 6.836 | Una sola carpeta de trabajo, ruta corta y junto a los demás proyectos. Mismo disco: renombrado, sin copia |
+| 2 | `C:\REA-Projects\software\ModLoader-alto` (worktree de `fix/revision-juan-49-alto`) | `C:\Proyectos\EITOX\repo-alto` | 926 | Va con el repo; enlace rehecho con `git worktree repair` |
+| 3 | `C:\REA-Projects\software\_archive-ModLoader` | `C:\Proyectos\EITOX\_archive-ModLoader` | 80 | Sigue siendo `<repo>\..\_archive-ModLoader`, como dice `FLUJO_TRABAJO.md` |
+| 4 | `C:\REA-Projects\software\_respaldo-ModLoader-2026-12-10` | `C:\Respaldos\_respaldo-ModLoader-2026-12-10` | 12 | Respaldo: fuera del proyecto |
+| 5 | `%USERPROFILE%\Desktop\EITOX_Builds\EITOX-<versión>` (0.5.0, 0.6.0, 0.6.0-beta.1) | `C:\Proyectos\EITOX\Builds\` | 69 | Compilaciones fuera del repo |
+| 6 | `%USERPROFILE%\Desktop\EITOX_Builds\EITOX-Setup-0.5.0.exe` | `C:\Proyectos\EITOX\Instaladores\` | 1 | Instaladores aparte |
+| 7 | `%USERPROFILE%\Desktop\EITOX_Builds\pruebas-menu-principal` | `C:\Proyectos\EITOX\Pruebas\` | 5 | Material de pruebas manuales |
+
+**Ediciones:** ninguna de código. Fuera de git: variable de usuario `EitoxBuildsDir=C:\Proyectos\EITOX\Builds` (la lee `ModLoader.App.csproj`; sin ella sigue siendo `Escritorio\EITOX_Builds`, así que nada cambia para el resto del equipo), `CLAUDE.local.md` y la memoria local de Claude Code copiada a la clave de la nueva ruta.
+
+**Verificación:** los 7.929 archivos movidos tienen el mismo SHA-256 que antes; `git fsck` sin errores; referencias, stash, estado y configuración de git iguales salvo las rutas de los worktrees. `dotnet test` 599/599 antes y después; `build.ps1` completo (pruebas Release, publicación e instalador) sin errores; `EITOX.exe --screenshots` con `EITOX_DATA` y un `L4D2_DIR` de prueba genera las 22 capturas.
+
+**Sin mover:** quedan vacías y sin borrar `C:\REA-Projects\software` y `%USERPROFILE%\Desktop\EITOX_Builds`, y la memoria y sesiones antiguas de Claude Code en su clave anterior.
+
+**Cómo deshacerlo:** devolver cada destino a su origen con `Move-Item`, ejecutar `git -C C:\REA-Projects\software\ModLoader worktree repair C:\REA-Projects\software\ModLoader-alto` y borrar la variable `EitoxBuildsDir`. Si algo faltara, la copia y el bundle del respaldo lo recuperan.
+
 ## 2026-12-06 — Un solo sitio para documentos y `AGENTS.md` como contexto
 
 **Antes de mover:** rama `docs/estructura-final` desde `main` (`c76c584`), limpia. Todo con `git mv` (historial conservado); nada sale del repositorio.
