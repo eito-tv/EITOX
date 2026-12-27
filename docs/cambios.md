@@ -15,6 +15,18 @@ Aquí quedan las dos últimas semanas. Las entradas anteriores están, sin cambi
 
 ---
 
+## 2026-12-27 — Inicio y nombres en español (DU26, cierra E10)
+Claude Code (Opus 5.6) para Eito · fix/arreglos-inicio (sale de feat/piel-refugio) · 3 commits
+- Encargo `2026-11-26-arreglos-rapidos-inicio.md`. Un solo nombre por cosa: «Mis mods» (antes ModLoader, como dice DU8), «Sprays», «Mira» y «Comentarios», también en el instalador y en los textos de la beta. En el editor de sprays, «Guardar spray» y «Actualizar spray».
+- Inicio sin «Próximamente»: fuera HUD, Optimización, los tres perfiles sin hacer (#19) y «Limpiar caché». En su sitio, «Menú principal» y «Configuración», que ya existen y no se veían desde Inicio. La sección se llama «¿Qué quieres hacer?» y «Perfiles rápidos» pasa a «Tus paquetes».
+- Portada: queda la pintada «EITOX» y se quita el título repetido. El pie de la barra lateral se lee entero.
+- LERP: «Paquetes de margen (cl_interp_ratio)» salía cortado; ahora pasa de línea, igual que los nombres de las opciones.
+- Va sobre `feat/piel-refugio` (#90) porque los dos tocan las mismas líneas de cuatro archivos: así Juan no tiene que resolver choques.
+- Validación: `dotnet test` 605/605; 28 capturas a 1920x1032, 1536x826 y 1280x672 (una pantalla 1080p a 100, 125 y 150 %) antes y después, y Herramientas a 1280x672. Son tamaños de ventana equivalentes, no monitores con ese escalado. [Antes y después](auditorias/inicio-2026-12-27/antes-despues.png).
+- Pendiente: visto bueno de Juan a la portada sin el título en Silkscreen.
+
+---
+
 ## 2026-12-22 — Piel «El Refugio» en toda la app, lista para revisar (DU17, DU18)
 Claude Code (Opus 5.6) para Juan · feat/piel-refugio · PR en borrador, sin fusionar hasta que Eito apruebe
 - La piel de la prueba de concepto llega a todas las páginas, ventanas y diálogos: colores, esquinas y tamaños de letra salen de `Theme.xaml`. Fuera el violeta y los brillos; el arcoíris queda solo en el logo y en «Jugar» (antes lo llevaban otros botones y «Jugar» no); Silkscreen, solo en títulos de página y logo.

@@ -1,8 +1,9 @@
 # Estado de EITOX
 
-*Actualizado: 2026-12-22*
+*Actualizado: 2026-12-27*
 
 ## Última sesión
+- **2026-12-27 · Inicio y nombres en español** (DU26, rama `fix/arreglos-inicio`, sobre #90): «Mis mods», «Sprays», «Mira» y «Comentarios»; Inicio sin «Próximamente» (cierra E10), con «Menú principal» y «Configuración»; sin el título repetido en la portada. `dotnet test` 605/605. Se fusiona después de #90. Detalle en [docs/cambios.md](docs/cambios.md).
 - **2026-12-22 · Piel «El Refugio» en toda la app** (DU17, DU18, rama `feat/piel-refugio`, PR en borrador): todas las páginas y ventanas con la misma piel, licencias de las fuentes incluidas y sin código de medición. No se fusiona hasta que Eito apruebe; la sesión con jugadores (DU19) sigue pendiente. Falta el alto contraste (DU21). Detalle en [docs/cambios.md](docs/cambios.md).
 - **2026-12-22 · Kit de la sesión con jugadores al día** (DU19, rama `docs/kit-sesion`): `main` (la beta.3 publicada) y la piel sobre beta.3, las dos en edición Beta, con las 7 tareas ya posibles; el kit del día 16 tenía fallos y no debe usarse. En la piel, el botón de las tarjetas ya no sale cortado a 125 %. Falta reclutar de 3 a 5 jugadores. Detalle en [docs/cambios.md](docs/cambios.md).
 - **2026-12-21 · Beta 0.6.0-beta.3 publicada para testers** (rama `chore/publicar-beta3`): Eito aprobó la versión, con Configuración (DU23) y los créditos (DU24, cerrada); lo comunicó Juan. Etiqueta `v0.6.0-beta.3` e instalador de la edición Beta en `..\_archive-ModLoader\2026-12-21_release-v0.6.0-beta.3\`. Falta entregarlo a los testers y probar «Jugar» con Steam real. Detalle en [docs/cambios.md](docs/cambios.md).
@@ -76,10 +77,9 @@ Checklist en el issue #15 (estado arriba).
 ## Pendientes fuera de la v0.6.0
 - Rediseño «El Refugio» (0.7): se construye después de publicar la beta 0.6.0, con un encargo por pantalla. Plan: [docs/planes/rediseno-refugio-0.7.md](docs/planes/rediseno-refugio-0.7.md). Dirección «Minimalismo temático» aceptada (DU17 a DU21, 2026-12-10; [auditoría de interfaz](docs/auditorias/auditoria-ui-2026-12-06.md)); sección «Configuración» con accesibilidad (DU23).
 - Paquete instalado sin guardar: desde `99feca5` (2026-11-03) «Crear paquete» en ModLoader ya no lo guarda en Paquetes (se quitó a propósito; ver F-8 en la auditoría del 2026-11-03). Hoy se guarda con «Guardar el paquete instalado». Meta 0.7: el paquete instalado siempre está guardado (DU9). Volver a guardarlo solo escribe en Modpacks: PR aparte con revisión de Juan.
-- Textos cortados que quedan: la opción «Respuesta rápida» de LERP en Herramientas.
 - Fondos del menú fuera de la regla de escritura: `MenuBackgroundService` escribe en `left4dead2\media` con su propio mecanismo (copias `.staged`/`.previous` y `BackupStore`), no con `TransactionJournal`, y AGENTS.md y el ADR 0002 dicen que solo `Install`, `Config` y `Sprays` escriben en el juego, siempre por el diario. Decidir si se amplía la regla (con el porqué) o se pasa al diario. Responsables: Eito y Juan.
 - Bug #38: Diagnóstico no avisa de un paquete montado con mods que ya no están en la biblioteca.
-- E4 (escalado al 150 %), A16 (`GetPreviewAsync` y `DependencyResolver` sin uso), C1 (tamaño de `SprayCreatorViewModel`), E10 («Próximamente» de Inicio): [auditoría §6.3](docs/auditorias/auditoria-2026-11-13.md).
+- E4 (escalado al 150 %), A16 (`GetPreviewAsync` y `DependencyResolver` sin uso), C1 (tamaño de `SprayCreatorViewModel`): [auditoría §6.3](docs/auditorias/auditoria-2026-11-13.md).
 - E-8 (descarga del modelo a un servicio) y E-18 (probar en partida), de #48.
 - Detección de mods locales (§5.4 del `CONTEXTO_PARA_CLAUDE.md` ya archivado): las carpetas dentro de `addons\` y los VPK renombrados (`.vpk.disabled`) no entran en la biblioteca, solo salen como aviso, y `LocalResourceClassifier` es estricto a propósito. Ampliarlo requiere evidencia de que el juego los carga.
 - Mejoras abiertas: #19 perfiles de juego, #21 guardado manual de paquetes, #22 disposición de Herramientas.
