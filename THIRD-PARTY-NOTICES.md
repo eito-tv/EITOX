@@ -17,6 +17,12 @@ aplicación, en la carpeta `licencias`.
 - Licencia: MIT. Copyright (c) .NET Foundation and Contributors.
 - Archivos: `licencias/CommunityToolkit.Mvvm-LICENSE.txt`, `licencias/CommunityToolkit.Mvvm-ThirdPartyNotices.txt`.
 
+### NAudio 2.2.1
+- Paquetes `NAudio.Wasapi` y `NAudio.Core` — https://github.com/naudio/NAudio
+- Licencia: MIT. Copyright (c) Mark Heath y colaboradores.
+- Uso: convertir la canción y los sonidos que elige el jugador al formato del menú del juego, con los códecs de Windows.
+- Archivo: `licencias/NAudio-LICENSE.txt`.
+
 ### System.IO.Hashing 10.0.16
 - Paquete de Microsoft del repositorio de .NET — https://github.com/dotnet/dotnet
 - Licencia: MIT. Copyright (c) .NET Foundation and Contributors.

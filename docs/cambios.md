@@ -15,6 +15,30 @@ Aquí quedan las dos últimas semanas. Las entradas anteriores están, sin cambi
 
 ---
 
+## 2026-12-28 — «Menú del juego», «Califica nuestra app» y saltar la intro
+Claude Code (Opus 5.6) para Eito · feat/refugio-animado (PR 94, en borrador) · varios commits
+- «Fondos» pasa a ser «Menú del juego» (DU29): fondo, imagen al abrir, íconos, canción y sonidos. Los huecos vacíos enseñan el original y los pasos. Avisa si un mod suelto cambia lo mismo.
+- Música (DU31): al abrir suena una vez «Pray for Death», la del refugio al empezar un capítulo; después, las canciones del menú. Entrada más baja y un botón para elegir cuándo cambia el escenario.
+- «Califica nuestra app» (DU32), debajo de «Reparar»: pasos para dar la estrella en GitHub y cuántas lleva.
+- Página de Eito nueva: el escenario de Inicio detrás, un cuadro de diálogo («¿Tienes dudas o quisieras participar agregando algo? ¡Contáctame! :)») que lleva a su Discord, y sus redes en fichas iguales.
+- Personalizar: «Ver autoexec» pasa abajo a la izquierda, con vuelta en el mismo sitio.
+- «Jugar» cierra EITOX de serie y puede saltar la intro (DU30).
+- Sprays: tres pasos numerados, explicación de cada tipo y herramientas solo cuando ya hay imagen.
+- Dependencia nueva: NAudio 2.2.1 (MIT), para convertir audio con los códecs de Windows.
+- Validación: `dotnet test` 793/793. La música, en la app abierta: «Pray for Death» al entrar y, a los 32 s, la del menú. En un juego de prueba, puestos desde la pantalla una imagen PNG, una canción M4A y un sonido MP3: el addon sale con el formato del original y, al volver atrás, desaparece. La música sigue sonando minimizado (sesión de audio activa, con señal). CPU: 0,2 % con la ventana detrás de otras y 0,1 % minimizado; memoria, 121 MB.
+- Pendiente: el repositorio es privado; mientras lo sea, los jugadores no pueden abrirlo ni darle estrella, y la página lo dice. Verlo en el juego real (canción, sonidos, imagen al abrir, `-novid`, contornos animados) y medir CPU con la ventana delante.
+
+## 2026-12-28 — Segunda vuelta de «El Refugio»: mapas, Personalizar y Reparar
+Claude Code (Opus 5.6) para Eito · feat/refugio-animado (PR 94, en borrador) · varios commits
+- Diez escenarios de mapas en Inicio, cada uno con su canción; menú lateral decorado según el mapa; entrada nueva con «LEFT 4 DEAD 2» pintado; redes como botones; el spray se puede ocultar.
+- Ajustes: la música puede seguir con EITOX minimizado (apagado de serie).
+- «Personalizar» con tres vistas: Fácil, Todas las opciones y Ver autoexec (editar, copiar, reemplazar, borrar con copia, abrir su carpeta). Contornos con parpadeo y arcoíris, sobre personajes pixel propios.
+- «Reparar»: lista de lo revisado, «O dime qué te pasa» y vuelta a un momento anterior.
+- Corregido: con el juego a medio instalar, EITOX decía que el juego no conocía comandos buenos.
+- Para Juan: Eito pidió personajes, infectados y letreros de los mapas en pixel art (cambia DU7). Todo es dibujo propio, sin archivos de Valve; anotado en DUDAS.md.
+- Validación: `dotnet test` 760/760 y capturas a 1024x600 y 1280x752, con datos y juego de prueba.
+- Pendiente: probar con el juego real (contornos animados incluidos), y lo que sigue en la entrada de arriba.
+
 ## 2026-12-27 — «El Refugio» en toda la app, con sonido y música del juego (DU28)
 Claude Code (Opus 5.6) para Eito · feat/refugio-animado (PR en borrador) · 8 commits
 - Parte de `fix/arreglos-inicio` (#92, que trae #90) y une #93 y #91. Resuelve el conflicto de #90 con `main`.

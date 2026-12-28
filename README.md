@@ -11,9 +11,10 @@ EITOX (antes «ModLoader») es un gestor de mods para **Left 4 Dead 2** en Windo
 - **Juego:** detección por Steam, copias de seguridad automáticas, «estado original» que nunca se borra, restauración y recuperación de operaciones interrumpidas.
 - **Personalizar** (antes «Herramientas»): gestor de `autoexec.cfg` por bloques, mira, cámara en tercera persona y ajustes visuales.
 - **Sprays:** creador con lienzo de 256×256 (mover y escalar), quitar fondo, recorte de márgenes, GIF animados y conversión propia a VTF (DXT1/DXT5, tamaño automático hasta 510 KB). Instala en el formato del menú del juego y gestiona la carpeta `left4dead2\sprays` («Mis Sprays»).
-- **Fondos** (antes «Menú principal»): hasta 5 fondos propios (imagen o video) para el menú del juego, con editor y vista previa, e íconos propios para los modos del menú. «Volver al fondo original» deja los del juego idénticos.
+- **Menú del juego** (antes «Fondos»): hasta 5 fondos propios (imagen o video), la imagen que sale al abrir el juego, los íconos de los modos, la canción del menú y sus sonidos. Enseña los originales y todo se puede devolver a como lo trae el juego.
+- **Al jugar:** EITOX se cierra solo (se puede dejar abierto o minimizado en «Ajustes») y puede saltar la intro del juego.
 - **Reparar** (antes «Diagnóstico», «Juego» y «Actividad»): rutas de carga rotas, huérfanos, VPK dañados, permisos, espacio en disco y cierres del juego, cada uno con su reparación reversible; copias para volver atrás, papelera e historial.
-- **Sonido y música:** EITOX usa los sonidos y la música del menú de tu propio Left 4 Dead 2; no incluye ningún archivo de Valve. Se apagan en «Ajustes» y se callan solos mientras juegas.
+- **Sonido y música:** EITOX usa los sonidos y la música (la del refugio y las del menú) de tu propio Left 4 Dead 2; no incluye ningún archivo de Valve. Se apagan en «Ajustes» y se callan solos mientras juegas.
 
 ## Principios de seguridad
 1. Antes de modificar un archivo del juego se crea una copia verificada por SHA-256.

@@ -10,7 +10,7 @@ src/ModLoader.Services     Fachada única para App y CLI
 src/ModLoader.Install      Único motor que escribe en el juego (con Config y Sprays)
 src/ModLoader.Library      Escaneo, conflictos, clasificación Versus
 src/ModLoader.Modpacks     Paquetes de mods (.mlpack)
-src/ModLoader.Backgrounds  Fondos e íconos del menú principal del juego
+src/ModLoader.Backgrounds  Menú del juego: fondos, imagen al abrir, íconos, canción y sonidos
 src/ModLoader.Vpk          Lectura, validación y fusión de VPK
 src/ModLoader.Backup       Transacciones con diario y respaldos
 src/ModLoader.Core         Rutas, escritura atómica, KeyValues, addonlist
@@ -42,7 +42,9 @@ Rutas dentro de `src/ModLoader.App/` salvo que se diga otra cosa:
 | Choques entre mods | `Views/ConflictsWindow.xaml`, `ViewModels/ConflictResolutionViewModel.cs` |
 | Resumen antes de crear el paquete | `Views/PackageSummaryWindow.xaml` |
 | Sprays | `Views/SprayCreatorPage.xaml`, `ViewModels/SprayCreatorViewModel.cs` |
-| Fondos (fondo del menú e íconos) | `Views/BackgroundsPage.xaml`, `ViewModels/BackgroundsViewModel.cs`, `BackgroundSlotViewModel.cs`, `MenuIconItemViewModel.cs` |
+| Menú del juego (fondo, al abrir, íconos, música y sonidos) | `Views/BackgroundsPage.xaml`, `ViewModels/BackgroundsViewModel.cs` y `BackgroundsViewModel.Look.cs`, `MenuPartViewModel.cs`, `BackgroundSlotViewModel.cs`, `MenuIconItemViewModel.cs` |
+| Página de Eito | `Views/EitoPage.xaml`, `EitoViewModel` en `ViewModels/HomeViewModel.cs`; los enlaces, en `Infrastructure/Branding.cs` |
+| Califica nuestra app | `Views/RatePage.xaml`, `ViewModels/RateViewModel.cs`; la cuenta de estrellas, en `src/ModLoader.Services/ProjectStars.cs` (con pruebas) |
 | Personalizar | `Views/ToolsPage.xaml`, `ViewModels/ToolsViewModel.cs`, `ToolModules.cs` |
 | Reparar | `Views/Pages.xaml`; `ViewModels/RepairViewModel.cs` (las pestañas), `GameViewModel.cs` (Revisión, y Copias y papelera), `Shell.cs` (Historial) |
 | Ajustes, Opinar | `Views/Pages.xaml`; `ViewModels/SettingsViewModel.cs`, `FeedbackViewModel.cs` |

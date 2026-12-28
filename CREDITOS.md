@@ -27,7 +27,7 @@ la dirección del proyecto se hicieron dentro del proyecto, por su creador.
 | Paleta del banner | Colores de los escenarios del kit y de la web de EITO (eito-tv.github.io) | Propiedad de Eito |
 
 ## Componentes de terceros
-.NET y WPF (MIT), CommunityToolkit.Mvvm (MIT), ONNX Runtime (MIT) y el modelo anime-segmentation de SkyTNT (Apache-2.0,
+.NET y WPF (MIT), CommunityToolkit.Mvvm (MIT), NAudio (MIT), ONNX Runtime (MIT) y el modelo anime-segmentation de SkyTNT (Apache-2.0,
 se descarga aparte). Detalle en `THIRD-PARTY-NOTICES`.
 
 ## Comunidad

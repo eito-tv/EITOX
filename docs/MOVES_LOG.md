@@ -13,7 +13,7 @@ Movimientos de carpetas y archivos del proyecto, el más reciente arriba. Las ru
 
 **Se conserva:** `EITOX-todas-las-refs.bundle` (todo el historial, verificado), los inventarios, las notas y `copia\claude-proyecto`. De `reference/`, que no está en git, queda solo la copia de `<repo>`.
 
-**Cómo deshacerlo:** restaurar desde la Papelera.
+**Sin vuelta atrás:** el mismo día Eito pidió vaciar de la Papelera todo lo de EITOX (26 elementos, 7,3 GB), también lo de la entrada siguiente. El código y el historial siguen en git y en el bundle.
 
 ## 2026-12-27 — Una sola copia de EITOX en el equipo de Eito
 
@@ -34,7 +34,7 @@ Movimientos de carpetas y archivos del proyecto, el más reciente arriba. Las ru
 
 **Sin tocar:** `%LOCALAPPDATA%\EITOX` (688 archivos antes y después), `reference/`, el stash y el código, historial, notas y `reference\` del respaldo `C:\Respaldos\EITOX-migracion-2026-12-15`.
 
-**Cómo deshacerlo:** restaurar desde la Papelera; el worktree, con `git worktree add -b fix/revision-juan-49-alto ..\repo-alto archivo/fix/revision-juan-49-alto`.
+**Cómo deshacerlo:** lo de la Papelera ya se borró para siempre (ver la entrada anterior); el worktree, con `git worktree add -b fix/revision-juan-49-alto ..\repo-alto archivo/fix/revision-juan-49-alto`.
 
 ## 2026-12-15 — El proyecto en una sola carpeta en el equipo de Eito
 
