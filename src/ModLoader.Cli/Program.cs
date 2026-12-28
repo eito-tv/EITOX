@@ -9,7 +9,7 @@ namespace ModLoader.Cli;
 
 internal static class Program
 {
-    private static int Main(string[] args)
+    internal static int Main(string[] args)
     {
         Console.OutputEncoding = System.Text.Encoding.UTF8;
         try
@@ -28,6 +28,13 @@ internal static class Program
         catch (ModLoaderException ex)
         {
             Console.Error.WriteLine($"[{ex.Code}] {ex.Message}");
+            return 2;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or HttpRequestException)
+        {
+            // A file another program keeps open (the game with the Versus package), no permission or no connection: a message
+            // and an exit code, like the errors above, instead of an unhandled exception.
+            Console.Error.WriteLine($"No se pudo completar la operación: {ex.Message}");
             return 2;
         }
     }

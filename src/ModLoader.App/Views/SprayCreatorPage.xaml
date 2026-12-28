@@ -281,9 +281,9 @@
                             </StackPanel>
                         </Button>
 
-                        <TextBlock Text="Nombre del spray (obligatorio)" Margin="0,12,0,4"/>
+                        <TextBlock Text="Nombre del spray" Margin="0,12,0,4"/>
                         <TextBox Text="{Binding SprayName, UpdateSourceTrigger=PropertyChanged}" IsReadOnly="{Binding IsReadOnly}" AutomationProperties.Name="Nombre del spray"
-                                 ToolTip="Obligatorio: es el nombre del archivo en la carpeta de sprays"/>
+                                 ToolTip="Es el nombre del archivo en la carpeta de sprays. Si lo dejas vacío, «Guardar y equipar» pone uno libre"/>
                     </StackPanel>
                 </Border>
 
@@ -1013,9 +1013,9 @@
             <!-- ===== Right: how it will look in the game, weight and light ===== -->
             <Border Grid.Column="4" Style="{StaticResource Card}">
               <DockPanel>
-                <!-- Main action, bottom right: «Habilitar Edición» on a locked spray, otherwise save («Guardar spray» / «Actualizar spray») -->
+                <!-- Main action, bottom right: «Habilitar Edición» on a locked spray, otherwise «Guardar y equipar» and, below, save only («Guardar en carpeta de Sprays» / «Actualizar Spray») -->
                 <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
-                    <Button Style="{StaticResource Primary}" Padding="16,12" HorizontalContentAlignment="Center" Command="{Binding EnableEditingCommand}"
+                    <Button Style="{StaticResource Primary}" Padding="16,12" Margin="0" HorizontalContentAlignment="Center" Command="{Binding EnableEditingCommand}"
                             Visibility="{Binding IsReadOnly, Converter={StaticResource BoolVis}}" AutomationProperties.Name="Habilitar Edición"
                             ToolTip="El spray está en modo lectura: pulsa para moverlo o editarlo">
                         <StackPanel Orientation="Horizontal">
@@ -1023,19 +1023,29 @@
                             <TextBlock Text="Habilitar Edición" FontSize="{StaticResource FsL}"/>
                         </StackPanel>
                     </Button>
-                    <Button Style="{StaticResource Primary}" Padding="16,12" HorizontalContentAlignment="Center" Command="{Binding InstallCommand}"
+                    <!-- «Guardar y equipar»: from the picture to your spray in the game in one click -->
+                    <Button Style="{StaticResource Primary}" Padding="16,12" Margin="0" HorizontalContentAlignment="Center" Command="{Binding InstallAndEquipCommand}"
+                            Visibility="{Binding IsReadOnly, Converter={StaticResource Vis}, ConverterParameter=invert}"
+                            AutomationProperties.Name="Guardar y equipar" ToolTipService.ShowOnDisabled="True"
+                            ToolTip="Guarda el spray y lo deja puesto en Left 4 Dead 2. Si no tiene nombre, EITOX le pone uno libre">
+                        <DockPanel>
+                            <TextBlock Text="&#xE73E;" Style="{StaticResource Icon}" FontSize="{StaticResource FsL}" Foreground="{StaticResource ActionText}" Margin="0,0,10,0"/>
+                            <TextBlock Text="Guardar y equipar" FontSize="{StaticResource FsL}" TextWrapping="Wrap" TextAlignment="Center" VerticalAlignment="Center"/>
+                        </DockPanel>
+                    </Button>
+                    <Button Padding="16,9" Margin="0,8,0,0" HorizontalContentAlignment="Center" Command="{Binding InstallCommand}"
                             Visibility="{Binding IsReadOnly, Converter={StaticResource Vis}, ConverterParameter=invert}"
                             AutomationProperties.Name="{Binding SaveButtonText}">
                         <!-- DockPanel, not a horizontal StackPanel: in the narrow column at 1280 px the label wraps instead of being cut. -->
                         <DockPanel>
-                            <TextBlock Text="&#xE74E;" Style="{StaticResource Icon}" FontSize="{StaticResource FsL}" Foreground="{StaticResource ActionText}" Margin="0,0,10,0"/>
-                            <TextBlock Text="{Binding SaveButtonText}" FontSize="{StaticResource FsL}" TextWrapping="Wrap" TextAlignment="Center" VerticalAlignment="Center"/>
+                            <TextBlock Text="&#xE74E;" Style="{StaticResource Icon}" FontSize="{StaticResource FsM}" Margin="0,0,10,0"/>
+                            <TextBlock Text="{Binding SaveButtonText}" FontSize="{StaticResource FsM}" TextWrapping="Wrap" TextAlignment="Center" VerticalAlignment="Center"/>
                         </DockPanel>
                     </Button>
                     <TextBlock Text="{Binding MissingText}" FontSize="{StaticResource FsXs}" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" 
                                Margin="0,6,0,0" Foreground="{StaticResource Warn}" AutomationProperties.Name="Qué falta"
                                Visibility="{Binding MissingText, Converter={StaticResource Vis}}"/>
-                    <TextBlock Text="Escribe un nombre para poder guardarlo" FontSize="{StaticResource FsXs}" HorizontalAlignment="Center" Margin="0,6,0,0">
+                    <TextBlock Text="Sin nombre, «Guardar y equipar» le pone uno libre" FontSize="{StaticResource FsXs}" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="0,6,0,0">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock" BasedOn="{StaticResource Dim}">
                                 <Setter Property="Visibility" Value="Collapsed"/>
