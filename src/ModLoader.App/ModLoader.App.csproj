@@ -44,7 +44,7 @@
   </Target>
 
   <!-- `dotnet build -c Release -p:EitoxCopyBuild=true` leaves the ready-to-use app in Desktop\EITOX_Builds\EITOX-<version> (replaced on every build).
-       Opt-in (build.ps1 passes the flag to its test step); publishes (with a runtime identifier) are left to build.ps1. -->
+       Opt-in: nothing passes the flag, not even build.ps1; publishes (with a runtime identifier) are left to build.ps1. -->
   <PropertyGroup>
     <EitoxBuildsDir Condition="'$(EitoxBuildsDir)' == ''">$([System.Environment]::GetFolderPath(SpecialFolder.Desktop))\EITOX_Builds</EitoxBuildsDir>
     <EitoxBuildDir>$(EitoxBuildsDir)\EITOX-$(Version)</EitoxBuildDir>
