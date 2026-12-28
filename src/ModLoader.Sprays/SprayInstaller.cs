@@ -99,6 +99,23 @@ public sealed class SprayInstaller(GameInstallation game, AppDataPaths paths, Tr
     /// <summary>Any of the spray's files (in the game format) is already there.</summary>
     public bool Exists(string name) => GameFiles(name).Any(f => File.Exists(Full(f)));
 
+    /// <summary>
+    /// First name nobody uses yet: <c>mi_spray</c>, <c>mi_spray_2</c>… For «Guardar y equipar» without a typed name; a name
+    /// with any of its files already there, or one in the registry (older layout), is skipped whoever made it.
+    /// </summary>
+    public string FreeName()
+    {
+        const string BaseName = "mi_spray";
+        var registry = LoadRegistry();
+        var name = BaseName;
+        for (var n = 2; registry.ContainsKey(name) || Exists(name); n++)
+        {
+            name = $"{BaseName}_{n}";
+        }
+
+        return name;
+    }
+
     public IReadOnlyList<string> Install(SprayResult spray, bool replaceOwn = false)
     {
         ArgumentNullException.ThrowIfNull(spray);

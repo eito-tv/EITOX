@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text;
 using System.Text.RegularExpressions;
 using ModLoader.Core;
 
@@ -310,8 +311,10 @@ public static partial class SprayBuilder
 
     public static string SanitizeName(string? name)
     {
-        var cleaned = NameRegex().Replace((name ?? string.Empty).Trim().ToLowerInvariant().Replace(' ', '_'), string.Empty);
-        return cleaned.Length == 0 ? "spray" : cleaned.Length > 48 ? cleaned[..48] : cleaned;
+        // Decomposed, «á» is «a» plus a mark the filter drops. Through runes: half an emoji is not valid text to normalize.
+        var plain = string.Concat((name ?? string.Empty).EnumerateRunes()).Normalize(NormalizationForm.FormD);
+        var cleaned = NameRegex().Replace(plain.Trim().ToLowerInvariant().Replace(' ', '_'), string.Empty);
+        return cleaned.Length == 0 ? "spray" : PathGuard.ToSafeFileName(cleaned.Length > 48 ? cleaned[..48] : cleaned);
     }
 
     [GeneratedRegex(@"[^a-z0-9_\-]")]
