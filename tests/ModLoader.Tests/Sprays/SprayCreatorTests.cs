@@ -329,6 +329,58 @@ public class SprayInstallerTests
     }
 
     [Fact]
+    public void FreeNameSkipsEveryNameAlreadyTakenWhoeverMadeIt()
+    {
+        using var t = new TempDir();
+        var (installer, _, _) = NewInstaller(t);
+        Assert.Equal("mi_spray", installer.FreeName());
+
+        installer.Install(Spray("mi_spray"));
+        Assert.Equal("mi_spray_2", installer.FreeName());
+
+        // Another program's file, in only one of the four places a spray uses, and in another case.
+        Directory.CreateDirectory(installer.MenuDir);
+        File.WriteAllText(Path.Combine(installer.MenuDir, "MI_SPRAY_2.vmt"), "de otro programa");
+        Assert.Equal("mi_spray_3", installer.FreeName());
+
+        installer.Install(Spray(installer.FreeName()));
+        Assert.Equal("de otro programa", File.ReadAllText(Path.Combine(installer.MenuDir, "MI_SPRAY_2.vmt")));
+    }
+
+    [Fact]
+    public void FreeNameSkipsASprayOfTheOlderLayout()
+    {
+        using var t = new TempDir();
+        var (installer, _, _) = NewInstaller(t);
+        var old = Spray("mi_spray");
+        Directory.CreateDirectory(installer.LogosDir);
+        var vtf = Path.Combine(installer.LogosDir, "mi_spray.vtf");
+        var vmt = Path.Combine(installer.LogosDir, "mi_spray.vmt");
+        File.WriteAllBytes(vtf, old.Vtf);
+        File.WriteAllText(vmt, old.Vmt);
+        var registry = Path.Combine(t.Combine("app"), "config", "sprays.json");
+        Directory.CreateDirectory(Path.GetDirectoryName(registry)!);
+        File.WriteAllText(registry, System.Text.Json.JsonSerializer.Serialize(new[] { new InstalledSpray("mi_spray", AtomicFile.Sha256(vtf), AtomicFile.Sha256(vmt), DateTimeOffset.Now) }));
+
+        Assert.Equal("mi_spray_2", installer.FreeName());
+    }
+
+    [Theory]
+    [InlineData("Corazón Ñandú", "corazon_nandu")]
+    [InlineData("  Mi Spray 1 ", "mi_spray_1")]
+    [InlineData("../../fuera", "fuera")]
+    [InlineData("日本", "spray")]
+    [InlineData("gato \uD83D", "gato_")] // half an emoji
+    [InlineData(null, "spray")]
+    public void NamesKeepTheirLettersWithoutAccents(string? typed, string expected) => Assert.Equal(expected, SprayBuilder.SanitizeName(typed));
+
+    [Theory]
+    [InlineData("nul")]
+    [InlineData("CON")]
+    [InlineData("com1")]
+    public void NamesReservedByWindowsAreNeverUsed(string typed) => Assert.Equal(typed.ToLowerInvariant() + "_", SprayBuilder.SanitizeName(typed));
+
+    [Fact]
     public void ListLibraryCreatesTheFolderAndListsForeignSprays()
     {
         using var t = new TempDir();
