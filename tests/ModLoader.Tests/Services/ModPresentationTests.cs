@@ -111,11 +111,11 @@ public class ModPresentationTests
     }
 
     [Theory]
-    [InlineData(AddonContent.Weapon | AddonContent.Model | AddonContent.Material, "Modifica modelos y texturas de armas.")]
-    [InlineData(AddonContent.Sound, "Modifica sonidos.")]
-    [InlineData(AddonContent.Survivor | AddonContent.Model | AddonContent.Material | AddonContent.Sound, "Modifica modelos, texturas y sonidos de supervivientes.")]
+    [InlineData(AddonContent.Weapon | AddonContent.Model | AddonContent.Material, "Cambia modelos y texturas de armas.")]
+    [InlineData(AddonContent.Sound, "Cambia sonidos.")]
+    [InlineData(AddonContent.Survivor | AddonContent.Model | AddonContent.Material | AddonContent.Sound, "Cambia modelos, texturas y sonidos de supervivientes.")]
     [InlineData(AddonContent.Map | AddonContent.Campaign, "Añade una campaña o mapas propios.")]
-    [InlineData(AddonContent.None, "No se pudo identificar qué modifica.")]
+    [InlineData(AddonContent.None, "No sabemos qué cambia.")]
     public void WhatItDoesDescribesTheFoldersInsideTheVpk(AddonContent content, string expected) =>
         Assert.Equal(expected, ModPresentation.WhatItDoes(content));
 
@@ -162,7 +162,7 @@ public class ModPresentationTests
         Assert.True(ModPresentation.CanPackage(workshop));
         Assert.Null(ModPresentation.LockReason(workshop));
         Assert.False(ModPresentation.CanPackage(local));
-        Assert.Contains("local", ModPresentation.LockReason(local), StringComparison.Ordinal);
+        Assert.Contains("suelto", ModPresentation.LockReason(local), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -183,16 +183,16 @@ public class ModPresentationTests
     [Fact]
     public void InstallStateTellsWhereTheModLoadsFrom()
     {
-        Assert.Equal("Ya está en tu paquete Versus.", ModPresentation.InstallState(Named("a", null, mounted: true)));
+        Assert.Equal("Ya está puesto en el juego.", ModPresentation.InstallState(Named("a", null, mounted: true)));
         Assert.Contains("ya está instalado en tu carpeta del juego", ModPresentation.InstallState(Named("b", null, enabled: true, source: ModSource.Local)), StringComparison.Ordinal);
         Assert.Contains("no se está usando", ModPresentation.InstallState(Named("c", null)), StringComparison.Ordinal);
     }
 
     [Theory]
-    [InlineData(CompatStatus.Compatible, false, "Este mod funciona en Versus.")]
-    [InlineData(CompatStatus.CompatibleWithWarnings, true, "Este mod funciona, pero puede tener problemas con otro.")]
-    [InlineData(CompatStatus.CampaignOnly, false, "Este mod es para campaña.")]
-    [InlineData(CompatStatus.Unknown, false, "No podemos determinar si funciona.")]
+    [InlineData(CompatStatus.Compatible, false, "Funciona en Versus y en campaña.")]
+    [InlineData(CompatStatus.CompatibleWithWarnings, true, "Funciona, pero choca con otro.")]
+    [InlineData(CompatStatus.CampaignOnly, false, "Solo funciona en campaña.")]
+    [InlineData(CompatStatus.Unknown, false, "No sabemos si funciona en Versus.")]
     public void HeadlinesUsePlainLanguage(CompatStatus status, bool conflict, string expected) =>
         Assert.Equal(expected, ModPresentation.Headline(status, conflict));
 

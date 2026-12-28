@@ -340,7 +340,7 @@ public sealed class InstallEngine(
         }
 
         EnsureGameClosed();
-        using var tx = Begin($"Restaurar respaldo «{set.Label}»", set.Entries.Select(e => e.OriginalPath));
+        using var tx = Begin($"Volver a la copia «{set.Label}»", set.Entries.Select(e => e.OriginalPath));
         tx.Step("restaurar archivos", () => backups.Restore(set));
         tx.Commit();
         log.Info("restore", $"Respaldo restaurado: {set.Label} ({set.CreatedAt:g}).");
@@ -365,7 +365,7 @@ public sealed class InstallEngine(
 
         PathGuard.EnsureWithin(game.AddonsDir, mod.FullPath);
         EnsureGameClosed();
-        using var tx = Begin($"Desinstalar {mod.FileName}", [game.AddonListPath]);
+        using var tx = Begin($"Borrar {mod.DisplayTitle}", [game.AddonListPath]);
         tx.Step("actualizar addonlist.txt", () => UpdateAddonList(a => a.Remove(mod.AddonListKey)));
         tx.Step("mover a la papelera", () => trash.Move(mod.FullPath, $"desinstalación de {mod.DisplayTitle}"));
         ownership.Unregister(mod.FullPath);
@@ -394,7 +394,7 @@ public sealed class InstallEngine(
 
         if (mod.Mounted)
         {
-            throw new ModLoaderException(ErrorCode.Conflict, $"«{mod.DisplayTitle}» está en tu paquete Versus. Sácalo del paquete antes de instalarlo como local.");
+            throw new ModLoaderException(ErrorCode.Conflict, $"«{mod.DisplayTitle}» está en tu paquete. Sácalo primero para ponerlo suelto.");
         }
 
         if (mod.InstalledAsLocal)
@@ -406,7 +406,7 @@ public sealed class InstallEngine(
         if (mod.Source == ModSource.Local)
         {
             PathGuard.EnsureWithin(game.AddonsDir, mod.FullPath);
-            ApplyEnabledSet([mod], [], $"Instalar como local {mod.FileName}");
+            ApplyEnabledSet([mod], [], $"Poner suelto {mod.DisplayTitle}");
             log.Info("local", $"{mod.DisplayTitle} se carga como addon local.");
             return mod.FullPath;
         }
@@ -429,7 +429,7 @@ public sealed class InstallEngine(
         var previewTarget = Path.ChangeExtension(target, ".jpg");
         var copyPreview = File.Exists(preview) && !File.Exists(previewTarget);
         bool? sourceWasEnabled = null;
-        using var tx = Begin($"Instalar como local {mod.DisplayTitle}", [game.AddonListPath], baseline: true);
+        using var tx = Begin($"Poner suelto {mod.DisplayTitle}", [game.AddonListPath], baseline: true);
         tx.TrackCreated(target);
         tx.Step("copiar VPK", () =>
         {
@@ -491,7 +491,7 @@ public sealed class InstallEngine(
 
         var local = PathGuard.EnsureWithin(game.AddonsDir, record.LocalPath);
         var preview = Path.ChangeExtension(local, ".jpg");
-        using var tx = Begin($"Quitar copia local {Path.GetFileName(local)}", [game.AddonListPath]);
+        using var tx = Begin($"Quitar suelto {Path.GetFileName(local)}", [game.AddonListPath]);
         tx.Step("actualizar addonlist.txt", () => UpdateAddonList(a =>
         {
             a.Remove(record.LocalKey);
@@ -590,7 +590,7 @@ public sealed class InstallEngine(
         }
 
         EnsureGameClosed();
-        using var tx = Begin("Restaurar marcas del paquete Versus", [game.GameInfoPath]);
+        using var tx = Begin("Arreglar el paquete", [game.GameInfoPath]);
         tx.Step("escribir marcador", () => AtomicFile.WriteAllText(Path.Combine(MountDir, MountMarkerName), JsonSerializer.Serialize(marker)));
         tx.Step("marcar línea de gameinfo.txt", () => WriteMountLine());
         tx.Commit();
@@ -641,7 +641,7 @@ public sealed class InstallEngine(
         }
 
         EnsureGameClosed();
-        using var tx = Begin("Limpiar restos de versiones anteriores de ModLoader", [game.GameInfoPath], baseline: true);
+        using var tx = Begin("Limpiar restos de una versión anterior", [game.GameInfoPath], baseline: true);
         if (audit.Obsolete.Count > 0)
         {
             tx.Step("editar gameinfo.txt", () =>
@@ -755,7 +755,7 @@ public sealed class InstallEngine(
         // into the backup store (a multi-GB copy per remount would fill the disk). Its marker and note are, so a rollback puts
         // them back; the pak itself replaces the live one as the very last step (H-1), so any failure before leaves the old
         // pak under its old marker, and a failing replace leaves nothing changed after the rollback.
-        using var tx = Begin("Montar ruta de carga", [game.GameInfoPath, game.AddonListPath, markerPath, contentsPath], baseline: true);
+        using var tx = Begin("Poner mods en el juego", [game.GameInfoPath, game.AddonListPath, markerPath, contentsPath], baseline: true);
         tx.Step("limpiar temporales huérfanos", CleanOrphans);
         var previous = ReadMarker();
         var foreignFolder = previous is null && Directory.Exists(MountDir);
@@ -881,7 +881,7 @@ public sealed class InstallEngine(
         }
 
         var marker = ReadMarker();
-        using var tx = Begin("Desmontar ruta de carga", [game.GameInfoPath, game.AddonListPath]);
+        using var tx = Begin("Quitar los mods del juego", [game.GameInfoPath, game.AddonListPath]);
         tx.Step("limpiar temporales huérfanos", CleanOrphans);
         tx.Step("editar gameinfo.txt", () =>
         {
@@ -1006,7 +1006,7 @@ public sealed class InstallEngine(
         EnsureGameClosed();
         Unmount();
         var targets = new HashSet<string>([Path.GetFullPath(game.GameInfoPath), Path.GetFullPath(game.AddonListPath)], StringComparer.OrdinalIgnoreCase);
-        using var tx = Begin("Restaurar originales", targets);
+        using var tx = Begin("Empezar de cero", targets);
         tx.Step("restaurar línea base", () =>
         {
             foreach (var set in backups.List().Where(s => s.IsBaseline).OrderBy(s => s.CreatedAt))

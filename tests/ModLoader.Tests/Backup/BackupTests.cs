@@ -38,6 +38,12 @@ public class BackupStoreTests
         Assert.Equal("original", File.ReadAllText(file));
     }
 
+    [Theory]
+    [InlineData("Antes de: Poner mods en el juego", "Poner mods en el juego")]
+    [InlineData("Estado original", "Estado original")]
+    public void ACopyKnowsTheChangeItWasMadeBefore(string label, string change) =>
+        Assert.Equal(change, new BackupSet("1", label, DateTimeOffset.Now, false, []).Change);
+
     [Fact]
     public void FileThatDidNotExistIsMovedToTrashOnRestore()
     {
@@ -103,6 +109,12 @@ public class TrashBinTests
         Assert.Empty(trash.List());
         Assert.True(trash.TotalBytes() < 1500);
     }
+
+    [Theory]
+    [InlineData(@"C:\Juegos\left4dead2\addons\mi mod.vpk", "mi mod.vpk")]
+    [InlineData(@"C:\Juegos\left4dead2\mods\", "mods")]
+    public void AnItemIsCalledLikeItsFileNotItsPath(string path, string name) =>
+        Assert.Equal(name, new TrashItem("1", path, "prueba", DateTimeOffset.Now, false).Name);
 
     [Fact]
     public void MoveAndRestoreFileAndDirectory()

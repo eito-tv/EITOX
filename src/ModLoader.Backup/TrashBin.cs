@@ -1,11 +1,17 @@
 using System.Globalization;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using ModLoader.Core;
 using ModLoader.Logging;
 
 namespace ModLoader.Backup;
 
-public sealed record TrashItem(string Id, string OriginalPath, string Reason, DateTimeOffset DeletedAt, bool IsDirectory);
+public sealed record TrashItem(string Id, string OriginalPath, string Reason, DateTimeOffset DeletedAt, bool IsDirectory)
+{
+    /// <summary>What the player recognizes. The whole path only says where it goes back to.</summary>
+    [JsonIgnore]
+    public string Name => Path.GetFileName(Path.TrimEndingDirectorySeparator(OriginalPath));
+}
 
 /// <summary>ModLoader never deletes permanently on its own: removed files go here and can be put back.</summary>
 public sealed class TrashBin

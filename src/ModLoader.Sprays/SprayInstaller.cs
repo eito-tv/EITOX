@@ -136,7 +136,7 @@ public sealed class SprayInstaller(GameInstallation game, AppDataPaths paths, Tr
         byte[][] contents = [spray.Vtf, Encoding.UTF8.GetBytes(spray.Vmt), Encoding.UTF8.GetBytes(spray.UiVmt), spray.Vtf];
         var targets = files.Select(Full).ToList();
         targets.ForEach(Unlock);
-        using var tx = journal.Begin($"Instalar spray {spray.Name}", targets);
+        using var tx = journal.Begin($"Guardar spray {spray.Name}", targets);
         tx.Step("copiar VTF y VMT", () =>
         {
             for (var i = 0; i < targets.Count; i++)

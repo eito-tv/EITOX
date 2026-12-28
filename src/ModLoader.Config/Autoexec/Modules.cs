@@ -42,10 +42,10 @@ public sealed class GlowsModule : AutoexecModule
 
     public static readonly IReadOnlyList<GlowColor> Colors =
     [
-        new("survivor", GlowGroup.Survivors, "Compañeros", "Tus compañeros cuando no los ves directamente.", "cl_glow_survivor", false, 0.3, 0.4, 1.0),
-        new("hurt", GlowGroup.Survivors, "Compañero incapacitado", "Un compañero en el suelo que necesita ayuda.", "cl_glow_survivor_hurt", false, 1.0, 0.4, 0.0),
-        new("ability", GlowGroup.Survivors, "Compañero atrapado", "Atrapado por un infectado especial (Hunter, Smoker, Jockey, Charger).", "cl_glow_ability", true, 1.0, 0.0, 0.0),
-        new("survivor_vomit", GlowGroup.Survivors, "Compañero con bilis", "Un compañero cubierto de bilis del Boomer.", "cl_glow_survivor_vomit", false, 1.0, 0.4, 0.0),
+        new("survivor", GlowGroup.Survivors, "Compañeros", "Cuando están detrás de una pared.", "cl_glow_survivor", false, 0.3, 0.4, 1.0),
+        new("hurt", GlowGroup.Survivors, "Compañero caído", "Está en el suelo y necesita ayuda.", "cl_glow_survivor_hurt", false, 1.0, 0.4, 0.0),
+        new("ability", GlowGroup.Survivors, "Compañero atrapado", "Lo tiene un Hunter, Smoker, Jockey o Charger.", "cl_glow_ability", true, 1.0, 0.0, 0.0),
+        new("survivor_vomit", GlowGroup.Survivors, "Compañero con bilis", "Le vomitó un Boomer.", "cl_glow_survivor_vomit", false, 1.0, 0.4, 0.0),
         new("health_high", GlowGroup.Health, "Vida alta", "Supervivientes con mucha vida.", "cl_glow_survivor_health_high", true, 0.039, 0.69, 0.196),
         new("health_med", GlowGroup.Health, "Vida media", "Supervivientes con vida media.", "cl_glow_survivor_health_med", true, 0.59, 0.48, 0.032),
         new("health_low", GlowGroup.Health, "Vida baja", "Supervivientes con poca vida.", "cl_glow_survivor_health_low", true, 0.70, 0.25, 0.0),
@@ -63,8 +63,8 @@ public sealed class GlowsModule : AutoexecModule
     private static readonly IReadOnlyList<CvarDef> AllCvars = BuildCvars();
 
     public override string Id => "glows";
-    public override string Name => "Glows";
-    public override string Summary => "Colores de los contornos de compañeros, infectados y objetos.";
+    public override string Name => "Contornos (glows)";
+    public override string Summary => "El color que rodea a tu equipo, a los infectados y a los objetos.";
     public override string Glyph => "";
     public override IReadOnlyList<CvarDef> Cvars => AllCvars;
 
@@ -113,7 +113,7 @@ public sealed class CrosshairModule : AutoexecModule
 
     public override string Id => "crosshair";
     public override string Name => "Mira";
-    public override string Summary => "Color, opacidad, grosor y si la mira se abre al disparar.";
+    public override string Summary => "Su color, su grosor y si se mueve al disparar.";
     public override string Glyph => string.Empty;
     public override IReadOnlyList<CvarDef> Cvars => AllCvars;
 }
@@ -143,19 +143,19 @@ public sealed class LerpModule : AutoexecModule
     public static readonly IReadOnlyList<LerpPreset> Presets =
     [
         new("fast", "Respuesta rápida", "Competitivo",
-            "Un solo paquete de margen: lo que ves está más cerca del servidor, pero una pérdida de paquetes se nota como tirones.",
+            "Lo que ves va casi al momento. Si tu internet falla, verás tirones.",
             Values("0", "1", "100", "100", "100000")),
         new("balanced", "Equilibrado", "Recomendado",
-            "Dos paquetes de margen: buena respuesta y movimiento estable aunque se pierda algún paquete. Es el criterio por defecto de Source.",
+            "Responde bien y se mueve estable. Va bien para casi todos.",
             Values("0", "2", "100", "100", "100000")),
         new("smooth", "Suave", "Visual",
-            "100 ms de margen fijo (el valor de fábrica del juego): movimiento muy fluido, con algo más de retraso visual.",
+            "Todo se mueve muy suave, con un poco más de retraso.",
             Values("0.1", "2", "100", "100", "100000")),
     ];
 
     public override string Id => "lerp";
-    public override string Name => "LERP / Red";
-    public override string Summary => "Interpolación y tasas de red.";
+    public override string Name => "Conexión (lerp)";
+    public override string Summary => "Que los demás se muevan bien en línea.";
     public override string Glyph => "";
     public override IReadOnlyList<CvarDef> Cvars => AllCvars;
 
@@ -192,8 +192,8 @@ public sealed class FpsModule : AutoexecModule
     ];
 
     public override string Id => "fps";
-    public override string Name => "FPS / Rendimiento";
-    public override string Summary => "Límite de fotogramas y contador de FPS.";
+    public override string Name => "Rendimiento (FPS)";
+    public override string Summary => "Qué tan fluido va el juego.";
     public override string Glyph => "";
     public override IReadOnlyList<CvarDef> Cvars => AllCvars;
 }
@@ -209,7 +209,7 @@ public sealed class ImageModule : AutoexecModule
 
     public override string Id => "image";
     public override string Name => "Imagen";
-    public override string Summary => "Brillo, campo de visión y distancia de los brazos.";
+    public override string Summary => "Brillo, cuánto ves a los lados y el arma.";
     public override string Glyph => "";
     public override IReadOnlyList<CvarDef> Cvars => AllCvars;
 }
@@ -225,8 +225,8 @@ public sealed class AudioModule : AutoexecModule
     ];
 
     public override string Id => "audio";
-    public override string Name => "Audio";
-    public override string Summary => "Volumen general, música y chat de voz.";
+    public override string Name => "Sonido";
+    public override string Summary => "Volumen, música y voz.";
     public override string Glyph => "";
     public override IReadOnlyList<CvarDef> Cvars => AllCvars;
 }
@@ -276,8 +276,8 @@ public sealed class ControlsModule : AutoexecModule
     private static readonly HashSet<string> ScriptNames = ScriptAliases.Select(a => a.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
     public override string Id => "controls";
-    public override string Name => "Controles";
-    public override string Summary => "Null movement y respuesta del ratón.";
+    public override string Name => "Movimiento y ratón";
+    public override string Summary => "Cómo te mueves y cómo apuntas.";
     public override string Glyph => "";
     public override IReadOnlyList<CvarDef> Cvars => AllCvars;
 
@@ -451,8 +451,8 @@ public sealed class BindsModule : AutoexecModule
     public const string Prefix = "bind:";
 
     public override string Id => "binds";
-    public override string Name => "Binds";
-    public override string Summary => "Teclas con mensajes rápidos y comandos.";
+    public override string Name => "Teclas (binds)";
+    public override string Summary => "Mensajes y acciones con una sola tecla.";
     public override string Glyph => "";
 
     public override bool Owns(CfgCommand command)

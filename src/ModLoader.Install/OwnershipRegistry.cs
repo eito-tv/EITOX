@@ -63,7 +63,7 @@ public sealed class OwnershipRegistry
         {
             throw new ModLoaderException(ErrorCode.InvalidFormat,
                 $"El registro de EITOX está dañado ({string.Join(", ", _damaged.Keys.Select(System.IO.Path.GetFileName))}). Hasta resolverlo no se instala, desinstala, monta ni desmonta nada. " +
-                $"Se guardó una copia en {string.Join(", ", _damaged.Values)}. Abre Diagnóstico para reconstruirlo.");
+                $"Se guardó una copia en {string.Join(", ", _damaged.Values)}. Entra en «Reparar» para arreglarlo.");
         }
     }
 

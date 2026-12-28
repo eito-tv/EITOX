@@ -159,14 +159,14 @@ public static partial class VersusClassifier
             var kinds = DescribeContent(AddonContentExtensions.FromEntries(paths));
             if (kinds.Length == 0 && !findings.Any(f => f.Tag == VersusTag.Warning))
             {
-                findings.Add(new(VersusTag.Unknown, "No contiene tipos de archivo que EITOX sepa analizar."));
+                findings.Add(new(VersusTag.Unknown, "EITOX no sabe qué trae este mod."));
                 verdict = VersusVerdict.Unknown;
             }
             else
             {
                 findings.Insert(0, new(VersusTag.Compatible, kinds.Length == 0
-                    ? "Se puede incluir en el paquete Versus."
-                    : $"Contenido que el juego carga en tu equipo ({kinds}): funciona también en Versus."));
+                    ? "Lo puedes poner en tu paquete."
+                    : $"Solo cambia lo que ves y oyes tú ({kinds}): también sirve en Versus."));
             }
         }
 
