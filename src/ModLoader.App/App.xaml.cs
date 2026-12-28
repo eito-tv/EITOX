@@ -84,19 +84,9 @@ public partial class App : Application
             return;
         }
 
-        // Configuración › Accesibilidad: interface scale and animations, for this window and every one opened later.
+        // Ajustes › Pantalla: interface scale and animations, for this window and every one opened later.
         UiPrefs.Current.Apply(_context.Settings);
         UiPrefs.ScaleEveryWindow();
-
-        // Motion tokens (Theme.xaml): with fewer animations (Configuración, or «Efectos de animación» off in Windows) nothing
-        // moves (auditoría de interfaz §4.3). Read at startup: a change in Configuración reaches these on the next start.
-        if (!UiPrefs.Current.Animate)
-        {
-            foreach (var key in new[] { "MotionFast", "MotionMid", "MotionPage", "MotionMoment" })
-            {
-                Resources[key] = new Duration(TimeSpan.Zero);
-            }
-        }
 
         var dialogs = new DialogService();
         var main = new MainViewModel(new AppState(_context, dialogs));
@@ -122,6 +112,7 @@ public partial class App : Application
             return;
         }
 
+        Sfx.Start(main.State);
         window.Show();
         try
         {
@@ -153,9 +144,9 @@ public partial class App : Application
         }
 
         Views.EitoxDialog.Show(MainWindow, Views.DialogKind.Info, $"Bienvenido a {AppEdition.DisplayName}",
-            "Gracias por probar EITOX. Esta versión está en pruebas y puede contener errores.\n\n" +
-            "Antes de cambiar archivos del juego, EITOX guarda una copia, y «Juego» → «Restaurar originales» lo deja como estaba.\n\n" +
-            "Si algo falla, no se entiende o se te ocurre una mejora, cuéntalo en «Comentarios» (menú de la izquierda).",
+            "Gracias por probar EITOX. Esta versión está en pruebas y puede fallar.\n\n" +
+            "Antes de cada cambio, EITOX guarda una copia. En «Reparar» puedes volver atrás.\n\n" +
+            "Si algo falla, no se entiende o tienes una idea, cuéntalo en «Opinar» (abajo a la izquierda).",
             "Empezar", cancel: null);
         settings.BetaWelcomeVersion = AppEdition.Version;
         try
@@ -170,11 +161,11 @@ public partial class App : Application
 
     private void OfferInterruptedRecovery(DialogService dialogs)
     {
-        var results = new ModLoader.Backup.InterruptedRecoveryService(_context!.Journal, _context.Log).Run(tx => dialogs.Confirm("Operación interrumpida",
-            $"La operación «{tx.Name}» ({tx.StartedAt:g}) no terminó, probablemente por un cierre inesperado.\n\n¿Revertirla para dejar los archivos como estaban antes?", danger: true));
+        var results = new ModLoader.Backup.InterruptedRecoveryService(_context!.Journal, _context.Log).Run(tx => dialogs.Confirm("Un cambio quedó a medias",
+            $"El cambio «{tx.Name}» ({tx.StartedAt:g}) no terminó.\n\n¿Lo dejamos como estaba antes?", danger: true));
         foreach (var failed in results.Where(r => r.Outcome == ModLoader.Backup.RecoveryOutcome.Failed))
         {
-            dialogs.ShowError("No se pudo revertir", $"«{failed.Record.Name}»: {failed.Error}");
+            dialogs.ShowError("No se pudo volver atrás", $"«{failed.Record.Name}»: {failed.Error}");
         }
     }
 
@@ -218,7 +209,7 @@ public partial class App : Application
         catch (Exception ex) when (ex is ModLoaderException or IOException or UnauthorizedAccessException)
         {
             _context!.Log.Error("headless", ex.Message, ex);
-            Views.EitoxDialog.Show(null, Views.DialogKind.Warning, "No se pudo activar el paquete", ex.Message, "Entendido", cancel: null);
+            Views.EitoxDialog.Show(null, Views.DialogKind.Warning, "No se pudo poner el paquete", ex.Message, "Entendido", cancel: null);
             return 2;
         }
     }
@@ -237,8 +228,8 @@ public partial class App : Application
         catch (ModLoaderException ex)
         {
             _context!.Log.Error("headless", ex.Message, ex);
-            Views.EitoxDialog.Show(null, Views.DialogKind.Warning, "Paquete activado, pero el juego no se abrió",
-                $"«{profileName}» ya está activado.\n\n{ex.Message}\n\nPuedes abrir Left 4 Dead 2 desde Steam.", "Entendido", cancel: null);
+            Views.EitoxDialog.Show(null, Views.DialogKind.Warning, "El paquete está puesto, pero el juego no se abrió",
+                $"«{profileName}» ya está puesto.\n\n{ex.Message}\n\nPuedes abrir Left 4 Dead 2 desde Steam.", "Entendido", cancel: null);
             return 3;
         }
     }
@@ -248,7 +239,7 @@ public partial class App : Application
         Record("Excepción no controlada en la interfaz", e.Exception);
         e.Handled = true;
         Views.EitoxDialog.Show(MainWindow, Views.DialogKind.Error, "Algo ha fallado",
-            $"El error se ha guardado en los registros de EITOX.\n\n{e.Exception.Message}", "Entendido", cancel: null);
+            $"Quedó anotado en el historial.\n\n{e.Exception.Message}", "Entendido", cancel: null);
     }
 
     /// <summary>A crash on a worker thread: the process is about to end, so the only useful thing is to leave a trace (A3).</summary>
@@ -298,12 +289,12 @@ public partial class App : Application
     }
 
     // Silkscreen has 8 font pixels per em: a title is crisp only when each one covers whole device pixels (DU19, day 4).
-    // Picks the whole number of device pixels per font pixel nearest to the design size; a tie goes to the smaller.
+    // The same for the 8×8 icons. PixelArt.Snap picks the whole number of device pixels nearest to the design size.
     internal static void FitPixelTitles(double scale)
     {
-        foreach (var (key, size) in new[] { ("TitleSize", 20.0), ("LogoSize", 56.0) })
+        foreach (var (key, size) in new[] { ("TitleSize", 24.0), ("HeadSize", 16.0), ("IconSize", 16.0), ("IconSizeL", 24.0), ("LogoSize", 56.0) })
         {
-            Current.Resources[key] = Math.Max(1, Math.Round(size * scale / 8 - 0.01)) * 8 / scale;
+            Current.Resources[key] = PixelArt.Snap(scale, size / 8) * 8;
         }
     }
 }
@@ -378,6 +369,21 @@ public static class ScreenshotMode
         window.Show();
         await main.InitializeAsync();
 
+        // The startup door, step by step, over the home page.
+        if (window is MainWindow { FrozenDoor: { } door } mainWindow)
+        {
+            mainWindow.AskMotion(true);
+            await CaptureAsync(window, Path.Combine(dir, "door-pregunta.png"));
+            mainWindow.AskMotion(false);
+            foreach (var step in new[] { 0, 1, 7, 9, 11 })
+            {
+                door.Freeze(step);
+                await CaptureAsync(window, Path.Combine(dir, $"door-{step:00}.png"));
+            }
+
+            door.Skip();
+        }
+
         // Herramientas, module by module (EITOX_SCREENSHOT_TOOLS = «1», «only» or «apply»). «apply» writes the autoexec: sandbox games only.
         if (Environment.GetEnvironmentVariable("EITOX_SCREENSHOT_TOOLS") is { Length: > 0 } toolsMode)
         {
@@ -403,14 +409,33 @@ public static class ScreenshotMode
             window.Height = height;
         }
 
-        foreach (var page in main.Pages)
+        // EITOX_SCREENSHOT_PAGES=Home,Repair captures only those pages.
+        var only = Environment.GetEnvironmentVariable("EITOX_SCREENSHOT_PAGES")?.Split(',', StringSplitOptions.RemoveEmptyEntries);
+        foreach (var page in main.Pages.Where(p => only is null || only.Any(o => p.GetType().Name == o + "ViewModel")))
         {
             main.Current = page; // OnCurrentChanged already calls OnShownAsync
             await WaitIdleAsync(main);
             await CaptureAsync(window, Path.Combine(dir, $"{main.Pages.IndexOf(page) + 1}-{page.GetType().Name.Replace("ViewModel", string.Empty, StringComparison.Ordinal)}.png"));
         }
 
-        // Configuración, one category at a time (the page capture above shows «General»).
+        if (only is not null)
+        {
+            window.Close();
+            return;
+        }
+
+        // Reparar, tab by tab (the page capture above shows «Revisión»).
+        main.Current = main.Repair;
+        for (var i = 1; i < main.Repair.Tabs.Count; i++)
+        {
+            main.Repair.TabIndex = i;
+            await WaitIdleAsync(main);
+            await CaptureAsync(window, Path.Combine(dir, $"repair-{main.Repair.Tabs[i]}.png"));
+        }
+
+        main.Repair.TabIndex = 0;
+
+        // Ajustes, one category at a time (the page capture above shows «General»).
         main.Current = main.Settings;
         for (var i = 1; i < main.Settings.Categories.Count; i++)
         {
@@ -475,7 +500,7 @@ public static class ScreenshotMode
         main.Library.IsGridView = false;
         if (ticked.Count > 0)
         {
-            // Only with something of ours to untick: with just the package ticked it would ask about «Dejar Vanilla».
+            // Only with something of ours to untick: with just the package ticked it would ask about «Quitar todos».
             await main.Library.ClearSelectionCommand.ExecuteAsync(null);
         }
 
@@ -494,7 +519,7 @@ public static class ScreenshotMode
             conflicts.Close();
         }
 
-        // «Dejar Vanilla» summary: the current package when there is one, otherwise sample lines (shown only; nothing is written).
+        // «Quitar todos» summary: the current package when there is one, otherwise sample lines (shown only; nothing is written).
         var mountedIds = main.State.Mods.Where(m => m.Mounted).Select(m => m.Id).ToList();
         var vanillaSummary = main.State.Context.GameServices is { } game && mountedIds.Count > 0
             ? PackageGuide.Summarize(await Task.Run(() => game.Engine.PlanVersus([], [], main.State.Mods, cleanInstall: true)), mountedIds)
@@ -511,7 +536,7 @@ public static class ScreenshotMode
 
         // What «Desmarcar todos» offers when only the package is left ticked (shown only).
         var offer = new Views.EitoxDialog(Views.DialogKind.Question, LibraryViewModel.VanillaOfferTitle,
-            LibraryViewModel.VanillaOfferText(Math.Max(1, mountedIds.Count)), "Dejar Vanilla")
+            LibraryViewModel.VanillaOfferText(Math.Max(1, mountedIds.Count)), "Quitar todos")
         {
             WindowStartupLocation = WindowStartupLocation.Manual,
             Left = -20000,
@@ -522,8 +547,8 @@ public static class ScreenshotMode
         offer.Close();
 
         // An EITOX notice and the package editor (shown only; nothing is saved).
-        var notice = new Views.EitoxDialog(Views.DialogKind.Question, "Instalar como local",
-            "«Scenic Loading Screens» solo contiene pantallas de carga.\n\nSe copiará a tu carpeta addons y el juego lo cargará desde ahí. Tu suscripción del Workshop no cambia.", "Instalar como local")
+        var notice = new Views.EitoxDialog(Views.DialogKind.Question, "Ponerlo suelto",
+            "«Scenic Loading Screens» solo cambia pantallas de carga.\n\nEl juego lo usará sin paquete, también en el menú. Tu suscripción de Steam no cambia.", "Ponerlo suelto")
         {
             WindowStartupLocation = WindowStartupLocation.Manual,
             Left = -20000,
@@ -629,6 +654,7 @@ public static class ScreenshotMode
             await CaptureAsync(window, Path.Combine(dir, "tools-crosshair-off.png"));
             tools.RequestToggle(cross, true);
             await WaitIdleAsync(main);
+            tools.ShowFile = true;
             tools.ManualEdit = true;
             await CaptureAsync(window, Path.Combine(dir, "tools-manual.png"));
             tools.ManualEdit = false;
@@ -668,7 +694,8 @@ public static class ScreenshotMode
         await Task.Delay(700);
         await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
         var root = (FrameworkElement)window.Content;
-        var bounds = new Rect(0, 0, root.ActualWidth, root.ActualHeight);
+        // The brush keeps the content's margin (the small windows have one), which its own size leaves out.
+        var bounds = new Rect(0, 0, root.ActualWidth + root.Margin.Left + root.Margin.Right, root.ActualHeight + root.Margin.Top + root.Margin.Bottom);
         // The content's own size leaves out the interface scale (its LayoutTransform), which the brush does draw: the
         // captured area grows by that scale, so the whole window fits as on screen.
         var scale = UiPrefs.Current.Scale;

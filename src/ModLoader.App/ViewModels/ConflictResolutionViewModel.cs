@@ -34,7 +34,7 @@ public sealed record ConflictModViewModel(ModRecord Mod, bool IsWinner, bool Inc
 {
     public string Title => Mod.DisplayTitle;
     public string? Preview => Mod.PreviewPath;
-    public string Badge => !Included ? "Fuera del paquete" : IsWinner ? "Se verá este" : "No se verá";
+    public string Badge => !Included ? "Fuera" : IsWinner ? "Se verá este" : "No se verá";
     public string Size => ModItemViewModel.FormatSize(Mod.SizeBytes);
 
     /// <summary>What this mod changes, so the user knows what each choice keeps.</summary>
@@ -46,14 +46,14 @@ public sealed class ConflictGroupViewModel(ConflictGroup group)
 {
     public ConflictGroup Group { get; } = group;
     public IReadOnlyList<ConflictModViewModel> Mods { get; private set; } = [];
-    public string FilesSummary => $"{Group.Files.Count} archivo(s) en común · {string.Join(", ", Group.Kinds.Select(KindLabel))}";
+    public string FilesSummary => $"Los dos cambian: {string.Join(", ", Group.Kinds.Select(KindLabel))} ({LibraryViewModel.Count(Group.Files.Count, "archivo", "archivos")})";
     public string SampleFiles => string.Join(Environment.NewLine, Group.Files.Take(6).Select(f => f.InternalPath)) + (Group.Files.Count > 6 ? $"{Environment.NewLine}… y {Group.Files.Count - 6} más" : string.Empty);
     public string Consequence { get; private set; } = string.Empty;
     public bool Resolved { get; private set; }
 
     /// <summary>One mod's model with another's textures: shown small, only when it applies.</summary>
     public string? MixWarning => Group.Kinds.Contains(ConflictKind.Model) && Group.Kinds.Contains(ConflictKind.Material)
-        ? "Mezclar modelo y textura puede verse raro."
+        ? "Si se mezclan, puede verse raro."
         : null;
 
     /// <summary>"Se verá «X»": the mod the game will show, in one glance.</summary>
@@ -69,7 +69,7 @@ public sealed class ConflictGroupViewModel(ConflictGroup group)
         Resolved = remaining < 2;
         WinnerText = winner is null ? "Ninguno se incluye" : remaining < 2 ? $"Queda «{winner.DisplayTitle}»" : $"Se verá «{winner.DisplayTitle}»";
         Consequence = remaining < 2
-            ? "Resuelto: solo queda uno de estos mods en el paquete."
+            ? "Listo: solo queda uno."
             : (Group with { Winner = winner!, Mods = [.. inGroup.Where(m => included.Contains(m.Id))] }).Consequence;
     }
 
@@ -79,8 +79,8 @@ public sealed class ConflictGroupViewModel(ConflictGroup group)
         ConflictKind.Material => "texturas",
         ConflictKind.Sound => "sonidos",
         ConflictKind.Script => "scripts",
-        ConflictKind.Particle => "partículas",
-        ConflictKind.Interface => "interfaz",
+        ConflictKind.Particle => "efectos",
+        ConflictKind.Interface => "menús",
         ConflictKind.Map => "mapas",
         _ => "otros",
     };
@@ -111,7 +111,7 @@ public sealed partial class ConflictResolutionViewModel : ObservableObject
         }
 
         _initialOrder = [.. plan.Included.Select(m => m.Id)];
-        InvolvedText = $"{Order.Count} mod(s) implicados de {plan.Included.Count} en el paquete. Los demás no se ven afectados y mantienen su orden.";
+        InvolvedText = $"Solo salen los {Order.Count} mods que chocan. Los demás se quedan igual.";
         foreach (var g in plan.Conflicts)
         {
             Groups.Add(new ConflictGroupViewModel(g));
@@ -120,9 +120,9 @@ public sealed partial class ConflictResolutionViewModel : ObservableObject
         Excluded = [.. plan.Excluded.Select(e => $"{e.Mod.DisplayTitle}: {e.Reason}")];
         var titles = plan.Included.ToDictionary(m => m.Id, m => m.DisplayTitle);
         PotentialMixes = [.. plan.ModelMixes.Select(x =>
-            $"{System.IO.Path.GetFileName(x.Model)}: piezas de {string.Join(" y ", x.ModIds.Select(id => titles.GetValueOrDefault(id, id)))}. Si se mezclan, el modelo puede verse roto; pon arriba el mod cuyo modelo prefieras.")];
+            $"{System.IO.Path.GetFileName(x.Model)}: piezas de {string.Join(" y ", x.ModIds.Select(id => titles.GetValueOrDefault(id, id)))}. Mezclados pueden verse mal: pon arriba el que prefieras.")];
         HarmlessNote = plan.IdenticalFiles.Count == 0 ? string.Empty
-            : $"{plan.IdenticalFiles.Count} archivo(s) que comparten varios mods son idénticos: no son un problema y no se muestran como conflicto.";
+            : $"Hay {LibraryViewModel.Count(plan.IdenticalFiles.Count, "archivo repetido", "archivos repetidos")}, pero son iguales: no pasa nada.";
         Refresh();
     }
 
@@ -269,8 +269,8 @@ public sealed partial class ConflictResolutionViewModel : ObservableObject
 
         var open = Groups.Count(g => !g.Resolved);
         var count = Plan.Included.Count - Removed.Count;
-        Headline = open == 0 ? $"Todo decidido · {count} mod(s) en el paquete"
-            : _decided ? $"Ya elegimos por ti en {open} caso(s). Revísalo y acepta · {count} mod(s) en el paquete"
-            : $"{open} caso(s) en los que dos mods cambian lo mismo · {count} mod(s) en el paquete";
+        Headline = open == 0 ? $"Todo decidido. Llevas {LibraryViewModel.Count(count, "mod", "mods")}."
+            : _decided ? "Ya elegimos por ti. Dale un vistazo y acepta."
+            : $"{LibraryViewModel.Count(open, "choque", "choques")} por decidir.";
     }
 }

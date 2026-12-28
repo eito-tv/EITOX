@@ -10,6 +10,7 @@ using ModLoader.Library;
 using ModLoader.Logging;
 using ModLoader.Modpacks;
 using ModLoader.Services;
+using ModLoader.Services.Sounds;
 using ModLoader.Vpk;
 
 namespace ModLoader.App.ViewModels;
@@ -21,20 +22,20 @@ public sealed partial class ModItemViewModel(ModRecord mod, LibraryStore store, 
     public ModRecord Mod { get; } = mod;
     public string Title => Mod.DisplayTitle;
     public string? KnownAuthor => string.IsNullOrWhiteSpace(Mod.Info?.Author) ? null : Mod.Info!.Author!.Trim();
-    public string Author => KnownAuthor is { } a ? $"por {a}" : "Autor no indicado en el mod";
+    public string Author => KnownAuthor is { } a ? $"por {a}" : "Sin autor";
     public ModGroup Group => ModPresentation.Group(store.CategoryOf(Mod), Mod.Info?.Content ?? AddonContent.None);
     public string CategoryName => ModPresentation.GroupLabel(Group);
     public bool IsLocal => Mod.Source == ModSource.Local;
-    public string SourceLabel => IsLocal ? "Local" : "Workshop";
+    public string SourceLabel => IsLocal ? "De tu PC" : "Workshop";
     public string Subtitle => KnownAuthor is { } a ? $"{CategoryName} · {a}" : CategoryName;
     public string Location => Mod.FullPath;
 
-    public string InstallState => Mod.Mounted ? "En el paquete" : Mod.EnabledInAddonList == true ? "Se carga por separado" : "Sin usar";
+    public string InstallState => Mod.Mounted ? "Puesto" : Mod.EnabledInAddonList == true ? "Puesto suelto" : "Sin usar";
 
     /// <summary>Green in the package, blue loading on its own; «sin usar» is the normal state, so it stays quiet (grey).</summary>
     public Tone InstallTone => Mod.Mounted ? Tone.Good : Mod.EnabledInAddonList == true ? Tone.Info : Tone.Muted;
     public string InstallStateText => ModPresentation.InstallState(Mod)
-        + (!Mod.Mounted && Mod.EnabledInAddonList == true && CanSelect ? " Si lo añades al paquete, dejará de cargarse por separado (el archivo no se mueve)." : string.Empty);
+        + (!Mod.Mounted && Mod.EnabledInAddonList == true && CanSelect ? " Si lo pones en el paquete, ya no irá suelto." : string.Empty);
 
     /// <summary>Can be added to the package (maps and local mods are locked, see <see cref="ModPresentation.CanPackage"/>).</summary>
     public bool CanSelect => ModPresentation.CanPackage(Mod);
@@ -103,10 +104,10 @@ public sealed partial class ModItemViewModel(ModRecord mod, LibraryStore store, 
                 var chip = f.Tag switch
                 {
                     VersusTag.Map => new TagChip("Mapa", Tone.Info, f.Reason),
-                    VersusTag.VScript => new TagChip("VScript", Tone.Info, f.Reason),
+                    VersusTag.VScript => new TagChip("Usa scripts", Tone.Info, f.Reason),
                     VersusTag.Silence => new TagChip("Silencia sonidos", Tone.Info, f.Reason),
                     VersusTag.Gameplay => new TagChip("Solo si eres Host", Tone.Warn,
-                        $"{f.Reason} Estos valores solo cuentan en las partidas que alojas tú; «Seleccionar todos» no lo marca. Márcalo a mano si vas a ser el host."),
+                        $"{f.Reason} Solo cuenta en las partidas que creas tú. «Marcar todos» no lo marca: hazlo tú si vas a ser el host."),
                     _ => null,
                 };
                 if (chip is not null && chips.All(c => c.Text != chip.Text))
@@ -117,12 +118,12 @@ public sealed partial class ModItemViewModel(ModRecord mod, LibraryStore store, 
 
             if (ConflictsWith is not null)
             {
-                chips.Add(new("Conflicto", Tone.Warn, $"Modifica archivos que también utiliza: {ConflictsWith}"));
+                chips.Add(new("Choca con otro", Tone.Warn, $"Cambia lo mismo que: {ConflictsWith}. Solo se verá uno."));
             }
 
             if (CanInstallLocally)
             {
-                chips.Add(new("Puede instalarse como local", Tone.Info, $"Solo contiene {LocalResourcesText.ToLowerInvariant()}: el juego los carga desde addons, sin paquete."));
+                chips.Add(new("Puede ir suelto", Tone.Info, $"Solo cambia {LocalResourcesText.ToLowerInvariant()}: funciona sin paquete."));
             }
 
             if (DuplicateNote is not null)
@@ -212,7 +213,7 @@ public sealed partial class ModItemViewModel(ModRecord mod, LibraryStore store, 
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ModLoaderException or InvalidDataException)
         {
-            FilesSummary = "No se pudo leer la lista de archivos de este VPK.";
+            FilesSummary = "No se pudo leer este mod.";
         }
     }
 
@@ -319,25 +320,25 @@ public sealed partial class LibraryViewModel : PageViewModel
             new(ModGroup.Textures, "Texturas", ""),
             new(ModGroup.Models, "Modelos", ""),
             new(ModGroup.Sounds, "Sonidos", ""),
-            new(ModGroup.Interface, "HUD e interfaz", ""),
+            new(ModGroup.Interface, "HUD y menús", ""),
             new(ModGroup.Effects, "Efectos", ""),
             new(ModGroup.Maps, "Mapas", ""),
-            new(ModGroup.Scripts, "Scripts y VScript", ""),
+            new(ModGroup.Scripts, "Scripts", ""),
             new(ModGroup.Other, "Otros", ""),
         ];
         CompatFilters =
         [
-            new(CompatFilter.All, "Todas", null),
-            new(CompatFilter.Compatible, "Funcionan en Versus", Tone.Good),
+            new(CompatFilter.All, "Todos", null),
+            new(CompatFilter.Compatible, "Sirven en Versus", Tone.Good),
             new(CompatFilter.CampaignOnly, "Solo campaña", Tone.Campaign),
-            new(CompatFilter.Warnings, "Con advertencias", Tone.Warn),
-            new(CompatFilter.Packaged, "En el paquete", Tone.Info),
-            new(CompatFilter.Incompatible, "Incompatibles", Tone.Bad),
-            new(CompatFilter.Unknown, "No determinados", Tone.Info),
-            new(CompatFilter.Conflicts, "Con conflicto", Tone.Warn),
-            new(CompatFilter.LocalCapable, "Instalables como local", Tone.Info),
+            new(CompatFilter.Warnings, "Con avisos", Tone.Warn),
+            new(CompatFilter.Packaged, "Puestos", Tone.Info),
+            new(CompatFilter.Incompatible, "No sirven en Versus", Tone.Bad),
+            new(CompatFilter.Unknown, "Sin revisar", Tone.Info),
+            new(CompatFilter.Conflicts, "Chocan con otro", Tone.Warn),
+            new(CompatFilter.LocalCapable, "Pueden ir sueltos", Tone.Info),
         ];
-        OriginFilters = [new(null, "Todos", ""), new(ModSource.Workshop, "Workshop", ""), new(ModSource.Local, "Locales", "")];
+        OriginFilters = [new(null, "Todos", ""), new(ModSource.Workshop, "Workshop", ""), new(ModSource.Local, "De tu PC", "")];
         foreach (var o in CategoryFilters)
         {
             o.Toggled = c => OnFilterToggled(CategoryFilters, c);
@@ -355,6 +356,7 @@ public sealed partial class LibraryViewModel : PageViewModel
     }
 
     public override string Title => "Mis mods";
+    public override string Sprite => "menu/mods";
     public override string Glyph => "";
 
     public ObservableCollection<ModItemViewModel> Items { get; } = [];
@@ -473,16 +475,16 @@ public sealed partial class LibraryViewModel : PageViewModel
 
     public string ActionLabel => Action switch
     {
-        PackageAction.Create => "Crear paquete",
-        PackageAction.Update => "Actualizar paquete",
-        _ => "Dejar Vanilla",
+        PackageAction.Create => "Poner en el juego",
+        PackageAction.Update => "Guardar cambios",
+        _ => "Quitar todos",
     };
 
     public string ActionTip => Action switch
     {
-        PackageAction.Create => "Crea tu paquete Versus con los mods marcados. Antes verás un resumen y nada cambia hasta que aceptes.",
-        PackageAction.Update => "Rehace tu paquete desde cero con exactamente los mods marcados. Antes verás un resumen.",
-        _ => "Has desmarcado todo: se quita el paquete y el juego vuelve a como estaba. La carpeta mods se queda.",
+        PackageAction.Create => "Pone en el juego los mods marcados. Antes verás un resumen.",
+        PackageAction.Update => "Deja en el juego justo los mods marcados. Antes verás un resumen.",
+        _ => "Quita tus mods del juego y lo deja como vino. Tus mods no se borran.",
     };
 
     /// <summary>Protected mode (game closed) and something to do; the weight never disables it (over 4 GB the summary blocks).</summary>
@@ -494,8 +496,8 @@ public sealed partial class LibraryViewModel : PageViewModel
     };
 
     /// <summary>Why nothing can be installed right now (empty when it can), shown above the action buttons.</summary>
-    public string BlockedText => State.GameRunning ? "Cierra L4D2 para instalar"
-        : HasPackage && _checked.Count > 0 && !PackageChanged ? "Tu paquete ya tiene exactamente los mods marcados"
+    public string BlockedText => State.GameRunning ? "Cierra el juego para poder cambiar mods"
+        : HasPackage && _checked.Count > 0 && !PackageChanged ? "Ya están todos en el juego"
         : string.Empty;
 
     /// <summary>A packaged mod was updated (Workshop) after the package was built: rebuilding picks the new files up.</summary>
@@ -513,7 +515,7 @@ public sealed partial class LibraryViewModel : PageViewModel
 
     /// <summary>The (i) next to the weight: what 2 GB and 4 GB mean.</summary>
     [RelayCommand]
-    private void ShowLimitInfo() => Dialogs.Info("Límite de peso del paquete", PackageGuide.LimitInfo);
+    private void ShowLimitInfo() => Dialogs.Info("¿Cuánto cabe?", PackageGuide.LimitInfo);
 
     [ObservableProperty]
     private string _selectionText = "ninguno";
@@ -712,9 +714,9 @@ public sealed partial class LibraryViewModel : PageViewModel
         PackagedCount = mods.Count(m => m.Mounted);
         ConflictCount = _conflicts.Count;
         EmptyText = Items.Count > 0 ? string.Empty
-            : !State.GameFound ? "No se ha encontrado Left 4 Dead 2. Indica su carpeta en la sección Juego."
-            : mods.Count == 0 ? "Todavía no tienes mods. Suscríbete a alguno en el Workshop o usa «Más acciones › Instalar VPK»."
-            : "Ningún mod coincide con la búsqueda o los filtros.";
+            : !State.GameFound ? "No encontramos Left 4 Dead 2. Dinos dónde está en «Ajustes»."
+            : mods.Count == 0 ? "Aún no tienes mods. Suscríbete a los que te gusten en el Workshop de Steam y aparecerán aquí."
+            : "Ningún mod coincide. Prueba con otra búsqueda o quita los filtros.";
         UpdatePackage();
         UpdateSelection();
     }
@@ -728,7 +730,7 @@ public sealed partial class LibraryViewModel : PageViewModel
         var warn = chosen.Count(m => StatusOf(m) != CompatStatus.Compatible);
         SelectionText = chosen.Count == 0
             ? "Ningún mod marcado"
-            : $"{Count(chosen.Count, "marcado", "marcados")} ({SelectedSizeText})" + (warn > 0 ? $" · {warn} con advertencias" : string.Empty);
+            : $"{Count(chosen.Count, "marcado", "marcados")} ({SelectedSizeText})" + (warn > 0 ? $" · {warn} con avisos" : string.Empty);
         RefreshActions();
     }
 
@@ -739,8 +741,8 @@ public sealed partial class LibraryViewModel : PageViewModel
         var packaged = State.Mods.Where(m => m.Mounted).ToList();
         _packageOutdated = File.Exists(PackagePath) && packaged.Any(m => m.ModifiedUtc > File.GetLastWriteTimeUtc(PackagePath));
         PackageText = gs is null ? "Juego no encontrado"
-            : packaged.Count == 0 ? "Todavía no has creado tu paquete"
-            : $"{Count(packaged.Count, "mod instalado", "mods instalados")} en tu juego";
+            : packaged.Count == 0 ? "Marca los que quieras y ponlos en el juego."
+            : $"{Count(packaged.Count, "mod puesto", "mods puestos")} en tu juego.";
     }
 
     /// <summary>
@@ -782,7 +784,7 @@ public sealed partial class LibraryViewModel : PageViewModel
             var (duplicates, odd) = await Task.Run(() => (ConflictDetector.FindDuplicates(mods), game is null ? [] : LibraryScanner.FindUnsupported(game)));
             _duplicates = PackageGuide.DescribeDuplicates(mods, duplicates);
             UnsupportedText = odd.Count == 0 ? string.Empty
-                : (odd.Count == 1 ? "1 elemento de tu carpeta addons no es un mod que el juego cargue: " : $"{odd.Count} elementos de tu carpeta addons no son mods que el juego cargue: ") +
+                : (odd.Count == 1 ? "Hay 1 archivo en tu carpeta de mods que el juego no usa: " : $"Hay {odd.Count} archivos en tu carpeta de mods que el juego no usa: ") +
                   string.Join("; ", odd.Take(4).Select(o => $"{Path.GetFileName(o.Path)} ({o.Reason})")) + (odd.Count > 4 ? "…" : string.Empty);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -799,44 +801,44 @@ public sealed partial class LibraryViewModel : PageViewModel
     private List<ModRecord> Chosen() => [.. State.Mods.Where(m => _checked.Contains(m.Id))];
 
     [RelayCommand]
-    private Task Refresh() => RunAsync("Analizando la biblioteca", State.ReloadLibraryAsync);
+    private Task Refresh() => RunAsync("Revisando tus mods", State.ReloadLibraryAsync);
 
     /// <summary>
     /// The main button. The package is always rebuilt from scratch with exactly the ticked mods (clean install); with nothing
     /// ticked that leaves the game vanilla: the engine removes pak01_dir.vpk and its gameinfo.txt line, the mods folder stays.
     /// </summary>
     [RelayCommand(CanExecute = nameof(CanApply))]
-    private Task Apply() => RunAsync("Preparando el paquete Versus", () =>
+    private Task Apply() => RunAsync("Preparando tus mods", () =>
     {
         // Mods already packaged keep the load order they had (and the conflicts it settled); new ones go after them.
         List<string> order = [.. Context.RequireGame().Engine.GetMountState().ModIds];
         var enable = Chosen().Where(ModPresentation.CanPackage).OrderBy(m => order.IndexOf(m.Id) is var i and >= 0 ? i : order.Count).ToList();
         var working = Action switch
         {
-            PackageAction.Create => "Creando el paquete",
-            PackageAction.Update => "Actualizando el paquete",
-            _ => "Dejando el juego vanilla",
+            PackageAction.Create => "Poniendo tus mods en el juego",
+            PackageAction.Update => "Guardando los cambios",
+            _ => "Quitando tus mods del juego",
         };
         return BuildPackageAsync(enable, [], [], working, cleanInstall: true, vanilla: Action == PackageAction.Vanilla);
     });
 
     /// <summary>Old «Desactivar»: takes the ticked (or highlighted) mods out of the package and keeps them switched off.</summary>
     [RelayCommand]
-    private Task Disable() => RunAsync("Desactivando", async () =>
+    private Task Disable() => RunAsync("Quitando mods", async () =>
     {
         var mods = Chosen();
         if (mods.Count == 0 || !Dialogs.Confirm("Quitar del juego",
-                $"Se quitarán del paquete y se desactivarán por completo {Count(mods.Count, "mod", "mods")}:{Environment.NewLine}{string.Join(Environment.NewLine, mods.Take(8).Select(m => "• " + m.DisplayTitle))}{Environment.NewLine}{Environment.NewLine}Los archivos no se borran. ¿Continuar?"))
+                $"Vas a quitar {Count(mods.Count, "mod", "mods")} del juego:{Environment.NewLine}{string.Join(Environment.NewLine, mods.Take(8).Select(m => "• " + m.DisplayTitle))}{Environment.NewLine}{Environment.NewLine}Los archivos no se borran."))
         {
             return;
         }
 
-        await BuildPackageAsync([], mods, [], "Desactivando");
+        await BuildPackageAsync([], mods, [], "Quitando mods");
     });
 
     /// <summary>Takes the highlighted mod out of the package and gives it back the loading it had before (separately, or off).</summary>
     [RelayCommand]
-    private Task Release() => RunAsync("Sacando del paquete", async () =>
+    private Task Release() => RunAsync("Sacándolo del paquete", async () =>
     {
         if (Selected?.Mod is not { Mounted: true } mod)
         {
@@ -887,11 +889,12 @@ public sealed partial class LibraryViewModel : PageViewModel
         // The library never saves packages in «Paquetes de mods»; the one it installs is not any saved package.
         Context.RequireGame().Packages.ClearActive();
         await State.ReloadLibraryAsync();
+        ResultSound = result.Mounted.Count == 0 ? UiSound.Unload : UiSound.PackageReady;
         Status = result.Mounted.Count == 0
-            ? "✓ Paquete Versus quitado: el juego vuelve a como estaba."
-            : $"✓ Paquete instalado con {Count(result.Mounted.Count, "mod", "mods")}" +
-              (result.Excluded.Count > 0 ? $" · {Count(result.Excluded.Count, "no incluido", "no incluidos")}" : string.Empty) +
-              ". Reinicia el juego para verlo.";
+            ? "✓ Listo: el juego quedó como vino, sin mods."
+            : $"✓ Listo: {Count(result.Mounted.Count, "mod puesto", "mods puestos")} en el juego" +
+              (result.Excluded.Count > 0 ? $" ({result.Excluded.Count} se quedaron fuera)" : string.Empty) +
+              ". Se ven al abrir el juego.";
     }
 
     /// <summary>
@@ -917,15 +920,15 @@ public sealed partial class LibraryViewModel : PageViewModel
         }
 
         Rebuild();
-        Status = targets.Count == 0 ? "No hay mods nuevos que marcar." : $"✓ {Count(targets.Count, "mod marcado", "mods marcados")}.";
+        Status = targets.Count == 0 ? "Ya está todo marcado." : $"✓ {Count(targets.Count, "mod marcado", "mods marcados")}.";
     }
 
     /// <summary>Title and text of the offer «Desmarcar todos» makes when only the package is left ticked (also used by --screenshots).</summary>
-    public const string VanillaOfferTitle = "Dejar Vanilla";
+    public const string VanillaOfferTitle = "¿Quitar todos tus mods del juego?";
 
     public static string VanillaOfferText(int packaged) =>
-        $"Solo quedan marcados los mods de tu paquete ({packaged}). «Desmarcar todos» no los desmarca, para que no deshagas el paquete sin querer.\n\n" +
-        "¿Quieres quitar el paquete y dejar el juego vanilla? Antes verás un resumen y nada cambia hasta que aceptes. Tus mods no se borran.";
+        $"Solo quedan marcados los que ya tienes puestos ({packaged}).\n\n" +
+        "Si los quitas, el juego queda como vino. Tus mods no se borran y puedes volver a ponerlos.";
 
     /// <summary>
     /// «Desmarcar todos»: unticks everything except the mods already in the package (one click must not undo the package). When
@@ -960,30 +963,30 @@ public sealed partial class LibraryViewModel : PageViewModel
 
         if (removed > 0)
         {
-            Status = "Los mods de tu paquete siguen marcados. Para quitarlos todos y dejar el juego vanilla, pulsa otra vez «Desmarcar todos»; para quitar uno, desmárcalo en su casilla.";
+            Status = "Quedan marcados los que ya tienes puestos. Pulsa otra vez «Desmarcar todos» para quitarlos también.";
             return;
         }
 
         if (State.GameRunning)
         {
-            Status = "Cierra L4D2 para dejar el juego vanilla.";
+            Status = "Cierra el juego para poder quitar tus mods.";
             return;
         }
 
-        if (Dialogs.Confirm(VanillaOfferTitle, VanillaOfferText(packaged.Count), confirmText: "Dejar Vanilla"))
+        if (Dialogs.Confirm(VanillaOfferTitle, VanillaOfferText(packaged.Count), confirmText: "Quitar todos"))
         {
             // Same as the main button with nothing ticked; the ticks only change if the user accepts the summary.
-            await RunAsync("Preparando el paquete Versus", () => BuildPackageAsync([], [], [], "Dejando el juego vanilla", cleanInstall: true, vanilla: true));
+            await RunAsync("Preparando tus mods", () => BuildPackageAsync([], [], [], "Quitando tus mods del juego", cleanInstall: true, vanilla: true));
         }
     }
 
     /// <summary>«Guía»: the three steps of the page in plain words.</summary>
     [RelayCommand]
-    private void ShowGuide() => Dialogs.Info("Cómo crear tu paquete Versus",
-        "1. Marca los mods que quieres usar. «Seleccionar todos» marca solo los seguros para partidas públicas: deja fuera los «Solo si eres Host» y los locales, que puedes marcar a mano.\n\n" +
-        "2. Si dos mods cambian lo mismo, pulsa «Ver conflictos de mods» y arrastra el que prefieras arriba.\n\n" +
-        "3. Pulsa «Crear paquete». Los mods de tu paquete aparecen marcados: si marcas o desmarcas alguno, el botón pasa a «Actualizar paquete», y si lo desmarcas todo, a «Dejar Vanilla». Verás un resumen y nada cambia hasta que aceptes.\n\n" +
-        "Los mods de pantallas de carga y del menú pueden instalarse como local, sin paquete.");
+    private void ShowGuide() => Dialogs.Info("Cómo poner mods",
+        "1. Marca los mods que quieras. «Marcar todos» elige solo los que sirven en cualquier partida.\n\n" +
+        "2. Si dos cambian lo mismo, en «Ver choques» eliges cuál se ve.\n\n" +
+        "3. Pulsa «Poner en el juego», mira el resumen y acepta. ¡A jugar!\n\n" +
+        "Para quitar uno, desmárcalo y guarda los cambios. Nunca se borra nada.");
 
     [RelayCommand]
     private void ShowCompat(CompatFilter filter)
@@ -1008,9 +1011,9 @@ public sealed partial class LibraryViewModel : PageViewModel
     }
 
     [RelayCommand]
-    private Task Install() => RunAsync("Instalando", async () =>
+    private Task Install() => RunAsync("Añadiendo el mod", async () =>
     {
-        var file = Dialogs.OpenFile("Addon de Left 4 Dead 2 (*.vpk)|*.vpk");
+        var file = Dialogs.OpenFile("Mod de Left 4 Dead 2 (*.vpk)|*.vpk");
         if (file is null)
         {
             return;
@@ -1020,13 +1023,13 @@ public sealed partial class LibraryViewModel : PageViewModel
         var plan = await Task.Run(() => engine.PlanInstall(file, null, State.Mods.Where(m => m.EnabledInAddonList == true)));
         if (!plan.CanApply)
         {
-            Dialogs.ShowError("No se puede instalar", string.Join(Environment.NewLine, plan.BlockingReasons()));
+            Dialogs.ShowError("No se puede añadir", string.Join(Environment.NewLine, plan.BlockingReasons()));
             return;
         }
 
-        if (plan.Conflicts.Count > 0 && !Dialogs.Confirm("Conflictos detectados",
-                $"El addon reemplaza {Count(plan.Conflicts.Count, "archivo", "archivos")} que ya usan otros mods activos, por ejemplo:{Environment.NewLine}" +
-                string.Join(Environment.NewLine, plan.Conflicts.Take(6).Select(c => $"• {c.InternalPath}")) + $"{Environment.NewLine}{Environment.NewLine}¿Instalar de todos modos?"))
+        if (plan.Conflicts.Count > 0 && !Dialogs.Confirm("Choca con otro mod",
+                $"Cambia {Count(plan.Conflicts.Count, "cosa", "cosas")} que ya cambian otros mods puestos, por ejemplo:{Environment.NewLine}" +
+                string.Join(Environment.NewLine, plan.Conflicts.Take(6).Select(c => $"• {c.InternalPath}")) + $"{Environment.NewLine}{Environment.NewLine}¿Añadirlo de todos modos?"))
         {
             return;
         }
@@ -1052,7 +1055,7 @@ public sealed partial class LibraryViewModel : PageViewModel
     {
         if (WorkshopClient.ParseId(WorkshopInput) is not { } id)
         {
-            Dialogs.ShowError("Workshop", "Escribe el número del elemento o pega su enlace de steamcommunity.com.");
+            Dialogs.ShowError("Workshop", "Pega el enlace del mod o escribe su número.");
             return;
         }
 
@@ -1060,19 +1063,19 @@ public sealed partial class LibraryViewModel : PageViewModel
         var details = found.Count > 0 ? found[0] : null;
         if (details is null)
         {
-            Dialogs.ShowError("Workshop", $"La Web API de Steam no devuelve el elemento {id} (puede ser privado, eliminado o no ser de Left 4 Dead 2).");
+            Dialogs.ShowError("Workshop", $"Steam no encuentra el mod {id}. Puede ser privado, estar borrado o ser de otro juego.");
             return;
         }
 
         if (details.FileUrl is null)
         {
-            Dialogs.Info("Workshop", $"«{details.Title}» no ofrece descarga directa oficial. Se abrirá su página para que te suscribas desde Steam.");
+            Dialogs.Info("Workshop", $"«{details.Title}» solo se puede bajar suscribiéndote. Te abrimos su página en Steam.");
             ExternalApps.OpenWorkshopPage(id);
             return;
         }
 
         var sizeMb = (details.FileSize ?? 0) / 1024d / 1024;
-        if (!Dialogs.Confirm("Descargar del Workshop", $"«{details.Title}»\n{sizeMb:0.0} MB desde el CDN oficial de Steam.\n\nSe verificará el tamaño, la estructura y el CRC antes de instalarlo. ¿Continuar?"))
+        if (!Dialogs.Confirm("Descargar del Workshop", $"«{details.Title}»\n{sizeMb:0.0} MB desde Steam.\n\nEITOX comprueba que llegue completo antes de añadirlo."))
         {
             return;
         }
@@ -1084,11 +1087,11 @@ public sealed partial class LibraryViewModel : PageViewModel
         var plan = await Task.Run(() => engine.PlanInstall(file, $"{id}.vpk", State.Mods.Where(m => m.EnabledInAddonList == true)));
         if (!plan.CanApply)
         {
-            Dialogs.ShowError("No se puede instalar", string.Join(Environment.NewLine, plan.BlockingReasons()));
+            Dialogs.ShowError("No se puede añadir", string.Join(Environment.NewLine, plan.BlockingReasons()));
             return;
         }
 
-        if (plan.Conflicts.Count > 0 && !Dialogs.Confirm("Conflictos detectados", $"Reemplaza {Count(plan.Conflicts.Count, "archivo", "archivos")} de mods activos. ¿Instalar de todos modos?"))
+        if (plan.Conflicts.Count > 0 && !Dialogs.Confirm("Choca con otro mod", $"Cambia {Count(plan.Conflicts.Count, "cosa", "cosas")} que ya cambian otros mods puestos. ¿Añadirlo de todos modos?"))
         {
             return;
         }
@@ -1099,7 +1102,7 @@ public sealed partial class LibraryViewModel : PageViewModel
     });
 
     [RelayCommand]
-    private Task Uninstall() => RunAsync("Desinstalando", async () =>
+    private Task Uninstall() => RunAsync("Borrando el mod", async () =>
     {
         var mod = Selected?.Mod;
         if (mod is null)
@@ -1109,12 +1112,12 @@ public sealed partial class LibraryViewModel : PageViewModel
 
         if (mod.Source == ModSource.Workshop)
         {
-            Dialogs.Info("Mod del Workshop", "Steam gestiona este mod. Para eliminarlo, cancela la suscripción en Steam; EITOX puede abrir su página.");
+            Dialogs.Info("Mod del Workshop", "Este mod es de Steam. Para borrarlo, cancela la suscripción en su página.");
             OpenInSteam();
             return;
         }
 
-        if (!Dialogs.Confirm("Desinstalar", $"¿Mover '{mod.DisplayTitle}' a la papelera de EITOX? Podrás recuperarlo desde la página Juego.", danger: true))
+        if (!Dialogs.Confirm("Borrar mod", $"«{mod.DisplayTitle}» se va a la papelera de EITOX. Puedes recuperarlo en «Reparar».", danger: true))
         {
             return;
         }
@@ -1129,7 +1132,7 @@ public sealed partial class LibraryViewModel : PageViewModel
     /// rebuilds it only if the order changed and the user confirms the summary.
     /// </summary>
     [RelayCommand]
-    private Task FindConflicts() => RunAsync("Buscando conflictos", async () =>
+    private Task FindConflicts() => RunAsync("Buscando choques", async () =>
     {
         var engine = Context.RequireGame().Engine;
         var library = State.Mods;
@@ -1142,8 +1145,8 @@ public sealed partial class LibraryViewModel : PageViewModel
             if (plan.Conflicts.Count == 0 && plan.ModelMixes.Count == 0)
             {
                 ConflictText = plan.IdenticalFiles.Count > 0
-                    ? (plan.IdenticalFiles.Count == 1 ? "Sin conflictos. 1 archivo compartido es idéntico: no es un problema." : $"Sin conflictos. {plan.IdenticalFiles.Count} archivos compartidos son idénticos: no son un problema.")
-                    : "Sin conflictos entre los mods del paquete.";
+                    ? "Todo bien: ningún mod choca con otro."
+                    : "Todo bien: ningún mod choca con otro.";
                 Status = ConflictText;
                 return;
             }
@@ -1151,7 +1154,7 @@ public sealed partial class LibraryViewModel : PageViewModel
             var resolution = new ConflictResolutionViewModel(plan);
             if (!Dialogs.ResolveConflicts(resolution))
             {
-                Status = "Cancelado: el orden no ha cambiado.";
+                Status = "Cancelado: no ha cambiado nada.";
                 return;
             }
 
@@ -1159,19 +1162,19 @@ public sealed partial class LibraryViewModel : PageViewModel
             {
                 _chosenPriority = resolution.Priority;
                 _chosenRemoved = resolution.Removed;
-                Status = "✓ Orden guardado: se usará al pulsar «Crear e instalar paquete».";
+                Status = "✓ Guardado. Se aplica al ponerlos en el juego.";
                 return;
             }
 
             if (!resolution.Changed)
             {
-                Status = "El orden no ha cambiado.";
+                Status = "No ha cambiado nada.";
                 return;
             }
 
             _chosenPriority = resolution.Priority;
             _chosenRemoved = resolution.Removed;
-            await BuildPackageAsync([], [], [], "Regenerando el paquete con el nuevo orden");
+            await BuildPackageAsync([], [], [], "Guardando lo que elegiste");
             return;
         }
 
@@ -1181,7 +1184,7 @@ public sealed partial class LibraryViewModel : PageViewModel
         var lines = conflicts.GroupBy(c => string.Join(" ↔ ", c.ModIds.Select(id => titles.GetValueOrDefault(id, id))))
             .Select(g => $"{g.Key}: {Count(g.Count(), "archivo", "archivos")}")
             .ToList();
-        ConflictText = lines.Count == 0 ? "Sin conflictos: marca mods para revisarlos antes de crear el paquete." : string.Join(Environment.NewLine, lines);
+        ConflictText = lines.Count == 0 ? "Ningún choque. Marca mods para revisarlos." : string.Join(Environment.NewLine, lines);
         Status = ConflictText.Split(Environment.NewLine)[0];
     });
 
@@ -1196,7 +1199,7 @@ public sealed partial class LibraryViewModel : PageViewModel
 
     /// <summary>«Instalar como local»: menu/loading mods load from addons/ on their own, outside any package.</summary>
     [RelayCommand]
-    private Task InstallLocal() => RunAsync("Instalando como local", async () =>
+    private Task InstallLocal() => RunAsync("Poniéndolo suelto", async () =>
     {
         if (Selected?.Mod is not { } mod)
         {
@@ -1204,22 +1207,22 @@ public sealed partial class LibraryViewModel : PageViewModel
         }
 
         var how = mod.Source == ModSource.Workshop
-            ? "Se copiará a tu carpeta addons y el juego lo cargará desde ahí, también en el menú. La versión del Workshop se desactiva para que no se cargue dos veces; tu suscripción no cambia."
-            : "Se activará en tu carpeta addons y el juego lo cargará desde ahí, también en el menú.";
-        if (!Dialogs.Confirm("Instalar como local",
-                $"«{mod.DisplayTitle}» solo contiene {ModPresentation.LocalResourcesText(mod).ToLowerInvariant()}.{Environment.NewLine}{Environment.NewLine}{how}{Environment.NewLine}{Environment.NewLine}Antes se guarda una copia de addonlist.txt. Mientras esté instalado así, no se podrá añadir a paquetes.",
-                confirmText: "Instalar como local"))
+            ? "El juego lo usará sin paquete, también en el menú. Tu suscripción de Steam no cambia."
+            : "El juego lo usará sin paquete, también en el menú.";
+        if (!Dialogs.Confirm("Ponerlo suelto",
+                $"«{mod.DisplayTitle}» solo cambia {ModPresentation.LocalResourcesText(mod).ToLowerInvariant()}.{Environment.NewLine}{Environment.NewLine}{how}{Environment.NewLine}{Environment.NewLine}Mientras vaya suelto no se puede poner en un paquete.",
+                confirmText: "Ponerlo suelto"))
         {
             return;
         }
 
         await Task.Run(() => Context.RequireGame().Engine.InstallAsLocal(mod, State.Mods));
         await State.ReloadLibraryAsync();
-        Status = $"✓ «{mod.DisplayTitle}» instalado como local.";
+        Status = $"✓ «{mod.DisplayTitle}» ya está puesto, suelto.";
     });
 
     [RelayCommand]
-    private Task RemoveLocal() => RunAsync("Quitando la instalación local", async () =>
+    private Task RemoveLocal() => RunAsync("Quitándolo", async () =>
     {
         if (Selected?.Mod is not { } mod)
         {
@@ -1227,16 +1230,16 @@ public sealed partial class LibraryViewModel : PageViewModel
         }
 
         var copy = mod.LocalCopyPath is not null || mod.LocalCopyOf is not null;
-        if (!Dialogs.Confirm("Quitar instalación local", copy
-                ? "La copia local se moverá a la papelera de EITOX (se puede recuperar) y la versión del Workshop volverá a cargarse como antes."
-                : "Se desactivará en addonlist.txt; el archivo no se borra. Después podrás añadirlo a un paquete.", confirmText: "Quitar"))
+        if (!Dialogs.Confirm("Dejar de usarlo suelto", copy
+                ? "La copia se va a la papelera de EITOX y el mod de Steam vuelve a como estaba."
+                : "El archivo no se borra. Después podrás ponerlo en un paquete.", confirmText: "Quitar"))
         {
             return;
         }
 
         await Task.Run(() => Context.RequireGame().Engine.RemoveLocalInstall(mod));
         await State.ReloadLibraryAsync();
-        Status = $"✓ «{mod.DisplayTitle}» ya no está instalado como local.";
+        Status = $"✓ «{mod.DisplayTitle}» ya no va suelto.";
     });
 
     [RelayCommand]

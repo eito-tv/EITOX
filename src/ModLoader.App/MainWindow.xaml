@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="clr-namespace:ModLoader.App.ViewModels"
         xmlns:inf="clr-namespace:ModLoader.App.Infrastructure"
+        xmlns:views="clr-namespace:ModLoader.App.Views"
         Title="EITOX" Width="1400" Height="860" MinWidth="1024" MinHeight="600"
         Style="{StaticResource AppWindow}" WindowStartupLocation="CenterScreen"
         Icon="{StaticResource LogoImage}">
@@ -24,6 +25,61 @@
             </Style.Triggers>
         </Style>
         <Style x:Key="WideText" TargetType="TextBlock" BasedOn="{StaticResource WideOnly}"/>
+        <!-- The small buttons at the foot of the rail. -->
+        <Style x:Key="FootItem" TargetType="RadioButton">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Margin" Value="2"/>
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+            <Setter Property="inf:Sfx.Click" Value="Navigate"/>
+            <Setter Property="inf:Sfx.Hover" Value="True"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Bd" Height="36" Background="{StaticResource Surface2}" BorderBrush="{StaticResource Border}" BorderThickness="2" inf:Pixel.Cut="2">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource Surface3}"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource Surface3}"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Accent}"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Accent}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="FootToggle" TargetType="ToggleButton">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Margin" Value="2"/>
+            <Setter Property="Foreground" Value="{StaticResource TextDim}"/>
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border x:Name="Bd" Height="36" Background="{StaticResource Surface2}" BorderBrush="{StaticResource Border}" BorderThickness="2" inf:Pixel.Cut="2">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource Surface3}"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter Property="Foreground" Value="{StaticResource Text}"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Accent}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </Window.Resources>
     <Grid>
         <Grid.ColumnDefinitions>
@@ -31,28 +87,30 @@
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
 
+        <!-- The wall of the safe room, behind everything -->
+        <Rectangle Grid.ColumnSpan="2" Fill="{StaticResource Bricks}" RenderOptions.BitmapScalingMode="NearestNeighbor" IsHitTestVisible="False"/>
+
         <!-- ===== Sidebar ===== -->
-        <Border Background="{StaticResource Surface}" BorderBrush="{StaticResource Border}" BorderThickness="0,0,1,0">
+        <Border Background="{StaticResource Surface}" BorderBrush="{StaticResource Border}" BorderThickness="0,0,2,0">
             <Border.Style>
                 <Style TargetType="Border">
-                    <Setter Property="Width" Value="236"/>
+                    <Setter Property="Width" Value="244"/>
                     <Style.Triggers>
                         <DataTrigger Binding="{Binding IsRailNarrow}" Value="True">
-                            <Setter Property="Width" Value="68"/>
+                            <Setter Property="Width" Value="72"/>
                         </DataTrigger>
                     </Style.Triggers>
                 </Style>
             </Border.Style>
             <DockPanel>
                 <!-- Logo and rail toggle -->
-                <!-- Narrow rail: 67 px inside its 1 px edge; 7 px sides leave 53 for the 40 px logo plus padding (52), centred like the icons. -->
                 <Grid DockPanel.Dock="Top">
                     <Grid.Style>
                         <Style TargetType="Grid">
-                            <Setter Property="Margin" Value="12,14,12,12"/>
+                            <Setter Property="Margin" Value="10,10,10,8"/>
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding IsRailNarrow}" Value="True">
-                                    <Setter Property="Margin" Value="7,14,7,12"/>
+                                    <Setter Property="Margin" Value="8,10,8,6"/>
                                 </DataTrigger>
                             </Style.Triggers>
                         </Style>
@@ -65,28 +123,27 @@
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
-                    <!-- Fold/unfold, outlined so it is seen: beside the logo when wide, under it when narrow (Slack, YouTube, Windows
-                         Settings keep it at the top). Hidden when a narrow window folds the rail anyway: there it could not open. -->
+                    <!-- Hidden when a narrow window folds the rail anyway: there it could not open. -->
                     <Button Command="{Binding ToggleRailCommand}" Width="32" Height="32" MinHeight="0" Padding="0" VerticalAlignment="Center"
                             AutomationProperties.Name="Plegar o desplegar el menú" ToolTip="Plegar o desplegar el menú"
                             Visibility="{Binding State.IsCompact, Converter={StaticResource Vis}, ConverterParameter=invert}">
                         <Button.Style>
                             <Style TargetType="Button" BasedOn="{StaticResource BaseButton}">
                                 <Setter Property="Grid.Column" Value="1"/>
-                                <Setter Property="Margin" Value="6,0,0,0"/>
+                                <Setter Property="Margin" Value="4,0,0,0"/>
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding IsRailNarrow}" Value="True">
                                         <Setter Property="Grid.Column" Value="0"/>
                                         <Setter Property="Grid.Row" Value="1"/>
                                         <Setter Property="HorizontalAlignment" Value="Center"/>
-                                        <Setter Property="Margin" Value="0,10,0,0"/>
+                                        <Setter Property="Margin" Value="0,6,0,0"/>
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
                         </Button.Style>
                         <!-- The arrow comes from the TextBlock's own style: an implicit one in its Resources never applied over an
                              explicit style, which is why the old button was empty. -->
-                        <TextBlock FontSize="{StaticResource FsXs}" HorizontalAlignment="Center">
+                        <TextBlock HorizontalAlignment="Center">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock" BasedOn="{StaticResource Icon}">
                                     <Setter Property="Text" Value="&#xE76B;"/>
@@ -99,213 +156,244 @@
                             </TextBlock.Style>
                         </TextBlock>
                     </Button>
-                    <Button Style="{StaticResource Ghost}" Padding="6" Margin="0" HorizontalContentAlignment="Left"
+                    <Button Style="{StaticResource Ghost}" Padding="4" Margin="0" HorizontalContentAlignment="Left"
                             Command="{Binding NavigateCommand}" CommandParameter="{Binding Home}" AutomationProperties.Name="Inicio de EITOX" ToolTip="Inicio">
                         <StackPanel Orientation="Horizontal">
                             <Image Source="{StaticResource LogoImage}" Width="40" Height="40" RenderOptions.BitmapScalingMode="HighQuality"/>
-                            <StackPanel Margin="10,0,0,0" VerticalAlignment="Center" Style="{StaticResource WideOnly}">
-                                <TextBlock Style="{StaticResource Title}">
-                                    <Run Text="EITO"/><Run Text="X" Foreground="{StaticResource Rainbow}"/>
-                                </TextBlock>
-                                <TextBlock Text="Gaming Suite L4D2" Foreground="{StaticResource TextFaint}" FontSize="{StaticResource FsXs}" Margin="1,-2,0,0"/>
-                            </StackPanel>
+                            <TextBlock Style="{StaticResource Title}" Margin="10,0,0,0" VerticalAlignment="Center">
+                                <TextBlock.Visibility>
+                                    <Binding Path="IsRailNarrow" Converter="{StaticResource Vis}" ConverterParameter="invert"/>
+                                </TextBlock.Visibility>
+                                <Run Text="EITO"/><Run Text="X" Foreground="{StaticResource Rainbow}"/>
+                            </TextBlock>
                         </StackPanel>
                     </Button>
                 </Grid>
 
-                <!-- Game card (wide) or the play button alone (narrow) -->
-                <StackPanel DockPanel.Dock="Bottom" Margin="10,6,10,12">
-                    <Border Style="{StaticResource WideOnly}" CornerRadius="0" Background="{StaticResource Surface2}" BorderBrush="{StaticResource Border}" BorderThickness="1" Padding="12">
+                <!-- Foot: small buttons -->
+                <StackPanel DockPanel.Dock="Bottom" Margin="0,4,0,8">
+                    <UniformGrid Margin="8,0">
+                        <UniformGrid.Style>
+                            <Style TargetType="UniformGrid">
+                                <Setter Property="Rows" Value="1"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsRailNarrow}" Value="True">
+                                        <Setter Property="Rows" Value="0"/>
+                                        <Setter Property="Columns" Value="1"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </UniformGrid.Style>
+                        <RadioButton Style="{StaticResource FootItem}" GroupName="nav" DataContext="{Binding Settings}" Loaded="NavItem_Loaded" ToolTip="Ajustes" AutomationProperties.Name="Ajustes"
+                                     Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}">
+                            <inf:PixelSprite Source="{Binding Sprite}" Pixel="1.5" Playing="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=RadioButton}}"/>
+                        </RadioButton>
+                        <RadioButton Style="{StaticResource FootItem}" GroupName="nav" DataContext="{Binding Feedback}" Loaded="NavItem_Loaded" ToolTip="Opinar: cuéntanos qué falla o qué te gustaría" AutomationProperties.Name="Opinar"
+                                     Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}">
+                            <inf:PixelSprite Source="{Binding Sprite}" Pixel="1.5" Playing="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=RadioButton}}"/>
+                        </RadioButton>
+                        <RadioButton Style="{StaticResource FootItem}" GroupName="nav" DataContext="{Binding Eito}" Loaded="NavItem_Loaded" ToolTip="Eito, creador de EITOX" AutomationProperties.Name="Eito"
+                                     Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}">
+                            <Image Source="{StaticResource LogoImage}" Width="24" Height="24" RenderOptions.BitmapScalingMode="HighQuality"/>
+                        </RadioButton>
+                        <!-- The note while it is quiet; bars that move while it sounds. -->
+                        <ToggleButton IsChecked="{Binding Settings.MusicOn}" AutomationProperties.Name="Música">
+                            <ToggleButton.Style>
+                                <Style TargetType="ToggleButton" BasedOn="{StaticResource FootToggle}">
+                                    <Setter Property="ToolTip" Value="Música apagada"/>
+                                    <Style.Triggers>
+                                        <Trigger Property="IsChecked" Value="True">
+                                            <Setter Property="ToolTip" Value="Música encendida"/>
+                                        </Trigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </ToggleButton.Style>
+                            <inf:PixelSprite Pixel="1.5" Hold="2">
+                                <inf:PixelSprite.Style>
+                                    <Style TargetType="inf:PixelSprite">
+                                        <Setter Property="Source" Value="menu/musica"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsPlaying, Source={x:Static inf:MusicPlayer.Current}}" Value="True">
+                                                <Setter Property="Source" Value="menu/musica-suena"/>
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding Settings.MusicOn}" Value="False">
+                                                <Setter Property="Source" Value="menu/musica-no"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </inf:PixelSprite.Style>
+                            </inf:PixelSprite>
+                        </ToggleButton>
+                        <ToggleButton IsChecked="{Binding Settings.SoundsOn}" AutomationProperties.Name="Sonidos">
+                            <ToggleButton.Style>
+                                <Style TargetType="ToggleButton" BasedOn="{StaticResource FootToggle}">
+                                    <Setter Property="ToolTip" Value="Sonidos apagados"/>
+                                    <Style.Triggers>
+                                        <Trigger Property="IsChecked" Value="True">
+                                            <Setter Property="ToolTip" Value="Sonidos encendidos"/>
+                                        </Trigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </ToggleButton.Style>
+                            <TextBlock>
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource Icon}">
+                                        <Setter Property="Text" Value="&#xE74F;"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Settings.SoundsOn}" Value="True">
+                                                <Setter Property="Text" Value="&#xE767;"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </ToggleButton>
+                    </UniformGrid>
+                    <TextBlock Text="{x:Static vm:MainViewModel.Version}" Foreground="{StaticResource TextFaint}" FontSize="{StaticResource FsXs}" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"
+                               Margin="12,6,12,0" Style="{StaticResource WideText}"/>
+                </StackPanel>
+
+                <!-- The game: how it is and the button to play -->
+                <StackPanel DockPanel.Dock="Bottom" Margin="10,6,10,8">
+                    <Border Background="{StaticResource Surface2}" BorderBrush="{StaticResource Border}" BorderThickness="2" inf:Pixel.Cut="2" Padding="10"
+                            ToolTip="{Binding State.GameSourceText}" Style="{StaticResource WideOnly}">
                         <StackPanel>
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="36"/>
-                                    <ColumnDefinition Width="*"/>
-                                </Grid.ColumnDefinitions>
-                                <Grid Width="36" Height="36">
-                                    <Border CornerRadius="0" Background="{StaticResource Surface3}"/>
-                                    <TextBlock Text="&#xE7FC;" Style="{StaticResource Icon}" FontSize="{StaticResource FsL}" Foreground="{StaticResource TextDim}" HorizontalAlignment="Center"
+                            <DockPanel>
+                                <Grid DockPanel.Dock="Left" Width="32" Height="32" Margin="0,0,10,0">
+                                    <TextBlock Text="&#xE7FC;" Style="{StaticResource Icon}" FontSize="{DynamicResource IconSizeL}" Foreground="{StaticResource TextDim}" HorizontalAlignment="Center"
                                                Visibility="{Binding GameIcon, Converter={StaticResource Vis}, ConverterParameter=invert}"/>
-                                    <Image Source="{Binding GameIcon}" RenderOptions.BitmapScalingMode="HighQuality" Margin="3"/>
+                                    <Image Source="{Binding GameIcon}" RenderOptions.BitmapScalingMode="HighQuality"/>
                                 </Grid>
-                                <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
-                                    <TextBlock Text="Left 4 Dead 2" FontWeight="SemiBold" FontSize="{StaticResource FsM}"/>
-                                    <TextBlock Text="{Binding State.GameSourceText}" Foreground="{StaticResource TextFaint}" FontSize="{StaticResource FsXs}" TextTrimming="CharacterEllipsis" ToolTip="{Binding State.GameSourceText}"/>
+                                <StackPanel VerticalAlignment="Center">
+                                    <DockPanel>
+                                        <Rectangle Width="8" Height="8" VerticalAlignment="Center" Margin="0,0,6,0" Fill="{Binding State.GameStateTone, Converter={StaticResource Tone}}"/>
+                                        <TextBlock Text="{Binding State.GameStateText}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                    </DockPanel>
+                                    <TextBlock Text="{Binding State.PackageSummary}" Foreground="{StaticResource TextDim}" FontSize="{StaticResource FsXs}" TextTrimming="CharacterEllipsis"
+                                               Visibility="{Binding State.PackageSummary, Converter={StaticResource Vis}}"/>
                                 </StackPanel>
-                            </Grid>
-                            <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                                <Ellipse Width="8" Height="8" VerticalAlignment="Center" Margin="0,0,8,0" Fill="{Binding State.GameStateTone, Converter={StaticResource Tone}}"/>
-                                <TextBlock Text="{Binding State.GameStateText}" FontSize="{StaticResource FsXs}" TextTrimming="CharacterEllipsis"/>
-                            </StackPanel>
-                            <StackPanel Orientation="Horizontal" Margin="0,4,0,0" Visibility="{Binding State.PackageSummary, Converter={StaticResource Vis}}">
-                                <Ellipse Width="8" Height="8" VerticalAlignment="Center" Margin="0,0,8,0" Fill="{StaticResource Accent}"/>
-                                <TextBlock Text="{Binding State.PackageSummary}" Foreground="{StaticResource TextDim}" FontSize="{StaticResource FsXs}" TextTrimming="CharacterEllipsis"/>
-                            </StackPanel>
-                            <Button Style="{StaticResource Cta}" Command="{Binding State.LaunchGameCommand}" Margin="0,12,0,0" Padding="12,9" HorizontalContentAlignment="Center"
+                            </DockPanel>
+                            <Button Style="{StaticResource Cta}" Command="{Binding State.LaunchGameCommand}" Margin="0,10,0,0" Padding="8,4" HorizontalContentAlignment="Center"
                                     AutomationProperties.Name="Jugar Left 4 Dead 2" ToolTip="{Binding State.LaunchHint}" ToolTipService.ShowOnDisabled="True">
                                 <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="&#xE768;" Style="{StaticResource Icon}" FontSize="{StaticResource FsM}" Margin="0,0,8,0"/>
-                                    <TextBlock Text="Jugar" FontWeight="SemiBold" FontSize="{StaticResource FsM}"/>
+                                    <TextBlock Text="&#xE768;" Style="{StaticResource Icon}" Margin="0,0,10,0"/>
+                                    <TextBlock Text="Jugar" Style="{StaticResource Title}" Foreground="{StaticResource ActionText}"/>
                                 </StackPanel>
                             </Button>
                         </StackPanel>
                     </Border>
                     <Grid Style="{StaticResource NarrowOnly}" HorizontalAlignment="Center">
-                        <Button Style="{StaticResource Cta}" Command="{Binding State.LaunchGameCommand}" Width="44" Height="44" Padding="0" Margin="0"
+                        <Button Style="{StaticResource Cta}" Command="{Binding State.LaunchGameCommand}" Width="48" Height="44" Padding="0" Margin="0" HorizontalContentAlignment="Center"
                                 AutomationProperties.Name="Jugar Left 4 Dead 2" ToolTip="{Binding State.LaunchHint}" ToolTipService.ShowOnDisabled="True">
-                            <TextBlock Text="&#xE768;" Style="{StaticResource Icon}" FontSize="{StaticResource FsL}"/>
+                            <TextBlock Text="&#xE768;" Style="{StaticResource Icon}"/>
                         </Button>
-                        <Ellipse Width="10" Height="10" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-2,-2,0" Stroke="{StaticResource Surface}" StrokeThickness="2"
-                                 Fill="{Binding State.GameStateTone, Converter={StaticResource Tone}}" ToolTip="{Binding State.GameStateText}"/>
+                        <Rectangle Width="10" Height="10" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-3,-3,0"
+                                   Fill="{Binding State.GameStateTone, Converter={StaticResource Tone}}" ToolTip="{Binding State.GameStateText}"/>
                     </Grid>
-                    <StackPanel Orientation="Horizontal" Margin="4,8,0,0" Style="{StaticResource WideOnly}">
-                        <TextBlock Text="{x:Static vm:MainViewModel.Version}" Foreground="{StaticResource TextFaint}" FontSize="{StaticResource FsXs}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="208"/>
-                        <Border Margin="8,0,0,0" Padding="6,1" CornerRadius="0" Background="{StaticResource Surface3}" BorderBrush="{StaticResource ControlBorder}" BorderThickness="1"
-                                VerticalAlignment="Center" Visibility="{Binding Source={x:Static vm:MainViewModel.IsBeta}, Converter={StaticResource Vis}}"
-                                ToolTip="Versión de prueba: si algo falla o tienes una idea, cuéntalo en «Comentarios».">
-                            <TextBlock Text="BETA" FontSize="{StaticResource FsXs}" FontWeight="SemiBold" Foreground="{StaticResource TextDim}"/>
-                        </Border>
-                    </StackPanel>
-                </StackPanel>
-
-                <!-- Eito, apart from the tools, and the rail toggle -->
-                <StackPanel DockPanel.Dock="Bottom">
-                    <Border Height="1" Background="{StaticResource Border}" Margin="18,6,18,6"/>
-                    <RadioButton Style="{StaticResource NavItem}" GroupName="nav" DataContext="{Binding Settings}"
-                                 Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                 CommandParameter="{Binding}" AutomationProperties.Name="Configuración" Loaded="NavItem_Loaded" ToolTip="Configuración">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="{Binding Glyph}" Style="{StaticResource Icon}" Width="22"/>
-                            <TextBlock Text="Configuración" Margin="10,0,0,0" FontSize="14" VerticalAlignment="Center" DataContext="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}" Style="{StaticResource WideText}"/>
-                        </StackPanel>
-                    </RadioButton>
-                    <RadioButton Style="{StaticResource NavItem}" GroupName="nav" DataContext="{Binding Eito}"
-                                 Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                 CommandParameter="{Binding}" AutomationProperties.Name="Eito" Loaded="NavItem_Loaded" ToolTip="Eito">
-                        <StackPanel Orientation="Horizontal">
-                            <Image Source="{StaticResource LogoImage}" Width="22" Height="22" RenderOptions.BitmapScalingMode="HighQuality"/>
-                            <TextBlock Text="Eito" Margin="10,0,0,0" FontSize="{StaticResource FsM}" VerticalAlignment="Center" DataContext="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}" Style="{StaticResource WideText}"/>
-                        </StackPanel>
-                    </RadioButton>
                 </StackPanel>
 
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
-                <ItemsControl ItemsSource="{Binding NavPages}" Focusable="False">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <RadioButton Style="{StaticResource NavItem}" GroupName="nav"
-                                         Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                         CommandParameter="{Binding}" AutomationProperties.Name="{Binding Title}" ToolTip="{Binding Title}"
-                                         Loaded="NavItem_Loaded">
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="{Binding Glyph}" Style="{StaticResource Icon}" Width="22"/>
-                                    <TextBlock Text="{Binding Title}" Margin="10,0,0,0" FontSize="{StaticResource FsM}" VerticalAlignment="Center">
-                                        <TextBlock.Style>
-                                            <Style TargetType="TextBlock">
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding DataContext.IsRailNarrow, RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
-                                                        <Setter Property="Visibility" Value="Collapsed"/>
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </TextBlock.Style>
-                                    </TextBlock>
-                                </StackPanel>
-                            </RadioButton>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
+                    <ItemsControl ItemsSource="{Binding NavPages}" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <RadioButton Style="{StaticResource NavItem}" GroupName="nav"
+                                             Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                             CommandParameter="{Binding}" AutomationProperties.Name="{Binding Title}" ToolTip="{Binding Title}"
+                                             Loaded="NavItem_Loaded">
+                                    <StackPanel Orientation="Horizontal">
+                                        <!-- Moves under the pointer, still otherwise. -->
+                                        <inf:PixelSprite Source="{Binding Sprite}" Hold="2" Playing="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=RadioButton}}"/>
+                                        <TextBlock Text="{Binding Title}" Margin="10,0,0,0" VerticalAlignment="Center">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="FontFamily" Value="{StaticResource DisplayFont}"/>
+                                                    <Setter Property="FontSize" Value="{DynamicResource HeadSize}"/>
+                                                    <Setter Property="TextOptions.TextRenderingMode" Value="Aliased"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding DataContext.IsRailNarrow, RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
+                                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                    </StackPanel>
+                                </RadioButton>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
                 </ScrollViewer>
             </DockPanel>
         </Border>
 
         <!-- ===== Page ===== -->
         <Grid Grid.Column="1" ClipToBounds="True">
-            <!-- The page slides in on each change (PageHost_TargetUpdated), unless Configuración asks for fewer animations. -->
+            <!-- Each page appears in blocks (PageHost_TargetUpdated), unless Ajustes asks for fewer animations. -->
             <ContentControl x:Name="PageHost" Content="{Binding Current, NotifyOnTargetUpdated=True}" Focusable="False" IsEnabled="{Binding State.IsIdle}"
-                            Binding.TargetUpdated="PageHost_TargetUpdated">
-                <ContentControl.RenderTransform>
-                    <TranslateTransform/>
-                </ContentControl.RenderTransform>
-                <ContentControl.Resources>
-                    <Storyboard x:Key="PageIn">
-                        <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0" To="1" Duration="{StaticResource MotionPage}"/>
-                        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)" From="12" To="0" Duration="{StaticResource MotionPage}">
-                            <DoubleAnimation.EasingFunction>
-                                <CubicEase EasingMode="EaseOut"/>
-                            </DoubleAnimation.EasingFunction>
-                        </DoubleAnimation>
-                    </Storyboard>
-                </ContentControl.Resources>
-            </ContentControl>
+                            Binding.TargetUpdated="PageHost_TargetUpdated"/>
 
-            <!-- Operation in progress: a thin bar (real progress when the operation reports it) and the working text -->
-            <ProgressBar VerticalAlignment="Top" Style="{StaticResource Thin}" Maximum="100" Value="{Binding Current.ProgressPercent, Mode=OneWay}"
-                         Visibility="{Binding Current.IsBusy, Converter={StaticResource BoolVis}}">
-                <ProgressBar.Resources>
-                    <Style TargetType="ProgressBar" BasedOn="{StaticResource Thin}">
-                        <Setter Property="IsIndeterminate" Value="True"/>
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding Current.HasProgress}" Value="True">
-                                <Setter Property="IsIndeterminate" Value="False"/>
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </ProgressBar.Resources>
-            </ProgressBar>
-            <Border VerticalAlignment="Top" HorizontalAlignment="Center" Margin="0,14,0,0" Padding="14,8" CornerRadius="0"
-                    Background="{StaticResource Surface3}" BorderBrush="{StaticResource ControlBorder}" BorderThickness="1"
-                    Visibility="{Binding Current.IsBusy, Converter={StaticResource BoolVis}}">
-                <StackPanel Orientation="Horizontal">
-                    <TextBlock Text="&#xE946;" Style="{StaticResource Icon}" FontSize="{StaticResource FsS}" Foreground="{StaticResource TextDim}" Margin="0,0,8,0"/>
-                    <TextBlock Text="{Binding Current.Status}" Foreground="{StaticResource Text}" FontSize="{StaticResource FsXs}" MaxWidth="560" TextTrimming="CharacterEllipsis"
-                               ToolTip="{Binding Current.Status}"/>
+            <!-- Working. With a known end (a package, a background) the shelf fills up and the blocks count; without it, one line. -->
+            <Border VerticalAlignment="Center" HorizontalAlignment="Center" Padding="24,20" Background="{StaticResource Surface}" BorderBrush="{StaticResource ControlBorder}" BorderThickness="4" inf:Pixel.Cut="4"
+                    Visibility="{Binding Current.Active.HasProgress, Converter={StaticResource BoolVis}}">
+                <StackPanel>
+                    <inf:SupplyShelf Percent="{Binding Current.Active.ProgressPercent, Mode=OneWay}" HorizontalAlignment="Center"/>
+                    <ProgressBar Style="{StaticResource Thin}" Height="16" Margin="0,18,0,0" Maximum="100" Foreground="{StaticResource Ok}" Value="{Binding Current.Active.ProgressPercent, Mode=OneWay}"/>
+                    <TextBlock Text="{Binding Current.Active.Status}" Margin="0,12,0,0" HorizontalAlignment="Center" MaxWidth="640" TextWrapping="Wrap" TextAlignment="Center"/>
                     <!-- Only the sprays page has it: the AI model download (E-13). -->
-                    <Button Margin="12,0,0,0" Padding="10,2" Content="Cancelar" Command="{Binding Current.CancelModelDownloadCommand, FallbackValue={x:Null}}"
+                    <Button Margin="0,12,0,0" HorizontalAlignment="Center" Content="Cancelar" Command="{Binding Current.CancelModelDownloadCommand, FallbackValue={x:Null}}"
                             Visibility="{Binding Current.IsDownloadingModel, Converter={StaticResource BoolVis}, FallbackValue=Collapsed}"
                             AutomationProperties.Name="Cancelar la descarga del modelo"/>
+                </StackPanel>
+            </Border>
+            <Border VerticalAlignment="Top" HorizontalAlignment="Center" Margin="0,14,0,0" Padding="14,10"
+                    Background="{StaticResource Surface3}" BorderBrush="{StaticResource ControlBorder}" BorderThickness="2" inf:Pixel.Cut="2">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Setter Property="Visibility" Value="Collapsed"/>
+                        <Style.Triggers>
+                            <MultiDataTrigger>
+                                <MultiDataTrigger.Conditions>
+                                    <Condition Binding="{Binding Current.Active.IsBusy}" Value="True"/>
+                                    <Condition Binding="{Binding Current.Active.HasProgress}" Value="False"/>
+                                </MultiDataTrigger.Conditions>
+                                <Setter Property="Visibility" Value="Visible"/>
+                            </MultiDataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <StackPanel>
+                    <TextBlock Text="{Binding Current.Active.Status}" Foreground="{StaticResource Text}" MaxWidth="560" TextTrimming="CharacterEllipsis" HorizontalAlignment="Center"/>
+                    <ProgressBar Style="{StaticResource Thin}" IsIndeterminate="True" Width="240" Margin="0,8,0,0"/>
                 </StackPanel>
             </Border>
 
             <!-- Toasts -->
             <ItemsControl ItemsSource="{Binding State.Toasts}" ItemTemplate="{StaticResource ToastTemplate}" HorizontalAlignment="Right" VerticalAlignment="Bottom"
                           Margin="0,0,20,16" Focusable="False"/>
+            <!-- A package got into the game. -->
+            <inf:CasingBurst x:Name="Casings"/>
         </Grid>
 
-        <!-- ===== Loading screen (first scan) ===== -->
-        <Grid Grid.ColumnSpan="2" Background="{StaticResource Bg}" Visibility="{Binding IsLoading, Converter={StaticResource BoolVis}}">
-            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                <Image Source="{StaticResource LogoImage}" Width="132" Height="132" RenderOptions.BitmapScalingMode="HighQuality" RenderTransformOrigin="0.5,0.5">
-                    <Image.RenderTransform>
-                        <ScaleTransform/>
-                    </Image.RenderTransform>
-                    <Image.Style>
-                        <Style TargetType="Image">
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding Animate, Source={x:Static inf:UiPrefs.Current}}" Value="True">
-                                    <DataTrigger.EnterActions>
-                                        <BeginStoryboard>
-                                <Storyboard>
-                                    <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0" To="1" Duration="{StaticResource MotionPage}"/>
-                                    <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" From="0.85" To="1" Duration="{StaticResource MotionMoment}">
-                                        <DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.3"/></DoubleAnimation.EasingFunction>
-                                    </DoubleAnimation>
-                                    <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" From="0.85" To="1" Duration="{StaticResource MotionMoment}">
-                                        <DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.3"/></DoubleAnimation.EasingFunction>
-                                    </DoubleAnimation>
-                                </Storyboard>
-                                        </BeginStoryboard>
-                                    </DataTrigger.EnterActions>
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </Image.Style>
-                </Image>
-                <TextBlock HorizontalAlignment="Center" Margin="0,18,0,0" Style="{StaticResource LogoText}">
+        <!-- ===== The safe room door: closed while the mods are read, then it opens (MainWindow.xaml.cs) ===== -->
+        <Grid x:Name="Entrance" Grid.ColumnSpan="2" Background="{StaticResource Bg}">
+            <views:DoorScreen x:Name="Door"/>
+            <StackPanel x:Name="DoorText" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,36" IsHitTestVisible="False">
+                <TextBlock HorizontalAlignment="Center" Style="{StaticResource LogoText}">
                     <Run Text="EITO"/><Run Text="X" Foreground="{StaticResource Rainbow}"/>
                 </TextBlock>
-                <TextBlock Text="Analizando tu biblioteca de mods…" Foreground="{StaticResource TextDim}" HorizontalAlignment="Center" Margin="0,4,0,14"/>
-                <ProgressBar Style="{StaticResource Thin}" IsIndeterminate="True" Width="220"/>
+                <TextBlock x:Name="DoorStatus" Text="Revisando tus mods…" Style="{StaticResource Subtitle}" HorizontalAlignment="Center" Margin="0,8,0,12"/>
+                <ProgressBar x:Name="DoorBar" Style="{StaticResource Thin}" IsIndeterminate="True" Height="12" Width="300"/>
+                <!-- Once, when Windows has its animations off (AppSettings.ShouldAskMotion): the door waits for the answer. -->
+                <Border x:Name="MotionQuestion" Visibility="Collapsed" Margin="0,8,0,0" Padding="24,18" Background="{StaticResource Surface}" BorderBrush="{StaticResource ControlBorder}" BorderThickness="2" inf:Pixel.Cut="2">
+                    <StackPanel>
+                        <TextBlock x:Name="MotionTitle" Text="¿Quieres ver las animaciones?" Style="{StaticResource Title}" HorizontalAlignment="Center"/>
+                        <TextBlock x:Name="MotionText" Text="Tu Windows las tiene apagadas. Puedes cambiarlo luego en Ajustes." Foreground="{StaticResource TextDim}" Margin="0,8,0,14" HorizontalAlignment="Center"/>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                            <Button x:Name="MotionYes" Content="Sí, verlas" Style="{StaticResource Primary}" Click="MotionYes_Click" AutomationProperties.HelpText="{Binding Text, ElementName=MotionTitle}"/>
+                            <Button x:Name="MotionNo" Content="No, gracias" Margin="0" Click="MotionNo_Click" IsCancel="True"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
             </StackPanel>
         </Grid>
     </Grid>

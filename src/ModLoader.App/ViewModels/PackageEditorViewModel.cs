@@ -21,8 +21,8 @@ public sealed partial class PackageEntryViewModel(ModRef reference, ModRecord? m
 
     public Tone Tone => Mod is null ? Tone.Warn : versus && !Mod.VersusCompatible ? Tone.Bad : ModPresentation.ToneOf(ModPresentation.Status(Mod, false));
 
-    public string Note => Mod is null ? "No está en tu biblioteca: se omitirá al activar."
-        : versus && !Mod.VersusCompatible ? $"Se dejará fuera: {Mod.VersusBlockReason}"
+    public string Note => Mod is null ? "No lo tienes: se usará sin él."
+        : versus && !Mod.VersusCompatible ? $"Se queda fuera: {Mod.VersusBlockReason}"
         : ModPresentation.Label(ModPresentation.Status(Mod, false));
 
     [ObservableProperty]
@@ -148,8 +148,8 @@ public sealed partial class PackageEditorViewModel : ObservableObject
         var present = Entries.Where(e => e.Mod is not null).Select(e => e.Mod!).ToList();
         var usable = _versus ? present.Count(m => m.VersusCompatible) : present.Count;
         var left = Entries.Count - usable;
-        Summary = $"{Entries.Count} mod(s) · {ModItemViewModel.FormatSize(present.Sum(m => m.SizeBytes))}"
-                  + (left > 0 ? $" · {left} se omitirán al activar" : string.Empty);
+        Summary = $"{LibraryViewModel.Count(Entries.Count, "mod", "mods")} · {ModItemViewModel.FormatSize(present.Sum(m => m.SizeBytes))}"
+                  + (left > 0 ? $" · {left} se quedan fuera" : string.Empty);
         RefreshAvailable();
     }
 

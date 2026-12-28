@@ -14,7 +14,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ListBoxItem">
-                        <Border x:Name="Bd" Padding="16,7" Margin="0,0,6,0" CornerRadius="0" Background="{StaticResource Surface2}" BorderBrush="{StaticResource Border}" BorderThickness="1">
+                        <Border x:Name="Bd" Padding="16,7" Margin="0,0,6,0" Background="{StaticResource Surface2}" BorderBrush="{StaticResource Border}" BorderThickness="2" inf:Pixel.Cut="2">
                             <ContentPresenter TextElement.Foreground="{StaticResource TextDim}"/>
                         </Border>
                         <ControlTemplate.Triggers>
@@ -58,16 +58,10 @@
     </UserControl.Resources>
 
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="28,22,28,20" MaxWidth="1180" HorizontalAlignment="Left">
-            <TextBlock Text="Menú principal" Style="{StaticResource Title}"/>
-            <TextBlock Text="Cambia el fondo y los íconos del menú de Left 4 Dead 2." Style="{StaticResource Dim}" Margin="0,2,0,12"/>
+        <StackPanel Margin="24,20,24,20">
+            <inf:SectionHeader Title="Fondos" Text="Pon tu imagen o tu video en el menú del juego." Scene="fondos" Margin="0,0,0,12"/>
 
-            <ListBox ItemsSource="{Binding Tabs}" SelectedItem="{Binding SelectedTab}" ItemContainerStyle="{StaticResource TabChip}"
-                     Background="Transparent" BorderThickness="0" Margin="0,0,0,14" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-                <ListBox.ItemsPanel>
-                    <ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate>
-                </ListBox.ItemsPanel>
-            </ListBox>
+            <ListBox ItemsSource="{Binding Tabs}" SelectedItem="{Binding SelectedTab}" Style="{StaticResource Tabs}" Margin="0,0,0,12" AutomationProperties.Name="Fondo o íconos"/>
 
             <!-- ============================ Fondo ============================ -->
             <StackPanel Visibility="{Binding IsBackgroundTab, Converter={StaticResource BoolVis}}">
@@ -75,14 +69,13 @@
                 <Border Style="{StaticResource Card}" Margin="0,0,0,14">
                     <DockPanel>
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                            <Button Command="{Binding ReapplyCommand}" Style="{StaticResource Primary}" Content="Volver a aplicar mi fondo"
+                            <Button Command="{Binding ReapplyCommand}" Style="{StaticResource Primary}" Content="Poner otra vez el mío"
                                     Visibility="{Binding CanReapply, Converter={StaticResource BoolVis}}"/>
                             <Button Command="{Binding RestoreCommand}" Content="Volver al fondo original" Margin="8,0,0,0"
                                     Visibility="{Binding CanRestore, Converter={StaticResource BoolVis}}"
                                     ToolTip="Pone otra vez los fondos que trae el juego"/>
                         </StackPanel>
-                        <TextBlock DockPanel.Dock="Left" Text="{Binding StateTone, Converter={StaticResource Tone}, ConverterParameter=glyph}" Style="{StaticResource Icon}"
-                                   FontSize="{StaticResource FsL}" Foreground="{Binding StateTone, Converter={StaticResource Tone}}" VerticalAlignment="Top" Margin="0,2,12,0"/>
+                        <TextBlock DockPanel.Dock="Left" Text="{Binding StateTone, Converter={StaticResource Tone}, ConverterParameter=glyph}" Style="{StaticResource Icon}" Foreground="{Binding StateTone, Converter={StaticResource Tone}}" VerticalAlignment="Top" Margin="0,2,12,0"/>
                         <StackPanel Margin="0,0,16,0">
                             <TextBlock Text="{Binding StateTitle}" Style="{StaticResource Subtitle}"/>
                             <TextBlock Text="{Binding StateText}" Style="{StaticResource Dim}" Margin="0,4,0,0"/>
@@ -91,7 +84,7 @@
                 </Border>
 
                 <!-- The five backgrounds: the game picks one each time it starts -->
-                <TextBlock Text="TUS FONDOS (EL JUEGO ELIGE UNO AL ABRIRSE)" Style="{StaticResource SectionLabel}" Margin="2,0,0,6"/>
+                <TextBlock Text="Pon hasta cinco. El juego enseña uno distinto cada vez que lo abres." Style="{StaticResource Dim}" Margin="2,0,0,8"/>
                 <ItemsControl ItemsSource="{Binding Slots}" Margin="0,0,0,12">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate>
@@ -103,7 +96,7 @@
                                         Cursor="Hand" AutomationProperties.Name="{Binding Label}">
                                     <Button.Template>
                                         <ControlTemplate TargetType="Button">
-                                            <Border x:Name="Box" CornerRadius="0" BorderThickness="2" Background="{StaticResource Bg}" ClipToBounds="True" Height="78">
+                                            <Border x:Name="Box" BorderThickness="2" Background="{StaticResource Bg}" ClipToBounds="True" Height="78">
                                                 <Border.Style>
                                                     <Style TargetType="Border">
                                                         <Setter Property="BorderBrush" Value="{StaticResource Border}"/>
@@ -154,7 +147,7 @@
                         <StackPanel>
                             <!-- Preview, about as the game shows it. Drag to move the frame, wheel to zoom; also the drop zone. -->
                             <Viewbox Stretch="Uniform" VerticalAlignment="Top">
-                                <Border x:Name="Stage" Width="768" Height="435" CornerRadius="0" BorderThickness="2" BorderBrush="{StaticResource Border}"
+                                <Border x:Name="Stage" Width="768" Height="435" BorderThickness="2" BorderBrush="{StaticResource Border}"
                                         Background="{StaticResource Bg}" ClipToBounds="True" AllowDrop="True" DragOver="OnDragOver" Drop="OnDrop"
                                         MouseLeftButtonDown="OnStageDown" MouseMove="OnStageMove" MouseLeftButtonUp="OnStageUp" MouseWheel="OnStageWheel"
                                         AutomationProperties.Name="Vista previa del fondo">
@@ -166,14 +159,14 @@
 
                                         <!-- Generic menu outline -->
                                         <Grid IsHitTestVisible="False" Visibility="{Binding ShowMenuOverlay, Converter={StaticResource BoolVis}}">
-                                            <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="44,34,0,0" Width="300" Height="74" CornerRadius="0"
-                                                    Background="#59000000" BorderBrush="#66FFFFFF" BorderThickness="1">
+                                            <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="44,34,0,0" Width="300" Height="74"
+                                                    Background="#59000000" BorderBrush="#66FFFFFF" BorderThickness="2" inf:Pixel.Cut="2">
                                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0">
-                                                    <Border Width="50" Height="50" Margin="0,0,6,0" CornerRadius="0" Background="#40FFFFFF"/>
-                                                    <Border Width="50" Height="50" Margin="0,0,6,0" CornerRadius="0" Background="#26FFFFFF"/>
-                                                    <Border Width="50" Height="50" Margin="0,0,6,0" CornerRadius="0" Background="#26FFFFFF"/>
-                                                    <Border Width="50" Height="50" Margin="0,0,6,0" CornerRadius="0" Background="#26FFFFFF"/>
-                                                    <Border Width="50" Height="50" CornerRadius="0" Background="#26FFFFFF"/>
+                                                    <Border Width="50" Height="50" Margin="0,0,6,0" Background="#40FFFFFF"/>
+                                                    <Border Width="50" Height="50" Margin="0,0,6,0" Background="#26FFFFFF"/>
+                                                    <Border Width="50" Height="50" Margin="0,0,6,0" Background="#26FFFFFF"/>
+                                                    <Border Width="50" Height="50" Margin="0,0,6,0" Background="#26FFFFFF"/>
+                                                    <Border Width="50" Height="50" Background="#26FFFFFF"/>
                                                 </StackPanel>
                                             </Border>
                                             <StackPanel HorizontalAlignment="Left" VerticalAlignment="Top" Margin="48,170,0,0">
@@ -195,14 +188,14 @@
                                                 <ControlTemplate TargetType="Button"><Border Background="Transparent"><ContentPresenter/></Border></ControlTemplate>
                                             </Button.Template>
                                             <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                                                <TextBlock Text="&#xEB9F;" Style="{StaticResource Icon}" FontSize="44" Foreground="{StaticResource TextDim}" HorizontalAlignment="Center"/>
+                                                <TextBlock Text="&#xEB9F;" Style="{StaticResource Icon}" FontSize="48" Foreground="{StaticResource TextDim}" HorizontalAlignment="Center"/>
                                                 <TextBlock Text="Arrastra una imagen o un video aquí" FontSize="{StaticResource FsXl}" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,12,0,4"/>
                                                 <TextBlock Text="o haz clic para elegirlo (PNG, JPG o MP4)" Foreground="{StaticResource TextDim}" FontSize="{StaticResource FsL}" HorizontalAlignment="Center"/>
                                             </StackPanel>
                                         </Button>
 
                                         <!-- A ready-made .bik has no preview -->
-                                        <TextBlock Text="Video Bink ya convertido: se aplica tal cual" Foreground="{StaticResource TextDim}" FontSize="{StaticResource FsL}"
+                                        <TextBlock Text="Ya viene listo: se pone tal cual" Foreground="{StaticResource TextDim}" FontSize="{StaticResource FsL}"
                                                    HorizontalAlignment="Center" VerticalAlignment="Center"
                                                    Visibility="{Binding Slot.IsBink, Converter={StaticResource BoolVis}}"/>
                                     </Grid>
@@ -211,7 +204,7 @@
                             <DockPanel Margin="0,8,0,0">
                                 <CheckBox DockPanel.Dock="Left" Style="{StaticResource TickBox}" IsChecked="{Binding ShowMenuOverlay}" VerticalAlignment="Center"
                                           AutomationProperties.Name="Mostrar el menú encima"/>
-                                <TextBlock Text="Mostrar el menú encima" Margin="8,0,0,0" VerticalAlignment="Center" FontSize="{StaticResource FsS}"/>
+                                <TextBlock Text="Ver con el menú encima" Margin="8,0,0,0" VerticalAlignment="Center" FontSize="{StaticResource FsS}"/>
                                 <TextBlock Text="Arrastra la imagen para moverla; la rueda acerca y aleja." Style="{StaticResource Dim}" FontSize="{StaticResource FsXs}"
                                            HorizontalAlignment="Right" VerticalAlignment="Center" Visibility="{Binding Slot.CanEditFrame, Converter={StaticResource BoolVis}}"/>
                             </DockPanel>
@@ -221,11 +214,11 @@
                                 <DockPanel Margin="0,0,0,6">
                                     <Button x:Name="PlayButton" DockPanel.Dock="Right" Padding="10,4" Click="OnPlayClick" AutomationProperties.Name="Reproducir el tramo">
                                         <StackPanel Orientation="Horizontal">
-                                            <TextBlock x:Name="PlayGlyph" Text="&#xE768;" Style="{StaticResource Icon}" FontSize="{StaticResource FsXs}" Margin="0,0,6,0"/>
-                                            <TextBlock x:Name="PlayText" Text="Reproducir el tramo"/>
+                                            <TextBlock x:Name="PlayGlyph" Text="&#xE768;" Style="{StaticResource Icon}" Margin="0,0,6,0"/>
+                                            <TextBlock x:Name="PlayText" Text="Ver el trozo"/>
                                         </StackPanel>
                                     </Button>
-                                    <TextBlock Text="TRAMO DEL VIDEO" Style="{StaticResource SectionLabel}" VerticalAlignment="Center"/>
+                                    <TextBlock Text="Qué trozo usar" Style="{StaticResource Subtitle}" VerticalAlignment="Center"/>
                                 </DockPanel>
                                 <Grid x:Name="Timeline" Height="56" SizeChanged="OnTimelineSizeChanged" ClipToBounds="True">
                                     <ItemsControl ItemsSource="{Binding Slot.Thumbnails}" IsHitTestVisible="False">
@@ -236,19 +229,19 @@
                                             <DataTemplate><Image Source="{Binding}" Stretch="UniformToFill" Height="56"/></DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
-                                    <Border Background="{StaticResource Surface2}" BorderBrush="{StaticResource Border}" BorderThickness="1" CornerRadius="0" IsHitTestVisible="False"/>
+                                    <Border Background="{StaticResource Surface2}" BorderBrush="{StaticResource Border}" BorderThickness="2" inf:Pixel.Cut="2" IsHitTestVisible="False"/>
                                     <Canvas x:Name="TrimCanvas">
                                         <Rectangle x:Name="DimBefore" Fill="{StaticResource Veil}" Height="56"/>
                                         <Rectangle x:Name="DimAfter" Fill="{StaticResource Veil}" Height="56"/>
                                         <Rectangle x:Name="Range" Stroke="{StaticResource Accent}" StrokeThickness="2" Height="56" IsHitTestVisible="False"/>
                                         <Thumb x:Name="StartHandle" Width="12" Height="56" Cursor="SizeWE" DragDelta="OnStartHandleDrag" AutomationProperties.Name="Inicio del tramo">
                                             <Thumb.Template>
-                                                <ControlTemplate TargetType="Thumb"><Border Background="{StaticResource Accent}" CornerRadius="0"/></ControlTemplate>
+                                                <ControlTemplate TargetType="Thumb"><Border Background="{StaticResource Accent}"/></ControlTemplate>
                                             </Thumb.Template>
                                         </Thumb>
                                         <Thumb x:Name="EndHandle" Width="12" Height="56" Cursor="SizeWE" DragDelta="OnEndHandleDrag" AutomationProperties.Name="Fin del tramo">
                                             <Thumb.Template>
-                                                <ControlTemplate TargetType="Thumb"><Border Background="{StaticResource Accent}" CornerRadius="0"/></ControlTemplate>
+                                                <ControlTemplate TargetType="Thumb"><Border Background="{StaticResource Accent}"/></ControlTemplate>
                                             </Thumb.Template>
                                         </Thumb>
                                     </Canvas>
@@ -258,7 +251,7 @@
 
                             <!-- Quality of the videos and the loop fade -->
                             <StackPanel Margin="0,14,0,0" Visibility="{Binding Slot.IsVideo, Converter={StaticResource BoolVis}}">
-                                <TextBlock Text="CALIDAD DEL VIDEO" Style="{StaticResource SectionLabel}" Margin="0,0,0,6"/>
+                                <TextBlock Text="Calidad" Style="{StaticResource Subtitle}" Margin="0,0,0,6"/>
                                 <ListBox ItemsSource="{Binding Qualities}" SelectedItem="{Binding Quality}" ItemContainerStyle="{StaticResource TabChip}" DisplayMemberPath="Name"
                                          Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                                     <ListBox.ItemsPanel>
@@ -266,12 +259,12 @@
                                     </ListBox.ItemsPanel>
                                 </ListBox>
                                 <TextBlock Text="{Binding QualityText}" Style="{StaticResource Dim}" FontSize="{StaticResource FsXs}" Margin="0,6,0,0"/>
-                                <TextBlock Text="Con «Máxima» el juego puede cerrarse en PCs con muchos mods: si te pasa, usa «Equilibrado»." Foreground="{StaticResource Warn}"
+                                <TextBlock Text="Si el juego se cierra solo, usa «Equilibrado»." Foreground="{StaticResource Warn}"
                                            FontSize="{StaticResource FsXs}" TextWrapping="Wrap" Margin="0,4,0,0" Visibility="{Binding IsMaximum, Converter={StaticResource BoolVis}}"/>
                                 <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
                                     <CheckBox Style="{StaticResource TickBox}" IsChecked="{Binding Crossfade}" AutomationProperties.Name="Fundido en el bucle"/>
-                                    <TextBlock Text="Fundido en el bucle" Margin="8,0,0,0" VerticalAlignment="Center" FontSize="{StaticResource FsS}"
-                                               ToolTip="El final del video funde a negro y el inicio vuelve desde negro, para que el salto al repetirse no se note"/>
+                                    <TextBlock Text="Repetir suave" Margin="8,0,0,0" VerticalAlignment="Center" FontSize="{StaticResource FsS}"
+                                               ToolTip="Se oscurece un instante al repetirse, para que no se note el salto"/>
                                 </StackPanel>
                             </StackPanel>
                         </StackPanel>
@@ -282,10 +275,10 @@
                                     Visibility="{Binding Slot.HasSource, Converter={StaticResource BoolVis}}"/>
 
                             <StackPanel IsEnabled="{Binding Slot.CanEditFrame}">
-                                <TextBlock Text="AJUSTES" Style="{StaticResource SectionLabel}" Margin="0,4,0,6"/>
+                                <TextBlock Text="Retoques" Style="{StaticResource Subtitle}" Margin="0,4,0,6"/>
                                 <Grid Margin="0,0,0,6">
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="96"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                    <TextBlock Text="Zoom" Style="{StaticResource EditLabel}"/>
+                                    <TextBlock Text="Acercar" Style="{StaticResource EditLabel}"/>
                                     <Slider Grid.Column="1" Minimum="1" Maximum="4" Value="{Binding Slot.Zoom}" SmallChange="0.05" LargeChange="0.25" AutomationProperties.Name="Zoom"/>
                                     <TextBlock Grid.Column="2" Text="{Binding Slot.Zoom, StringFormat={}{0:0.00}x}" Style="{StaticResource EditValue}"/>
                                 </Grid>
@@ -303,34 +296,34 @@
                                 </Grid>
                                 <Grid Margin="0,0,0,6">
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="96"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                    <TextBlock Text="Saturación" Style="{StaticResource EditLabel}"/>
-                                    <Slider Grid.Column="1" Minimum="-100" Maximum="100" Value="{Binding Slot.Saturation}" IsSnapToTickEnabled="True" TickFrequency="1" AutomationProperties.Name="Saturación"/>
+                                    <TextBlock Text="Color" Style="{StaticResource EditLabel}"/>
+                                    <Slider Grid.Column="1" Minimum="-100" Maximum="100" Value="{Binding Slot.Saturation}" IsSnapToTickEnabled="True" TickFrequency="1" AutomationProperties.Name="Color"/>
                                     <TextBlock Grid.Column="2" Text="{Binding Slot.Saturation}" Style="{StaticResource EditValue}"/>
                                 </Grid>
                                 <StackPanel IsEnabled="{Binding Slot.CanDarkenAndBlur}">
                                     <Grid Margin="0,0,0,6">
                                         <Grid.ColumnDefinitions><ColumnDefinition Width="96"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                        <TextBlock Text="Oscurecer" Style="{StaticResource EditLabel}" ToolTip="Oscurece el lado izquierdo, donde están las opciones del menú, para que se lean mejor"/>
+                                        <TextBlock Text="Oscurecer" Style="{StaticResource EditLabel}" ToolTip="Oscurece el lado del menú para que se lea mejor"/>
                                         <Slider Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding Slot.Darken}" IsSnapToTickEnabled="True" TickFrequency="1" AutomationProperties.Name="Oscurecer para leer el menú"/>
                                         <TextBlock Grid.Column="2" Text="{Binding Slot.Darken}" Style="{StaticResource EditValue}"/>
                                     </Grid>
                                     <Grid Margin="0,0,0,6">
                                         <Grid.ColumnDefinitions><ColumnDefinition Width="96"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                        <TextBlock Text="Desenfoque" Style="{StaticResource EditLabel}"/>
-                                        <Slider Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding Slot.Blur}" IsSnapToTickEnabled="True" TickFrequency="1" AutomationProperties.Name="Desenfoque"/>
+                                        <TextBlock Text="Borroso" Style="{StaticResource EditLabel}"/>
+                                        <Slider Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding Slot.Blur}" IsSnapToTickEnabled="True" TickFrequency="1" AutomationProperties.Name="Borroso"/>
                                         <TextBlock Grid.Column="2" Text="{Binding Slot.Blur}" Style="{StaticResource EditValue}"/>
                                     </Grid>
                                 </StackPanel>
-                                <TextBlock Text="En los videos, «Oscurecer» y «Desenfoque» no están disponibles, y el contraste solo se puede subir." Style="{StaticResource Dim}" FontSize="{StaticResource FsXs}"
+                                <TextBlock Text="En los videos no se puede oscurecer ni poner borroso." Style="{StaticResource Dim}" FontSize="{StaticResource FsXs}"
                                            Visibility="{Binding Slot.IsVideo, Converter={StaticResource BoolVis}}" Margin="0,0,0,6"/>
-                                <Button Content="Restablecer" Command="{Binding Slot.ResetCommand}" HorizontalAlignment="Left" Margin="0,2,0,0"/>
+                                <Button Content="Dejar como estaba" Command="{Binding Slot.ResetCommand}" HorizontalAlignment="Left" Margin="0,2,0,0"/>
                             </StackPanel>
 
                             <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
-                                <Button Style="{StaticResource PrimaryLarge}" Command="{Binding ApplyCommand}" Padding="20,10" AutomationProperties.Name="Aplicar">
+                                <Button Style="{StaticResource PrimaryLarge}" Command="{Binding ApplyCommand}" Padding="20,10" AutomationProperties.Name="Poner en el juego">
                                     <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="&#xE73E;" Style="{StaticResource Icon}" FontSize="{StaticResource FsS}" Margin="0,0,8,0"/>
-                                        <TextBlock Text="{Binding ChosenCount, StringFormat=Aplicar ({0} de 5)}"/>
+                                        <TextBlock Text="&#xE73E;" Style="{StaticResource Icon}" Margin="0,0,8,0"/>
+                                        <TextBlock Text="{Binding ChosenCount, StringFormat=Poner en el juego ({0} de 5)}"/>
                                     </StackPanel>
                                 </Button>
                                 <Button Content="Cancelar" Command="{Binding CancelApplyCommand}" Margin="8,0,0,0"
@@ -338,9 +331,9 @@
                             </StackPanel>
                             <StackPanel Margin="0,14,0,0" Visibility="{Binding IsBusy, Converter={StaticResource BoolVis}}">
                                 <!-- Indeterminate while converting (RAD reports no progress); a real bar while writing the files. -->
-                                <ProgressBar Height="6" Maximum="100" Value="{Binding ProgressPercent, Mode=OneWay}">
+                                <ProgressBar Height="10" Maximum="100" Value="{Binding ProgressPercent, Mode=OneWay}">
                                     <ProgressBar.Style>
-                                        <Style TargetType="ProgressBar" BasedOn="{StaticResource {x:Type ProgressBar}}">
+                                        <Style TargetType="ProgressBar" BasedOn="{StaticResource Thin}">
                                             <Setter Property="IsIndeterminate" Value="True"/>
                                             <Style.Triggers>
                                                 <DataTrigger Binding="{Binding HasProgress}" Value="True">
@@ -353,7 +346,7 @@
                                 <TextBlock Text="{Binding Status}" Style="{StaticResource Dim}" FontSize="{StaticResource FsXs}" Margin="0,6,0,0"/>
                             </StackPanel>
                             <TextBlock Style="{StaticResource Dim}" FontSize="{StaticResource FsXs}" Margin="0,14,0,0"
-                                       Text="Puedes poner hasta 5 fondos (imagen o video); el juego elige uno al abrirse. Se usa la parte que ves en la vista previa y, en los videos, el tramo elegido, sin sonido. Cierra Left 4 Dead 2 antes de aplicar; si Steam verifica o actualiza el juego, EITOX te avisará para volver a poner tus fondos."/>
+                                       Text="Se usa justo lo que ves en la vista previa. Cierra el juego antes de ponerlos."/>
                         </StackPanel>
                     </Grid>
                 </Border>
@@ -367,12 +360,12 @@
             <StackPanel Visibility="{Binding IsIconsTab, Converter={StaticResource BoolVis}}">
                 <Border Style="{StaticResource Card}" Margin="0,0,0,14">
                     <DockPanel>
-                        <Button DockPanel.Dock="Right" Content="Revertir todos" Command="{Binding RevertAllIconsCommand}" VerticalAlignment="Center"
-                                ToolTip="Todos los íconos vuelven a ser los del juego"/>
+                        <Button DockPanel.Dock="Right" Content="Volver a los del juego" Command="{Binding RevertAllIconsCommand}" VerticalAlignment="Center"
+                                ToolTip="Tus imágenes no se borran"/>
                         <StackPanel Margin="0,0,16,0">
-                            <TextBlock Text="Íconos de los modos" Style="{StaticResource Subtitle}"/>
+                            <TextBlock Text="Íconos del menú" Style="{StaticResource Subtitle}"/>
                             <TextBlock Text="{Binding IconsStateText}" Style="{StaticResource Dim}" Margin="0,4,0,0"/>
-                            <TextBlock Text="Los íconos son los cuadros del menú de selección de partida. Tu imagen se recorta desde el centro a la forma y el tamaño del original."
+                            <TextBlock Text="Son los cuadros para elegir partida. Tu imagen se recorta sola a su medida."
                                        Style="{StaticResource Dim}" FontSize="{StaticResource FsXs}" Margin="0,4,0,0"/>
                         </StackPanel>
                     </DockPanel>
@@ -391,13 +384,13 @@
                                     <Grid Margin="0,10,0,10">
                                         <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="12"/><ColumnDefinition/></Grid.ColumnDefinitions>
                                         <StackPanel>
-                                            <Border Height="120" CornerRadius="0" Background="{StaticResource Bg}" BorderBrush="{StaticResource Border}" BorderThickness="1" ClipToBounds="True">
+                                            <Border Height="120" Background="{StaticResource Bg}" BorderBrush="{StaticResource Border}" BorderThickness="2" inf:Pixel.Cut="2" ClipToBounds="True">
                                                 <Image Source="{Binding Original}" Stretch="Uniform"/>
                                             </Border>
                                             <TextBlock Text="Original" Style="{StaticResource Dim}" FontSize="{StaticResource FsXs}" HorizontalAlignment="Center" Margin="0,4,0,0"/>
                                         </StackPanel>
                                         <StackPanel Grid.Column="2">
-                                            <Border Height="120" CornerRadius="0" Background="{StaticResource Bg}" BorderBrush="{StaticResource Border}" BorderThickness="1" ClipToBounds="True">
+                                            <Border Height="120" Background="{StaticResource Bg}" BorderBrush="{StaticResource Border}" BorderThickness="2" inf:Pixel.Cut="2" ClipToBounds="True">
                                                 <Grid>
                                                     <Image Source="{Binding Replacement}" Stretch="Uniform"/>
                                                     <TextBlock Text="Arrastra una imagen" Style="{StaticResource Dim}" FontSize="{StaticResource FsXs}" HorizontalAlignment="Center" VerticalAlignment="Center"
@@ -410,7 +403,7 @@
                                     <StackPanel Orientation="Horizontal" IsEnabled="{Binding HasOriginal}">
                                         <Button Content="Cambiar…" Command="{Binding DataContext.ChangeIconCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"
                                                 AutomationProperties.Name="{Binding Name, StringFormat=Cambiar el ícono {0}}"/>
-                                        <Button Content="Revertir" Margin="8,0,0,0" Command="{Binding DataContext.RevertIconCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"
+                                        <Button Content="Volver" Margin="8,0,0,0" Command="{Binding DataContext.RevertIconCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"
                                                 Visibility="{Binding HasReplacement, Converter={StaticResource BoolVis}}" AutomationProperties.Name="{Binding Name, StringFormat=Revertir el ícono {0}}"/>
                                     </StackPanel>
                                 </StackPanel>

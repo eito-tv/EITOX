@@ -72,10 +72,10 @@ public sealed partial class ToolsViewModel : PageViewModel
         Vision = new InfectedVisionToolModule(this);
         Modules =
         [
-            new GlowsToolModule(this, _catalog.Glows),
             new CrosshairToolModule(this, _catalog.Crosshair),
-            new LerpToolModule(this, _catalog.Lerp),
+            new GlowsToolModule(this, _catalog.Glows),
             new BindsToolModule(this, _catalog.Binds),
+            new LerpToolModule(this, _catalog.Lerp),
             new FpsToolModule(this, _catalog.Fps),
             new ControlsToolModule(this, _catalog.Controls),
             new ImageToolModule(this, _catalog.Image),
@@ -87,7 +87,8 @@ public sealed partial class ToolsViewModel : PageViewModel
         Modules[0].IsExpanded = true;
     }
 
-    public override string Title => "Herramientas";
+    public override string Title => "Personalizar";
+    public override string Sprite => "menu/personalizar";
     public override string Glyph => "";
 
     public IReadOnlyList<ToolModuleViewModel> Modules { get; }
@@ -133,6 +134,10 @@ public sealed partial class ToolsViewModel : PageViewModel
     [ObservableProperty]
     private int _pendingCount;
 
+    /// <summary>The autoexec file next to the controls: hidden until somebody asks for it (DU9, technical things under «Ver detalles»).</summary>
+    [ObservableProperty]
+    private bool _showFile;
+
     // ---------- manual editing ----------
 
     [ObservableProperty]
@@ -153,7 +158,7 @@ public sealed partial class ToolsViewModel : PageViewModel
         }
         else if (!value && _snapshot is not null && ManualText != _snapshot.Text)
         {
-            if (Dialogs.Confirm("Edición manual", "Tienes cambios escritos a mano sin guardar. ¿Descartarlos?"))
+            if (Dialogs.Confirm("Cambios sin guardar", "¿Tirar lo que escribiste a mano?"))
             {
                 ManualText = _snapshot.Text;
             }
@@ -202,7 +207,7 @@ public sealed partial class ToolsViewModel : PageViewModel
         HasGame = Context.GameServices is not null;
         if (!HasGame)
         {
-            FileSummary = "No se ha encontrado Left 4 Dead 2.";
+            FileSummary = "No encontramos Left 4 Dead 2. Dinos dónde está en «Ajustes».";
             return;
         }
 
@@ -237,7 +242,7 @@ public sealed partial class ToolsViewModel : PageViewModel
 
         AutoexecSnapshot? snap = null;
         InfectedVisionStatus? vision = null;
-        await RunAsync("Leyendo autoexec.cfg", () =>
+        await RunAsync("Leyendo tus ajustes", () =>
         {
             snap = gs.Autoexec.Read();
             vision = gs.InfectedVision.Status();
@@ -272,10 +277,10 @@ public sealed partial class ToolsViewModel : PageViewModel
         var analysis = snap.Analysis;
         var owned = Lines.Count(l => l.Owner is not null);
         FileSummary = !snap.Exists
-            ? "Todavía no tienes autoexec.cfg: EITOX lo creará al aplicar el primer módulo."
-            : $"{Lines.Count} líneas · {owned} administradas por EITOX · {analysis.Foreign.Count} comandos tuyos que se conservan";
+            ? "Está vacío: se llena cuando guardas algo."
+            : $"{Lines.Count} líneas: {owned} de EITOX y {analysis.Foreign.Count} comandos tuyos, que no se tocan";
         ExternalChange = snap.ChangedOutsideEitox
-            ? "El autoexec cambió fuera de EITOX desde la última vez. Los módulos muestran lo que hay ahora en el archivo."
+            ? "Cambió fuera de EITOX. Aquí ves cómo está ahora."
             : string.Empty;
         NotInGame.Clear();
         foreach (var n in analysis.NotInGame)
@@ -284,7 +289,7 @@ public sealed partial class ToolsViewModel : PageViewModel
         }
 
         NotInGameSummary = analysis.NotInGame.Count == 0 ? string.Empty
-            : $"{analysis.NotInGame.Count} línea{(analysis.NotInGame.Count == 1 ? string.Empty : "s")} que Left 4 Dead 2 no reconoce (el juego las ignora). EITOX no las toca.";
+            : $"{analysis.NotInGame.Count} línea{(analysis.NotInGame.Count == 1 ? string.Empty : "s")} que el juego no entiende. EITOX no las toca.";
         if (!ManualEdit)
         {
             ManualText = snap.Text;
@@ -329,8 +334,8 @@ public sealed partial class ToolsViewModel : PageViewModel
 
         var count = Lines.Count(l => l.IsHighlighted);
         SelectionHint = !SelectedModule.IsAutoexecModule
-            ? $"{SelectedModule.Name} no usa el autoexec: cambia archivos del juego."
-            : count == 0 ? $"{SelectedModule.Name} todavía no tiene líneas en tu autoexec."
+            ? $"{SelectedModule.Name} no usa este archivo."
+            : count == 0 ? $"{SelectedModule.Name} todavía no tiene nada aquí."
             : $"{count} línea{(count == 1 ? string.Empty : "s")} de {SelectedModule.Name} resaltada{(count == 1 ? string.Empty : "s")}.";
     }
 
@@ -348,13 +353,13 @@ public sealed partial class ToolsViewModel : PageViewModel
 
         if (ManualDirty)
         {
-            Dialogs.Info("Edición manual", "Guarda o descarta primero los cambios escritos a mano en el autoexec.");
+            Dialogs.Info("Cambios sin guardar", "Primero guarda o descarta lo que escribiste a mano.");
             return;
         }
 
         var desired = module.Desired();
         AutoexecSnapshot? snap = null;
-        await RunAsync($"Aplicando {module.Name}", () => snap = gs.Autoexec.ApplyModule(module.Id, desired));
+        await RunAsync($"Guardando {module.Name}", () => snap = gs.Autoexec.ApplyModule(module.Id, desired));
         if (snap is null)
         {
             return;
@@ -363,8 +368,8 @@ public sealed partial class ToolsViewModel : PageViewModel
         module.DiscardDraft();
         Show(snap, markChanges: true);
         Status = State.GameRunning
-            ? $"{module.Name} aplicado. El juego está abierto: escribe «exec autoexec» en la consola o reinícialo para verlo."
-            : $"{module.Name} aplicado. Se cargará la próxima vez que abras Left 4 Dead 2.";
+            ? $"✓ {module.Name}: guardado. Cierra y abre el juego para verlo."
+            : $"✓ {module.Name}: guardado. Lo verás al abrir el juego.";
     }
 
     public async void RequestToggle(ToolModuleViewModel module, bool on)
@@ -385,23 +390,23 @@ public sealed partial class ToolsViewModel : PageViewModel
         if (on && analysis?.State == ModuleState.NotConfigured)
         {
             module.IsExpanded = true;
-            Status = $"Configura {module.Name} y pulsa «{module.ApplyLabel}» para añadirlo a tu autoexec.";
+            Status = $"Primero elige cómo lo quieres y pulsa «{module.ApplyLabel}».";
             return;
         }
 
         if (ManualDirty)
         {
-            Dialogs.Info("Edición manual", "Guarda o descarta primero los cambios escritos a mano en el autoexec.");
+            Dialogs.Info("Cambios sin guardar", "Primero guarda o descarta lo que escribiste a mano.");
             return;
         }
 
         AutoexecSnapshot? snap = null;
-        await RunAsync(on ? $"Activando {module.Name}" : $"Desactivando {module.Name}", () => snap = gs.Autoexec.SetModuleEnabled(module.Id, on));
+        await RunAsync(on ? $"Encendiendo {module.Name}" : $"Apagando {module.Name}", () => snap = gs.Autoexec.SetModuleEnabled(module.Id, on));
         if (snap is not null)
         {
             Show(snap, markChanges: true);
-            Status = on ? $"{module.Name} vuelve a estar activo en tu autoexec."
-                : $"{module.Name} desactivado: sus líneas quedan comentadas y se recuperan al activarlo.";
+            Status = on ? $"✓ {module.Name}: encendido."
+                : $"{module.Name}: apagado. Enciéndelo cuando quieras.";
         }
     }
 
@@ -414,22 +419,22 @@ public sealed partial class ToolsViewModel : PageViewModel
 
         if (State.GameRunning)
         {
-            Dialogs.Info("Visión de infectado", "Cierra Left 4 Dead 2 antes de cambiar los archivos del juego.");
+            Dialogs.Info("Sin filtro naranja", "Cierra el juego para poder cambiarlo.");
             Vision.Show(gs.InfectedVision.Status());
             return;
         }
 
         var question = remove
-            ? "Se renombrarán estos archivos del juego (no se borra nada y se puede deshacer):\n\nmaterials\\correction\\infected.raw\nmaterials\\correction\\infected.pwl.raw\nmaterials\\correction\\ghost.raw\nmaterials\\correction\\ghost.pwl.raw\n\nSolo cambia lo que ves tú. ¿Quitar el filtro?"
-            : "Se devolverán los archivos originales del filtro de color. ¿Restaurar?";
-        if (!Dialogs.Confirm("Visión de infectado", question, confirmText: remove ? "Quitar filtro" : "Restaurar"))
+            ? "Verás los colores normales del mapa cuando seas infectado. Solo cambia para ti y se puede deshacer."
+            : "Vuelve el filtro de color que trae el juego.";
+        if (!Dialogs.Confirm(remove ? "Quitar el filtro naranja" : "Volver al original", question, confirmText: remove ? "Quitar filtro" : "Volver al original"))
         {
             Vision.Show(gs.InfectedVision.Status());
             return;
         }
 
         InfectedVisionStatus? status = null;
-        await RunAsync(remove ? "Quitando filtro" : "Restaurando filtro", () =>
+        await RunAsync(remove ? "Quitando el filtro" : "Volviendo al original", () =>
         {
             if (remove)
             {
@@ -445,7 +450,7 @@ public sealed partial class ToolsViewModel : PageViewModel
         Vision.Show(status ?? gs.InfectedVision.Status());
         if (status is not null)
         {
-            Status = remove ? "Filtro de visión de infectado quitado." : "Filtro de visión de infectado restaurado.";
+            Status = remove ? "✓ Filtro naranja quitado." : "✓ Vuelve el filtro del juego.";
         }
     }
 
@@ -469,11 +474,11 @@ public sealed partial class ToolsViewModel : PageViewModel
         try
         {
             Clipboard.SetText(ManualEdit ? ManualText : _snapshot.Text);
-            Status = "Autoexec copiado al portapapeles.";
+            Status = "✓ Copiado.";
         }
         catch (System.Runtime.InteropServices.ExternalException)
         {
-            Status = "No se pudo usar el portapapeles; inténtalo de nuevo.";
+            Status = "No se pudo copiar. Prueba otra vez.";
         }
     }
 
@@ -503,7 +508,7 @@ public sealed partial class ToolsViewModel : PageViewModel
         {
             ManualText = snap.Text;
             Show(snap, markChanges: true);
-            Status = "Autoexec guardado (copia de seguridad creada antes).";
+            Status = "✓ Guardado. Antes hicimos una copia.";
         }
     }
 
@@ -536,7 +541,7 @@ public sealed partial class ToolsViewModel : PageViewModel
             var when = b.CreatedAt.ToLocalTime().ToString("dd/MM HH:mm", System.Globalization.CultureInfo.CurrentCulture);
             var label = b.Label.StartsWith("Antes de: ", StringComparison.Ordinal) ? b.Label["Antes de: ".Length..] : b.Label;
             BackupChoices.Add(new BackupChoice(b.Id, b.IsOriginal
-                ? $"{when} · Estado original (antes de EITOX){(b.FileExisted ? string.Empty : " · no existía")}"
+                ? $"{when} · Como estaba antes de EITOX{(b.FileExisted ? string.Empty : " · no existía")}"
                 : $"{when} · antes de «{label}»{(b.FileExisted ? string.Empty : " · no existía")}", b.IsOriginal));
         }
 
@@ -549,19 +554,19 @@ public sealed partial class ToolsViewModel : PageViewModel
     {
         BackupsOpen = false;
         if (Context.GameServices is not { } gs
-            || !Dialogs.Confirm("Volver a EITOX", "Se restaurará el último autoexec que escribió EITOX desde sus módulos. Lo que hayas cambiado después a mano se pierde (queda una copia de seguridad). ¿Continuar?"))
+            || !Dialogs.Confirm("Volver a lo de EITOX", "Se quita lo que escribiste a mano después. Queda una copia."))
         {
             return;
         }
 
         AutoexecSnapshot? snap = null;
-        await RunAsync("Volviendo al autoexec de EITOX", () => snap = gs.Autoexec.RestoreManaged());
+        await RunAsync("Volviendo a lo de EITOX", () => snap = gs.Autoexec.RestoreManaged());
         if (snap is not null)
         {
             ManualText = snap.Text;
             ManualEdit = false;
             Show(snap, markChanges: true);
-            Status = "Autoexec restaurado a la configuración administrada por EITOX.";
+            Status = "✓ Como lo dejó EITOX.";
         }
     }
 
@@ -569,7 +574,7 @@ public sealed partial class ToolsViewModel : PageViewModel
     private async Task RestoreBackup(BackupChoice choice)
     {
         BackupsOpen = false;
-        if (Context.GameServices is not { } gs || !Dialogs.Confirm("Restaurar copia", $"¿Restaurar el autoexec a esta copia?\n\n{choice.Text}\n\nAntes se guarda una copia del actual."))
+        if (Context.GameServices is not { } gs || !Dialogs.Confirm("Volver a esta copia", $"{choice.Text}\n\nAntes se guarda una copia de lo que tienes ahora."))
         {
             return;
         }
@@ -581,14 +586,14 @@ public sealed partial class ToolsViewModel : PageViewModel
             ManualText = snap.Text;
             ManualEdit = false;
             Show(snap, markChanges: true);
-            Status = "Copia restaurada.";
+            Status = "✓ Copia recuperada.";
         }
     }
 
     [RelayCommand]
     private Task Import()
     {
-        var file = Dialogs.OpenFile("Configuración de Left 4 Dead 2 (*.cfg;*.txt)|*.cfg;*.txt");
+        var file = Dialogs.OpenFile("Ajustes de Left 4 Dead 2 (*.cfg;*.txt)|*.cfg;*.txt");
         return file is null ? Task.CompletedTask : AnalyzeImportAsync(file);
     }
 
@@ -601,15 +606,15 @@ public sealed partial class ToolsViewModel : PageViewModel
         }
 
         ImportAnalysis? analysis = null;
-        await RunAsync("Analizando archivo", () => analysis = gs.Autoexec.AnalyzeImport(path));
+        await RunAsync("Leyendo el archivo", () => analysis = gs.Autoexec.AnalyzeImport(path));
         if (analysis is null)
         {
             return;
         }
 
         _import = analysis;
-        ImportTitle = $"Importar «{Path.GetFileName(path)}»";
-        ImportSummary = $"{analysis.CommandCount} comandos. Nada se escribe hasta que elijas cómo importarlo.";
+        ImportTitle = $"Traer «{Path.GetFileName(path)}»";
+        ImportSummary = $"Trae {analysis.CommandCount} comandos. Nada cambia hasta que elijas.";
         Fill(ImportRecognized, analysis.Recognized.Select(r => new ImportGroup(r.Module, r.Count)));
         Fill(ImportForeign, analysis.ForeignLines.Take(40));
         Fill(ImportConflicts, analysis.Conflicts.Select(c => $"{c.Module} · {c.Setting}: tienes «{c.Current}», el archivo trae «{c.Imported}»"));
@@ -647,7 +652,7 @@ public sealed partial class ToolsViewModel : PageViewModel
         if (snap is not null)
         {
             Show(snap, markChanges: true);
-            Status = "Importado y combinado con tu autoexec (copia de seguridad creada antes).";
+            Status = "✓ Añadido a lo tuyo. Antes hicimos una copia.";
         }
     }
 
@@ -659,7 +664,7 @@ public sealed partial class ToolsViewModel : PageViewModel
             return;
         }
 
-        if (!Dialogs.Confirm("Reemplazar autoexec", "Tu autoexec actual se sustituirá por el archivo importado (se guarda una copia de seguridad y el bloque del spray se conserva). ¿Continuar?", danger: true, confirmText: "Reemplazar"))
+        if (!Dialogs.Confirm("Cambiar todo", "Este archivo sustituye tus ajustes. Tu spray se queda y antes se guarda una copia.", danger: true, confirmText: "Cambiar todo"))
         {
             return;
         }
@@ -670,7 +675,7 @@ public sealed partial class ToolsViewModel : PageViewModel
         if (snap is not null)
         {
             Show(snap, markChanges: true);
-            Status = "Autoexec reemplazado por el archivo importado.";
+            Status = "✓ Ahora usas los ajustes de ese archivo.";
         }
     }
 }

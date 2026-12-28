@@ -81,7 +81,7 @@ public abstract partial class ToolModuleViewModel : ObservableObject
     /// <summary>False for modules that change game files instead of the autoexec («Visión de infectado»).</summary>
     public virtual bool IsAutoexecModule => true;
 
-    public virtual string ApplyLabel => "Aplicar " + ShortName;
+    public virtual string ApplyLabel => "Guardar y usar";
     public virtual string ShortName => Name;
 
     [ObservableProperty]
@@ -91,7 +91,7 @@ public abstract partial class ToolModuleViewModel : ObservableObject
     private bool _isSelected;
 
     [ObservableProperty]
-    private string _stateText = "No configurado";
+    private string _stateText = "Sin tocar";
 
     [ObservableProperty]
     private ToolTone _tone = ToolTone.Dim;
@@ -158,17 +158,17 @@ public abstract partial class ToolModuleViewModel : ObservableObject
     {
         if (HasPending)
         {
-            (StateText, Tone) = ("Cambios pendientes", ToolTone.Pending);
+            (StateText, Tone) = ("Falta guardar", ToolTone.Pending);
         }
         else
         {
             (StateText, Tone) = state switch
             {
-                ModuleState.Configured => ("Configurado", ToolTone.Info),
-                ModuleState.Applied => ("Aplicado", ToolTone.Ok),
-                ModuleState.ModifiedManually => ("Modificado manualmente", ToolTone.Warn),
-                ModuleState.Disabled => ($"Desactivado ({disabledLines} línea{(disabledLines == 1 ? string.Empty : "s")})", ToolTone.Off),
-                _ => ("No configurado", ToolTone.Dim),
+                ModuleState.Configured => ("Listo", ToolTone.Info),
+                ModuleState.Applied => ("En uso", ToolTone.Ok),
+                ModuleState.ModifiedManually => ("Cambiado a mano", ToolTone.Warn),
+                ModuleState.Disabled => ("Apagado", ToolTone.Off),
+                _ => ("Sin tocar", ToolTone.Dim),
             };
         }
     }
@@ -186,7 +186,7 @@ public abstract class AutoexecToolModule : ToolModuleViewModel
         Module = module;
         if (module.KeepsValuesInConfig)
         {
-            Footnote = "El juego también guarda estos ajustes en config.cfg: si desactivas el módulo se mantienen los últimos valores. Para volver a los de fábrica usa «Valores del juego» y aplica.";
+            Footnote = "El juego recuerda lo último que guardaste. Para volver a lo de fábrica, pulsa «Como viene en el juego» y guarda.";
         }
     }
 
@@ -339,7 +339,7 @@ public sealed partial class SettingField : ObservableObject
     }
 
     public string Text => Def.Format(Value);
-    public string Display => _display?.Invoke(Value) ?? Text;
+    public string Display => IsToggle ? (IsOn ? "Sí" : "No") : _display?.Invoke(Value) ?? Text;
 
     public void Set(IReadOnlyDictionary<string, string> values) =>
         Value = values.TryGetValue(Name, out var raw) && Def.TryRead(raw, out var v, out _) ? v : Def.DefaultNumber;
@@ -424,10 +424,10 @@ public sealed partial class GlowsToolModule : AutoexecToolModule
             Colors.Add(new GlowColorItem(c, Changed));
         }
 
-        PulseEnabled = new SettingField(module.FindCvar(GlowsModule.Pulse)!, "Pulso al desangrarse", "El contorno late mientras un superviviente pierde vida temporal (lo hace el juego).", Changed);
-        PulseAmount = new SettingField(module.FindCvar(GlowsModule.PulseAmount)!, "Intensidad del pulso", "Cuánto se apaga el contorno en cada latido.", Changed, 0.05, v => $"{v * 100:0} %");
-        PulseSpeed = new SettingField(module.FindCvar(GlowsModule.PulseSpeed)!, "Velocidad del pulso", "Más alto = late más rápido.", Changed, 1, v => v.ToString("0", CultureInfo.InvariantCulture));
-        IncludeBuffer = new SettingField(module.FindCvar(GlowsModule.IncludeBuffer)!, "Contar la vida temporal", "El color de vida incluye la vida temporal (pastillas, adrenalina).", Changed);
+        PulseEnabled = new SettingField(module.FindCvar(GlowsModule.Pulse)!, "Latido", "El contorno late cuando alguien se está desangrando.", Changed);
+        PulseAmount = new SettingField(module.FindCvar(GlowsModule.PulseAmount)!, "Fuerza del latido", "Cuánto se apaga en cada latido.", Changed, 0.05, v => $"{v * 100:0} %");
+        PulseSpeed = new SettingField(module.FindCvar(GlowsModule.PulseSpeed)!, "Velocidad del latido", "Más alto, más rápido.", Changed, 1, v => v.ToString("0", CultureInfo.InvariantCulture));
+        IncludeBuffer = new SettingField(module.FindCvar(GlowsModule.IncludeBuffer)!, "Contar pastillas y adrenalina", "El color tiene en cuenta esa vida extra.", Changed);
         SelectedTab = Tabs[0];
         // Created stopped: it only runs while Herramientas is on screen (the constructor overload with a callback starts at once).
         _pulseTimer = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(33) };
@@ -448,16 +448,16 @@ public sealed partial class GlowsToolModule : AutoexecToolModule
         }
     }
 
-    public override string ShortName => "Glows";
+    public override string ShortName => "Contornos";
 
     public ObservableCollection<GlowColorItem> Colors { get; } = [];
 
     public IReadOnlyList<GlowTab> Tabs { get; } =
     [
-        new(GlowGroup.Survivors, "Supervivientes", "Lo que ves jugando como superviviente."),
-        new(GlowGroup.Health, "Vida (como infectado)", "Cómo ves a los supervivientes según su vida cuando juegas como infectado."),
-        new(GlowGroup.Infected, "Infectados", "Lo que ves jugando como infectado: tu equipo, la bilis y la Witch."),
-        new(GlowGroup.Items, "Armas y objetos", "El juego usa los mismos colores para armas y objetos: no se pueden separar."),
+        new(GlowGroup.Survivors, "Supervivientes", "Cuando juegas como superviviente."),
+        new(GlowGroup.Health, "Vida", "Como infectado, el color te dice cuánta vida les queda."),
+        new(GlowGroup.Infected, "Infectados", "Tu equipo, la bilis y la Witch cuando juegas como infectado."),
+        new(GlowGroup.Items, "Armas y objetos", "Las armas y los objetos comparten color."),
     ];
 
     [ObservableProperty]
@@ -592,10 +592,10 @@ public sealed partial class CrosshairToolModule : AutoexecToolModule
     public CrosshairToolModule(ToolsViewModel page, CrosshairModule module)
         : base(page, module)
     {
-        Visible = new SettingField(module.FindCvar("crosshair")!, "Mostrar mira", "Desactívala si prefieres jugar sin mira.", Changed);
-        Alpha = new SettingField(module.FindCvar("cl_crosshair_alpha")!, "Opacidad", "0 = invisible, 255 = sólida.", Changed, 5, v => $"{v / 255 * 100:0} %");
-        Thickness = new SettingField(module.FindCvar("cl_crosshair_thickness")!, "Grosor", "Grosor de las líneas en píxeles.", Changed, 0.5, v => CfgSyntax.FormatNumber(v, 1) + " px");
-        Dynamic = new SettingField(module.FindCvar("cl_crosshair_dynamic")!, "Mira dinámica", "Se abre al moverte y disparar, y se cierra al apuntar quieto.", Changed);
+        Visible = new SettingField(module.FindCvar("crosshair")!, "Mostrar mira", "Apágala para jugar sin mira.", Changed);
+        Alpha = new SettingField(module.FindCvar("cl_crosshair_alpha")!, "Fuerza", "Más bajo, más transparente.", Changed, 5, v => $"{v / 255 * 100:0} %");
+        Thickness = new SettingField(module.FindCvar("cl_crosshair_thickness")!, "Grosor", "Qué tan gruesas son las líneas.", Changed, 0.5, v => CfgSyntax.FormatNumber(v, 1) + " px");
+        Dynamic = new SettingField(module.FindCvar("cl_crosshair_dynamic")!, "Se mueve al disparar", "Se abre al correr y disparar.", Changed);
         _color = Color.FromRgb(138, 182, 220);
         _hexInput = Swatch.Hex(_color);
         // Created stopped (that constructor overload starts the timer at once): «Simular disparo» starts it and ShotTick stops it.
@@ -714,9 +714,9 @@ public sealed partial class LerpChoice : ObservableObject
     public LerpChoice(LerpPreset? preset) => Preset = preset;
 
     public LerpPreset? Preset { get; }
-    public string Name => Preset?.Name ?? "Personalizado";
+    public string Name => Preset?.Name ?? "A mano";
     public string Tagline => Preset?.Tagline ?? "A tu gusto";
-    public string Explanation => Preset?.Explanation ?? "Ajusta tú el margen de interpolación y la tasa de actualización.";
+    public string Explanation => Preset?.Explanation ?? "Mueve tú los valores. Solo si sabes lo que haces.";
     public bool IsRecommended => Preset?.Id == "balanced";
 
     [ObservableProperty]
@@ -732,6 +732,8 @@ public sealed partial class LerpToolModule : AutoexecToolModule
 {
     private bool _choosing;
     private bool _forceCustom;
+    private string _filledUpdate = string.Empty;
+    private string _filledCmd = string.Empty;
 
     public LerpToolModule(ToolsViewModel page, LerpModule module)
         : base(page, module)
@@ -742,13 +744,13 @@ public sealed partial class LerpToolModule : AutoexecToolModule
         }
 
         Choices.Add(new LerpChoice(null));
-        InterpMs = new SettingField(new CvarDef("@interp_ms", SettingKind.Whole, 0, 100, "0"), "Margen fijo (cl_interp)", "0 = lo decide el servidor; más alto = más suave y más retraso.", Changed, 1, v => $"{v:0} ms");
-        Ratio = new SettingField(module.FindCvar(LerpModule.Ratio)!, "Paquetes de margen (cl_interp_ratio)", "1 = mínimo retraso; 2 = tolera perder un paquete.", Changed, 1, v => v.ToString("0", CultureInfo.InvariantCulture));
-        UpdateRate = new SettingField(module.FindCvar(LerpModule.UpdateRate)!, "Actualizaciones por segundo", "cl_updaterate y cl_cmdrate. Cada servidor lo limita a su máximo.", Changed, 10, v => v.ToString("0", CultureInfo.InvariantCulture));
+        InterpMs = new SettingField(new CvarDef("@interp_ms", SettingKind.Whole, 0, 100, "0"), "Margen fijo (cl_interp)", "0: lo decide el servidor. Más alto: más suave, pero con más retraso.", Changed, 1, v => $"{v:0} ms");
+        Ratio = new SettingField(module.FindCvar(LerpModule.Ratio)!, "Margen (cl_interp_ratio)", "1: menos retraso. 2: aguanta mejor los cortes.", Changed, 1, v => v.ToString("0", CultureInfo.InvariantCulture));
+        UpdateRate = new SettingField(module.FindCvar(LerpModule.UpdateRate)!, "Avisos por segundo (cl_updaterate)", "Más es mejor. Cada servidor pone su máximo.", Changed, 10, v => v.ToString("0", CultureInfo.InvariantCulture));
         Rate = 100000;
     }
 
-    public override string ShortName => "LERP";
+    public override string ShortName => "Conexión";
     public ObservableCollection<LerpChoice> Choices { get; } = [];
 
     public SettingField InterpMs { get; }
@@ -761,8 +763,8 @@ public sealed partial class LerpToolModule : AutoexecToolModule
     [NotifyPropertyChangedFor(nameof(IsCustom), nameof(Explanation))]
     private LerpChoice? _selected;
 
-    public bool IsCustom => Selected?.Preset is null;
-    public string Explanation => Selected?.Explanation ?? string.Empty;
+    public bool IsCustom => Selected is { Preset: null };
+    public string Explanation => Selected?.Explanation ?? "Así viene en el juego. Elige una: «Equilibrado» va bien para casi todos.";
 
     public ObservableCollection<LerpBar> Bars { get; } = [];
 
@@ -790,7 +792,8 @@ public sealed partial class LerpToolModule : AutoexecToolModule
         Changed();
     }
 
-    private void MarkSelected(LerpChoice choice)
+    /// <summary>Null marks none: the file sets nothing yet, so no technical control shows until somebody asks for it.</summary>
+    private void MarkSelected(LerpChoice? choice)
     {
         foreach (var c in Choices)
         {
@@ -815,7 +818,8 @@ public sealed partial class LerpToolModule : AutoexecToolModule
         if (!_choosing)
         {
             var match = _forceCustom ? null : LerpModule.Match(d);
-            MarkSelected(Choices.First(c => c.Preset == match));
+            var untouched = match is null && !_forceCustom && FileValues.Count == 0 && !ComputePending();
+            MarkSelected(untouched ? null : Choices.First(c => c.Preset == match));
         }
     }
 
@@ -825,6 +829,10 @@ public sealed partial class LerpToolModule : AutoexecToolModule
         InterpMs.Value = Math.Clamp(Math.Round(interp * 1000), 0, 100);
         Ratio.Set(values);
         UpdateRate.Set(values);
+        // One control moves both rates, but the game starts with 20 and 30: until the player moves it, cl_cmdrate stays as it was
+        // (otherwise the page said «Falta guardar» to somebody who had not touched anything).
+        _filledUpdate = UpdateRate.Text;
+        _filledCmd = Normalize(LerpModule.CmdRate, values.TryGetValue(LerpModule.CmdRate, out var cmd) ? cmd : Module.FindCvar(LerpModule.CmdRate)!.GameDefault!);
         Rate = values.TryGetValue(LerpModule.Rate, out var r) && CfgSyntax.TryParseNumber(r, out var rv) ? (int)Math.Clamp(rv, 10000, 100000) : 10000;
         if (!_choosing)
         {
@@ -839,7 +847,7 @@ public sealed partial class LerpToolModule : AutoexecToolModule
         [LerpModule.Interp] = Module.FindCvar(LerpModule.Interp)!.Format(InterpMs.Value / 1000),
         [LerpModule.Ratio] = Ratio.Text,
         [LerpModule.UpdateRate] = UpdateRate.Text,
-        [LerpModule.CmdRate] = UpdateRate.Text,
+        [LerpModule.CmdRate] = UpdateRate.Text == _filledUpdate ? _filledCmd : UpdateRate.Text,
         [LerpModule.Rate] = Rate.ToString(CultureInfo.InvariantCulture),
     };
 }
@@ -883,8 +891,8 @@ public sealed partial class FpsToolModule : FieldsToolModule
     public FpsToolModule(ToolsViewModel page, FpsModule module)
         : base(page, module)
     {
-        FpsMax = Add("fps_max", "Límite de FPS", "0 = sin límite. Por encima de tu monitor no se ve más fluido, pero calienta más la gráfica.", 1, v => v == 0 ? "Sin límite" : $"{v:0} FPS");
-        ShowFps = Add("cl_showfps", "Contador de FPS", "Muestra los FPS arriba a la izquierda.", 1, v => v switch { 0 => "Oculto", 1 => "FPS", _ => "FPS suavizado" });
+        FpsMax = Add("fps_max", "Límite de FPS", "Más de lo que da tu monitor no se nota, y calienta la PC.", 1, v => v == 0 ? "Sin límite" : $"{v:0} FPS");
+        ShowFps = Add("cl_showfps", "Ver los FPS", "Salen arriba, a la izquierda.", 1, v => v switch { 0 => "Oculto", 1 => "Normal", _ => "Suave" });
     }
 
     public override string ShortName => "FPS";
@@ -906,9 +914,9 @@ public sealed partial class FpsToolModule : FieldsToolModule
     /// <summary>Common «FPS boost» commands EITOX leaves out, and why.</summary>
     public IReadOnlyList<string> LeftOut { get; } =
     [
-        "Comandos de precarga, caché, memoria o hilos (mat_queue_mode, cl_forcepreload, snd_mixahead…): dependen del PC y pueden causar tirones difíciles de diagnosticar.",
-        "Quitar sombras, agua, cielo o efectos (r_shadows, r_3dsky…): cambian lo que ves y la mejora depende de cada mapa y equipo.",
-        "Tus propios comandos de rendimiento se conservan tal cual en el autoexec.",
+        "Trucos de memoria e hilos (mat_queue_mode, cl_forcepreload…): en muchas PC causan tirones.",
+        "Quitar sombras, agua o cielo: cambia cómo se ve el juego y casi nunca ayuda.",
+        "Si ya tenías tus propios comandos, se quedan como están.",
     ];
 }
 
@@ -917,9 +925,9 @@ public sealed class ImageToolModule : FieldsToolModule
     public ImageToolModule(ToolsViewModel page, ImageModule module)
         : base(page, module)
     {
-        Gamma = Add("mat_monitorgamma", "Brillo (gamma)", "Valores bajos aclaran la imagen; es el mismo ajuste que el brillo del menú de opciones.", 0.05, v => CfgSyntax.FormatNumber(v, 2));
-        Fov = Add("fov_desired", "Campo de visión", "Cuánto ves a los lados. El juego admite de 75 a 120.", 1, v => $"{v:0}°");
-        ViewModel = Add("cl_viewmodelfovsurvivor", "Distancia de brazos y arma", "Más alto = el arma se ve más pequeña y alejada.", 1, v => $"{v:0}");
+        Gamma = Add("mat_monitorgamma", "Brillo", "Más bajo, más claro.", 0.05, v => CfgSyntax.FormatNumber(v, 2));
+        Fov = Add("fov_desired", "Campo de visión", "Más alto, ves más a los lados.", 1, v => $"{v:0}°");
+        ViewModel = Add("cl_viewmodelfovsurvivor", "Distancia del arma", "Más alto, el arma se ve más lejos.", 1, v => $"{v:0}");
     }
 
     public SettingField Gamma { get; }
@@ -947,10 +955,10 @@ public sealed class AudioToolModule : FieldsToolModule
     public AudioToolModule(ToolsViewModel page, AudioModule module)
         : base(page, module)
     {
-        Add("volume", "Volumen general", "Igual que el volumen del menú de opciones.", 0.05, Percent);
-        Add("snd_musicvolume", "Música", "Volumen de la música del juego.", 0.05, Percent);
-        Add("voice_enable", "Chat de voz", "Escuchar y hablar por voz.");
-        Add("voice_scale", "Volumen de voz", "Volumen de los demás jugadores.", 0.05, Percent);
+        Add("volume", "Volumen general", "El mismo del menú del juego.", 0.05, Percent);
+        Add("snd_musicvolume", "Música", "La música del juego.", 0.05, Percent);
+        Add("voice_enable", "Chat de voz", "Oír y hablar con otros jugadores.");
+        Add("voice_scale", "Volumen de voz", "Qué tan fuerte oyes a los demás.", 0.05, Percent);
     }
 
     private static string Percent(double v) => $"{v * 100:0} %";
@@ -961,8 +969,8 @@ public sealed partial class ControlsToolModule : FieldsToolModule
     public ControlsToolModule(ToolsViewModel page, ControlsModule module)
         : base(page, module)
     {
-        RawInput = Add("m_rawinput", "Entrada directa del ratón", "Lee el ratón sin la aceleración de Windows (m_rawinput).");
-        Add("sensitivity", "Sensibilidad", "La misma sensibilidad del menú de opciones.", 0.05, v => CfgSyntax.FormatNumber(v, 2));
+        RawInput = Add("m_rawinput", "Ratón sin aceleración", "Se mueve igual siempre, sin ayuda de Windows.");
+        Add("sensitivity", "Sensibilidad", "La misma del menú del juego.", 0.05, v => CfgSyntax.FormatNumber(v, 2));
     }
 
     public SettingField RawInput { get; }
@@ -1051,7 +1059,7 @@ public sealed partial class BindsToolModule : AutoexecToolModule
         new(BindAction.TeamMessage, "Mensaje al equipo", true, "Ej.: Mis back"),
         new(BindAction.AllMessage, "Mensaje a todos", true, "Ej.: gg"),
         new(BindAction.ThirdPerson, "Cámara en tercera persona", false, string.Empty),
-        new(BindAction.Command, "Comando de consola", true, "Ej.: disconnect"),
+        new(BindAction.Command, "Comando", true, "Ej.: disconnect"),
     ];
 
     private HashSet<string> _movementKeys = [];
@@ -1062,7 +1070,7 @@ public sealed partial class BindsToolModule : AutoexecToolModule
         _newAction = Actions[0];
     }
 
-    public override string ShortName => "Binds";
+    public override string ShortName => "Teclas";
     public ObservableCollection<BindRow> Rows { get; } = [];
     public IReadOnlyList<BindActionOption> ActionOptions => Actions;
 
@@ -1091,8 +1099,8 @@ public sealed partial class BindsToolModule : AutoexecToolModule
     {
         var k = SourceKeys.Normalize(value);
         NewKeyWarning = k.Length == 0 ? string.Empty
-            : _movementKeys.Contains(k) ? $"{SourceKeys.Display(k)} se usa para moverte (null movement)."
-            : Rows.Any(r => r.Key == k) ? $"{SourceKeys.Display(k)} ya tiene un bind: se reemplazará."
+            : _movementKeys.Contains(k) ? $"{SourceKeys.Display(k)} se usa para moverte."
+            : Rows.Any(r => r.Key == k) ? $"{SourceKeys.Display(k)} ya hace otra cosa: se cambiará."
             : string.Empty;
     }
 
@@ -1159,8 +1167,8 @@ public sealed partial class BindsToolModule : AutoexecToolModule
         foreach (var r in Rows)
         {
             r.Warning = _movementKeys.Contains(r.Key) ? "Esta tecla también se usa para moverte."
-                : r.NeedsText && r.Text.Contains(';', StringComparison.Ordinal) && r.Action.Action != BindAction.Command ? "Quita el «;»: el juego lo tomaría como otro comando."
-                : r.Text.Contains('"', StringComparison.Ordinal) ? "Las comillas no se pueden usar en un bind."
+                : r.NeedsText && r.Text.Contains(';', StringComparison.Ordinal) && r.Action.Action != BindAction.Command ? "Quita el «;»: el juego se confunde."
+                : r.Text.Contains('"', StringComparison.Ordinal) ? "No uses comillas."
                 : string.Empty;
         }
     }
@@ -1185,8 +1193,8 @@ public sealed partial class InfectedVisionToolModule : ToolModuleViewModel
     }
 
     public override string Id => "vision";
-    public override string Name => "Visión de infectado";
-    public override string Summary => "Quita el filtro naranja al jugar como infectado.";
+    public override string Name => "Sin filtro naranja";
+    public override string Summary => "Juega como infectado con los colores normales.";
     public override string Glyph => "";
     public override bool IsAutoexecModule => false;
 
@@ -1223,19 +1231,19 @@ public sealed partial class InfectedVisionToolModule : ToolModuleViewModel
         foreach (var t in status.Tables)
         {
             Files.Add(new VisionFileRow(t.Name,
-                t.Present ? "Original (filtro activo)" : t.RenamedPath is { } r ? $"Desactivado → {System.IO.Path.GetFileName(r)}" : "No existe",
+                t.Present ? "Original" : t.RenamedPath is { } r ? $"Apartado: {System.IO.Path.GetFileName(r)}" : "No existe",
                 t.Present));
         }
 
         (StateText, Tone, Detail) = status.State switch
         {
-            InfectedVisionState.Original => ("Filtro activo", ToolTone.Dim, "El juego usa sus filtros de color al jugar como infectado (naranja) y como fantasma (azul)."),
-            InfectedVisionState.FilterRemoved => ("Filtro quitado", ToolTone.Ok, "Al jugar como infectado ves los colores normales del mapa."),
-            InfectedVisionState.Partial => ("Incompleto", ToolTone.Warn, "Solo una parte de los archivos está desactivada. Quita el filtro de nuevo o restáuralo para dejarlo coherente."),
-            _ => ("Archivos no encontrados", ToolTone.Warn, "No se encuentran las tablas de color en materials\\correction. Verifica los archivos del juego en Steam."),
+            InfectedVisionState.Original => ("Con filtro", ToolTone.Dim, "El juego pinta todo de naranja cuando eres infectado."),
+            InfectedVisionState.FilterRemoved => ("Sin filtro", ToolTone.Ok, "Ves los colores normales del mapa."),
+            InfectedVisionState.Partial => ("A medias", ToolTone.Warn, "Quítalo otra vez o vuelve al original para arreglarlo."),
+            _ => ("No disponible", ToolTone.Warn, "Al juego le faltan estos archivos. Verifícalo en Steam."),
         };
         ModsNote = status.ModsOverriding.Count > 0
-            ? $"Tu paquete de mods también incluye estas tablas ({status.ModsOverriding.Count}). Mientras esté instalado, el juego usa las del paquete."
+            ? "Uno de tus mods también cambia estos colores, y manda el mod."
             : string.Empty;
         SetOn(status.State == InfectedVisionState.FilterRemoved);
         OnPropertyChanged(nameof(CanRemove));

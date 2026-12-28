@@ -185,7 +185,7 @@ public sealed partial class BackgroundSlotViewModel : ObservableObject
         {
             MenuBackgroundService.ValidateBink(file);
             SetSource(file, video: false, bink: true, width: 0, height: 0, seconds: 0, preview: null, edits: null);
-            Info = $"{Path.GetFileName(file)} · video Bink ya convertido: se aplica tal cual, sin ajustes";
+            Info = $"{Path.GetFileName(file)} · ya viene listo para el juego: se pone tal cual";
             Preview = null;
             return;
         }

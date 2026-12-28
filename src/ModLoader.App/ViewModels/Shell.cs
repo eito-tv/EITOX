@@ -8,6 +8,7 @@ using ModLoader.Core;
 using ModLoader.Library;
 using ModLoader.Logging;
 using ModLoader.Services;
+using ModLoader.Services.Sounds;
 
 namespace ModLoader.App.ViewModels;
 
@@ -48,10 +49,10 @@ public sealed partial class AppState : ObservableObject
     /// <summary>«Jugar» works whenever the game is found and closed; with no package it simply starts the game as it is (N-5).</summary>
     public bool CanLaunch => GameFound && !GameRunning;
 
-    public string LaunchHint => !GameFound ? "No se ha encontrado Left 4 Dead 2."
+    public string LaunchHint => !GameFound ? "No encontramos Left 4 Dead 2."
         : GameRunning ? "Left 4 Dead 2 ya está abierto."
-        : !HasPackage ? "Inicia Left 4 Dead 2 a través de Steam (sin paquete Versus: el juego carga sus addons normales)."
-        : "Inicia Left 4 Dead 2 a través de Steam";
+        : !HasPackage ? "Abre el juego. Aún no tienes mods puestos."
+        : "Abre el juego con tus mods.";
 
     // ---------- Sidebar game card ----------
 
@@ -59,20 +60,20 @@ public sealed partial class AppState : ObservableObject
     [ObservableProperty]
     private string _gameSourceText = string.Empty;
 
-    /// <summary>«Listo para jugar», «Abierto: no se puede instalar», «No encontrado».</summary>
+    /// <summary>«Listo para jugar», «Juego abierto», «Falta el juego».</summary>
     [ObservableProperty]
     private string _gameStateText = "Buscando Left 4 Dead 2…";
 
     [ObservableProperty]
     private Tone _gameStateTone = Tone.Muted;
 
-    /// <summary>«70 mods en Versus · 1,67 GB» or «Sin paquete Versus».</summary>
+    /// <summary>«70 mods puestos · 1,67 GB» or «Sin mods puestos».</summary>
     [ObservableProperty]
     private string _packageSummary = string.Empty;
 
     private void RefreshGameState()
     {
-        GameStateText = !GameFound ? "No encontrado" : GameRunning ? "Abierto: no se puede instalar" : "Listo para jugar";
+        GameStateText = !GameFound ? "Falta el juego" : GameRunning ? "Juego abierto" : "Listo para jugar";
         GameStateTone = !GameFound ? Tone.Bad : GameRunning ? Tone.Warn : Tone.Good;
     }
 
@@ -86,17 +87,26 @@ public sealed partial class AppState : ObservableObject
     [ObservableProperty]
     private bool _isCompact;
 
+    // ---------- Sounds ----------
+
+    /// <summary>Asks the interface for a sound (<see cref="Sfx"/> listens; without it, silence).</summary>
+    public event Action<UiSound>? Sound;
+
+    public void PlaySound(UiSound sound) => Sound?.Invoke(sound);
+
     // ---------- Toasts ----------
 
     /// <summary>Short notices at the bottom right: success and information close on their own; at most three at once.</summary>
     public ObservableCollection<ToastItem> Toasts { get; } = [];
 
-    public void Notify(string text, ToastKind kind)
+    public void Notify(string text, ToastKind kind, UiSound? sound = null)
     {
         if (string.IsNullOrWhiteSpace(text))
         {
             return;
         }
+
+        PlaySound(sound ?? kind switch { ToastKind.Success => UiSound.Success, ToastKind.Warning => UiSound.Warning, _ => UiSound.Notice });
 
         while (Toasts.Count >= 3)
         {
@@ -130,7 +140,7 @@ public sealed partial class AppState : ObservableObject
             return;
         }
 
-        // Configuración › General. EITOX never closes in the middle of an operation: it minimizes instead.
+        // Ajustes › General. EITOX never closes in the middle of an operation: it minimizes instead.
         if (System.Windows.Application.Current?.MainWindow is not { } window)
         {
             return;
@@ -147,7 +157,7 @@ public sealed partial class AppState : ObservableObject
         }
     }
 
-    /// <summary>Writes settings.json now (Configuración saves each change at once). A failure is a notice, never a crash.</summary>
+    /// <summary>Writes settings.json now (Ajustes saves each change at once). A failure is a notice, never a crash.</summary>
     public void SaveSettings()
     {
         try
@@ -156,8 +166,8 @@ public sealed partial class AppState : ObservableObject
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ModLoaderException)
         {
-            Context.Log.Warn("ajustes", $"No se pudo guardar la configuración: {ex.Message}");
-            Notify($"No se pudo guardar la configuración: {ex.Message}", ToastKind.Warning);
+            Context.Log.Warn("ajustes", $"No se pudieron guardar tus ajustes: {ex.Message}");
+            Notify($"No se pudieron guardar tus ajustes: {ex.Message}", ToastKind.Warning);
         }
     }
 
@@ -201,7 +211,7 @@ public sealed partial class AppState : ObservableObject
         var game = Context.GameServices?.Game;
         GameFound = game is not null;
         GameStatus = game is null ? "Juego no encontrado" : $"Left 4 Dead 2 · {game.Source switch { GameSource.Custom => "ruta personalizada", GameSource.Environment => "L4D2_DIR", _ => "Steam" }}";
-        GameSourceText = game is null ? "Indica su carpeta en «Juego»"
+        GameSourceText = game is null ? "Indica su carpeta en «Ajustes»"
             : (game.Source switch { GameSource.Custom => "Carpeta elegida", GameSource.Environment => "L4D2_DIR", _ => "Steam" }) + (game.BuildId is { } b ? $" · build {b}" : string.Empty);
         var local = game is null ? [] : await Context.ScanLibraryAsync();
         Publish(local);
@@ -224,8 +234,8 @@ public sealed partial class AppState : ObservableObject
         var packaged = mods.Where(m => m.Mounted).ToList();
         HasPackage = packaged.Count > 0;
         PackageSummary = !GameFound ? string.Empty
-            : packaged.Count == 0 ? "Sin paquete Versus"
-            : $"{packaged.Count} mods en Versus · {ModItemViewModel.FormatSize(packaged.Sum(m => m.SizeBytes))}";
+            : packaged.Count == 0 ? "Sin mods puestos"
+            : $"{packaged.Count} {(packaged.Count == 1 ? "mod puesto" : "mods puestos")} · {ModItemViewModel.FormatSize(packaged.Sum(m => m.SizeBytes))}";
         RefreshGameState();
         LibraryReloaded?.Invoke();
     }
@@ -257,6 +267,15 @@ public abstract partial class PageViewModel(AppState state) : ObservableObject
     public abstract string Title { get; }
     public abstract string Glyph { get; }
 
+    /// <summary>The section's pixel icon in Assets/Pixel/menu.</summary>
+    public virtual string Sprite => string.Empty;
+
+    /// <summary>The page that is really working: this one, or the open tab of a page made of others («Reparar»).</summary>
+    public virtual PageViewModel Active => this;
+
+    /// <summary>Sound of the next result notice, instead of the usual one («paquete listo», «spray»…). Used once.</summary>
+    protected UiSound? ResultSound { get; set; }
+
     /// <summary>Technical or unfinished options: shown on the full build, hidden on the Beta (the code is the same).</summary>
     public bool ShowAdvanced => !AppEdition.IsBeta;
 
@@ -280,7 +299,7 @@ public abstract partial class PageViewModel(AppState state) : ObservableObject
     protected IProgress<ModLoader.Install.MountProgress> MountProgressTo(string working) => new Progress<ModLoader.Install.MountProgress>(p =>
     {
         Progress = p.Fraction;
-        var phase = p.Phase == "verificando" ? "verificando" : "combinando";
+        var phase = p.Phase == "verificando" ? "comprobando" : "juntando";
         Status = $"{working}: {phase} {p.Done / 1024d / 1024 / 1024:0.0} de {p.Total / 1024d / 1024 / 1024:0.0} GB · {p.Fraction * 100:0} %";
     });
 
@@ -307,7 +326,8 @@ public abstract partial class PageViewModel(AppState state) : ObservableObject
             return;
         }
 
-        State.Notify(text.TrimStart('✓', ' '), text.StartsWith('✓') ? ToastKind.Success : ToastKind.Info);
+        State.Notify(text.TrimStart('✓', ' '), text.StartsWith('✓') ? ToastKind.Success : ToastKind.Info, ResultSound);
+        ResultSound = null;
     }
 
     /// <summary>Runs an operation, keeps the UI responsive and turns ModLoader errors into readable messages.</summary>
@@ -344,9 +364,9 @@ public abstract partial class PageViewModel(AppState state) : ObservableObject
         catch (OperationCanceledException ex)
         {
             // A download or a Web API call that ran out of time (HttpClient reports it as a cancellation).
-            Status = $"{label}: tardó demasiado y se ha cancelado.";
+            Status = $"{label}: tardó demasiado.";
             Context.Log.Error("ui", label, ex);
-            Dialogs.ShowError("EITOX", $"{label}: la operación tardó demasiado y se ha cancelado. Comprueba la conexión e inténtalo de nuevo.{RollbackNote(ex)}");
+            Dialogs.ShowError("EITOX", $"{label}: tardó demasiado. Revisa tu internet y prueba otra vez.{RollbackNote(ex)}");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or HttpRequestException or InvalidDataException
             or System.Text.Json.JsonException or NotSupportedException or System.ComponentModel.Win32Exception)
@@ -361,6 +381,7 @@ public abstract partial class PageViewModel(AppState state) : ObservableObject
             State.RunningOperations--;
             IsBusy = State.RunningOperations > 0;
             Progress = null;
+            ResultSound = null;
             _inRun = false;
         }
     }
@@ -386,11 +407,11 @@ public abstract partial class PageViewModel(AppState state) : ObservableObject
     /// <summary>The technical message plus, where it helps, what the user can do about it.</summary>
     protected static string Describe(Exception ex) => ex switch
     {
-        InvalidDataException => $"el archivo está dañado o no tiene el formato esperado. {ex.Message}",
-        System.Text.Json.JsonException => $"se recibió o leyó un dato con un formato inesperado. {ex.Message}",
-        NotSupportedException => $"el formato no es compatible. {ex.Message}",
+        InvalidDataException => $"el archivo está dañado. {ex.Message}",
+        System.Text.Json.JsonException => $"llegó un dato que no entendemos. {ex.Message}",
+        NotSupportedException => $"ese tipo de archivo no sirve. {ex.Message}",
         HttpRequestException => $"no se pudo conectar. {ex.Message}",
-        UnauthorizedAccessException => $"sin permiso para acceder al archivo o la carpeta. {ex.Message}",
+        UnauthorizedAccessException => $"Windows no dejó abrir el archivo o la carpeta. {ex.Message}",
         _ => ex.Message,
     };
 
@@ -410,16 +431,14 @@ public sealed partial class MainViewModel : ObservableObject
         Tools = new ToolsViewModel(state);
         Sprays = new SprayCreatorViewModel(state);
         Backgrounds = new BackgroundsViewModel(state);
-        Diagnostics = new DiagnosticsViewModel(state);
+        // The Beta hides the technical log (still reachable from «Opinar» → «Abrir registros»).
+        Repair = new RepairViewModel(state, new DiagnosticsViewModel(state), Game, AppEdition.IsBeta ? null : new ActivityViewModel(state));
         Home = new HomeViewModel(state, this);
         Eito = new EitoViewModel(state);
         Feedback = new FeedbackViewModel(state);
         Settings = new SettingsViewModel(state, Game);
-        // The Beta hides the technical activity log (still reachable from Feedback → «Abrir registros»).
-        NavPages = AppEdition.IsBeta
-            ? [Home, Library, Packages, Sprays, Backgrounds, Tools, Game, Diagnostics, Feedback]
-            : [Home, Library, Packages, Sprays, Backgrounds, Tools, Game, Diagnostics, new ActivityViewModel(state), Feedback];
-        Pages = [.. NavPages, Settings, Eito];
+        NavPages = [Home, Library, Packages, Sprays, Backgrounds, Tools, Repair];
+        Pages = [.. NavPages, Settings, Feedback, Eito];
         _current = Home;
         _railCollapsed = state.Context.Settings.RailCollapsed;
         State.PropertyChanged += (_, e) =>
@@ -441,14 +460,16 @@ public sealed partial class MainViewModel : ObservableObject
 
     /// <summary>«Fondos»: the background of the game's menus.</summary>
     public BackgroundsViewModel Backgrounds { get; }
-    public DiagnosticsViewModel Diagnostics { get; }
+
+    /// <summary>«Reparar»: the check-up, the safety copies with the trash, and the history.</summary>
+    public RepairViewModel Repair { get; }
     public EitoViewModel Eito { get; }
     public FeedbackViewModel Feedback { get; }
 
-    /// <summary>«Configuración»: at the bottom of the rail, above «Eito» (DU8, DU23).</summary>
+    /// <summary>«Ajustes»: a small button at the foot of the rail (DU8, DU23).</summary>
     public SettingsViewModel Settings { get; }
 
-    /// <summary>Main navigation rail; «Eito» sits apart at the bottom.</summary>
+    /// <summary>The seven sections of the rail; Ajustes, Opinar and Eito are small buttons at its foot.</summary>
     public IReadOnlyList<PageViewModel> NavPages { get; }
 
     /// <summary>Every page, in rail order (used by the screenshot mode).</summary>
@@ -469,6 +490,9 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>Left 4 Dead 2's own icon, read from the installed game's executable.</summary>
     [ObservableProperty]
     private System.Windows.Media.ImageSource? _gameIcon;
+
+    /// <summary>Done when the startup door has opened: dialogs wait for it instead of covering it.</summary>
+    public Task Entrance { get; set; } = Task.CompletedTask;
 
     async partial void OnCurrentChanged(PageViewModel value) => await value.OnShownAsync();
 
@@ -494,11 +518,17 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void DismissToast(ToastItem toast) => toast?.Dismiss();
 
-    /// <summary>Opens Herramientas on a module («crosshair», «glows»…); null keeps the last one.</summary>
+    /// <summary>Opens Personalizar on a module («crosshair», «glows»…); null keeps the last one.</summary>
     public void OpenTools(string? moduleId)
     {
         Tools.Focus(moduleId);
         Current = Tools;
+    }
+
+    public void OpenRepair(RepairTab tab)
+    {
+        Repair.TabIndex = (int)tab;
+        Current = Repair;
     }
 
     public async Task InitializeAsync()
@@ -519,6 +549,8 @@ public sealed partial class MainViewModel : ObservableObject
         {
             IsLoading = false;
         }
+
+        await Entrance;
 
         // After loading: if Steam put the game's menu backgrounds back over the player's one, offer to apply it again.
         await Backgrounds.CheckAtStartupAsync();
@@ -545,7 +577,7 @@ public sealed partial class ActivityViewModel : PageViewModel
         });
     }
 
-    public override string Title => "Actividad";
+    public override string Title => "Historial";
     public override string Glyph => "";
     public ObservableCollection<OperationLogEntry> Entries { get; } = [];
 

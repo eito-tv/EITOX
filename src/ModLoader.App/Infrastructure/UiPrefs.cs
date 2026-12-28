@@ -6,7 +6,7 @@ using ModLoader.Services;
 namespace ModLoader.App.Infrastructure;
 
 /// <summary>
-/// The Configuración › Accesibilidad options as the interface reads them, live: the XAML binds to
+/// The Ajustes › Pantalla options as the interface reads them, live: the XAML binds to
 /// <c>{x:Static inf:UiPrefs.Current}</c>, and every window's content takes <see cref="Transform"/> as its layout scale.
 /// </summary>
 public sealed partial class UiPrefs : ObservableObject
@@ -33,7 +33,7 @@ public sealed partial class UiPrefs : ObservableObject
     public double Scale => Transform.ScaleX;
 
     /// <summary>
-    /// Decorative motion (page, notice and dialog entrances). Progress spinners and the
+    /// Decorative motion (the pixel art, page, notice and dialog entrances). Progress bars and the
     /// spray animation preview always move: they carry information.
     /// </summary>
     public bool Animate => _motion switch

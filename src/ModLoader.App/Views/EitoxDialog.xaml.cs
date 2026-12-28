@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
+using ModLoader.Services.Sounds;
 
 namespace ModLoader.App.Views;
 
@@ -71,7 +72,16 @@ public partial class EitoxDialog : Window
             CancelButton.IsDefault = true;
         }
 
-        Loaded += (_, _) => (CancelButton.IsDefault ? CancelButton : PrimaryButton).Focus();
+        Loaded += (_, _) =>
+        {
+            (CancelButton.IsDefault ? CancelButton : PrimaryButton).Focus();
+            Infrastructure.Sfx.Play(kind switch
+            {
+                DialogKind.Success => UiSound.Success,
+                DialogKind.Warning or DialogKind.Danger or DialogKind.Error => UiSound.Warning,
+                _ => UiSound.Notice,
+            });
+        };
     }
 
     public DialogChoice Choice { get; private set; } = DialogChoice.Cancel;
