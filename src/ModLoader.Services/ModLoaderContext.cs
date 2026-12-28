@@ -37,6 +37,44 @@ public sealed class AppSettings
 
     public MotionPreference Motion { get; set; } = MotionPreference.FollowWindows;
 
+    /// <summary>The player already said whether EITOX moves (at the door or in Ajustes): it is not asked again.</summary>
+    public bool MotionAsked { get; set; }
+
+    /// <summary>
+    /// Windows has its animations off and EITOX follows it. Many turn them off for speed, not because they do not want to see
+    /// any, so it is asked once.
+    /// </summary>
+    public bool ShouldAskMotion(bool windowsAnimates) => Motion == MotionPreference.FollowWindows && !windowsAnimates && !MotionAsked;
+
+    public void AnswerMotion(bool animate)
+    {
+        Motion = animate ? MotionPreference.Full : MotionPreference.FollowWindows;
+        MotionAsked = true;
+    }
+
+    /// <summary>Sounds of the interface, played from the player's own Left 4 Dead 2 (see <see cref="ModLoader.Services.Sounds.GameSounds"/>).</summary>
+    public bool Sounds { get; set; } = true;
+
+    /// <summary>0–100. Read through <see cref="SoundVolumeOrDefault"/>: the file can be edited by hand.</summary>
+    public int SoundVolume { get; set; } = DefaultSoundVolume;
+
+    private const int DefaultSoundVolume = 50;
+
+    public int SoundVolumeOrDefault() => SoundVolume is >= 0 and <= 100 ? SoundVolume : DefaultSoundVolume;
+
+    /// <summary>The music of the game's main menu behind EITOX (see <see cref="ModLoader.Services.Sounds.MenuMusic"/>).</summary>
+    public bool Music { get; set; } = true;
+
+    /// <summary>0–100. Read through <see cref="MusicVolumeOrDefault"/>: the file can be edited by hand.</summary>
+    public int MusicVolume { get; set; } = DefaultMusicVolume;
+
+    private const int DefaultMusicVolume = 40;
+
+    public int MusicVolumeOrDefault() => MusicVolume is >= 0 and <= 100 ? MusicVolume : DefaultMusicVolume;
+
+    /// <summary>The songs a mod that is on puts in the menu, instead of the original ones.</summary>
+    public bool ModMusic { get; set; }
+
     /// <summary>The navigation rail folded by the user (a narrow window folds it anyway).</summary>
     public bool RailCollapsed { get; set; }
 
