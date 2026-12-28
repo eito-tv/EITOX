@@ -1,8 +1,10 @@
 # Estado de EITOX
 
-*Actualizado: 2026-12-22*
+*Actualizado: 2026-12-27*
 
 ## Última sesión
+- **2026-12-27 · Cabos sueltos** (rama `fix/cabos-sueltos`): la CLI ya no se cae con un archivo abierto por otro programa, `SteamLocator` tolera un registro que no se puede leer, README corregido y ramas fusionadas archivadas (DU25). `dotnet test` 606/606. Detalle en [docs/cambios.md](docs/cambios.md).
+- **2026-12-27 · Una sola copia de EITOX en el equipo de Eito** (fuera de git): `EITOX.exe` en el Escritorio, edición completa de `main` (0.6.0-beta.3, `8b45fd5`), que se renueva con `C:\Proyectos\EITOX\actualizar-escritorio.ps1`. Retiradas a la Papelera las compilaciones e instaladores anteriores y la beta.2 instalada; sin tocar los datos. `dotnet test` 605/605. Detalle en [docs/MOVES_LOG.md](docs/MOVES_LOG.md).
 - **2026-12-22 · Piel «El Refugio» en toda la app** (DU17, DU18, rama `feat/piel-refugio`, PR en borrador): todas las páginas y ventanas con la misma piel, licencias de las fuentes incluidas y sin código de medición. No se fusiona hasta que Eito apruebe; la sesión con jugadores (DU19) sigue pendiente. Falta el alto contraste (DU21). Detalle en [docs/cambios.md](docs/cambios.md).
 - **2026-12-22 · Kit de la sesión con jugadores al día** (DU19, rama `docs/kit-sesion`): `main` (la beta.3 publicada) y la piel sobre beta.3, las dos en edición Beta, con las 7 tareas ya posibles; el kit del día 16 tenía fallos y no debe usarse. En la piel, el botón de las tarjetas ya no sale cortado a 125 %. Falta reclutar de 3 a 5 jugadores. Detalle en [docs/cambios.md](docs/cambios.md).
 - **2026-12-21 · Beta 0.6.0-beta.3 publicada para testers** (rama `chore/publicar-beta3`): Eito aprobó la versión, con Configuración (DU23) y los créditos (DU24, cerrada); lo comunicó Juan. Etiqueta `v0.6.0-beta.3` e instalador de la edición Beta en `..\_archive-ModLoader\2026-12-21_release-v0.6.0-beta.3\`. Falta entregarlo a los testers y probar «Jugar» con Steam real. Detalle en [docs/cambios.md](docs/cambios.md).
@@ -14,6 +16,7 @@
 - **2026-12-16 · Narrador anuncia los avisos** (rama `fix/narrador-avisos`): los avisos de abajo a la derecha se anuncian al aparecer; antes no los leía. Lo confirma `scripts/pruebas/escuchar-avisos.cs`, pero falta oírlo con Narrador encendido. Detalle en [docs/cambios.md](docs/cambios.md).
 - **2026-12-16 · Prueba de concepto de la Biblioteca, jornada 4 de 4** (DU19, rama `poc/refugio-minimalista`, sin fusionar): Silkscreen ajustada al escalado (alternativa B), nítida a 125 %; a 100 % y 150 % está calculada, pero falta verla en un monitor real. La sesión con jugadores tiene el kit preparado en `..\_poc-sesion-jugadores\`; falta reclutar de 3 a 5 jugadores. Con ella y DU19 se decide si la piel sigue. Narrador sigue sin anunciar los avisos, también en `main`. Detalle en [docs/auditorias/poc-biblioteca-2026-12-12.md](docs/auditorias/poc-biblioteca-2026-12-12.md).
 - **2026-12-16 · Prueba de concepto de la Biblioteca, jornada 3 de 4** (DU19, ramas `poc/*`, sin fusionar): comprobación de los criterios obligatorios de §4.7. Cumplen integridad, rendimiento, contraste, foco visible, nombres para Narrador (la piel corrige 7 botones sin nombre de `main`), 24×24 px y textos sin cortar. Falta: Silkscreen no sale nítida a 20 px ni a 125 % (hay que elegir alternativa, §4.6) y Narrador no anuncia los avisos (tampoco en `main`). Detalle en [docs/auditorias/poc-biblioteca-2026-12-12.md](docs/auditorias/poc-biblioteca-2026-12-12.md).
+- **2026-12-15 · Carpeta de trabajo de Eito centralizada** (fuera de git; `Builds` e `Instaladores` se retiraron el 2026-12-27): repo en `C:\Proyectos\EITOX\repo`; compilaciones, instaladores y pruebas manuales en `C:\Proyectos\EITOX\Builds`, `Instaladores` y `Pruebas`. `dotnet test` 599/599 antes y después y `build.ps1` completo en verde. Detalle en [docs/MOVES_LOG.md](docs/MOVES_LOG.md).
 - **2026-12-12 · Prueba de concepto de la Biblioteca, jornada 2 de 4** (DU19, rama `poc/refugio-minimalista`, sin fusionar): piel «El Refugio — Minimalismo temático» en la Biblioteca y la barra lateral. Medida alternando con `main` en la misma sesión, no empeora CPU, memoria ni búsqueda (criterio §4.7.2 cumplido). Las mejoras contables de §4.7 se cumplen salvo la barra de progreso, aún cian. Método corregido: comparar sesiones distintas no vale (deriva del PC). Detalle y pendientes de la jornada 3 en [docs/auditorias/poc-biblioteca-2026-12-12.md](docs/auditorias/poc-biblioteca-2026-12-12.md).
 - **2026-12-12 · Prueba de concepto de la Biblioteca, jornada 1 de 4** (DU19, rama `poc/medicion`, sin fusionar): medición reproducible de `main` con 100, 500 y 1 000 addons generados. Hallazgo: la cuadrícula no se virtualiza y la memoria crece con la biblioteca (862 MB al abrir la Biblioteca con 1 000 addons). Resultados en [docs/auditorias/poc-biblioteca-2026-12-12.md](docs/auditorias/poc-biblioteca-2026-12-12.md).
 - **2026-12-12 · Créditos con fichas del equipo** (#76, fusionado por Juan): Eito como creador y autor original y Juan como codesarrollador, en la tarjeta «Créditos» de Feedback y al pie de la página «Eito». DU24 sigue abierta hasta que conste la aprobación de Eito. No están en el instalador de 0.6.0-beta.2. Detalle en [docs/cambios.md](docs/cambios.md).
@@ -37,6 +40,7 @@
 - **Cola vacía:** #53, #63, #54, #55, #56, #59, #64 y #65 están en `main` (2026-12-06).
 
 ## Menú principal (en `main`, falta probar en el juego)
+Comprobado el 2026-12-27 en un juego de prueba, con el video ya convertido: sin franja a 1920x1088, tramo exacto de 10 s de un video de 1 minuto y los cinco archivos del menú solo con los fondos elegidos. Falta verlo dentro del juego:
 - Fondos: imagen (#57) y video (#58); Eito los probó en el juego el 2026-11-27.
 - Editor con vista previa y sin franja verde (#60): **falta que Eito confirme en el juego** (sin franja con 1920x1088 y el brillo de la carta de grises).
 - Hasta 5 fondos y tramo exacto del video (#61): **falta que Eito lo pruebe en el juego** (un tramo de un video de 1 minuto y que solo salgan sus fondos).
@@ -44,13 +48,13 @@
 
 ## Versión
 - En `main`: **0.6.0-beta.3** (beta.2 más créditos, Narrador, redes, barra lateral y Configuración: #76 y #82–#86), con la auditoría, las correcciones, el rendimiento y la concha renovada ya integrados (#49, #48, #47, #50). Respaldo previo a esa tanda: tag `pre-mejoras` (= `4c696ae`). Detalle en [docs/auditorias/auditoria-2026-11-13.md §6](docs/auditorias/auditoria-2026-11-13.md) y [docs/planes/plan-mejoras-2026-11-13.md](docs/planes/plan-mejoras-2026-11-13.md).
-- `dotnet test`: 591/591 (2026-12-06, rama `fix/coherencia-marca-y-docs` sobre `56b1e37`).
+- `dotnet test`: 606/606 (2026-12-27, rama `fix/cabos-sueltos` sobre `8b45fd5`).
 - Publicada (instalador entregado a usuarios): **0.6.0-beta.3** (2026-12-21, beta para testers), etiqueta `v0.6.0-beta.3`. Instalador y su SHA-256 en `..\_archive-ModLoader\2026-12-21_release-v0.6.0-beta.3\`. Para volver atrás: 0.6.0-beta.2, en `..\_archive-ModLoader\2026-12-12_release-v0.6.0-beta.2\`.
-- Ramas: en GitHub solo quedan `main` y las de PR abiertos (2026-12-06). Las 12 ramas ya fusionadas se guardaron como etiquetas `archivo/<rama>` antes de borrarlas (`git checkout -b <rama> archivo/<rama>` las recupera); `fix/activar-mods-versus` se borró sin etiqueta porque ya está dentro de `main`.
+- Ramas: en GitHub quedan `main`, `feat/piel-refugio` (#90), `poc/medicion` y `poc/refugio-minimalista` (2026-12-27), más las de los PR que se abran. Las ya fusionadas se guardaron como etiquetas `archivo/<rama>` antes de borrarlas (`git checkout -b <rama> archivo/<rama>` las recupera); `fix/activar-mods-versus` se borró sin etiqueta porque ya está dentro de `main`.
 
 ## Issue #15 — checklist de la v0.6.0
-- **Abiertas:** #11 (N-1, límite del paquete Versus), #13 (F-6, rutas y secretos en el historial), #17 (Sprays: de imagen a spray en 2 clics), #18 (constructor de autoexec) y #35 (pruebas manuales antes del release).
-- **Cerradas** (casillas marcadas el 2026-11-26): #6 (H-3), #7 (H-1), #8 (H-2), #9 (H-6), #10 (H-7), #12 (H-14, carpeta de datos), #14 (F-8), #16 (limpieza de la interfaz) y #26.
+- **Abiertas:** #13 (F-6, rutas y secretos en el historial), #17 (Sprays: de imagen a spray en 2 clics), #18 (constructor de autoexec) y #35 (pruebas manuales antes del release).
+- **Cerradas:** #6 (H-3), #7 (H-1), #8 (H-2), #9 (H-6), #10 (H-7), #11 (N-1, límite del paquete Versus, en #70), #12 (H-14, carpeta de datos), #14 (F-8), #16 (limpieza de la interfaz) y #26.
 
 ## Siguiente paso: cerrar la v0.6.0
 Checklist en el issue #15 (estado arriba).
