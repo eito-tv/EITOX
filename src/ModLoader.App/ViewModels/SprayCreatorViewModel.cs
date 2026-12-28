@@ -1,7 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.IO;
-using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
@@ -278,9 +277,6 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
     /// <summary>Set while the selection is changed by code (after saving or clearing), so the canvas is not reloaded.</summary>
     private bool _selectingByCode;
 
-    [GeneratedRegex("cl_logofile\\s+\"?([^\"\\r\\n]+?)\"?\\s*$", RegexOptions.IgnoreCase | RegexOptions.Multiline)]
-    private static partial Regex LogoFileLine();
-
     public SprayCreatorViewModel(AppState state)
         : base(state)
     {
@@ -334,17 +330,17 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
     private CanvasSlot _selectedSlot;
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(InstallCommand))]
+    [NotifyCanExecuteChangedFor(nameof(InstallCommand), nameof(InstallAndEquipCommand))]
     private string _sprayName = string.Empty;
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(InstallCommand))]
+    [NotifyCanExecuteChangedFor(nameof(InstallCommand), nameof(InstallAndEquipCommand))]
     [NotifyPropertyChangedFor(nameof(ShowHandles), nameof(CanEdit), nameof(ShowAddPrompt))]
     private bool _hasImage;
 
     /// <summary>Any canvas has an image: the spray can be saved.</summary>
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(InstallCommand))]
+    [NotifyCanExecuteChangedFor(nameof(InstallCommand), nameof(InstallAndEquipCommand))]
     private bool _anyImage;
 
     [ObservableProperty]
@@ -379,7 +375,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
 
     /// <summary>Reading an image or spray: a spinner covers the canvas.</summary>
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(InstallCommand))]
+    [NotifyCanExecuteChangedFor(nameof(InstallCommand), nameof(InstallAndEquipCommand))]
     [NotifyPropertyChangedFor(nameof(ShowAddPrompt))]
     private bool _isLoading;
 
@@ -402,7 +398,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
 
     /// <summary>The chosen GIF frames are being prepared: saving waits for them.</summary>
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(InstallCommand))]
+    [NotifyCanExecuteChangedFor(nameof(InstallCommand), nameof(InstallAndEquipCommand))]
     private bool _isPreparing;
 
     /// <summary>The canvases changed since the last build: the compressed result is not shown until the next one.</summary>
@@ -413,7 +409,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
     private string _resultText = "Sin imagen";
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(InstallCommand))]
+    [NotifyCanExecuteChangedFor(nameof(InstallCommand), nameof(InstallAndEquipCommand))]
     private bool _isOverLimit;
 
     /// <summary>«Optimizado · Listo para Left 4 Dead 2» once the spray is built and nothing is missing.</summary>
@@ -422,7 +418,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
 
     /// <summary>What is missing to save the spray (a lenticular one needs both pictures); saving waits for it.</summary>
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(InstallCommand))]
+    [NotifyCanExecuteChangedFor(nameof(InstallCommand), nameof(InstallAndEquipCommand))]
     private string _missingText = string.Empty;
 
     [ObservableProperty]
@@ -501,8 +497,16 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
     [ObservableProperty]
     private bool _showSnapY;
 
-    /// <summary>Saving needs an image, a name, an unlocked canvas and nothing missing (both pictures of a lenticular spray).</summary>
-    private bool CanInstall => AnyImage && !IsLoading && !IsPreparing && !IsReadOnly && MissingText.Length == 0 && !string.IsNullOrWhiteSpace(SprayName);
+    /// <summary>A spray is being saved: neither of the two save buttons may start another one.</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(InstallCommand), nameof(InstallAndEquipCommand))]
+    private bool _isSaving;
+
+    /// <summary>«Guardar y equipar» needs an image, an unlocked canvas and nothing missing (both pictures of a lenticular spray).</summary>
+    private bool CanInstallAndEquip => AnyImage && !IsLoading && !IsPreparing && !IsSaving && !IsReadOnly && MissingText.Length == 0;
+
+    /// <summary>Saving alone also needs a name typed by the user.</summary>
+    private bool CanInstall => CanInstallAndEquip && !string.IsNullOrWhiteSpace(SprayName);
 
     /// <summary>Weight of the file against the 510 KB limit, e.g. «250 KB / 510 KB».</summary>
     [ObservableProperty]
@@ -544,7 +548,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
     /// <summary>A spray opened from the list is locked until «Habilitar Edición».</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowHandles), nameof(CanEdit), nameof(ShowAddPrompt), nameof(CanChooseBackground))]
-    [NotifyCanExecuteChangedFor(nameof(InstallCommand), nameof(AddSlotCommand), nameof(PickForSlotCommand))]
+    [NotifyCanExecuteChangedFor(nameof(InstallCommand), nameof(InstallAndEquipCommand), nameof(AddSlotCommand), nameof(PickForSlotCommand))]
     private bool _isReadOnly;
 
     private bool CanPickForSlot => !IsReadOnly;
@@ -3130,7 +3134,29 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
 
     /// <summary>«Guardar en carpeta de Sprays»: saves the spray in the game format; a spray opened from the list is replaced.</summary>
     [RelayCommand(CanExecute = nameof(CanInstall))]
-    private Task Install() => RunAsync("Guardando spray", async () =>
+    private Task Install() => RunAsync("Guardando spray", () => SaveAsync(equip: false));
+
+    /// <summary>
+    /// «Guardar y equipar» (issue 17): from the picture to your spray in the game in one click. Without a typed name it takes a
+    /// free one (<c>mi_spray</c>, <c>mi_spray_2</c>…), never the name of the picture's file.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanInstallAndEquip))]
+    private Task InstallAndEquip() => RunAsync("Guardando y equipando spray", () => SaveAsync(equip: true));
+
+    private async Task SaveAsync(bool equip)
+    {
+        IsSaving = true;
+        try
+        {
+            await SaveCanvasAsync(equip);
+        }
+        finally
+        {
+            IsSaving = false;
+        }
+    }
+
+    private async Task SaveCanvasAsync(bool equip)
     {
         if (!AnyImage)
         {
@@ -3156,10 +3182,25 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
             await ApplyRangeAsync(fit: false);
         }
 
+        // The canvas may be edited or replaced while the file is written: what is noted at the end only applies to what was saved.
+        var canvas = _draftKey;
+        var version = _buildVersion;
+        var editing = EditingName;
+        var unnamed = string.IsNullOrWhiteSpace(SprayName);
         var input = Capture();
+        if (unnamed)
+        {
+            // A spray of the list whose name was cleared keeps its own: a new one would move it to the trash.
+            input = input with { Name = editing ?? gs.Sprays.FreeName() };
+        }
+
         var output = await Task.Run(() => Build(input));
         var spray = output.Spray;
-        ShowResult(output);
+        if (version == _buildVersion)
+        {
+            ShowResult(output);
+        }
+
         if (output.Empty)
         {
             Dialogs.ShowError("Sprays", "El lienzo está vacío: mueve la imagen dentro del cuadro antes de guardar.");
@@ -3176,7 +3217,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         var replaceForeign = false;
         if (gs.Sprays.Exists(spray.Name))
         {
-            var editingThis = string.Equals(EditingName, spray.Name, StringComparison.OrdinalIgnoreCase);
+            var editingThis = string.Equals(editing, spray.Name, StringComparison.OrdinalIgnoreCase);
             if (gs.Sprays.IsOwned(spray.Name))
             {
                 if (!editingThis && !Dialogs.Confirm("Reemplazar spray", $"Ya hay un spray de EITOX llamado «{spray.Name}». ¿Reemplazarlo por este? (Se guarda una copia antes.)", confirmText: "Reemplazar"))
@@ -3205,11 +3246,20 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
             }
         }
 
-        var equipped = string.Equals(EquippedName(gs), spray.Name, StringComparison.OrdinalIgnoreCase);
-        // Renamed while updating: the new name replaces the old spray, which goes to the trash (recoverable).
-        var renamedFrom = EditingName is { } old && !string.Equals(old, spray.Name, StringComparison.OrdinalIgnoreCase) && IsDirty ? old : null;
-        await Task.Run(() =>
+        // Renamed while updating: the new name replaces the old spray, which goes to the trash (recoverable). One of another
+        // tool asks first; its name may change on its own, as the game format takes no spaces or capitals.
+        var renamedFrom = editing is { } old && !string.Equals(old, spray.Name, StringComparison.OrdinalIgnoreCase) && IsDirty ? old : null;
+        if (renamedFrom is not null && gs.Sprays.Exists(renamedFrom) && !gs.Sprays.IsOwned(renamedFrom)
+            && !Dialogs.Confirm("Reemplazar spray",
+                $"«{renamedFrom}» no lo creó EITOX. Esta versión se guardará como «{spray.Name}» y el original se moverá a la papelera de EITOX (podrás recuperarlo desde la página Juego).",
+                confirmText: "Reemplazar"))
         {
+            return;
+        }
+
+        var (equipped, notEquipped) = await Task.Run(() =>
+        {
+            var current = gs.SpraySelection.Current();
             if (replaceForeign)
             {
                 gs.Sprays.Remove(spray.Name, userConfirmed: true);
@@ -3220,26 +3270,57 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
             {
                 gs.Sprays.Remove(renamedFrom, userConfirmed: true);
             }
-        });
-        if (renamedFrom is not null && string.Equals(EquippedName(gs), renamedFrom, StringComparison.OrdinalIgnoreCase))
-        {
-            gs.Config.ApplyBlock("spray", [SprayInstaller.SelectionLine(spray.Name)]);
-        }
 
-        _drafts.Remove(_draftKey);
+            if (!equip && (renamedFrom is null || !string.Equals(current, renamedFrom, StringComparison.OrdinalIgnoreCase)))
+            {
+                return (string.Equals(current, spray.Name, StringComparison.OrdinalIgnoreCase), null);
+            }
+
+            try
+            {
+                gs.SpraySelection.Use(spray.Name);
+                return (true, (Exception?)null);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ModLoaderException)
+            {
+                // The spray itself is saved: the list and the canvas still have to say so.
+                return (false, ex);
+            }
+        });
+
+        _drafts.Remove(canvas);
         if (renamedFrom is not null)
         {
             _drafts.Remove(renamedFrom);
         }
 
         _drafts.Remove(spray.Name);
-        EditingName = spray.Name;
-        IsDirty = false;
+        if (canvas == _draftKey)
+        {
+            var edited = version != _buildVersion;
+            if (unnamed && string.IsNullOrWhiteSpace(SprayName))
+            {
+                SprayName = spray.Name;
+            }
+
+            EditingName = spray.Name;
+            IsDirty = edited;
+        }
+
         await RefreshLibraryAsync(highlight: spray.Name);
-        Status = renamedFrom is not null ? $"«{renamedFrom}» ahora se llama «{spray.Name}» (el anterior está en la papelera)."
+        if (notEquipped is not null)
+        {
+            Status = $"«{spray.Name}» guardado, pero sin equipar.";
+            Context.Log.Error("sprays", "Equipar al guardar", notEquipped);
+            Dialogs.ShowError("Sprays", $"«{spray.Name}» está guardado en Mis Sprays, pero no se pudo equipar: {Describe(notEquipped)}{RollbackNote(notEquipped)}\n\nPuedes intentarlo de nuevo con «Equipar en el juego».");
+            return;
+        }
+
+        Status = renamedFrom is not null ? $"«{renamedFrom}» ahora se llama «{spray.Name}» (el anterior está en la papelera).{(equipped ? " Es tu spray en el juego." : string.Empty)}"
+            : equip ? $"«{spray.Name}» guardado y equipado: será tu spray al abrir el juego."
             : equipped ? $"«{spray.Name}» guardado; ya es tu spray en el juego."
             : $"«{spray.Name}» guardado en Mis Sprays. Pulsa «Equipar en el juego» para usarlo.";
-    });
+    }
 
     /// <summary>«Equipar en el juego»: makes the selected spray yours (<c>cl_logofile</c> in autoexec.cfg).</summary>
     [RelayCommand(CanExecute = nameof(CanEquip))]
@@ -3291,7 +3372,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
             });
         }
 
-        gs.Config.ApplyBlock("spray", [SprayInstaller.SelectionLine(name)]);
+        gs.SpraySelection.Use(name);
         await RefreshLibraryAsync(highlight: name);
         Status = State.GameRunning
             ? $"«{entry.FileName}» equipado. Se aplicará la próxima vez que abras el juego."
@@ -3299,31 +3380,6 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
     });
 
     private bool CanEquip => SelectedEntry is { IsDraft: false };
-
-    /// <summary>
-    /// The spray the game uses: the last <c>cl_logofile</c> of EITOX's autoexec block (run last), otherwise the one the game
-    /// saved in <c>cfg/config.cfg</c>. Only the file name counts.
-    /// </summary>
-    private static string? EquippedName(GameServices gs)
-    {
-        try
-        {
-            var line = gs.Config.LoadAutoexec().GetBlock("spray")?.LastOrDefault(l => LogoFileLine().IsMatch(l));
-            if (line is null)
-            {
-                var config = Path.Combine(gs.Game.GameDir, "cfg", "config.cfg");
-                line = System.IO.File.Exists(config) ? LogoFileLine().Matches(System.IO.File.ReadAllText(config)).LastOrDefault()?.Value : null;
-            }
-
-            return line is not null && LogoFileLine().Match(line) is { Success: true } m
-                ? Path.GetFileNameWithoutExtension(m.Groups[1].Value.Trim().Replace('\\', '/'))
-                : null;
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ModLoaderException)
-        {
-            return null;
-        }
-    }
 
     // ---------- Mis Sprays ----------
 
@@ -3445,11 +3501,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         var gs = Context.RequireGame();
         var name = entry.File.Name;
         var moved = await Task.Run(() => gs.Sprays.Remove(name, userConfirmed: true));
-        if (gs.Config.LoadAutoexec().GetBlock("spray") is { } block && block.Any(l => l.Contains($"/{name}.vtf", StringComparison.OrdinalIgnoreCase)))
-        {
-            gs.Config.RemoveBlock("spray");
-        }
-
+        gs.SpraySelection.Forget(name);
         if (string.Equals(EditingName, name, StringComparison.OrdinalIgnoreCase))
         {
             EditingName = null; // the canvas keeps the image; saving it now creates a new spray
@@ -3502,7 +3554,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         }
 
         var keep = highlight ?? SelectedEntry?.File.Name;
-        var (files, equipped) = await Task.Run(() => (gs.Sprays.ListLibrary(), EquippedName(gs)));
+        var (files, equipped) = await Task.Run(() => (gs.Sprays.ListLibrary(), gs.SpraySelection.Current()));
         Library.Clear();
         foreach (var f in files)
         {
