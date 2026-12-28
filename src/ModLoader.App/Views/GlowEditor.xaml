@@ -1,0 +1,126 @@
+<UserControl x:Class="ModLoader.App.Views.GlowEditor"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:ModLoader.App.ViewModels"
+             xmlns:inf="clr-namespace:ModLoader.App.Infrastructure">
+    <!-- What can be done with the contour of the figure chosen in the preview. -->
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="ToolResources.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+
+            <DataTemplate x:Key="ShortAnswer" DataType="{x:Type vm:EasyOption}">
+                <Button Style="{StaticResource AnswerButton}" Command="{Binding ChooseCommand}" ToolTip="{Binding Detail}" MinHeight="36" AutomationProperties.Name="{Binding Label}" AutomationProperties.HelpText="{Binding Detail}">
+                    <StackPanel Orientation="Horizontal">
+                        <Border Style="{StaticResource Tick}"/>
+                        <TextBlock Text="{Binding Label}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+            </DataTemplate>
+
+            <!-- A colour the rainbow goes through, with its turn; pressing puts it at the end or takes it out. -->
+            <DataTemplate x:Key="Step" DataType="{x:Type vm:RainbowStep}">
+                <Button Command="{Binding DataContext.ToggleCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" ToolTip="{Binding Swatch.Name}"
+                        AutomationProperties.Name="{Binding Swatch.Name}" AutomationProperties.ItemStatus="{Binding Turn}" Cursor="Hand" FocusVisualStyle="{StaticResource FocusRing}" Margin="0">
+                    <Button.Template>
+                        <ControlTemplate TargetType="Button">
+                            <Grid Background="Transparent">
+                                <Border x:Name="Bd" Margin="2" Background="{Binding Swatch.Brush}" BorderBrush="{StaticResource ControlBorder}" BorderThickness="2" inf:Pixel.Cut="2"/>
+                                <Border x:Name="Number" Background="{StaticResource Bg}" HorizontalAlignment="Center" VerticalAlignment="Center" MinWidth="16" Padding="3,0" Visibility="{Binding Turn, Converter={StaticResource Vis}}">
+                                    <TextBlock Text="{Binding Turn}" FontSize="{StaticResource FsXs}" FontWeight="SemiBold" TextAlignment="Center"/>
+                                </Border>
+                            </Grid>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Text}"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Button.Template>
+                </Button>
+            </DataTemplate>
+
+            <Style x:Key="Ask" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="{StaticResource FsM}"/>
+                <Setter Property="FontWeight" Value="SemiBold"/>
+                <Setter Property="TextWrapping" Value="Wrap"/>
+                <Setter Property="Margin" Value="0,0,0,6"/>
+            </Style>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <StackPanel>
+        <TextBlock Text="{Binding Looks.Text}" Style="{StaticResource Ask}"/>
+        <ItemsControl ItemsSource="{Binding Looks.Options}" Style="{StaticResource Answers}" ItemTemplate="{StaticResource ShortAnswer}"/>
+
+        <Border BorderBrush="{StaticResource Border}" BorderThickness="0,2,0,0" Margin="0,6,0,0" Padding="0,12,0,0">
+            <StackPanel>
+                <DockPanel Margin="0,0,0,10">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
+                        <Button Command="{Binding SpreadCommand}" Content="Usar en todo el grupo" ToolTip="Las demás figuras del dibujo quedan como esta"/>
+                        <Button Command="{Binding ResetOneCommand}" Content="Como viene" Margin="0" ToolTip="Esta figura vuelve al color del juego"/>
+                    </StackPanel>
+                    <StackPanel Margin="0,0,12,0">
+                        <TextBlock Text="{Binding Selected.Label}" FontSize="{StaticResource FsL}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                        <TextBlock Text="{Binding Selected.Detail}" Style="{StaticResource Dim}"/>
+                    </StackPanel>
+                </DockPanel>
+
+                <inf:SideBySide First="368" Gap="24" MinSecond="240">
+                    <StackPanel>
+                        <StackPanel Visibility="{Binding Selected.ShowsColor, Converter={StaticResource BoolVis}}" Margin="0,0,0,12">
+                            <TextBlock Text="¿De qué color?" Style="{StaticResource Ask}"/>
+                            <ContentControl Content="{Binding Selected}" ContentTemplate="{StaticResource Palette}" Focusable="False"/>
+                        </StackPanel>
+                        <StackPanel Visibility="{Binding Selected.IsBlinking, Converter={StaticResource BoolVis}}" Margin="0,0,0,12">
+                            <TextBlock Text="¿Y a cuál cambia?" Style="{StaticResource Ask}"/>
+                            <ContentControl Content="{Binding Selected.Other}" ContentTemplate="{StaticResource Palette}" Focusable="False"/>
+                        </StackPanel>
+                        <StackPanel Visibility="{Binding Selected.IsRainbow, Converter={StaticResource BoolVis}}" Margin="0,0,0,12">
+                            <TextBlock Text="¿Por qué colores pasa?" Style="{StaticResource Ask}"/>
+                            <ItemsControl DataContext="{Binding Selected}" ItemsSource="{Binding Steps}" ItemTemplate="{StaticResource Step}" HorizontalAlignment="Left" Focusable="False">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><UniformGrid Columns="14" Width="364" Height="52"/></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                            </ItemsControl>
+                            <TextBlock Text="El número es su turno. Toca un color para ponerlo o quitarlo: de 2 a 8." Style="{StaticResource Dim}" Margin="2,6,0,0"/>
+                        </StackPanel>
+                    </StackPanel>
+                    <StackPanel>
+                        <TextBlock Text="{Binding Motion.Text}" Style="{StaticResource Ask}"/>
+                        <ItemsControl ItemsSource="{Binding Motion.Options}" Style="{StaticResource Answers}" ItemTemplate="{StaticResource ShortAnswer}"/>
+                        <StackPanel Visibility="{Binding Pace.IsAsked, Converter={StaticResource BoolVis}}" Margin="0,4,0,0">
+                            <TextBlock Text="{Binding Pace.Text}" Style="{StaticResource Ask}"/>
+                            <ItemsControl ItemsSource="{Binding Pace.Options}" Style="{StaticResource Answers}" ItemTemplate="{StaticResource ShortAnswer}"/>
+                        </StackPanel>
+                    </StackPanel>
+                </inf:SideBySide>
+            </StackPanel>
+        </Border>
+
+        <!-- Only for the health colours: the beat the game has for who is bleeding. -->
+        <StackPanel Visibility="{Binding IsHealthTab, Converter={StaticResource BoolVis}}" Margin="0,2,0,8">
+            <ContentControl Content="{Binding PulseEnabled}" ContentTemplate="{StaticResource FieldRow}" Focusable="False"/>
+            <StackPanel Visibility="{Binding PulseEnabled.IsOn, Converter={StaticResource BoolVis}}">
+                <ContentControl Content="{Binding PulseAmount}" ContentTemplate="{StaticResource FieldRow}" Focusable="False"/>
+                <ContentControl Content="{Binding PulseSpeed}" ContentTemplate="{StaticResource FieldRow}" Focusable="False"/>
+            </StackPanel>
+            <ContentControl Content="{Binding IncludeBuffer}" ContentTemplate="{StaticResource FieldRow}" Focusable="False"/>
+        </StackPanel>
+
+        <StackPanel Visibility="{Binding FpsAnswer.IsAsked, Converter={StaticResource BoolVis}}" Margin="0,2,0,8">
+            <TextBlock Text="{Binding FpsAnswer.Text}" Style="{StaticResource Ask}" Margin="0"/>
+            <TextBlock Text="{Binding FpsAnswer.Help}" Style="{StaticResource Dim}" Margin="0,2,0,8"/>
+            <ItemsControl ItemsSource="{Binding FpsAnswer.Options}" Style="{StaticResource Answers}" ItemTemplate="{StaticResource ShortAnswer}"/>
+            <TextBlock Text="{Binding FpsAnswer.Own}" Style="{StaticResource Dim}" Visibility="{Binding FpsAnswer.Own, Converter={StaticResource Vis}}"/>
+            <TextBlock Text="En algunos servidores (sobre todo los competitivos) no se permite que se muevan: ahí verás el color fijo." Style="{StaticResource Dim}" Margin="0,4,0,0"/>
+        </StackPanel>
+
+        <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+            <CheckBox Style="{StaticResource TickBox}" IsChecked="{Binding SameInColorblind}" AutomationProperties.Name="Usar también en el modo daltónico del juego"/>
+            <TextBlock Text="Usar también en el modo daltónico del juego" Margin="10,0,0,0" VerticalAlignment="Center"/>
+        </StackPanel>
+        <TextBlock Text="El juego no deja cambiar su brillo ni su grosor." Style="{StaticResource Dim}" Margin="0,10,0,0"/>
+    </StackPanel>
+</UserControl>

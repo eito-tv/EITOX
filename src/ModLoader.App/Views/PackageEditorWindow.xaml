@@ -20,7 +20,7 @@
             <Border Width="128" Height="72" ClipToBounds="True" Background="{StaticResource Surface2}" BorderBrush="{StaticResource Border}" BorderThickness="2" inf:Pixel.Cut="2">
                 <Grid>
                     <Image Source="{StaticResource LogoWhite}" Opacity="0.12" Margin="30,12"/>
-                    <Image Source="{Binding Cover, Converter={StaticResource Img}, ConverterParameter=256}" Stretch="UniformToFill"/>
+                    <inf:MosaicImage File="{Binding Cover}" ReadAt="256" Fills="True"/>
                 </Grid>
             </Border>
             <StackPanel Grid.Column="1" Margin="16,0,0,0">
@@ -67,7 +67,7 @@
                                             <TextBlock Text="{Binding Position}" FontSize="{StaticResource FsXs}" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                         </Border>
                                         <Border DockPanel.Dock="Left" Width="52" Height="34" ClipToBounds="True" Background="{StaticResource Surface3}" Margin="0,0,10,0">
-                                            <Image Source="{Binding Preview, Converter={StaticResource Img}, ConverterParameter=104}" Stretch="UniformToFill"/>
+                                            <inf:MosaicImage File="{Binding Preview}" ReadAt="104" Fills="True"/>
                                         </Border>
                                         <StackPanel VerticalAlignment="Center">
                                             <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Title}"/>
@@ -127,7 +127,7 @@
                                         </StackPanel>
                                     </Button>
                                     <Border DockPanel.Dock="Left" Width="52" Height="34" ClipToBounds="True" Background="{StaticResource Surface3}" Margin="0,0,10,0">
-                                        <Image Source="{Binding Preview, Converter={StaticResource Img}, ConverterParameter=104}" Stretch="UniformToFill"/>
+                                        <inf:MosaicImage File="{Binding Preview}" ReadAt="104" Fills="True"/>
                                     </Border>
                                     <StackPanel VerticalAlignment="Center">
                                         <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>

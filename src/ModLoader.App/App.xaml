@@ -8,6 +8,7 @@
                 <ResourceDictionary Source="Themes/Theme.xaml"/>
                 <ResourceDictionary Source="Themes/Logo.xaml"/>
                 <ResourceDictionary Source="Views/Pages.xaml"/>
+                <ResourceDictionary Source="Views/RepairPage.xaml"/>
                 <ResourceDictionary Source="Views/HomePage.xaml"/>
                 <ResourceDictionary Source="Views/LibraryPage.xaml"/>
             </ResourceDictionary.MergedDictionaries>

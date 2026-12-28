@@ -9,7 +9,7 @@ using ModLoader.App.ViewModels;
 namespace ModLoader.App.Views;
 
 /// <summary>
-/// «Menú principal». The code-behind only turns pointer gestures and dropped files into calls on the view model: dragging the
+/// «Menú del juego». The code-behind only turns pointer gestures and dropped files into calls on the view model: dragging the
 /// preview moves the frame, the wheel zooms, the two handles of the time line choose the part of a video, «Reproducir el
 /// tramo» plays that part in a loop, and a dropped picture, video or .bik is opened.
 /// </summary>
@@ -206,6 +206,36 @@ public partial class BackgroundsPage : UserControl
             && e.Data.GetData(DataFormats.FileDrop) is string[] { Length: > 0 } files && BackgroundSlotViewModel.IsSupportedImage(files[0]))
         {
             _ = vm.SetIconFromFile(item, files[0]);
+        }
+
+        e.Handled = true;
+    }
+
+    private static bool CanDrop(object sender, DragEventArgs e, out MenuPartViewModel part, out string file)
+    {
+        (part, file) = (null!, string.Empty);
+        if (sender is not FrameworkElement { Tag: MenuPartViewModel target } || e.Data.GetData(DataFormats.FileDrop) is not string[] { Length: > 0 } files
+            || !BackgroundsViewModel.Takes(target, files[0]))
+        {
+            return false;
+        }
+
+        (part, file) = (target, files[0]);
+        return true;
+    }
+
+    private void OnPartDragOver(object sender, DragEventArgs e)
+    {
+        e.Effects = CanDrop(sender, e, out _, out _) ? DragDropEffects.Copy : DragDropEffects.None;
+        e.Handled = true;
+    }
+
+    /// <summary>A picture, a song or a sound dropped on its place.</summary>
+    private void OnPartDrop(object sender, DragEventArgs e)
+    {
+        if (CanDrop(sender, e, out var part, out var file))
+        {
+            _ = Vm?.PutAsync(part, file);
         }
 
         e.Handled = true;

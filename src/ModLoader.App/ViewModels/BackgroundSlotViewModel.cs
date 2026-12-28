@@ -37,6 +37,10 @@ public sealed partial class BackgroundSlotViewModel : ObservableObject
     [ObservableProperty]
     private BitmapSource? _preview;
 
+    /// <summary>The game's own background of this place, to see what is being changed.</summary>
+    [ObservableProperty]
+    private BitmapSource? _original;
+
     [ObservableProperty]
     private string _info = string.Empty;
 

@@ -81,11 +81,7 @@
                                                                 <Border ClipToBounds="True" Background="{StaticResource Surface3}">
                                                                     <Grid>
                                                                         <Image Source="{StaticResource LogoWhite}" Opacity="0.12" Margin="80,36" Stretch="Uniform"/>
-                                                                        <Border>
-                                                                            <Border.Background>
-                                                                                <ImageBrush ImageSource="{Binding Preview, Converter={StaticResource Img}, ConverterParameter=600}" Stretch="UniformToFill"/>
-                                                                            </Border.Background>
-                                                                        </Border>
+                                                                        <inf:MosaicImage File="{Binding Preview}" ReadAt="600" Fills="True"/>
                                                                     </Grid>
                                                                 </Border>
                                                                 <!-- Chosen: check; left out of this conflict: big X -->

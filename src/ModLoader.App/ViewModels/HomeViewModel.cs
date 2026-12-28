@@ -1,22 +1,52 @@
-using System.Windows;
 using System.Windows.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ModLoader.App.Infrastructure;
+using ModLoader.App.Infrastructure.Scenes;
 using ModLoader.Services;
 
 namespace ModLoader.App.ViewModels;
 
 /// <summary>One of the five things the player takes to the match: what is in the slot, how it looks and where it is changed.</summary>
-public sealed record HomeSlot(string Title, string Sprite, string Name, string Detail, bool IsEmpty, string Action, Action Open)
+public sealed partial class HomeSlot(string title, string sprite) : ObservableObject
 {
+    public string Title { get; } = title;
+
+    /// <summary>The object that stands on the ground: a strip of Assets/Pixel.</summary>
+    public string Sprite { get; } = sprite;
+
+    [ObservableProperty]
+    private string _name = string.Empty;
+
+    [ObservableProperty]
+    private string _detail = string.Empty;
+
+    /// <summary>What its button says.</summary>
+    [ObservableProperty]
+    private string _action = string.Empty;
+
+    /// <summary>Nothing of the player's in it: the object is only hinted.</summary>
+    [ObservableProperty]
+    private bool _isEmpty;
+
     /// <summary>The real spray, instead of the drawing.</summary>
-    public ImageSource? Picture { get; init; }
+    [ObservableProperty]
+    private ImageSource? _picture;
 
     /// <summary>The player's own crosshair, drawn over the target.</summary>
-    public Brush? Crosshair { get; init; }
+    [ObservableProperty]
+    private Brush? _crosshair;
 
-    public double CrosshairThickness { get; init; } = 2;
+    [ObservableProperty]
+    private double _crosshairThickness = 2;
+
+    public Action Open { get; private set; } = () => { };
+
+    /// <summary>Changes what is in it without making the slot again, so nothing blinks on the page.</summary>
+    internal void Fill(string name, string detail, bool isEmpty, string action, Action open)
+    {
+        (Name, Detail, IsEmpty, Action, Open) = (name, detail, isEmpty, action, open);
+    }
 }
 
 /// <summary>Something to fix before playing, with the one button that fixes it.</summary>
@@ -30,22 +60,28 @@ public sealed record SocialLink(string Name, string Url)
 {
     public Geometry? Icon { get; } = SocialIcons.Icon(Name);
     public Brush? Brand { get; } = SocialIcons.Brand(Name);
+    public string Handle { get; } = PublicLink.Handle(Url);
 }
 
 /// <summary>
-/// «Inicio»: the table with the player's gear (DU28). Five slots with what is in the game now, what to fix before playing
-/// and the last change. A new player also sees three steps until the first package is installed.
+/// «Inicio»: a place of a campaign, alive, with the player's gear standing on its ground (DU28). Five slots with what is in
+/// the game now, what to fix before playing and the last change. A new player also sees three steps until the first
+/// package is installed.
 /// </summary>
 public sealed partial class HomeViewModel : PageViewModel
 {
     private readonly MainViewModel _shell;
+    private readonly HomeSlot _mods = new("Mods", "objetos/municion"), _spray = new("Spray", "objetos/spray"), _crosshair = new("Mira", "objetos/diana"),
+        _commands = new("Comandos", "objetos/libreta"), _menu = new("Menú del juego", "objetos/tele");
     private int _reading;
 
-    public HomeViewModel(AppState state, MainViewModel shell)
+    public HomeViewModel(AppState state, MainViewModel shell, SceneChoice scenes)
         : base(state)
     {
         _shell = shell;
         Socials = [.. Branding.UsableSocials.Select(s => new SocialLink(s.Name, s.Url))];
+        Slots = [_mods, _spray, _crosshair, _commands, _menu];
+        Scenes = scenes;
         State.LibraryReloaded += async () => await RefreshAsync();
     }
 
@@ -55,8 +91,17 @@ public sealed partial class HomeViewModel : PageViewModel
 
     public IReadOnlyList<SocialLink> Socials { get; }
 
+    /// <summary>The place behind the page, and its song.</summary>
+    public SceneChoice Scenes { get; }
+
+    public IReadOnlyList<HomeSlot> Slots { get; }
+
+    /// <summary>Only the place, without anything over it: somebody is just watching.</summary>
     [ObservableProperty]
-    private IReadOnlyList<HomeSlot> _slots = [];
+    private bool _isWatching;
+
+    [RelayCommand]
+    private void StopWatching() => IsWatching = false;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsReady))]
@@ -79,6 +124,8 @@ public sealed partial class HomeViewModel : PageViewModel
 
     public override Task OnShownAsync() => RefreshAsync();
 
+    public override void OnHidden() => IsWatching = false;
+
     private async Task RefreshAsync()
     {
         var turn = ++_reading;
@@ -96,28 +143,30 @@ public sealed partial class HomeViewModel : PageViewModel
 
     private void Show(Loadout gear, ImageSource? picture, int modCount)
     {
-        Slots =
-        [
-            gear.ModCount > 0
-                ? new("Mods", "objetos/municion", gear.PackageName ?? "Paquete sin nombre", $"{Count(gear.ModCount, "mod", "mods")} · {ModItemViewModel.FormatSize(gear.ModBytes)}", false, "Cambiar", () => _shell.Current = _shell.Packages)
-                : new("Mods", "objetos/municion", "Sin mods puestos", "Elige los que quieras llevar", true, "Elegir mods", () => _shell.Current = _shell.Library),
-            gear.SprayName is { } spray
-                ? new("Spray", "objetos/spray", spray, "Lo pintas con la T", false, "Cambiar", () => _shell.Current = _shell.Sprays) { Picture = picture }
-                : new("Spray", "objetos/spray", "Sin spray", "Usa cualquier imagen tuya", true, "Crear spray", () => _shell.Current = _shell.Sprays),
-            gear.Crosshair is { } look
-                ? new("Mira", "objetos/diana", look.Visible ? "Tu mira" : "Mira apagada", look.Visible ? "Color y grosor a tu gusto" : "Juegas sin mira", false, "Cambiar", () => _shell.OpenTools("crosshair"))
-                {
-                    Crosshair = look.Visible ? Frozen(Color.FromArgb(look.Alpha, look.Red, look.Green, look.Blue)) : null,
-                    CrosshairThickness = Math.Clamp(Math.Round(look.Thickness) * 2, 2, 8),
-                }
-                : new("Mira", "objetos/diana", "La del juego", "Cambia su color y grosor", true, "Hacer la mía", () => _shell.OpenTools("crosshair")),
-            gear.Commands > 0
-                ? new("Comandos", "objetos/libreta", Count(gear.Commands, "comando", "comandos"), "Se cargan solos al abrir el juego", false, "Cambiar", () => _shell.OpenTools(null))
-                : new("Comandos", "objetos/libreta", "Sin comandos", "Teclas, conexión y rendimiento", true, "Ajustar", () => _shell.OpenTools(null)),
-            gear.BackgroundName is { } background
-                ? new("Menú del juego", "objetos/tele", background, "Tu fondo en el menú", false, "Cambiar", () => _shell.Current = _shell.Backgrounds)
-                : new("Menú del juego", "objetos/tele", "Fondo original", "Pon una imagen o un video", true, "Poner fondo", () => _shell.Current = _shell.Backgrounds),
-        ];
+        if (gear.ModCount > 0)
+        {
+            _mods.Fill(gear.PackageName ?? "Paquete sin nombre", $"{Count(gear.ModCount, "mod", "mods")} · {ModItemViewModel.FormatSize(gear.ModBytes)}", false, "Cambiar", () => _shell.Current = _shell.Packages);
+        }
+        else
+        {
+            _mods.Fill("Sin mods puestos", "Elige los que quieras llevar", true, "Elegir mods", () => _shell.Current = _shell.Library);
+        }
+
+        _spray.Fill(gear.SprayName ?? "Sin spray", gear.SprayName is null ? "Usa cualquier imagen tuya" : "Lo pintas con la T", gear.SprayName is null,
+            gear.SprayName is null ? "Crear spray" : "Cambiar", () => _shell.Current = _shell.Sprays);
+        _spray.Picture = picture;
+
+        var look = gear.Crosshair;
+        _crosshair.Fill(look is null ? "La del juego" : look.Visible ? "Tu mira" : "Mira apagada",
+            look is null ? "Cambia su color y grosor" : look.Visible ? "Color y grosor a tu gusto" : "Juegas sin mira", look is null,
+            look is null ? "Hacer la mía" : "Cambiar", () => _shell.OpenTools("crosshair"));
+        _crosshair.CrosshairThickness = Math.Clamp(Math.Round(look?.Thickness ?? 1) * 2, 2, 8);
+        _crosshair.Crosshair = look is { Visible: true } ? Frozen(Color.FromArgb(look.Alpha, look.Red, look.Green, look.Blue)) : null;
+
+        _commands.Fill(gear.Commands > 0 ? Count(gear.Commands, "comando", "comandos") : "Sin comandos", gear.Commands > 0 ? "Se cargan solos al jugar" : "Teclas, conexión y rendimiento",
+            gear.Commands == 0, gear.Commands > 0 ? "Cambiar" : "Ajustar", () => _shell.OpenTools(null));
+        _menu.Fill(gear.BackgroundName ?? "Fondo original", gear.BackgroundName is null ? "Pon una imagen o un video" : "Tu fondo en el menú", gear.BackgroundName is null,
+            gear.BackgroundName is null ? "Poner fondo" : "Cambiar", () => _shell.Current = _shell.Backgrounds);
 
         Alerts = State.GameFound
             ? [.. gear.Warnings.Select(ToAlert)]
@@ -141,7 +190,7 @@ public sealed partial class HomeViewModel : PageViewModel
         _ => new("Steam quitó tu fondo del menú.", "Ponerlo otra vez", Go(() => _shell.Current = _shell.Backgrounds)),
     };
 
-    private static string When(DateTime at)
+    internal static string When(DateTime at)
     {
         var day = (DateTime.Today - at.Date).Days;
         return (day switch { 0 => "Hoy", 1 => "Ayer", _ => $"{at:d}" }) + $", {at:t}";
@@ -166,6 +215,9 @@ public sealed partial class HomeViewModel : PageViewModel
     private static Task Fix(HomeAlert alert) => alert?.Fix() ?? Task.CompletedTask;
 
     [RelayCommand]
+    private void ToggleSpray() => State.HideSprays = !State.HideSprays;
+
+    [RelayCommand]
     private void ShowCopies() => _shell.OpenRepair(RepairTab.Copies);
 
     [RelayCommand]
@@ -178,13 +230,19 @@ public sealed partial class HomeViewModel : PageViewModel
     };
 }
 
-public sealed partial class EitoViewModel(AppState state) : PageViewModel(state)
+public sealed partial class EitoViewModel(AppState state, SceneChoice scenes) : PageViewModel(state)
 {
     public override string Title => "Eito";
     public override string Glyph => "";
 
     public IReadOnlyList<SocialLink> Socials { get; } = [.. Branding.UsableSocials.Select(s => new SocialLink(s.Name, s.Url))];
     public bool CanDonate => Branding.CanDonate;
+
+    /// <summary>Where to write to him: his Discord. Null hides the button.</summary>
+    public SocialLink? Contact => Socials.FirstOrDefault(s => s.Name == "Discord");
+
+    /// <summary>The place of «Inicio», also behind this page.</summary>
+    public SceneChoice Scenes => scenes;
 
     /// <summary>The team after Eito, in a small line at the foot of his page.</summary>
     public IReadOnlyList<TeamMember> Collaborators { get; } = [.. TeamMember.All.Skip(1)];

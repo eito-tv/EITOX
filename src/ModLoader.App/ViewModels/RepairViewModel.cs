@@ -1,5 +1,7 @@
 using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using ModLoader.App.Infrastructure;
 
 namespace ModLoader.App.ViewModels;
 
@@ -17,12 +19,27 @@ public enum RepairTab
 public sealed partial class RepairViewModel : PageViewModel
 {
     private readonly IReadOnlyList<PageViewModel> _pages;
+    private readonly DiagnosticsViewModel _checkup;
+    private readonly GameViewModel _copies;
+    private readonly Action _openMods;
 
-    public RepairViewModel(AppState state, DiagnosticsViewModel checkup, GameViewModel copies, ActivityViewModel? history)
+    public RepairViewModel(AppState state, GameViewModel copies, ActivityViewModel? history, Action openMods)
         : base(state)
     {
+        _copies = copies;
+        _openMods = openMods;
+        var checkup = _checkup = new DiagnosticsViewModel(state)
+        {
+            Symptoms =
+            [
+                new("objetos/caja", "No veo mis mods", "Buscamos por qué", MissingModsCommand),
+                new("objetos/tele", "El juego no abre", "Probamos sin mods", WontOpenCommand),
+                new("objetos/pastillas", "Borré algo sin querer", "Está en la papelera", GoBackCommand),
+                new("objetos/libreta", "Algo quedó raro", "Volvemos a antes", GoBackCommand),
+            ],
+        };
         _pages = history is null ? [checkup, copies] : [checkup, copies, history];
-        Tabs = history is null ? ["Revisión", "Copias y papelera"] : ["Revisión", "Copias y papelera", "Historial"];
+        Tabs = history is null ? ["Arreglar", "Volver atrás"] : ["Arreglar", "Volver atrás", "Historial"];
         foreach (var page in _pages)
         {
             page.PropertyChanged += OnTabChanged;
@@ -45,6 +62,44 @@ public sealed partial class RepairViewModel : PageViewModel
     async partial void OnTabIndexChanged(int value) => await Active.OnShownAsync();
 
     public override Task OnShownAsync() => Active.OnShownAsync();
+
+    [RelayCommand]
+    private void GoBack() => TabIndex = (int)RepairTab.Copies;
+
+    /// <summary>A broken package is shown here with its button; otherwise the mods only have to be put again.</summary>
+    [RelayCommand]
+    private async Task MissingMods()
+    {
+        await _checkup.AnalyzeCommand.ExecuteAsync(null);
+        if (_checkup.PackageIsWrong)
+        {
+            State.Notify("Encontramos por qué: arréglalo aquí abajo.", ToastKind.Warning);
+            return;
+        }
+
+        _openMods();
+        State.Notify("Tu juego está bien. Elige tus mods y ponlos otra vez.", ToastKind.Info);
+    }
+
+    /// <summary>First without mods; if it already has none, the game itself is what Steam has to look at.</summary>
+    [RelayCommand]
+    private async Task WontOpen()
+    {
+        if (Context.GameServices is not { } gs)
+        {
+            State.Notify("Dinos dónde está el juego en «Ajustes».", ToastKind.Warning);
+        }
+        else if (await Task.Run(() => gs.Engine.GetMountState().IsMounted))
+        {
+            await _copies.UnmountCommand.ExecuteAsync(null);
+        }
+        else if (Dialogs.Confirm("El juego no abre",
+            "Tu juego ya está sin los mods de EITOX, así que el fallo es de otra cosa.\n\nSteam puede revisarlo y volver a bajar lo que esté roto. Tarda unos minutos.",
+            confirmText: "Que lo revise Steam"))
+        {
+            Guard(ExternalApps.VerifyGame);
+        }
+    }
 
     /// <summary>The tabs cannot change while one of them works.</summary>
     private void OnTabChanged(object? sender, PropertyChangedEventArgs e)

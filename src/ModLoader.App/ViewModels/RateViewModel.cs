@@ -1,0 +1,80 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using ModLoader.App.Infrastructure;
+using ModLoader.Services;
+
+namespace ModLoader.App.ViewModels;
+
+/// <summary>«Califica nuestra app»: how to give EITOX a star on GitHub, step by step, and how many it has.</summary>
+public sealed partial class RateViewModel(AppState state) : PageViewModel(state)
+{
+    /// <summary>Long enough not to ask GitHub each time the page is opened.</summary>
+    private static readonly TimeSpan Fresh = TimeSpan.FromMinutes(10);
+
+    private DateTime _countedUtc;
+
+    public override string Title => "Califica nuestra app";
+    public override string NavTitle => "Califica\nnuestra app";
+    public override string Sprite => "menu/estrella";
+    public override string Glyph => "\uE734";
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsKnown), nameof(CountText), nameof(CountHint))]
+    private ProjectStars? _stars;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CountHint))]
+    [NotifyCanExecuteChangedFor(nameof(CountCommand))]
+    private bool _isCounting;
+
+    public bool IsKnown => Stars is { Answer: StarsAnswer.Known };
+
+    public string CountText => IsKnown ? Stars!.Count.ToString("N0", System.Globalization.CultureInfo.CurrentCulture) : "?";
+
+    public string CountHint => (IsCounting, Stars?.Answer) switch
+    {
+        (true, _) => "Contando…",
+        (_, StarsAnswer.Known) => Stars!.Count switch
+        {
+            0 => "Aún ninguna. ¡Estrena el contador!",
+            1 => "estrella hasta ahora. ¿Pones la segunda?",
+            _ => "estrellas hasta ahora. ¡Gracias!",
+        },
+        (_, StarsAnswer.NotPublic) => "EITOX todavía es privado en GitHub: por ahora solo entra el equipo. Cuando se abra, aquí saldrá la cuenta.",
+        _ => "No pudimos contarlas. Revisa tu internet y prueba otra vez.",
+    };
+
+    public override Task OnShownAsync() => IsKnown && DateTime.UtcNow - _countedUtc < Fresh ? Task.CompletedTask : CountAsync();
+
+    private bool CanCount => !IsCounting;
+
+    [RelayCommand(CanExecute = nameof(CanCount))]
+    private async Task CountAsync()
+    {
+        if (IsCounting)
+        {
+            return;
+        }
+
+        IsCounting = true;
+        try
+        {
+            var now = await Context.CountStarsAsync();
+            if (now.Answer is not StarsAnswer.Unknown || !IsKnown)
+            {
+                (Stars, _countedUtc) = (now, DateTime.UtcNow); // without internet, the last count is better than none
+            }
+        }
+        finally
+        {
+            IsCounting = false;
+        }
+    }
+
+    [RelayCommand]
+    private void OpenProject()
+    {
+        _countedUtc = default; // back from GitHub, perhaps there is one more
+        Guard(() => Branding.Open(ProjectStars.PageUrl));
+    }
+}

@@ -51,12 +51,12 @@
         <GradientStop Color="#000C111B" Offset="0"/>
         <GradientStop Color="#F00C111B" Offset="1"/>
     </LinearGradientBrush>
-    <!-- Shade over the Inicio banner so the logo and the numbers read; the art shows on the right. -->
-    <LinearGradientBrush x:Key="BannerShade" StartPoint="0,0" EndPoint="1,0">
-        <GradientStop Color="#F005070D" Offset="0"/>
-        <GradientStop Color="#C805070D" Offset="0.3"/>
-        <GradientStop Color="#1805070D" Offset="0.6"/>
-        <GradientStop Color="#0005070D" Offset="1"/>
+    <!-- Over a living scene: its boxes, and the dusk at the foot where the gear stands. -->
+    <SolidColorBrush x:Key="OverScene" Color="#F20C111B"/>
+    <LinearGradientBrush x:Key="SceneShade" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#0005070D" Offset="0"/>
+        <GradientStop Color="#9005070D" Offset="0.42"/>
+        <GradientStop Color="#EB05070D" Offset="1"/>
     </LinearGradientBrush>
     <!-- Rainbow: logo and «Jugar» only. -->
     <LinearGradientBrush x:Key="Rainbow" StartPoint="0,0" EndPoint="1,0">
@@ -112,6 +112,7 @@
     <sys:Double x:Key="HeadSize">16</sys:Double>
     <sys:Double x:Key="IconSize">16</sys:Double>
     <sys:Double x:Key="IconSizeL">24</sys:Double>
+    <sys:Double x:Key="IconSizeS">12</sys:Double>
     <sys:Double x:Key="LogoSize">56</sys:Double>
     <!-- EITOX's own 8×8 icons on the codes of Segoe Fluent Icons (scripts/arte/iconos_pixel.py). -->
     <FontFamily x:Key="IconFont">/EITOX;component/Assets/Fonts/#Eitox Icons, Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
@@ -380,6 +381,49 @@
         </Setter>
     </Style>
 
+    <!-- Over a living scene. The button has no look of its own: the object and the card are the button. -->
+    <Style TargetType="Button" x:Key="SceneryButton">
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+        <Setter Property="inf:Sfx.Hover" Value="True"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border Background="Transparent">
+                        <ContentPresenter/>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style TargetType="Button" x:Key="OverSceneIcon" BasedOn="{StaticResource BaseButton}">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Width" Value="44"/>
+        <Setter Property="Height" Value="44"/>
+        <Setter Property="Padding" Value="0"/>
+        <Setter Property="Margin" Value="0"/>
+    </Style>
+    <Style TargetType="ToggleButton" x:Key="PlainToggle">
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Foreground" Value="{StaticResource Text}"/>
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ToggleButton">
+                    <Border x:Name="Bd" Background="Transparent">
+                        <ContentPresenter VerticalAlignment="Center"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource Surface3}"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!-- Stat card that also works as a quick filter. -->
     <Style x:Key="StatCard" TargetType="Button" BasedOn="{StaticResource CardButton}">
         <Setter Property="Padding" Value="14,10"/>
@@ -387,8 +431,9 @@
     </Style>
 
     <!-- Navigation rail item -->
+    <!-- Written straight on the wall of the side menu, which is kept dark for it (scripts/arte/paredes.py checks the contrast). -->
     <Style TargetType="RadioButton" x:Key="NavItem">
-        <Setter Property="Foreground" Value="{StaticResource TextDim}"/>
+        <Setter Property="Foreground" Value="{StaticResource Text}"/>
         <Setter Property="Margin" Value="8,1"/>
         <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
@@ -405,14 +450,12 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource Surface2}"/>
-                            <Setter Property="Foreground" Value="{StaticResource Text}"/>
+                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource OverScene}"/>
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource Surface3}"/>
-                            <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Border}"/>
+                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource OverScene}"/>
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource ControlBorder}"/>
                             <Setter TargetName="Pip" Property="Visibility" Value="Visible"/>
-                            <Setter Property="Foreground" Value="{StaticResource Text}"/>
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
                             <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Accent}"/>
@@ -1049,6 +1092,62 @@
                                     <Trigger Property="IsSelected" Value="True">
                                         <Setter TargetName="Bd" Property="Background" Value="{StaticResource Surface3}"/>
                                         <Setter TargetName="Pip" Property="Visibility" Value="Visible"/>
+                                        <Setter Property="Foreground" Value="{StaticResource Text}"/>
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
+                </Style>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- One of a few, side by side, in normal letters: the ways to see «Personalizar», the groups of «Contornos». -->
+    <!-- 1, 2, 3: what to do, in order. -->
+    <Style x:Key="Step" TargetType="Border">
+        <Setter Property="Width" Value="30"/>
+        <Setter Property="Height" Value="30"/>
+        <Setter Property="Margin" Value="0,0,12,0"/>
+        <Setter Property="Background" Value="{StaticResource AccentSoft}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource Accent}"/>
+        <Setter Property="BorderThickness" Value="2"/>
+        <Setter Property="inf:Pixel.Cut" Value="2"/>
+    </Style>
+    <Style x:Key="StepNumber" TargetType="TextBlock">
+        <Setter Property="FontWeight" Value="Bold"/>
+        <Setter Property="Foreground" Value="{StaticResource Accent}"/>
+        <Setter Property="HorizontalAlignment" Value="Center"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+
+    <Style TargetType="ListBox" x:Key="Segments" BasedOn="{StaticResource {x:Type ListBox}}">
+        <Setter Property="ItemsPanel">
+            <Setter.Value>
+                <ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+            </Setter.Value>
+        </Setter>
+        <Setter Property="ItemContainerStyle">
+            <Setter.Value>
+                <Style TargetType="ListBoxItem">
+                    <Setter Property="Foreground" Value="{StaticResource TextDim}"/>
+                    <Setter Property="Cursor" Value="Hand"/>
+                    <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+                    <Setter Property="inf:Sfx.Click" Value="Navigate"/>
+                    <Setter Property="Template">
+                        <Setter.Value>
+                            <ControlTemplate TargetType="ListBoxItem">
+                                <Border x:Name="Bd" Height="34" Padding="13,0" Margin="0,0,4,0" Background="{StaticResource Surface2}" BorderBrush="{StaticResource ControlBorder}" BorderThickness="2" inf:Pixel.Cut="2">
+                                    <ContentPresenter VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}"/>
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="Bd" Property="Background" Value="{StaticResource Surface3}"/>
+                                        <Setter Property="Foreground" Value="{StaticResource Text}"/>
+                                    </Trigger>
+                                    <Trigger Property="IsSelected" Value="True">
+                                        <Setter TargetName="Bd" Property="Background" Value="{StaticResource AccentSoft}"/>
+                                        <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Accent}"/>
                                         <Setter Property="Foreground" Value="{StaticResource Text}"/>
                                     </Trigger>
                                 </ControlTemplate.Triggers>

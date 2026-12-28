@@ -3,6 +3,103 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:inf="clr-namespace:ModLoader.App.Infrastructure">
     <UserControl.Resources>
+        <!-- One of the big buttons on top: what can be changed and how it is now. -->
+        <Style x:Key="SectionTile" TargetType="ListBoxItem">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+            <Setter Property="inf:Sfx.Click" Value="Navigate"/>
+            <Setter Property="AutomationProperties.Name" Value="{Binding Title}"/>
+            <Setter Property="AutomationProperties.HelpText" Value="{Binding Summary}"/>
+            <Setter Property="AutomationProperties.ItemStatus" Value="{Binding StateText}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="Bd" Margin="0,0,8,0" Background="{StaticResource Surface2}" BorderBrush="{StaticResource ControlBorder}" BorderThickness="2" inf:Pixel.Cut="2">
+                            <Grid>
+                                <Border x:Name="Pip" Height="5" VerticalAlignment="Bottom" Background="{StaticResource Accent}" Visibility="Collapsed"/>
+                                <StackPanel Margin="10,10,10,14">
+                                    <DockPanel>
+                                        <inf:PixelSprite x:Name="Icon" Source="{Binding Sprite}" Hold="2" Playing="False" DockPanel.Dock="Left" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                        <TextBlock Text="{Binding Title}" FontFamily="{StaticResource DisplayFont}" FontSize="{DynamicResource HeadSize}" TextOptions.TextRenderingMode="Aliased" VerticalAlignment="Center"/>
+                                    </DockPanel>
+                                    <TextBlock Text="{Binding Summary}" Foreground="{StaticResource TextDim}" FontSize="{StaticResource FsXs}" TextWrapping="Wrap" Margin="0,8,0,0" Height="34"/>
+                                    <DockPanel Margin="0,4,0,0">
+                                        <Rectangle Width="8" Height="8" Fill="{Binding StateTone, Converter={StaticResource Tone}}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                        <TextBlock Text="{Binding StateText}" FontSize="{StaticResource FsXs}" TextTrimming="CharacterEllipsis"/>
+                                    </DockPanel>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource Surface3}"/>
+                                <Setter TargetName="Icon" Property="Playing" Value="True"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource AccentSoft}"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Accent}"/>
+                                <Setter TargetName="Pip" Property="Visibility" Value="Visible"/>
+                                <Setter TargetName="Icon" Property="Playing" Value="True"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- What sits over the game's own picture to say it can be changed: impossible to miss, and the picture still shows. -->
+        <Style x:Key="DropInvite" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid Background="Transparent">
+                            <Border x:Name="Bd" Background="#D9070B14" BorderBrush="{StaticResource Accent}" BorderThickness="3" inf:Pixel.Cut="3" Padding="24,16"
+                                    HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}" Margin="{TemplateBinding Padding}">
+                                <ContentPresenter/>
+                            </Border>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource Surface3}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- «Escuchar» / «Parar»: Tag says whether it sounds now. -->
+        <Style x:Key="Listen" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="ContentTemplate">
+                <Setter.Value>
+                    <DataTemplate>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock x:Name="Glyph" Text="&#xE768;" Style="{StaticResource Icon}" Foreground="{StaticResource Accent}" Margin="0,0,8,0"/>
+                            <TextBlock Text="{Binding}"/>
+                        </StackPanel>
+                        <DataTemplate.Triggers>
+                            <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=Button}}" Value="True">
+                                <Setter TargetName="Glyph" Property="Text" Value="&#xE71A;"/>
+                            </DataTrigger>
+                        </DataTemplate.Triggers>
+                    </DataTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- A mod that is on changes the same thing. -->
+        <DataTemplate x:Key="RivalNote">
+            <Border Background="{StaticResource Surface2}" BorderBrush="{StaticResource Warn}" BorderThickness="2" inf:Pixel.Cut="2" Padding="12,8" Margin="0,10,0,0">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="Apagar ese mod" Margin="12,0,0,0" VerticalAlignment="Center" Visibility="{Binding CanSwitchRivalsOff, Converter={StaticResource BoolVis}}"
+                            Command="{Binding DataContext.SwitchRivalsOffCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"/>
+                    <TextBlock Text="{Binding RivalText}" TextWrapping="Wrap" VerticalAlignment="Center" FontSize="{StaticResource FsS}"/>
+                </DockPanel>
+            </Border>
+        </DataTemplate>
+
         <inf:NullToCollapsedConverter x:Key="Vis"/>
         <inf:TagToneToBrushConverter x:Key="Tone"/>
         <BooleanToVisibilityConverter x:Key="BoolVis"/>
@@ -59,9 +156,14 @@
 
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="24,20,24,20">
-            <inf:SectionHeader Title="Fondos" Text="Pon tu imagen o tu video en el menú del juego." Scene="fondos" Margin="0,0,0,12"/>
+            <inf:SectionHeader Title="Menú del juego" Text="Haz tuyo todo lo que se ve y se oye en él." Scene="fondos" Margin="0,0,0,12"/>
 
-            <ListBox ItemsSource="{Binding Tabs}" SelectedItem="{Binding SelectedTab}" Style="{StaticResource Tabs}" Margin="0,0,0,12" AutomationProperties.Name="Fondo o íconos"/>
+            <ListBox ItemsSource="{Binding Sections}" SelectedItem="{Binding Section}" ItemContainerStyle="{StaticResource SectionTile}" Background="Transparent" BorderThickness="0"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled" Margin="0,0,-8,14" AutomationProperties.Name="Qué quieres cambiar">
+                <ListBox.ItemsPanel>
+                    <ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate>
+                </ListBox.ItemsPanel>
+            </ListBox>
 
             <!-- ============================ Fondo ============================ -->
             <StackPanel Visibility="{Binding IsBackgroundTab, Converter={StaticResource BoolVis}}">
@@ -84,8 +186,8 @@
                 </Border>
 
                 <!-- The five backgrounds: the game picks one each time it starts -->
-                <TextBlock Text="Pon hasta cinco. El juego enseña uno distinto cada vez que lo abres." Style="{StaticResource Dim}" Margin="2,0,0,8"/>
-                <ItemsControl ItemsSource="{Binding Slots}" Margin="0,0,0,12">
+                <TextBlock Text="Estos son los cinco que trae el juego: enseña uno distinto cada vez que lo abres. Toca uno y pon el tuyo; en cuanto pongas alguno, solo salen los tuyos." TextWrapping="Wrap" Style="{StaticResource Dim}" Margin="2,0,0,8"/>
+                <ItemsControl ItemsSource="{Binding Slots}" Margin="0,0,0,12" inf:Motion.Cascade="True">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
@@ -119,10 +221,25 @@
                                     </Button.Template>
                                     <Grid>
                                         <Image Source="{Binding Preview}" Stretch="UniformToFill"/>
-                                        <TextBlock Text="+" FontSize="{StaticResource FsXl}" Foreground="{StaticResource TextDim}" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                                   Visibility="{Binding HasSource, Converter={StaticResource Vis}, ConverterParameter=invert}"/>
+                                        <Grid Visibility="{Binding HasSource, Converter={StaticResource Vis}, ConverterParameter=invert}">
+                                            <Image Source="{Binding Original}" Stretch="Fill"/>
+                                            <Border Background="#D9070B14" BorderBrush="{StaticResource Accent}" BorderThickness="2" Width="28" Height="28" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,0,14">
+                                                <TextBlock Text="+" FontSize="{StaticResource FsXl}" FontWeight="Bold" Foreground="{StaticResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-3,0,0"/>
+                                            </Border>
+                                        </Grid>
                                         <Border Background="{StaticResource Scrim}" VerticalAlignment="Bottom" Padding="6,2">
-                                            <TextBlock Text="{Binding Label}" FontSize="{StaticResource FsXs}"/>
+                                            <TextBlock FontSize="{StaticResource FsXs}">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                                                        <Setter Property="Text" Value="{Binding Label, StringFormat={}{0} · tuyo}"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding HasSource}" Value="False">
+                                                                <Setter Property="Text" Value="{Binding Label, StringFormat={}{0} · original}"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
                                         </Border>
                                     </Grid>
                                 </Button>
@@ -152,6 +269,8 @@
                                         MouseLeftButtonDown="OnStageDown" MouseMove="OnStageMove" MouseLeftButtonUp="OnStageUp" MouseWheel="OnStageWheel"
                                         AutomationProperties.Name="Vista previa del fondo">
                                     <Grid>
+                                        <Image Source="{Binding OriginalPicture}" Stretch="Fill" RenderOptions.BitmapScalingMode="HighQuality"
+                                               Visibility="{Binding Slot.HasSource, Converter={StaticResource Vis}, ConverterParameter=invert}"/>
                                         <Image Source="{Binding Slot.Preview}" Stretch="Fill" RenderOptions.BitmapScalingMode="HighQuality"/>
                                         <!-- «Reproducir el tramo»: the chosen part in a loop (without the adjustments) -->
                                         <MediaElement x:Name="Player" LoadedBehavior="Manual" UnloadedBehavior="Close" IsMuted="True" Stretch="UniformToFill"
@@ -181,16 +300,15 @@
                                         </Grid>
 
                                         <!-- Empty: choose or drop a file -->
-                                        <Button Command="{Binding PickPictureCommand}" Cursor="Hand" Background="Transparent" BorderThickness="0"
+                                        <Button Command="{Binding PickPictureCommand}" Style="{StaticResource DropInvite}" HorizontalContentAlignment="Right" VerticalContentAlignment="Center" Padding="0,40,28,0"
                                                 Visibility="{Binding Slot.HasSource, Converter={StaticResource Vis}, ConverterParameter=invert}"
                                                 AutomationProperties.Name="Elegir o arrastrar una imagen o un video">
-                                            <Button.Template>
-                                                <ControlTemplate TargetType="Button"><Border Background="Transparent"><ContentPresenter/></Border></ControlTemplate>
-                                            </Button.Template>
-                                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                                                <TextBlock Text="&#xEB9F;" Style="{StaticResource Icon}" FontSize="48" Foreground="{StaticResource TextDim}" HorizontalAlignment="Center"/>
-                                                <TextBlock Text="Arrastra una imagen o un video aquí" FontSize="{StaticResource FsXl}" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,12,0,4"/>
-                                                <TextBlock Text="o haz clic para elegirlo (PNG, JPG o MP4)" Foreground="{StaticResource TextDim}" FontSize="{StaticResource FsL}" HorizontalAlignment="Center"/>
+                                            <StackPanel>
+                                                <TextBlock Text="Este es el fondo original" Foreground="{StaticResource TextDim}" FontSize="{StaticResource FsL}" HorizontalAlignment="Center"/>
+                                                <TextBlock Text="&#xEB9F;" Style="{StaticResource Icon}" FontSize="40" Foreground="{StaticResource Accent}" HorizontalAlignment="Center" Margin="0,10,0,0"/>
+                                                <TextBlock Text="Arrastra aquí el tuyo" FontSize="{StaticResource FsXl}" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,8,0,2"/>
+                                                <TextBlock Text="o haz clic para elegirlo" FontSize="{StaticResource FsL}" HorizontalAlignment="Center"/>
+                                                <TextBlock Text="Imagen (PNG, JPG) o video (MP4)" Foreground="{StaticResource TextDim}" HorizontalAlignment="Center" Margin="0,6,0,0"/>
                                             </StackPanel>
                                         </Button>
 
@@ -274,7 +392,24 @@
                             <Button Content="Elegir otro archivo…" Command="{Binding PickPictureCommand}" HorizontalAlignment="Left" Margin="0,8,0,10"
                                     Visibility="{Binding Slot.HasSource, Converter={StaticResource BoolVis}}"/>
 
-                            <StackPanel IsEnabled="{Binding Slot.CanEditFrame}">
+                            <!-- Nothing chosen yet: what to do, in order -->
+                            <StackPanel Visibility="{Binding Slot.HasSource, Converter={StaticResource Vis}, ConverterParameter=invert}">
+                                <TextBlock Text="Cómo se cambia" Style="{StaticResource Subtitle}" Margin="0,4,0,12"/>
+                                <DockPanel Margin="0,0,0,12">
+                                    <Border DockPanel.Dock="Left" Style="{StaticResource Step}"><TextBlock Text="1" Style="{StaticResource StepNumber}"/></Border>
+                                    <TextBlock Text="Toca arriba el fondo que quieres cambiar." TextWrapping="Wrap" VerticalAlignment="Center"/>
+                                </DockPanel>
+                                <DockPanel Margin="0,0,0,12">
+                                    <Border DockPanel.Dock="Left" Style="{StaticResource Step}"><TextBlock Text="2" Style="{StaticResource StepNumber}"/></Border>
+                                    <TextBlock Text="Arrastra tu imagen o tu video sobre la pantalla." TextWrapping="Wrap" VerticalAlignment="Center"/>
+                                </DockPanel>
+                                <DockPanel Margin="0,0,0,4">
+                                    <Border DockPanel.Dock="Left" Style="{StaticResource Step}"><TextBlock Text="3" Style="{StaticResource StepNumber}"/></Border>
+                                    <TextBlock Text="Retócalo si quieres y pulsa «Poner en el juego»." TextWrapping="Wrap" VerticalAlignment="Center"/>
+                                </DockPanel>
+                            </StackPanel>
+
+                            <StackPanel IsEnabled="{Binding Slot.CanEditFrame}" Visibility="{Binding Slot.HasSource, Converter={StaticResource BoolVis}}">
                                 <TextBlock Text="Retoques" Style="{StaticResource Subtitle}" Margin="0,4,0,6"/>
                                 <Grid Margin="0,0,0,6">
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="96"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
@@ -356,6 +491,121 @@
                 </Expander>
             </StackPanel>
 
+            <!-- ============================ Al abrir ============================ -->
+            <Border Style="{StaticResource Card}" Margin="0,0,0,14" Visibility="{Binding IsOpeningTab, Converter={StaticResource BoolVis}}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="3*" MaxWidth="768"/>
+                        <ColumnDefinition Width="20"/>
+                        <ColumnDefinition Width="2*" MinWidth="260"/>
+                    </Grid.ColumnDefinitions>
+                    <Viewbox Stretch="Uniform" VerticalAlignment="Top">
+                        <Border Width="768" Height="435" BorderThickness="2" BorderBrush="{StaticResource Border}" Background="{StaticResource Bg}" AllowDrop="True" DragOver="OnPartDragOver" Drop="OnPartDrop"
+                                Tag="{Binding Opening}" AutomationProperties.Name="Imagen al abrir el juego">
+                            <Grid>
+                                <Image Source="{Binding OpeningPicture}" Stretch="Fill" RenderOptions.BitmapScalingMode="HighQuality"/>
+                                <Button Command="{Binding ChoosePartCommand}" CommandParameter="{Binding Opening}" Style="{StaticResource DropInvite}" HorizontalContentAlignment="Center" VerticalContentAlignment="Top" Padding="0,24,0,0"
+                                        Visibility="{Binding Opening.HasMine, Converter={StaticResource Vis}, ConverterParameter=invert}" AutomationProperties.Name="Elegir o arrastrar una imagen">
+                                    <StackPanel>
+                                        <TextBlock Text="Arrastra aquí tu imagen" FontSize="{StaticResource FsXl}" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                                        <TextBlock Text="o haz clic para elegirla (PNG o JPG)" FontSize="{StaticResource FsL}" HorizontalAlignment="Center" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                </Button>
+                            </Grid>
+                        </Border>
+                    </Viewbox>
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Text="Lo que ves mientras abre el juego" Style="{StaticResource Subtitle}" TextWrapping="Wrap"/>
+                        <TextBlock Text="{Binding Opening.StateText}" Margin="0,8,0,0" TextWrapping="Wrap"/>
+                        <TextBlock Text="Sale justo antes del menú, mientras carga. Si es muy alta o muy ancha, se recorta desde el centro." Style="{StaticResource Dim}" Margin="0,8,0,0"/>
+                        <WrapPanel Margin="0,14,0,0">
+                            <Button Style="{StaticResource Primary}" Content="{Binding Opening.ChooseText}" Command="{Binding ChoosePartCommand}" CommandParameter="{Binding Opening}" Margin="0,0,8,8" AutomationProperties.Name="Elegir la imagen al abrir"/>
+                            <Button Content="Volver a la del juego" Command="{Binding RevertPartCommand}" CommandParameter="{Binding Opening}" Margin="0,0,0,8"
+                                    Visibility="{Binding Opening.HasMine, Converter={StaticResource BoolVis}}"/>
+                        </WrapPanel>
+                        <ContentControl Content="{Binding Opening}" ContentTemplate="{StaticResource RivalNote}" Focusable="False" Visibility="{Binding Opening.HasRivals, Converter={StaticResource BoolVis}}"/>
+                        <Border Background="{StaticResource Surface2}" BorderBrush="{StaticResource Border}" BorderThickness="2" inf:Pixel.Cut="2" Padding="12,10" Margin="0,10,0,0" ToolTip="{Binding State.SkipIntroHint}">
+                            <ToggleButton Style="{StaticResource ToggleSwitch}" IsChecked="{Binding State.SkipIntro}" IsEnabled="{Binding State.CanSkipIntro}" AutomationProperties.Name="Saltar la intro del juego">
+                                <TextBlock Text="Saltar la intro y ver esto de una vez" TextWrapping="Wrap"/>
+                            </ToggleButton>
+                        </Border>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- ============================ Música ============================ -->
+            <Border Style="{StaticResource Card}" Margin="0,0,0,14" Visibility="{Binding IsSongTab, Converter={StaticResource BoolVis}}">
+                <StackPanel DataContext="{Binding Song}">
+                    <TextBlock Text="La canción del menú" Style="{StaticResource Subtitle}"/>
+                    <TextBlock Text="Pon la que quieras y suena cada vez que estés en el menú, en lugar de las del juego." Style="{StaticResource Dim}" Margin="0,4,0,12"/>
+                    <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="2*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="3*"/></Grid.ColumnDefinitions>
+                        <Border Background="{StaticResource Surface2}" BorderBrush="{StaticResource Border}" BorderThickness="2" inf:Pixel.Cut="2" Padding="16">
+                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                                <inf:PixelSprite Source="menu/musica" Pixel="4" Hold="2" Playing="{Binding IsOriginalPlaying}" HorizontalAlignment="Center"/>
+                                <TextBlock Text="La del juego" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,10,0,10"/>
+                                <Button Style="{StaticResource Listen}" Content="Escuchar" Tag="{Binding IsOriginalPlaying}" IsEnabled="{Binding HasOriginal}" HorizontalAlignment="Center" AutomationProperties.Name="Escuchar la canción del juego"
+                                        Command="{Binding DataContext.ListenOriginalCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Grid.Column="2" Background="{StaticResource Surface2}" BorderBrush="{StaticResource Accent}" BorderThickness="3" inf:Pixel.Cut="3" Padding="16" MinHeight="190"
+                                AllowDrop="True" DragOver="OnPartDragOver" Drop="OnPartDrop" Tag="{Binding}">
+                            <Grid>
+                                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Visibility="{Binding HasMine, Converter={StaticResource Vis}, ConverterParameter=invert}">
+                                    <TextBlock Text="Arrastra aquí tu canción" FontSize="{StaticResource FsXl}" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                                    <TextBlock Text="MP3, WAV, M4A o el sonido de un video (MP4)" Style="{StaticResource Dim}" HorizontalAlignment="Center" Margin="0,4,0,14"/>
+                                    <Button Style="{StaticResource PrimaryLarge}" Content="Elegir mi canción…" HorizontalAlignment="Center"
+                                            Command="{Binding DataContext.ChoosePartCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"/>
+                                </StackPanel>
+                                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Visibility="{Binding HasMine, Converter={StaticResource BoolVis}}">
+                                    <inf:PixelSprite Source="menu/musica" Pixel="4" Hold="2" Playing="{Binding IsMinePlaying}" HorizontalAlignment="Center"/>
+                                    <TextBlock Text="{Binding StateText}" FontWeight="SemiBold" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,10,0,10"/>
+                                    <WrapPanel HorizontalAlignment="Center">
+                                        <Button Style="{StaticResource Listen}" Content="Escuchar" Tag="{Binding IsMinePlaying}" Margin="0,0,8,0" AutomationProperties.Name="Escuchar mi canción"
+                                                Command="{Binding DataContext.ListenMineCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"/>
+                                        <Button Content="Cambiar…" Margin="0,0,8,0" Command="{Binding DataContext.ChoosePartCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"/>
+                                        <Button Content="Volver a la del juego" Command="{Binding DataContext.RevertPartCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"/>
+                                    </WrapPanel>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                    <ContentControl Content="{Binding}" ContentTemplate="{StaticResource RivalNote}" Focusable="False" Visibility="{Binding HasRivals, Converter={StaticResource BoolVis}}"/>
+                </StackPanel>
+            </Border>
+
+            <!-- ============================ Sonidos ============================ -->
+            <StackPanel Visibility="{Binding IsSoundsTab, Converter={StaticResource BoolVis}}">
+                <TextBlock Text="Arrastra un sonido corto sobre el que quieras cambiar, o elígelo con el botón. EITOX lo recorta y lo deja al mismo volumen que el original." Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="2,0,0,8"/>
+                <ItemsControl ItemsSource="{Binding SoundParts}" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Style="{StaticResource Card}" Margin="0,0,0,8" AllowDrop="True" DragOver="OnPartDragOver" Drop="OnPartDrop" Tag="{Binding}">
+                                <StackPanel>
+                                    <DockPanel>
+                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Button Style="{StaticResource Listen}" Content="El del juego" Tag="{Binding IsOriginalPlaying}" IsEnabled="{Binding HasOriginal}" AutomationProperties.Name="{Binding Name, StringFormat=Escuchar el del juego: {0}}"
+                                                    Command="{Binding DataContext.ListenOriginalCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"/>
+                                            <Button Style="{StaticResource Listen}" Content="El tuyo" Tag="{Binding IsMinePlaying}" Margin="8,0,0,0" Visibility="{Binding HasMine, Converter={StaticResource BoolVis}}" AutomationProperties.Name="{Binding Name, StringFormat=Escuchar el tuyo: {0}}"
+                                                    Command="{Binding DataContext.ListenMineCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"/>
+                                            <Button Style="{StaticResource Primary}" Content="{Binding ChooseText}" Margin="8,0,0,0" AutomationProperties.Name="{Binding Name, StringFormat=Elegir sonido: {0}}"
+                                                    Command="{Binding DataContext.ChoosePartCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"/>
+                                            <Button Content="Volver" Margin="8,0,0,0" ToolTip="Vuelve al sonido del juego" Visibility="{Binding HasMine, Converter={StaticResource BoolVis}}" AutomationProperties.Name="{Binding Name, StringFormat=Volver al original: {0}}"
+                                                    Command="{Binding DataContext.RevertPartCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"/>
+                                        </StackPanel>
+                                        <StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Name}" Style="{StaticResource Subtitle}"/>
+                                            <TextBlock Text="{Binding StateText}" Style="{StaticResource Dim}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" Margin="0,2,0,0"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                    <ContentControl Content="{Binding}" ContentTemplate="{StaticResource RivalNote}" Focusable="False" Visibility="{Binding HasRivals, Converter={StaticResource BoolVis}}"/>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+
             <!-- ============================ Íconos ============================ -->
             <StackPanel Visibility="{Binding IsIconsTab, Converter={StaticResource BoolVis}}">
                 <Border Style="{StaticResource Card}" Margin="0,0,0,14">
@@ -371,7 +621,7 @@
                     </DockPanel>
                 </Border>
 
-                <ItemsControl ItemsSource="{Binding Icons}">
+                <ItemsControl ItemsSource="{Binding Icons}" inf:Motion.Cascade="True">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>

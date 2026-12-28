@@ -1,0 +1,93 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:vm="clr-namespace:ModLoader.App.ViewModels"
+                    xmlns:views="clr-namespace:ModLoader.App.Views"
+                    xmlns:inf="clr-namespace:ModLoader.App.Infrastructure">
+    <!-- «Fácil»: what each theme asks. A theme without its own template shows its questions, so a new one only has to write them. -->
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="ToolResources.xaml"/>
+    </ResourceDictionary.MergedDictionaries>
+
+    <DataTemplate DataType="{x:Type vm:ToolModuleViewModel}">
+        <ItemsControl ItemsSource="{Binding Questions}" ItemTemplate="{StaticResource Question}" Focusable="False"/>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type vm:GlowsToolModule}">
+        <views:GlowEditor/>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type vm:InfectedVisionToolModule}">
+        <StackPanel>
+            <ItemsControl ItemsSource="{Binding Questions}" ItemTemplate="{StaticResource Question}" Focusable="False"/>
+            <TextBlock Text="{Binding ModsNote}" Foreground="{StaticResource Warn}" TextWrapping="Wrap" Visibility="{Binding ModsNote, Converter={StaticResource Vis}}"/>
+        </StackPanel>
+    </DataTemplate>
+
+    <!-- ============================== Frases ============================== -->
+    <DataTemplate DataType="{x:Type vm:BindsToolModule}">
+        <StackPanel>
+            <TextBlock Text="Toca una frase y EITOX le busca una tecla libre" FontSize="{StaticResource FsM}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+            <ItemsControl ItemsSource="{Binding Phrases}" Margin="0,8,0,6" Focusable="False">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="{x:Type vm:ReadyPhrase}">
+                        <Button Command="{Binding DataContext.ToggleCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" Margin="0,0,6,6" Padding="10,5"
+                                AutomationProperties.Name="{Binding Text}">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource BaseButton}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsUsed}" Value="True">
+                                            <Setter Property="Background" Value="{StaticResource AccentSoft}"/>
+                                            <Setter Property="BorderBrush" Value="{StaticResource Accent}"/>
+                                            <Setter Property="AutomationProperties.ItemStatus" Value="Ya tiene tecla"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                            <TextBlock Text="{Binding Text}"/>
+                        </Button>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <DockPanel Margin="0,4,0,8">
+                <Button DockPanel.Dock="Right" Command="{Binding AddRowCommand}" Margin="0">
+                    <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE710;" Style="{StaticResource Icon}" Margin="0,0,8,0"/><TextBlock Text="Escribir la mía"/></StackPanel>
+                </Button>
+                <TextBlock Text="Tus teclas" FontSize="{StaticResource FsM}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+            </DockPanel>
+            <TextBlock Text="Aún no tienes ninguna." Style="{StaticResource Dim}" Margin="0,0,0,8" Visibility="{Binding PhraseRows.Count, Converter={StaticResource Vis}, ConverterParameter=invert}"/>
+            <ItemsControl ItemsSource="{Binding PhraseRows}" Focusable="False">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="{x:Type vm:BindRow}">
+                        <StackPanel Margin="0,0,0,8">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" MinWidth="104"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <inf:KeyCapture SourceKey="{Binding Key}" Style="{StaticResource KeyCap}"/>
+                                <Grid Grid.Column="1" Margin="0,0,8,0">
+                                    <TextBox Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}" MaxLength="100" AutomationProperties.Name="Lo que dice"/>
+                                    <TextBlock Text="{Binding Placeholder}" Foreground="{StaticResource TextFaint}" Margin="10,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"
+                                               Visibility="{Binding Text, Converter={StaticResource Vis}, ConverterParameter=invert}"/>
+                                </Grid>
+                                <ToggleButton Grid.Column="2" Style="{StaticResource Chip}" IsChecked="{Binding ToEverybody}" ToolTip="Si lo marcas, también lo leen los del otro equipo" Content="A todos"/>
+                                <Button Grid.Column="3" Style="{StaticResource Ghost}" Margin="0" ToolTip="Quitar" AutomationProperties.Name="Quitar esta tecla"
+                                        Command="{Binding DataContext.RemoveRowCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}">
+                                    <TextBlock Text="&#xE74D;" Style="{StaticResource Icon}"/>
+                                </Button>
+                            </Grid>
+                            <ContentControl Content="{Binding}" ContentTemplate="{StaticResource KeyWarning}" Focusable="False"/>
+                        </StackPanel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Text="{Binding OthersText}" Style="{StaticResource Dim}" Visibility="{Binding OthersText, Converter={StaticResource Vis}}"/>
+        </StackPanel>
+    </DataTemplate>
+</ResourceDictionary>

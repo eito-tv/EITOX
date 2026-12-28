@@ -310,6 +310,10 @@ public sealed partial class LibraryViewModel : PageViewModel
                 // A narrow window folds the filters on its own; widening it opens them again.
                 FiltersCollapsed = State.IsCompact;
             }
+            else if (e.PropertyName == nameof(AppState.Reading))
+            {
+                OnPropertyChanged(nameof(IsFirstReading));
+            }
         };
         CategoryFilters =
         [
@@ -360,6 +364,9 @@ public sealed partial class LibraryViewModel : PageViewModel
     public override string Glyph => "";
 
     public ObservableCollection<ModItemViewModel> Items { get; } = [];
+
+    /// <summary>There is nothing to show yet because the mods are being read.</summary>
+    public bool IsFirstReading => Items.Count == 0 && State.Reading is not null;
     public IReadOnlyList<CategoryFilter> CategoryFilters { get; }
     public IReadOnlyList<CompatFilterOption> CompatFilters { get; }
     public IReadOnlyList<OriginFilter> OriginFilters { get; }

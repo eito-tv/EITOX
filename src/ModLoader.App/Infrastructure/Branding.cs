@@ -45,7 +45,7 @@ public static class Branding
     public static readonly IReadOnlyList<string> Credits =
     [
         "Herramientas de IA usadas durante el desarrollo: ChatGPT, Claude y DeepSeek, para investigar, programar, revisar y resolver problemas. Las decisiones, la integración y las pruebas se hicieron dentro del proyecto.",
-        "Componentes de terceros: .NET y WPF (MIT), CommunityToolkit.Mvvm (MIT), fuentes Rubik y Silkscreen (SIL OFL 1.1), ONNX Runtime (MIT) el modelo anime-segmentation de SkyTNT (Apache-2.0) y RAD Video Tools de Epic Games (para Fondos); estos dos se descargan aparte. Detalle en THIRD-PARTY-NOTICES.",
+        "Componentes de terceros: .NET y WPF (MIT), CommunityToolkit.Mvvm (MIT), NAudio (MIT), fuentes Rubik y Silkscreen (SIL OFL 1.1), ONNX Runtime (MIT) el modelo anime-segmentation de SkyTNT (Apache-2.0) y RAD Video Tools de Epic Games (para Fondos); estos dos se descargan aparte. Detalle en THIRD-PARTY-NOTICES.",
         "EITOX es un proyecto independiente: no es un producto oficial de Valve ni de Turtle Rock Studios. Left 4 Dead 2 y Steam son marcas de Valve Corporation.",
     ];
 

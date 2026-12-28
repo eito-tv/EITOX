@@ -12,11 +12,11 @@ using ModLoader.Services;
 namespace ModLoader.App.ViewModels;
 
 /// <summary>
-/// «Menú principal»: the game's menu, with two tabs. «Fondo»: up to five pictures or videos of the player's choice as the
+/// «Menú del juego»: everything of the game's menu the player can make their own. «Fondo»: up to five pictures or videos of the player's choice as the
 /// backgrounds of L4D2's menus (the game picks one when it starts), each adjusted in an editor (frame, light, colour,
 /// darkening, blur and, for a video, the exact part to use), with a generic outline of the menu over the preview. They become
 /// Bink 1 videos with RAD Video Tools and are written over the game's five background videos; «Volver al fondo original» puts
-/// the game's own back. «Íconos»: the mode icons (its own task).
+/// the game's own back. «Íconos»: the mode icons. The other sections are in BackgroundsViewModel.Look.cs.
 /// </summary>
 public sealed partial class BackgroundsViewModel : PageViewModel
 {
@@ -31,28 +31,35 @@ public sealed partial class BackgroundsViewModel : PageViewModel
     {
         Slots = [.. Enumerable.Range(0, MenuBackgroundService.FileCount).Select(i => new BackgroundSlotViewModel { Index = i })];
         _slot = Slots[0];
+        _section = Sections[0];
     }
 
-    public override string Title => "Fondos";
+    public override string Title => "Menú del juego";
     public override string Sprite => "menu/fondos";
     public override string Glyph => ""; // TV monitor (Segoe Fluent / MDL2)
 
-    public IReadOnlyList<string> Tabs { get; } = ["Fondo", "Íconos"];
+    private const string BackgroundId = "fondo", OpeningId = "abrir", IconsId = "iconos", SongId = "musica", SoundsId = "sonidos";
+
+    public IReadOnlyList<MenuSection> Sections { get; } =
+    [
+        new(BackgroundId, "Fondo", "Lo que se ve detrás del menú", "menu/fondos"),
+        new(OpeningId, "Al abrir", "La imagen mientras carga el juego", "menu/abrir"),
+        new(IconsId, "Íconos", "Los cuadros de cada modo", "menu/iconos"),
+        new(SongId, "Música", "La canción del menú", "menu/musica"),
+        new(SoundsId, "Sonidos", "Lo que suena al moverte y elegir", "temas/sonido"),
+    ];
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsBackgroundTab), nameof(IsIconsTab))]
-    private string _selectedTab = "Fondo";
+    [NotifyPropertyChangedFor(nameof(IsBackgroundTab), nameof(IsOpeningTab), nameof(IsIconsTab), nameof(IsSongTab), nameof(IsSoundsTab))]
+    private MenuSection _section;
 
-    public bool IsBackgroundTab => SelectedTab == "Fondo";
-    public bool IsIconsTab => SelectedTab == "Íconos";
+    public bool IsBackgroundTab => Section.Id == BackgroundId;
+    public bool IsOpeningTab => Section.Id == OpeningId;
+    public bool IsIconsTab => Section.Id == IconsId;
+    public bool IsSongTab => Section.Id == SongId;
+    public bool IsSoundsTab => Section.Id == SoundsId;
 
-    partial void OnSelectedTabChanged(string value)
-    {
-        if (IsIconsTab && Icons.Count == 0)
-        {
-            _ = LoadIconsAsync();
-        }
-    }
+    partial void OnSectionChanged(MenuSection value) => _listening?.Stop();
 
     // ---------------- Íconos ----------------
 
@@ -84,6 +91,7 @@ public sealed partial class BackgroundsViewModel : PageViewModel
         }
 
         HasCustomIcons = Icons.Any(i => i.HasReplacement);
+        Mark(IconsId, HasCustomIcons);
         IconsStateText = !HasCustomIcons
             ? "Son los del juego. Cambia el que quieras por una imagen tuya."
             : active
@@ -210,11 +218,21 @@ public sealed partial class BackgroundsViewModel : PageViewModel
 
     public override async Task OnShownAsync()
     {
+        await LoadOriginalsAsync();
         await RestoreLastAsync();
         await RefreshAsync(offerReapply: false);
+        await LoadLookAsync();
+        if (Icons.Count == 0)
+        {
+            await LoadIconsAsync();
+        }
     }
 
-    public override void OnHidden() => SaveEditor();
+    public override void OnHidden()
+    {
+        _listening?.Stop();
+        SaveEditor();
+    }
 
     /// <summary>At start: when Steam put the game's backgrounds back over the player's ones, offer to apply them again.</summary>
     public async Task CheckAtStartupAsync()
@@ -543,6 +561,7 @@ public sealed partial class BackgroundsViewModel : PageViewModel
             _ => ("Fondo original del juego", "Elige abajo una casilla y pon tu imagen o tu video.", Tone.Info),
         };
         CanReapply = status.CanReapply && status.State is MenuBackgroundState.Replaced or MenuBackgroundState.Interrupted;
+        Mark(BackgroundId, status.State == MenuBackgroundState.Applied);
         CanRestore = status.State is MenuBackgroundState.Applied or MenuBackgroundState.Replaced or MenuBackgroundState.Interrupted;
         Details = string.Join('\n',
             $"Carpeta: {service.MediaDir}",

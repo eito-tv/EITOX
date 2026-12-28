@@ -18,7 +18,7 @@ public sealed partial class SettingsViewModel : PageViewModel
         Game = game;
         var s = state.Context.Settings;
         // A hand-edited settings.json can hold any number: unknown values show the default.
-        _afterLaunchIndex = Enum.IsDefined(s.AfterLaunch) ? (int)s.AfterLaunch : 0;
+        _afterLaunchIndex = (int)(Enum.IsDefined(s.AfterLaunch) ? s.AfterLaunch : AfterLaunch.Close);
         _motionIndex = Enum.IsDefined(s.Motion) ? (int)s.Motion : 0;
         _scaleIndex = Math.Max(0, AppSettings.UiScales.ToList().IndexOf(s.UiScaleOrDefault()));
         _fetchWorkshopDetails = s.FetchWorkshopDetails;
@@ -27,6 +27,7 @@ public sealed partial class SettingsViewModel : PageViewModel
         _musicOn = s.Music;
         _musicVolume = s.MusicVolumeOrDefault();
         _modMusic = s.ModMusic;
+        _musicInBackground = s.MusicInBackground;
     }
 
     public override string Title => "Ajustes";
@@ -61,8 +62,7 @@ public sealed partial class SettingsViewModel : PageViewModel
             return;
         }
 
-        Context.Settings.AfterLaunch = (AfterLaunch)value;
-        State.SaveSettings();
+        State.SetAfterLaunch((AfterLaunch)value);
     }
 
     // ---------- Sonido ----------
@@ -93,7 +93,7 @@ public sealed partial class SettingsViewModel : PageViewModel
 
     public MusicPlayer Player => MusicPlayer.Current;
 
-    /// <summary>The music of the game's menu behind EITOX. Also the small note at the foot of the menu.</summary>
+    /// <summary>The music of the game behind EITOX. Also the small note at the foot of the menu.</summary>
     [ObservableProperty]
     private bool _musicOn;
 
@@ -126,8 +126,19 @@ public sealed partial class SettingsViewModel : PageViewModel
         Player.Reload();
     }
 
+    /// <summary>It goes on with EITOX minimized or behind another window, until EITOX closes.</summary>
+    [ObservableProperty]
+    private bool _musicInBackground;
+
+    partial void OnMusicInBackgroundChanged(bool value)
+    {
+        Context.Settings.MusicInBackground = value;
+        State.SaveSettings();
+        Player.Update();
+    }
+
     [RelayCommand]
-    private void NextSong() => Player.Next();
+    private void NextSong() => Player.Another();
 
     // ---------- Juego ----------
 

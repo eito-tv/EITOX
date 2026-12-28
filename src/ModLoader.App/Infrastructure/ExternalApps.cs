@@ -2,6 +2,8 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using ModLoader.Core;
+using ModLoader.Services;
+using ModLoader.Steam;
 
 namespace ModLoader.App.Infrastructure;
 
@@ -13,8 +15,34 @@ public static class ExternalApps
 {
     public const string GameUri = "steam://rungameid/550";
 
-    public static void LaunchGame() =>
-        Open(GameUri, "No se pudo pedir a Steam que inicie Left 4 Dead 2. Comprueba que Steam esté instalado y abierto.");
+    private const int GameId = 550;
+
+    /// <summary>Opens the game through Steam, as the player has it there; without the video of the beginning if they asked for that.</summary>
+    public static void LaunchGame(ModLoaderContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        const string failure = "No se pudo pedir a Steam que inicie Left 4 Dead 2. Comprueba que Steam esté instalado y abierto.";
+        if (context.Settings.SkipIntro && context.Steam.FindSteamRoot() is { } root && Path.Combine(root, "steam.exe") is var steam && File.Exists(steam)
+            && SteamLaunch.OwnOptions(root, GameId) is var own && !SteamLaunch.SkipsIntro(own))
+        {
+            Open(steam, failure, SteamLaunch.WithoutIntro(GameId, own));
+        }
+        else
+        {
+            Open(GameUri, failure);
+        }
+    }
+
+    /// <summary>The player has already told Steam itself to skip the video: it is skipped whatever EITOX says.</summary>
+    public static bool SteamSkipsIntro(ModLoaderContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        return SteamLaunch.SkipsIntro(SteamLaunch.OwnOptions(context.Steam.FindSteamRoot(), GameId));
+    }
+
+    /// <summary>Steam compares the game with its own copy and downloads again what is missing or broken.</summary>
+    public static void VerifyGame() =>
+        Open("steam://validate/550", "No se pudo pedir a Steam que revise Left 4 Dead 2. Comprueba que Steam esté instalado y abierto.");
 
     public static void OpenWorkshopPage(ulong id) =>
         Open($"steam://url/CommunityFilePage/{id}", "No se pudo abrir la página del Workshop en Steam. Comprueba que Steam esté instalado.");
@@ -29,11 +57,11 @@ public static class ExternalApps
 
     public static void ShowInExplorer(string file) => Explorer($"/select,\"{file}\"", file);
 
-    private static void Open(string target, string failure)
+    private static void Open(string target, string failure, string arguments = "")
     {
         try
         {
-            Process.Start(new ProcessStartInfo(target) { UseShellExecute = true })?.Dispose();
+            Process.Start(new ProcessStartInfo(target, arguments) { UseShellExecute = true })?.Dispose();
         }
         catch (Exception ex) when (ex is Win32Exception or InvalidOperationException or FileNotFoundException or PlatformNotSupportedException)
         {

@@ -4,6 +4,7 @@
         xmlns:vm="clr-namespace:ModLoader.App.ViewModels"
         xmlns:inf="clr-namespace:ModLoader.App.Infrastructure"
         xmlns:views="clr-namespace:ModLoader.App.Views"
+        xmlns:scenes="clr-namespace:ModLoader.App.Infrastructure.Scenes"
         Title="EITOX" Width="1400" Height="860" MinWidth="1024" MinHeight="600"
         Style="{StaticResource AppWindow}" WindowStartupLocation="CenterScreen"
         Icon="{StaticResource LogoImage}">
@@ -90,8 +91,8 @@
         <!-- The wall of the safe room, behind everything -->
         <Rectangle Grid.ColumnSpan="2" Fill="{StaticResource Bricks}" RenderOptions.BitmapScalingMode="NearestNeighbor" IsHitTestVisible="False"/>
 
-        <!-- ===== Sidebar ===== -->
-        <Border Background="{StaticResource Surface}" BorderBrush="{StaticResource Border}" BorderThickness="0,0,2,0">
+        <!-- ===== Sidebar: a wall of the place that is behind Inicio ===== -->
+        <Border Background="{StaticResource Surface}">
             <Border.Style>
                 <Style TargetType="Border">
                     <Setter Property="Width" Value="244"/>
@@ -102,7 +103,9 @@
                     </Style.Triggers>
                 </Style>
             </Border.Style>
-            <DockPanel>
+            <Grid>
+            <scenes:SideWall Decor="{Binding Home.Scenes.Scene.Side}"/>
+            <DockPanel Margin="0,0,8,0">
                 <!-- Logo and rail toggle -->
                 <Grid DockPanel.Dock="Top">
                     <Grid.Style>
@@ -126,7 +129,7 @@
                     <!-- Hidden when a narrow window folds the rail anyway: there it could not open. -->
                     <Button Command="{Binding ToggleRailCommand}" Width="32" Height="32" MinHeight="0" Padding="0" VerticalAlignment="Center"
                             AutomationProperties.Name="Plegar o desplegar el menú" ToolTip="Plegar o desplegar el menú"
-                            Visibility="{Binding State.IsCompact, Converter={StaticResource Vis}, ConverterParameter=invert}">
+                            Visibility="{Binding State.IsRailTight, Converter={StaticResource Vis}, ConverterParameter=invert}">
                         <Button.Style>
                             <Style TargetType="Button" BasedOn="{StaticResource BaseButton}">
                                 <Setter Property="Grid.Column" Value="1"/>
@@ -254,7 +257,7 @@
                 </StackPanel>
 
                 <!-- The game: how it is and the button to play -->
-                <StackPanel DockPanel.Dock="Bottom" Margin="10,6,10,8">
+                <StackPanel DockPanel.Dock="Bottom" Margin="8,6,4,8">
                     <Border Background="{StaticResource Surface2}" BorderBrush="{StaticResource Border}" BorderThickness="2" inf:Pixel.Cut="2" Padding="10"
                             ToolTip="{Binding State.GameSourceText}" Style="{StaticResource WideOnly}">
                         <StackPanel>
@@ -280,6 +283,12 @@
                                     <TextBlock Text="Jugar" Style="{StaticResource Title}" Foreground="{StaticResource ActionText}"/>
                                 </StackPanel>
                             </Button>
+                            <Border Background="Transparent" Margin="0,10,0,0" ToolTip="{Binding State.SkipIntroHint}">
+                                <ToggleButton Style="{StaticResource ToggleSwitch}" IsChecked="{Binding State.SkipIntro}"
+                                              IsEnabled="{Binding State.CanSkipIntro}" AutomationProperties.Name="Saltar la intro del juego">
+                                    <TextBlock Text="Saltar la intro"/>
+                                </ToggleButton>
+                            </Border>
                         </StackPanel>
                     </Border>
                     <Grid Style="{StaticResource NarrowOnly}" HorizontalAlignment="Center">
@@ -292,7 +301,7 @@
                     </Grid>
                 </StackPanel>
 
-                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                <ScrollViewer DockPanel.Dock="Top" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
                     <ItemsControl ItemsSource="{Binding NavPages}" Focusable="False">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
@@ -303,7 +312,7 @@
                                     <StackPanel Orientation="Horizontal">
                                         <!-- Moves under the pointer, still otherwise. -->
                                         <inf:PixelSprite Source="{Binding Sprite}" Hold="2" Playing="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=RadioButton}}"/>
-                                        <TextBlock Text="{Binding Title}" Margin="10,0,0,0" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding NavTitle}" Margin="10,0,0,0" VerticalAlignment="Center">
                                             <TextBlock.Style>
                                                 <Style TargetType="TextBlock">
                                                     <Setter Property="FontFamily" Value="{StaticResource DisplayFont}"/>
@@ -323,7 +332,11 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                 </ScrollViewer>
+
+                <!-- Whatever is left between the menu and the game -->
+                <scenes:SideThing Decor="{Binding Home.Scenes.Scene.Side}"/>
             </DockPanel>
+            </Grid>
         </Border>
 
         <!-- ===== Page ===== -->
@@ -363,7 +376,18 @@
                 </Border.Style>
                 <StackPanel>
                     <TextBlock Text="{Binding Current.Active.Status}" Foreground="{StaticResource Text}" MaxWidth="560" TextTrimming="CharacterEllipsis" HorizontalAlignment="Center"/>
-                    <ProgressBar Style="{StaticResource Thin}" IsIndeterminate="True" Width="240" Margin="0,8,0,0"/>
+                    <!-- Reading the mods it is known how many are left; anything else, a light that comes and goes. -->
+                    <ProgressBar Width="240" Margin="0,8,0,0" Maximum="{Binding State.Reading.Total, Mode=OneWay, FallbackValue=1}" Value="{Binding State.Reading.Done, Mode=OneWay, FallbackValue=0}">
+                        <ProgressBar.Style>
+                            <Style TargetType="ProgressBar" BasedOn="{StaticResource Thin}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding State.Reading}" Value="{x:Null}">
+                                        <Setter Property="IsIndeterminate" Value="True"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </ProgressBar.Style>
+                    </ProgressBar>
                 </StackPanel>
             </Border>
 
@@ -374,27 +398,36 @@
             <inf:CasingBurst x:Name="Casings"/>
         </Grid>
 
-        <!-- ===== The safe room door: closed while the mods are read, then it opens (MainWindow.xaml.cs) ===== -->
-        <Grid x:Name="Entrance" Grid.ColumnSpan="2" Background="{StaticResource Bg}">
+        <!-- ===== The safe room: closed while the mods are read, then its door opens (MainWindow.xaml.cs) ===== -->
+        <Grid x:Name="Entrance" Grid.ColumnSpan="2">
             <views:DoorScreen x:Name="Door"/>
-            <StackPanel x:Name="DoorText" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,36" IsHitTestVisible="False">
-                <TextBlock HorizontalAlignment="Center" Style="{StaticResource LogoText}">
-                    <Run Text="EITO"/><Run Text="X" Foreground="{StaticResource Rainbow}"/>
-                </TextBlock>
-                <TextBlock x:Name="DoorStatus" Text="Revisando tus mods…" Style="{StaticResource Subtitle}" HorizontalAlignment="Center" Margin="0,8,0,12"/>
-                <ProgressBar x:Name="DoorBar" Style="{StaticResource Thin}" IsIndeterminate="True" Height="12" Width="300"/>
-                <!-- Once, when Windows has its animations off (AppSettings.ShouldAskMotion): the door waits for the answer. -->
-                <Border x:Name="MotionQuestion" Visibility="Collapsed" Margin="0,8,0,0" Padding="24,18" Background="{StaticResource Surface}" BorderBrush="{StaticResource ControlBorder}" BorderThickness="2" inf:Pixel.Cut="2">
-                    <StackPanel>
-                        <TextBlock x:Name="MotionTitle" Text="¿Quieres ver las animaciones?" Style="{StaticResource Title}" HorizontalAlignment="Center"/>
-                        <TextBlock x:Name="MotionText" Text="Tu Windows las tiene apagadas. Puedes cambiarlo luego en Ajustes." Foreground="{StaticResource TextDim}" Margin="0,8,0,14" HorizontalAlignment="Center"/>
-                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                            <Button x:Name="MotionYes" Content="Sí, verlas" Style="{StaticResource Primary}" Click="MotionYes_Click" AutomationProperties.HelpText="{Binding Text, ElementName=MotionTitle}"/>
-                            <Button x:Name="MotionNo" Content="No, gracias" Margin="0" Click="MotionNo_Click" IsCancel="True"/>
+            <Grid x:Name="DoorText" VerticalAlignment="Bottom" IsHitTestVisible="False">
+                <Grid.Background>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                        <GradientStop Color="#0005070D" Offset="0"/>
+                        <GradientStop Color="#D805070D" Offset="0.45"/>
+                        <GradientStop Color="#F205070D" Offset="1"/>
+                    </LinearGradientBrush>
+                </Grid.Background>
+                <StackPanel HorizontalAlignment="Center" Margin="0,64,0,28">
+                    <TextBlock HorizontalAlignment="Center" Style="{StaticResource LogoText}">
+                        <Run Text="EITO"/><Run Text="X" Foreground="{StaticResource Rainbow}"/>
+                    </TextBlock>
+                    <TextBlock x:Name="DoorStatus" Text="Revisando tus mods…" Style="{StaticResource Subtitle}" HorizontalAlignment="Center" Margin="0,4,0,10"/>
+                    <ProgressBar x:Name="DoorBar" Style="{StaticResource Thin}" IsIndeterminate="True" Height="16" Width="360" Foreground="{StaticResource Ok}"/>
+                    <!-- Once, when Windows has its animations off (AppSettings.ShouldAskMotion): the door waits for the answer. -->
+                    <Border x:Name="MotionQuestion" Visibility="Collapsed" Margin="0,8,0,0" Padding="24,18" Background="{StaticResource Surface}" BorderBrush="{StaticResource ControlBorder}" BorderThickness="2" inf:Pixel.Cut="2">
+                        <StackPanel>
+                            <TextBlock x:Name="MotionTitle" Text="¿Quieres ver las animaciones?" Style="{StaticResource Title}" HorizontalAlignment="Center"/>
+                            <TextBlock x:Name="MotionText" Text="Tu Windows las tiene apagadas. Puedes cambiarlo luego en Ajustes." Foreground="{StaticResource TextDim}" Margin="0,8,0,14" HorizontalAlignment="Center"/>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                <Button x:Name="MotionYes" Content="Sí, verlas" Style="{StaticResource Primary}" Click="MotionYes_Click" AutomationProperties.HelpText="{Binding Text, ElementName=MotionTitle}"/>
+                                <Button x:Name="MotionNo" Content="No, gracias" Margin="0" Click="MotionNo_Click" IsCancel="True"/>
+                            </StackPanel>
                         </StackPanel>
-                    </StackPanel>
-                </Border>
-            </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Grid>
         </Grid>
     </Grid>
 </Window>

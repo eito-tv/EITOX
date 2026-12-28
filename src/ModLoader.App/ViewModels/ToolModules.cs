@@ -5,6 +5,8 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using ModLoader.App.Infrastructure;
+using ModLoader.App.Infrastructure.Scenes;
 using ModLoader.Config;
 using ModLoader.Config.Autoexec;
 
@@ -13,100 +15,74 @@ namespace ModLoader.App.ViewModels;
 public enum ToolTone
 {
     Dim,
-    Info,
     Ok,
     Warn,
     Pending,
     Off,
 }
 
-/// <summary>A colour the pickers offer.</summary>
-public sealed record Swatch(string Name, Color Color)
-{
-    public SolidColorBrush Brush { get; } = Freeze(new SolidColorBrush(Color));
-
-    public static readonly IReadOnlyList<Swatch> Palette =
-    [
-        new("Verde", Color.FromRgb(0, 255, 0)),
-        new("Rojo", Color.FromRgb(255, 0, 0)),
-        new("Amarillo", Color.FromRgb(255, 255, 0)),
-        new("Naranja", Color.FromRgb(255, 128, 0)),
-        new("Cian", Color.FromRgb(0, 255, 255)),
-        new("Azul", Color.FromRgb(0, 64, 255)),
-        new("Morado", Color.FromRgb(160, 0, 255)),
-        new("Rosa", Color.FromRgb(255, 0, 180)),
-        new("Blanco", Color.FromRgb(255, 255, 255)),
-    ];
-
-    private static SolidColorBrush Freeze(SolidColorBrush b)
-    {
-        b.Freeze();
-        return b;
-    }
-
-    public static bool TryParseHex(string? text, out Color color)
-    {
-        color = default;
-        var t = (text ?? string.Empty).Trim().TrimStart('#');
-        if (t.Length != 6 || !int.TryParse(t, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var v))
-        {
-            return false;
-        }
-
-        color = Color.FromRgb((byte)(v >> 16), (byte)(v >> 8), (byte)v);
-        return true;
-    }
-
-    public static string Hex(Color c) => $"#{c.R:X2}{c.G:X2}{c.B:X2}";
-}
-
 /// <summary>
-/// One module card of Herramientas. The controls edit a draft (the preview follows it instantly); nothing reaches
-/// the autoexec until «Aplicar». «Cancelar cambios» goes back to what the file says.
+/// One theme of «Personalizar». Its controls edit a draft (the preview follows it at once) and nothing reaches the game until the
+/// page saves. The easy view shows <see cref="Questions"/>; «Todas las opciones», every control. Both move the same draft.
 /// </summary>
 public abstract partial class ToolModuleViewModel : ObservableObject
 {
     private bool _isOn;
 
-    protected ToolModuleViewModel(ToolsViewModel page) => Page = page;
+    /// <param name="title">What it is, in a word or two: «Mira».</param>
+    /// <param name="sprite">Its icon in Assets/Pixel/temas.</param>
+    protected ToolModuleViewModel(ToolsViewModel page, string title, string sprite)
+    {
+        Page = page;
+        Title = title;
+        Sprite = "temas/" + sprite;
+    }
 
     protected ToolsViewModel Page { get; }
 
+    public string Title { get; }
+    public string Sprite { get; }
     public abstract string Id { get; }
-    public abstract string Name { get; }
+
     public abstract string Summary { get; }
-    public abstract string Glyph { get; }
-    public virtual bool UsesCrosshairIcon => false;
 
-    /// <summary>False for modules that change game files instead of the autoexec («Visión de infectado»).</summary>
-    public virtual bool IsAutoexecModule => true;
+    /// <summary>What it asks in the easy view.</summary>
+    public IReadOnlyList<EasyQuestion> Questions { get; protected init; } = [];
 
-    public virtual string ApplyLabel => "Guardar y usar";
-    public virtual string ShortName => Name;
+    /// <summary>What it puts inside the scene of the preview.</summary>
+    public virtual ISceneGuest? Guest => null;
 
-    [ObservableProperty]
-    private bool _isExpanded;
+    /// <summary>Label of the preview.</summary>
+    public virtual string PreviewNote => "Así se verá";
 
     [ObservableProperty]
     private bool _isSelected;
 
     [ObservableProperty]
-    private string _stateText = "Sin tocar";
+    private string _stateText = "Como viene";
 
     [ObservableProperty]
     private ToolTone _tone = ToolTone.Dim;
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(ApplyCommand), nameof(CancelCommand))]
     private bool _hasPending;
 
-    /// <summary>Problems found in the file for this module, or problems with the draft.</summary>
+    /// <summary>Problems found in the file for this module.</summary>
     public ObservableCollection<string> Issues { get; } = [];
 
-    [ObservableProperty]
-    private string _footnote = string.Empty;
+    /// <summary>Its lines were changed outside this page: EITOX respects them, and says so.</summary>
+    public virtual bool ByHand => false;
 
-    /// <summary>The on/off switch: lines active in the autoexec. Changing it asks the page to act.</summary>
+    /// <summary>It has what the player chose, but the game skips it.</summary>
+    public virtual bool IsSwitchedOff => false;
+
+    /// <summary>There is something of this theme in the file to switch.</summary>
+    public virtual bool CanSwitch => false;
+
+    /// <summary>It can go back to what the game brings as one more change to save.</summary>
+    public virtual bool CanReset => false;
+
+    /// <summary>The on/off switch: its lines are active in the autoexec. Changing it asks the page to act.</summary>
     public bool IsOn
     {
         get => _isOn;
@@ -129,17 +105,8 @@ public abstract partial class ToolModuleViewModel : ObservableObject
         OnPropertyChanged(nameof(IsOn));
     }
 
-    [RelayCommand(CanExecute = nameof(HasPending))]
-    private Task Apply() => Page.ApplyModuleAsync(this);
-
-    [RelayCommand(CanExecute = nameof(HasPending))]
-    private void Cancel() => DiscardDraft();
-
     [RelayCommand]
     private void ResetToGame() => LoadDefaults();
-
-    [RelayCommand]
-    private void ToggleExpanded() => IsExpanded = !IsExpanded;
 
     public abstract void DiscardDraft();
 
@@ -150,57 +117,38 @@ public abstract partial class ToolModuleViewModel : ObservableObject
     /// <summary>Settings to write (validated and applied by the service).</summary>
     public virtual IReadOnlyDictionary<string, string> Desired() => new Dictionary<string, string>();
 
-    public virtual void Load(AutoexecSnapshot snapshot)
+    protected void RefreshQuestions()
     {
-    }
-
-    protected void ShowState(ModuleState state, int disabledLines)
-    {
-        if (HasPending)
+        foreach (var question in Questions)
         {
-            (StateText, Tone) = ("Falta guardar", ToolTone.Pending);
-        }
-        else
-        {
-            (StateText, Tone) = state switch
-            {
-                ModuleState.Configured => ("Listo", ToolTone.Info),
-                ModuleState.Applied => ("En uso", ToolTone.Ok),
-                ModuleState.ModifiedManually => ("Cambiado a mano", ToolTone.Warn),
-                ModuleState.Disabled => ("Apagado", ToolTone.Off),
-                _ => ("Sin tocar", ToolTone.Dim),
-            };
+            question.Refresh();
         }
     }
 }
 
-/// <summary>A module backed by an <see cref="AutoexecModule"/>: keeps the file values and the draft, and works out what changed.</summary>
+/// <summary>A module backed by an <see cref="AutoexecModule"/>: keeps what the game has and the draft, and works out what changed.</summary>
 public abstract class AutoexecToolModule : ToolModuleViewModel
 {
     private ModuleState _state = ModuleState.NotConfigured;
-    private int _disabled;
+    private bool _loading;
 
-    protected AutoexecToolModule(ToolsViewModel page, AutoexecModule module)
-        : base(page)
-    {
-        Module = module;
-        if (module.KeepsValuesInConfig)
-        {
-            Footnote = "El juego recuerda lo último que guardaste. Para volver a lo de fábrica, pulsa «Como viene en el juego» y guarda.";
-        }
-    }
+    protected AutoexecToolModule(ToolsViewModel page, AutoexecModule module, string sprite)
+        : base(page, module.Name, sprite) => Module = module;
 
     public AutoexecModule Module { get; }
     public override string Id => Module.Id;
-    public override string Name => Module.Name;
     public override string Summary => Module.Summary;
-    public override string Glyph => Module.Glyph;
 
-    /// <summary>Values the file sets right now (only the ones it defines).</summary>
+    public override bool ByHand => _state == ModuleState.ModifiedManually;
+    public override bool IsSwitchedOff => _state == ModuleState.Disabled;
+    public override bool CanSwitch => IsOn || IsSwitchedOff;
+    public override bool CanReset => true;
+
+    /// <summary>Values the file sets (only the ones it defines).</summary>
     protected IReadOnlyDictionary<string, string> FileValues { get; private set; } = new Dictionary<string, string>();
 
-    /// <summary>True while the controls are being filled from a reading (no change notifications).</summary>
-    protected bool Loading { get; private set; }
+    /// <summary>What the game has now: the file and, where it says nothing, what the game remembers by itself (its own menu).</summary>
+    protected IReadOnlyDictionary<string, string> Current { get; private set; } = new Dictionary<string, string>();
 
     /// <summary>The complete draft (every setting the module shows).</summary>
     protected abstract Dictionary<string, string> Draft();
@@ -208,77 +156,71 @@ public abstract class AutoexecToolModule : ToolModuleViewModel
     /// <summary>Puts values into the controls; missing ones take the game default.</summary>
     protected abstract void Fill(IReadOnlyDictionary<string, string> values);
 
-    protected string Effective(string key) =>
-        FileValues.TryGetValue(key, out var v) ? v : Module.FindCvar(key)?.GameDefault is { } d ? Normalize(key, d) : string.Empty;
+    protected string Effective(string key) => Current.TryGetValue(key, out var v) ? v : GameDefault(key);
 
     protected string Normalize(string key, string raw) =>
         Module.FindCvar(key) is { } def && def.TryRead(raw, out var n, out _) ? def.Format(n) : raw;
 
-    public override void Load(AutoexecSnapshot snapshot)
+    public virtual void Load(AutoexecSnapshot snapshot)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
         var analysis = snapshot.Analysis[Module.Id];
-        var keepDraft = HasPending;
-        var draft = keepDraft ? Draft() : null;
+        var draft = HasPending ? Draft() : null;
         FileValues = analysis.Reading.Values;
+        var current = new Dictionary<string, string>(snapshot.Remembered.Where(r => Module.FindCvar(r.Key) is not null), StringComparer.OrdinalIgnoreCase);
+        foreach (var (key, value) in FileValues)
+        {
+            current[key] = value;
+        }
+
+        Current = current;
         _state = analysis.State;
-        _disabled = analysis.DisabledLines;
         SetOn(analysis.State is ModuleState.Configured or ModuleState.Applied or ModuleState.ModifiedManually);
+        OnPropertyChanged(nameof(ByHand));
+        OnPropertyChanged(nameof(IsSwitchedOff));
+        OnPropertyChanged(nameof(CanSwitch));
         Issues.Clear();
         foreach (var issue in analysis.Reading.Issues)
         {
             Issues.Add(issue);
         }
 
-        WithoutNotifications(() => Fill(draft ?? FileValues));
-        Changed();
+        Put(draft ?? Current);
     }
 
-    public override void DiscardDraft()
-    {
-        WithoutNotifications(() => Fill(FileValues));
-        Changed();
-    }
+    public override void DiscardDraft() => Put(Current);
 
-    protected override void LoadDefaults()
-    {
-        WithoutNotifications(() => Fill(new Dictionary<string, string>()));
-        Changed();
-    }
+    protected override void LoadDefaults() => Put(new Dictionary<string, string>());
 
     /// <summary>
-    /// Only settings that matter: those the file already sets (kept or changed) and those that differ from the game
-    /// default. Unchanged defaults are never written, so the autoexec does not fill up with noise.
+    /// Only settings that matter: those the file already sets (kept or changed) and those that differ from what the game has. The
+    /// rest are never written, so the autoexec does not fill up with noise.
     /// </summary>
-    public override IReadOnlyDictionary<string, string> Desired()
-    {
-        var desired = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var (k, v) in Draft())
-        {
-            if (FileValues.ContainsKey(k) || v != GameDefault(k))
-            {
-                desired[k] = v;
-            }
-        }
-
-        return desired;
-    }
+    public override IReadOnlyDictionary<string, string> Desired() =>
+        Draft().Where(d => FileValues.ContainsKey(d.Key) || d.Value != Effective(d.Key)).ToDictionary(d => d.Key, d => d.Value, StringComparer.OrdinalIgnoreCase);
 
     protected virtual string GameDefault(string key) => Module.FindCvar(key)?.GameDefault is { } d ? Normalize(key, d) : string.Empty;
 
-    protected virtual bool ComputePending() => Draft().Any(kv => kv.Value != Effective(kv.Key));
+    protected virtual bool ComputePending() => Draft().Any(d => d.Value != Effective(d.Key));
+
+    /// <summary>Everything is as the game brings it.</summary>
+    protected virtual bool ComputeUntouched() => Draft().All(d => d.Value == GameDefault(d.Key));
 
     /// <summary>Call after any control change.</summary>
     protected void Changed()
     {
-        if (Loading)
+        if (_loading)
         {
             return;
         }
 
         HasPending = ComputePending();
-        ShowState(_state, _disabled);
+        (StateText, Tone) = HasPending ? ("Falta guardar", ToolTone.Pending)
+            : IsSwitchedOff ? ("Apagado", ToolTone.Off)
+            : ComputeUntouched() ? ("Como viene", ToolTone.Dim)
+            : ("A tu gusto", ToolTone.Ok);
         OnDraftChanged();
+        RefreshQuestions();
         Page.OnDraftChanged();
     }
 
@@ -286,18 +228,35 @@ public abstract class AutoexecToolModule : ToolModuleViewModel
     {
     }
 
-    protected void WithoutNotifications(Action fill)
+    /// <summary>Fills the controls as one single change.</summary>
+    protected void Put(IReadOnlyDictionary<string, string> values) => AsOne(() => Fill(values));
+
+    protected void AsOne(Action change)
     {
-        Loading = true;
+        _loading = true;
         try
         {
-            fill();
+            change();
         }
         finally
         {
-            Loading = false;
+            _loading = false;
         }
+
+        Changed();
     }
+
+    /// <summary>An answer that leaves some settings with these values.</summary>
+    protected static EasyOption Option(string label, string detail, params (SettingField Field, double Value)[] settings) =>
+        new(label, detail, () => settings.All(s => s.Field.Text == s.Field.Def.Format(s.Value)), () =>
+        {
+            foreach (var (field, value) in settings)
+            {
+                field.Value = value;
+            }
+        });
+
+    protected static string Percent(double v) => $"{v * 100:0} %";
 }
 
 /// <summary>A slider or switch bound to one cvar.</summary>
@@ -345,324 +304,65 @@ public sealed partial class SettingField : ObservableObject
         Value = values.TryGetValue(Name, out var raw) && Def.TryRead(raw, out var v, out _) ? v : Def.DefaultNumber;
 }
 
-// ======================================================================= Glows
-
-public sealed partial class GlowColorItem : ObservableObject
-{
-    private readonly Action _changed;
-
-    public GlowColorItem(GlowColor def, Action changed)
-    {
-        Def = def;
-        _changed = changed;
-        _color = ToColor(def.R, def.G, def.B);
-        _hexInput = Swatch.Hex(_color);
-    }
-
-    public GlowColor Def { get; }
-    public string Label => Def.Label;
-    public string Detail => Def.Detail;
-    public string Cvar => Def.BaseName + "_r/_g/_b";
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Brush), nameof(Hex))]
-    private Color _color;
-
-    [ObservableProperty]
-    private string _hexInput;
-
-    [ObservableProperty]
-    private bool _isModified;
-
-    public SolidColorBrush Brush
-    {
-        get
-        {
-            var b = new SolidColorBrush(Color);
-            b.Freeze();
-            return b;
-        }
-    }
-
-    public string Hex => Swatch.Hex(Color);
-
-    partial void OnColorChanged(Color value)
-    {
-        HexInput = Swatch.Hex(value);
-        _changed();
-    }
-
-    partial void OnHexInputChanged(string value)
-    {
-        if (Swatch.TryParseHex(value, out var c) && c != Color)
-        {
-            Color = c;
-        }
-    }
-
-    [RelayCommand]
-    private void Pick(Swatch swatch) => Color = swatch.Color;
-
-    public static Color ToColor(double r, double g, double b) =>
-        Color.FromRgb((byte)Math.Round(Math.Clamp(r, 0, 1) * 255), (byte)Math.Round(Math.Clamp(g, 0, 1) * 255), (byte)Math.Round(Math.Clamp(b, 0, 1) * 255));
-
-    public static string Channel(byte v) => CfgSyntax.FormatNumber(v / 255.0, 3);
-}
-
-public sealed record GlowTab(GlowGroup Group, string Title, string Explanation);
-
-public sealed partial class GlowsToolModule : AutoexecToolModule
-{
-    private readonly DispatcherTimer _pulseTimer;
-    private DateTime _pulseStart = DateTime.Now;
-
-    public GlowsToolModule(ToolsViewModel page, GlowsModule module)
-        : base(page, module)
-    {
-        foreach (var c in GlowsModule.Colors)
-        {
-            Colors.Add(new GlowColorItem(c, Changed));
-        }
-
-        PulseEnabled = new SettingField(module.FindCvar(GlowsModule.Pulse)!, "Latido", "El contorno late cuando alguien se está desangrando.", Changed);
-        PulseAmount = new SettingField(module.FindCvar(GlowsModule.PulseAmount)!, "Fuerza del latido", "Cuánto se apaga en cada latido.", Changed, 0.05, v => $"{v * 100:0} %");
-        PulseSpeed = new SettingField(module.FindCvar(GlowsModule.PulseSpeed)!, "Velocidad del latido", "Más alto, más rápido.", Changed, 1, v => v.ToString("0", CultureInfo.InvariantCulture));
-        IncludeBuffer = new SettingField(module.FindCvar(GlowsModule.IncludeBuffer)!, "Contar pastillas y adrenalina", "El color tiene en cuenta esa vida extra.", Changed);
-        SelectedTab = Tabs[0];
-        // Created stopped: it only runs while Herramientas is on screen (the constructor overload with a callback starts at once).
-        _pulseTimer = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(33) };
-        _pulseTimer.Tick += (_, _) => Tick();
-    }
-
-    /// <summary>The «Vida» preview pulses only while the page is visible; off screen the timer is stopped (it ran forever before).</summary>
-    public void SetAnimating(bool on)
-    {
-        if (on)
-        {
-            _pulseTimer.Start();
-        }
-        else
-        {
-            _pulseTimer.Stop();
-            PulseOpacity = 1;
-        }
-    }
-
-    public override string ShortName => "Contornos";
-
-    public ObservableCollection<GlowColorItem> Colors { get; } = [];
-
-    public IReadOnlyList<GlowTab> Tabs { get; } =
-    [
-        new(GlowGroup.Survivors, "Supervivientes", "Cuando juegas como superviviente."),
-        new(GlowGroup.Health, "Vida", "Como infectado, el color te dice cuánta vida les queda."),
-        new(GlowGroup.Infected, "Infectados", "Tu equipo, la bilis y la Witch cuando juegas como infectado."),
-        new(GlowGroup.Items, "Armas y objetos", "Las armas y los objetos comparten color."),
-    ];
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(VisibleColors), nameof(IsHealthTab), nameof(IsItemsTab))]
-    private GlowTab _selectedTab;
-
-    public IEnumerable<GlowColorItem> VisibleColors => Colors.Where(c => c.Def.Group == SelectedTab.Group);
-    public bool IsHealthTab => SelectedTab.Group == GlowGroup.Health;
-    public bool IsItemsTab => SelectedTab.Group == GlowGroup.Items;
-    public IReadOnlyList<Swatch> Palette => Swatch.Palette;
-
-    public SettingField PulseEnabled { get; }
-    public SettingField PulseAmount { get; }
-    public SettingField PulseSpeed { get; }
-    public SettingField IncludeBuffer { get; }
-
-    /// <summary>Also write the colour-blind twins (used with the game's colour-blind mode), so the colours are the same in both modes.</summary>
-    [ObservableProperty]
-    private bool _sameInColorblind = true;
-
-    partial void OnSameInColorblindChanged(bool value) => Changed();
-
-    /// <summary>Opacity of the «Vida» preview while pulsing (approximate rhythm).</summary>
-    [ObservableProperty]
-    private double _pulseOpacity = 1;
-
-    private void Tick()
-    {
-        if (!IsExpanded || !IsHealthTab || !PulseEnabled.IsOn)
-        {
-            if (PulseOpacity != 1)
-            {
-                PulseOpacity = 1;
-            }
-
-            return;
-        }
-
-        var hz = Math.Max(0.2, PulseSpeed.Value / 10.0);
-        var t = (DateTime.Now - _pulseStart).TotalSeconds;
-        var wave = (Math.Sin(t * hz * Math.PI * 2) + 1) / 2;
-        PulseOpacity = 1 - (PulseAmount.Value * wave);
-    }
-
-    protected override void Fill(IReadOnlyDictionary<string, string> values)
-    {
-        foreach (var item in Colors)
-        {
-            double Get(string name, double def) => values.TryGetValue(name, out var raw) && CfgSyntax.TryParseNumber(raw, out var v) ? v : def;
-            item.Color = GlowColorItem.ToColor(Get(item.Def.RName, item.Def.R), Get(item.Def.GName, item.Def.G), Get(item.Def.BName, item.Def.B));
-        }
-
-        PulseEnabled.Set(values);
-        PulseAmount.Set(values);
-        PulseSpeed.Set(values);
-        IncludeBuffer.Set(values);
-        _pulseStart = DateTime.Now;
-    }
-
-    protected override Dictionary<string, string> Draft()
-    {
-        var d = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var item in Colors)
-        {
-            var (r, g, b) = (GlowColorItem.Channel(item.Color.R), GlowColorItem.Channel(item.Color.G), GlowColorItem.Channel(item.Color.B));
-            d[item.Def.RName] = r;
-            d[item.Def.GName] = g;
-            d[item.Def.BName] = b;
-            if (SameInColorblind && item.Def.HasColorblind)
-            {
-                d[item.Def.BaseName + "_colorblind_r"] = r;
-                d[item.Def.BaseName + "_colorblind_g"] = g;
-                d[item.Def.BaseName + "_colorblind_b"] = b;
-            }
-        }
-
-        foreach (var f in new[] { PulseEnabled, PulseAmount, PulseSpeed, IncludeBuffer })
-        {
-            d[f.Name] = f.Text;
-        }
-
-        return d;
-    }
-
-    /// <summary>A colour counts as changed only when its three channels differ from the file (rounding to 1/255).</summary>
-    protected override bool ComputePending()
-    {
-        foreach (var item in Colors)
-        {
-            var file = GlowColorItem.ToColor(Num(Effective(item.Def.RName)), Num(Effective(item.Def.GName)), Num(Effective(item.Def.BName)));
-            item.IsModified = file != item.Color;
-        }
-
-        var pulseChanged = new[] { PulseEnabled, PulseAmount, PulseSpeed, IncludeBuffer }.Any(f => f.Text != Effective(f.Name));
-        return Colors.Any(c => c.IsModified) || pulseChanged;
-    }
-
-    /// <summary>
-    /// Only what the user changed. Colours go through 8-bit pickers, so writing an untouched colour back would round
-    /// values such as 0.25 to 0.251: untouched colours are left exactly as the file has them.
-    /// </summary>
-    public override IReadOnlyDictionary<string, string> Desired()
-    {
-        var all = Draft();
-        var desired = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var item in Colors.Where(c => c.IsModified))
-        {
-            foreach (var n in item.Def.CvarNames(SameInColorblind).Where(all.ContainsKey))
-            {
-                desired[n] = all[n];
-            }
-        }
-
-        foreach (var f in new[] { PulseEnabled, PulseAmount, PulseSpeed, IncludeBuffer }.Where(f => f.Text != Effective(f.Name)))
-        {
-            desired[f.Name] = f.Text;
-        }
-
-        return desired;
-    }
-
-    private static double Num(string s) => CfgSyntax.TryParseNumber(s, out var v) ? v : 0;
-}
-
 // ======================================================================= Crosshair
 
 public sealed partial class CrosshairToolModule : AutoexecToolModule
 {
+    private const int GameColor = 0x8AB6DC;
     private readonly DispatcherTimer _shot;
     private double _shotPhase;
 
     public CrosshairToolModule(ToolsViewModel page, CrosshairModule module)
-        : base(page, module)
+        : base(page, module, "mira")
     {
         Visible = new SettingField(module.FindCvar("crosshair")!, "Mostrar mira", "Apágala para jugar sin mira.", Changed);
-        Alpha = new SettingField(module.FindCvar("cl_crosshair_alpha")!, "Fuerza", "Más bajo, más transparente.", Changed, 5, v => $"{v / 255 * 100:0} %");
+        Alpha = new SettingField(module.FindCvar("cl_crosshair_alpha")!, "Fuerza", "Más bajo, más transparente.", Changed, 5, v => Percent(v / 255));
         Thickness = new SettingField(module.FindCvar("cl_crosshair_thickness")!, "Grosor", "Qué tan gruesas son las líneas.", Changed, 0.5, v => CfgSyntax.FormatNumber(v, 1) + " px");
         Dynamic = new SettingField(module.FindCvar("cl_crosshair_dynamic")!, "Se mueve al disparar", "Se abre al correr y disparar.", Changed);
-        _color = Color.FromRgb(138, 182, 220);
-        _hexInput = Swatch.Hex(_color);
-        // Created stopped (that constructor overload starts the timer at once): «Simular disparo» starts it and ShotTick stops it.
+        Color = new ColorChoice(GameColor, Swatch.Black, Changed);
+        Questions =
+        [
+            new("¿De qué color la quieres?") { Color = Color, Applies = () => Visible.IsOn },
+            new("¿Qué tan gruesa?", Option("Fina", "", (Thickness, 1)), Option("Normal", "", (Thickness, 2)), Option("Gruesa", "", (Thickness, 3.5)))
+            {
+                Value = () => Thickness.Display,
+                Applies = () => Visible.IsOn,
+            },
+            new("¿Se abre al disparar?", Option("Sí, como siempre", "", (Dynamic, 1)), Option("No, quieta", "", (Dynamic, 0))) { Applies = () => Visible.IsOn },
+            new("¿Quieres ver la mira?", Option("Sí", "", (Visible, 1)), Option("No, sin mira", "", (Visible, 0))),
+        ];
+        // Created stopped (that constructor overload starts the timer at once): «Probar un disparo» starts it and ShotTick stops it.
         _shot = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(16) };
         _shot.Tick += (_, _) => ShotTick();
     }
-
-    public override string ShortName => "Mira";
-    public override bool UsesCrosshairIcon => true;
-    public IReadOnlyList<Swatch> Palette => Swatch.Palette;
 
     public SettingField Visible { get; }
     public SettingField Alpha { get; }
     public SettingField Thickness { get; }
     public SettingField Dynamic { get; }
+    public ColorChoice Color { get; }
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(PreviewBrush))]
-    private Color _color;
-
-    [ObservableProperty]
-    private string _hexInput;
-
-    /// <summary>Extra gap while the «disparo» preview runs.</summary>
+    /// <summary>Extra gap while the shot runs.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(LeftArm), nameof(RightArm), nameof(TopArm), nameof(BottomArm))]
     private double _spread;
 
-    partial void OnColorChanged(Color value)
-    {
-        HexInput = Swatch.Hex(value);
-        Changed();
-    }
+    [ObservableProperty]
+    private bool _isShooting;
 
-    partial void OnHexInputChanged(string value)
-    {
-        if (Swatch.TryParseHex(value, out var c) && c != Color)
-        {
-            Color = c;
-        }
-    }
-
-    public SolidColorBrush PreviewBrush
-    {
-        get
-        {
-            var b = new SolidColorBrush(Color.FromArgb((byte)Math.Clamp(Alpha.Value, 0, 255), Color.R, Color.G, Color.B));
-            b.Freeze();
-            return b;
-        }
-    }
-
+    public double Strength => Alpha.Value / 255;
     public double LineThickness => Math.Max(1, Thickness.Value * 1.5);
-    private double Gap => 7 + Spread;
-    public Thickness LeftArm => new(0, 0, Gap * 2 + 18, 0);
-    public Thickness RightArm => new(Gap * 2 + 18, 0, 0, 0);
-    public Thickness TopArm => new(0, 0, 0, Gap * 2 + 18);
-    public Thickness BottomArm => new(0, Gap * 2 + 18, 0, 0);
-    public bool ShowsCrosshair => Visible.IsOn;
+    private double Gap => ((7 + Spread) * 2) + 18;
+    public Thickness LeftArm => new(0, 0, Gap, 0);
+    public Thickness RightArm => new(Gap, 0, 0, 0);
+    public Thickness TopArm => new(0, 0, 0, Gap);
+    public Thickness BottomArm => new(0, Gap, 0, 0);
 
     [RelayCommand]
-    private void Pick(Swatch swatch) => Color = swatch.Color;
-
-    [RelayCommand]
-    private void SimulateShot()
+    private void Shoot()
     {
         _shotPhase = 0;
+        IsShooting = true;
         _shot.Start();
     }
 
@@ -670,6 +370,11 @@ public sealed partial class CrosshairToolModule : AutoexecToolModule
     {
         _shotPhase += 0.04;
         Spread = Dynamic.IsOn ? Math.Sin(Math.Min(_shotPhase, 1) * Math.PI) * 14 : 0;
+        if (_shotPhase >= 0.2)
+        {
+            IsShooting = false;
+        }
+
         if (_shotPhase >= 1)
         {
             _shot.Stop();
@@ -679,32 +384,32 @@ public sealed partial class CrosshairToolModule : AutoexecToolModule
 
     protected override void OnDraftChanged()
     {
-        OnPropertyChanged(nameof(PreviewBrush));
+        OnPropertyChanged(nameof(Strength));
         OnPropertyChanged(nameof(LineThickness));
-        OnPropertyChanged(nameof(ShowsCrosshair));
     }
 
     protected override void Fill(IReadOnlyDictionary<string, string> values)
     {
-        byte Get(string n, byte d) => values.TryGetValue(n, out var raw) && CfgSyntax.TryParseNumber(raw, out var v) ? (byte)Math.Clamp(Math.Round(v), 0, 255) : d;
-        Color = Color.FromRgb(Get("cl_crosshair_red", 138), Get("cl_crosshair_green", 182), Get("cl_crosshair_blue", 220));
+        int Get(string name) => (int)double.Parse(Normalize(name, values.TryGetValue(name, out var raw) ? raw : GameDefault(name)), CultureInfo.InvariantCulture);
+        Color.Rgb = (Get("cl_crosshair_red") << 16) | (Get("cl_crosshair_green") << 8) | Get("cl_crosshair_blue");
         Visible.Set(values);
         Alpha.Set(values);
         Thickness.Set(values);
         Dynamic.Set(values);
-        OnDraftChanged();
     }
 
     protected override Dictionary<string, string> Draft() => new(StringComparer.OrdinalIgnoreCase)
     {
         ["crosshair"] = Visible.Text,
-        ["cl_crosshair_red"] = Color.R.ToString(CultureInfo.InvariantCulture),
-        ["cl_crosshair_green"] = Color.G.ToString(CultureInfo.InvariantCulture),
-        ["cl_crosshair_blue"] = Color.B.ToString(CultureInfo.InvariantCulture),
+        ["cl_crosshair_red"] = Channel(16),
+        ["cl_crosshair_green"] = Channel(8),
+        ["cl_crosshair_blue"] = Channel(0),
         ["cl_crosshair_alpha"] = Alpha.Text,
         ["cl_crosshair_thickness"] = Thickness.Text,
         ["cl_crosshair_dynamic"] = Dynamic.Text,
     };
+
+    private string Channel(int at) => ((Color.Rgb >> at) & 0xFF).ToString(CultureInfo.InvariantCulture);
 }
 
 // ======================================================================= LERP
@@ -730,34 +435,37 @@ public sealed record LerpBar(string Server, double Ms, double Width)
 
 public sealed partial class LerpToolModule : AutoexecToolModule
 {
-    private bool _choosing;
-    private bool _forceCustom;
+    private readonly DelayedRunner _runner = new();
+    private bool _byHand;
     private string _filledUpdate = string.Empty;
     private string _filledCmd = string.Empty;
+    private int _rate;
 
     public LerpToolModule(ToolsViewModel page, LerpModule module)
-        : base(page, module)
+        : base(page, module, "linea")
     {
-        foreach (var p in LerpModule.Presets)
-        {
-            Choices.Add(new LerpChoice(p));
-        }
-
-        Choices.Add(new LerpChoice(null));
-        InterpMs = new SettingField(new CvarDef("@interp_ms", SettingKind.Whole, 0, 100, "0"), "Margen fijo (cl_interp)", "0: lo decide el servidor. Más alto: más suave, pero con más retraso.", Changed, 1, v => $"{v:0} ms");
+        Choices = [.. LerpModule.Presets.Select(p => new LerpChoice(p)), new LerpChoice(null)];
+        InterpMs = new SettingField(new CvarDef("@interp_ms", SettingKind.Whole, 0, 100, "100"), "Margen fijo (cl_interp)", "0: lo decide el servidor. Más alto: más suave, pero con más retraso.", Changed, 1, v => $"{v:0} ms");
         Ratio = new SettingField(module.FindCvar(LerpModule.Ratio)!, "Margen (cl_interp_ratio)", "1: menos retraso. 2: aguanta mejor los cortes.", Changed, 1, v => v.ToString("0", CultureInfo.InvariantCulture));
         UpdateRate = new SettingField(module.FindCvar(LerpModule.UpdateRate)!, "Avisos por segundo (cl_updaterate)", "Más es mejor. Cada servidor pone su máximo.", Changed, 10, v => v.ToString("0", CultureInfo.InvariantCulture));
-        Rate = 100000;
+        Questions =
+        [
+            new("¿Los demás se mueven raro o a saltos?",
+                new EasyOption("Como viene", "Los ves un poco tarde", () => ComputeUntouched(), LoadDefaults),
+                Preset("balanced", "Arreglarlo", "Recomendado para casi todos"),
+                Preset("smooth", "Mi internet falla", "Aguanta mejor los cortes"))
+            {
+                Value = () => LerpModule.Match(Draft())?.Name.ToLower(CultureInfo.CurrentCulture) ?? $"{Delay(60):0} ms de retraso",
+            },
+        ];
     }
 
-    public override string ShortName => "Conexión";
-    public ObservableCollection<LerpChoice> Choices { get; } = [];
-
+    public ObservableCollection<LerpChoice> Choices { get; }
     public SettingField InterpMs { get; }
     public SettingField Ratio { get; }
     public SettingField UpdateRate { get; }
-
-    private int Rate { get; set; }
+    public override ISceneGuest Guest => _runner;
+    public override string PreviewNote => "La línea: dónde está. El cuerpo: dónde lo ves.";
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsCustom), nameof(Explanation))]
@@ -771,75 +479,57 @@ public sealed partial class LerpToolModule : AutoexecToolModule
     [ObservableProperty]
     private string _valuesText = string.Empty;
 
+    private EasyOption Preset(string id, string label, string detail) =>
+        new(label, detail, () => LerpModule.Match(Draft())?.Id == id, () => Choose(Choices.First(c => c.Preset?.Id == id)));
+
     [RelayCommand]
     private void Choose(LerpChoice choice)
     {
-        _forceCustom = choice.Preset is null;
-        if (choice.Preset is { } p)
+        if (choice.Preset is { } preset)
         {
-            _choosing = true;
-            try
-            {
-                WithoutNotifications(() => Fill(p.Values));
-            }
-            finally
-            {
-                _choosing = false;
-            }
+            Put(preset.Values);
         }
-
-        MarkSelected(choice);
-        Changed();
+        else
+        {
+            _byHand = true;
+            Changed();
+        }
     }
 
-    /// <summary>Null marks none: the file sets nothing yet, so no technical control shows until somebody asks for it.</summary>
-    private void MarkSelected(LerpChoice? choice)
-    {
-        foreach (var c in Choices)
-        {
-            c.IsSelected = c == choice;
-        }
-
-        Selected = choice;
-    }
+    private double Delay(int tick) => LerpModule.EffectiveLerpMs(InterpMs.Value / 1000, Ratio.Value, UpdateRate.Value, tick);
 
     protected override void OnDraftChanged()
     {
         Bars.Clear();
-        var interp = InterpMs.Value / 1000;
         foreach (var tick in new[] { 30, 60, 100 })
         {
-            var ms = LerpModule.EffectiveLerpMs(interp, Ratio.Value, UpdateRate.Value, tick);
-            Bars.Add(new LerpBar($"Servidor de {tick} tick", ms, Math.Clamp(ms / 110 * 260, 6, 260)));
+            Bars.Add(new LerpBar($"Servidor de {tick} tick", Delay(tick), Math.Clamp(Delay(tick) / 110 * 260, 6, 260)));
         }
 
-        var d = Draft();
-        ValuesText = string.Join("   ", d.Select(kv => $"{kv.Key} {kv.Value}"));
-        if (!_choosing)
+        _runner.DelayMs = Delay(60);
+        var draft = Draft();
+        ValuesText = string.Join("   ", draft.Select(kv => $"{kv.Key} {kv.Value}"));
+        // None is marked while everything is as the game brings it, so no technical control shows until somebody asks for it.
+        var preset = _byHand ? null : LerpModule.Match(draft);
+        Selected = preset is null && !_byHand && ComputeUntouched() ? null : Choices.First(c => c.Preset == preset);
+        foreach (var c in Choices)
         {
-            var match = _forceCustom ? null : LerpModule.Match(d);
-            var untouched = match is null && !_forceCustom && FileValues.Count == 0 && !ComputePending();
-            MarkSelected(untouched ? null : Choices.First(c => c.Preset == match));
+            c.IsSelected = c == Selected;
         }
     }
 
     protected override void Fill(IReadOnlyDictionary<string, string> values)
     {
-        var interp = values.TryGetValue(LerpModule.Interp, out var i) && CfgSyntax.TryParseNumber(i, out var iv) ? iv : 0.1;
-        InterpMs.Value = Math.Clamp(Math.Round(interp * 1000), 0, 100);
+        string Get(string name) => Normalize(name, values.TryGetValue(name, out var raw) ? raw : GameDefault(name));
+        InterpMs.Value = Math.Clamp(Math.Round(double.Parse(Get(LerpModule.Interp), CultureInfo.InvariantCulture) * 1000), 0, 100);
         Ratio.Set(values);
         UpdateRate.Set(values);
         // One control moves both rates, but the game starts with 20 and 30: until the player moves it, cl_cmdrate stays as it was
         // (otherwise the page said «Falta guardar» to somebody who had not touched anything).
         _filledUpdate = UpdateRate.Text;
-        _filledCmd = Normalize(LerpModule.CmdRate, values.TryGetValue(LerpModule.CmdRate, out var cmd) ? cmd : Module.FindCvar(LerpModule.CmdRate)!.GameDefault!);
-        Rate = values.TryGetValue(LerpModule.Rate, out var r) && CfgSyntax.TryParseNumber(r, out var rv) ? (int)Math.Clamp(rv, 10000, 100000) : 10000;
-        if (!_choosing)
-        {
-            _forceCustom = false;
-        }
-
-        OnDraftChanged();
+        _filledCmd = Get(LerpModule.CmdRate);
+        _rate = (int)double.Parse(Get(LerpModule.Rate), CultureInfo.InvariantCulture);
+        _byHand = false;
     }
 
     protected override Dictionary<string, string> Draft() => new(StringComparer.OrdinalIgnoreCase)
@@ -848,7 +538,7 @@ public sealed partial class LerpToolModule : AutoexecToolModule
         [LerpModule.Ratio] = Ratio.Text,
         [LerpModule.UpdateRate] = UpdateRate.Text,
         [LerpModule.CmdRate] = UpdateRate.Text == _filledUpdate ? _filledCmd : UpdateRate.Text,
-        [LerpModule.Rate] = Rate.ToString(CultureInfo.InvariantCulture),
+        [LerpModule.Rate] = _rate.ToString(CultureInfo.InvariantCulture),
     };
 }
 
@@ -857,8 +547,8 @@ public sealed partial class LerpToolModule : AutoexecToolModule
 /// <summary>A module that is just a list of fields (FPS, Imagen, Audio, part of Controles).</summary>
 public abstract class FieldsToolModule : AutoexecToolModule
 {
-    protected FieldsToolModule(ToolsViewModel page, AutoexecModule module)
-        : base(page, module)
+    protected FieldsToolModule(ToolsViewModel page, AutoexecModule module, string sprite)
+        : base(page, module, sprite)
     {
     }
 
@@ -877,8 +567,6 @@ public abstract class FieldsToolModule : AutoexecToolModule
         {
             f.Set(values);
         }
-
-        OnDraftChanged();
     }
 
     protected override Dictionary<string, string> Draft() => Fields.ToDictionary(f => f.Name, f => f.Text, StringComparer.OrdinalIgnoreCase);
@@ -888,16 +576,37 @@ public sealed record FpsChoice(string Label, int Value, string Hint);
 
 public sealed partial class FpsToolModule : FieldsToolModule
 {
+    private readonly int _screen = Screens.RefreshRate();
+
     public FpsToolModule(ToolsViewModel page, FpsModule module)
-        : base(page, module)
+        : base(page, module, "fluidez")
     {
         FpsMax = Add("fps_max", "Límite de FPS", "Más de lo que da tu monitor no se nota, y calienta la PC.", 1, v => v == 0 ? "Sin límite" : $"{v:0} FPS");
         ShowFps = Add("cl_showfps", "Ver los FPS", "Salen arriba, a la izquierda.", 1, v => v switch { 0 => "Oculto", 1 => "Normal", _ => "Suave" });
+        Questions =
+        [
+            new("¿Qué prefieres?", Option("Como viene", "", (FpsMax, 300)), Option("PC más fresca", "Menos calor y ruido", (FpsMax, _screen)),
+                Option("Lo más fluido", "Para PC potentes", (FpsMax, 0)))
+            {
+                Help = $"Tu pantalla enseña {_screen} imágenes por segundo: con «PC más fresca», el juego hace las que se ven.",
+                Value = () => FpsMax.Display,
+            },
+            new("¿Quieres ver los FPS mientras juegas?", Option("No", "", (ShowFps, 0)), Option("Sí", "Arriba, a la izquierda", (ShowFps, 1))) { Value = () => ShowFps.Display },
+        ];
     }
 
-    public override string ShortName => "FPS";
+    public override string PreviewNote => "Esto se nota al jugar";
     public SettingField FpsMax { get; }
     public SettingField ShowFps { get; }
+
+    /// <summary>The images per second of the preview.</summary>
+    public string Shown => FpsMax.Value == 0 ? "Sin límite" : $"{FpsMax.Value:0}";
+
+    /// <summary>How much the PC works, 0-100 (to compare the answers, not a measurement).</summary>
+    public double Heat => FpsMax.Value == 0 ? 100 : Math.Clamp(FpsMax.Value / 300 * 85, 15, 100);
+
+    /// <summary>The FPS the game probably runs at: its limit, when it is a sensible one.</summary>
+    public int Likely => FpsMax.Value is >= 30 and < 300 ? (int)FpsMax.Value : 120;
 
     public IReadOnlyList<FpsChoice> Limits { get; } =
     [
@@ -918,34 +627,49 @@ public sealed partial class FpsToolModule : FieldsToolModule
         "Quitar sombras, agua o cielo: cambia cómo se ve el juego y casi nunca ayuda.",
         "Si ya tenías tus propios comandos, se quedan como están.",
     ];
+
+    protected override void OnDraftChanged()
+    {
+        OnPropertyChanged(nameof(Shown));
+        OnPropertyChanged(nameof(Heat));
+    }
 }
 
 public sealed class ImageToolModule : FieldsToolModule
 {
     public ImageToolModule(ToolsViewModel page, ImageModule module)
-        : base(page, module)
+        : base(page, module, "vista")
     {
         Gamma = Add("mat_monitorgamma", "Brillo", "Más bajo, más claro.", 0.05, v => CfgSyntax.FormatNumber(v, 2));
         Fov = Add("fov_desired", "Campo de visión", "Más alto, ves más a los lados.", 1, v => $"{v:0}°");
-        ViewModel = Add("cl_viewmodelfovsurvivor", "Distancia del arma", "Más alto, el arma se ve más lejos.", 1, v => $"{v:0}");
+        Weapon = Add("cl_viewmodelfovsurvivor", "Distancia del arma", "Más alto, el arma se ve más lejos.", 1, v => $"{v:0}");
+        Questions =
+        [
+            new("¿Cuánto quieres ver a los lados?", Option("Como viene", "", (Fov, 90)), Option("Un poco más", "", (Fov, 105)), Option("Mucho más", "", (Fov, 120))) { Value = () => Fov.Display },
+            new("¿El juego se ve oscuro?", Option("Está bien", "", (Gamma, 2.2)), Option("Más claro", "", (Gamma, 1.9)), Option("Muy claro", "", (Gamma, 1.6))) { Value = () => Gamma.Display },
+            new("¿El arma te tapa?", Option("Está bien", "", (Weapon, 51)), Option("Un poco más lejos", "", (Weapon, 65)), Option("Muy lejos", "", (Weapon, 80))) { Value = () => Weapon.Display },
+        ];
     }
 
     public SettingField Gamma { get; }
     public SettingField Fov { get; }
-    public SettingField ViewModel { get; }
+    public SettingField Weapon { get; }
 
-    /// <summary>Half the FOV angle, for the top-down preview.</summary>
-    public double HalfFov => Fov.Value / 2;
+    /// <summary>How close the preview looks: 1 with the widest view (120°).</summary>
+    public double Zoom => Closer(Fov.Value, 120);
 
-    /// <summary>Gamma 1.6 is the brightest; the preview overlay darkens as gamma rises.</summary>
-    public double GammaShade => (Gamma.Value - 1.6) / 1.0 * 0.55;
+    /// <summary>The brightness of the preview (the one the game brings: 1).</summary>
+    public double Light => Gamma.Value / 2.2;
 
-    public double WeaponScale => 1.25 - ((ViewModel.Value - 45) / 45 * 0.6);
+    /// <summary>Size of the weapon in the preview (as the game brings it: 1).</summary>
+    public double WeaponScale => Closer(Weapon.Value, 51);
+
+    private static double Closer(double angle, double than) => Math.Tan(than * Math.PI / 360) / Math.Tan(angle * Math.PI / 360);
 
     protected override void OnDraftChanged()
     {
-        OnPropertyChanged(nameof(HalfFov));
-        OnPropertyChanged(nameof(GammaShade));
+        OnPropertyChanged(nameof(Zoom));
+        OnPropertyChanged(nameof(Light));
         OnPropertyChanged(nameof(WeaponScale));
     }
 }
@@ -953,27 +677,64 @@ public sealed class ImageToolModule : FieldsToolModule
 public sealed class AudioToolModule : FieldsToolModule
 {
     public AudioToolModule(ToolsViewModel page, AudioModule module)
-        : base(page, module)
+        : base(page, module, "sonido")
     {
-        Add("volume", "Volumen general", "El mismo del menú del juego.", 0.05, Percent);
-        Add("snd_musicvolume", "Música", "La música del juego.", 0.05, Percent);
-        Add("voice_enable", "Chat de voz", "Oír y hablar con otros jugadores.");
-        Add("voice_scale", "Volumen de voz", "Qué tan fuerte oyes a los demás.", 0.05, Percent);
+        Volume = Add("volume", "Volumen general", "El mismo del menú del juego.", 0.05, Percent);
+        Music = Add("snd_musicvolume", "Música", "La música del juego.", 0.05, Percent);
+        VoiceOn = Add("voice_enable", "Chat de voz", "Oír y hablar con otros jugadores.");
+        Voice = Add("voice_scale", "Volumen de voz", "Qué tan fuerte oyes a los demás.", 0.05, Percent);
+        Questions =
+        [
+            new("¿Qué quieres oír más?", Option("Como viene", "", (Music, 1), (Voice, 0.7)), Option("Los pasos y ruidos", "Baja la música", (Music, 0.2), (Voice, 0.7)),
+                Option("A mi equipo", "Sube las voces", (Music, 0.4), (Voice, 1)))
+            {
+                Value = () => $"música {Music.Display}, voces {Voice.Display}",
+            },
+            new("¿Qué tan fuerte suena el juego?") { Slider = new EasySlider(Volume, "Bajito", "A tope", 0, 1) },
+            new("¿Quieres oír hablar a los demás?", Option("Sí", "", (VoiceOn, 1)), Option("No", "Quita el chat de voz", (VoiceOn, 0))),
+        ];
     }
 
-    private static string Percent(double v) => $"{v * 100:0} %";
+    public override string PreviewNote => "Esto se nota al jugar";
+    public SettingField Volume { get; }
+    public SettingField Music { get; }
+    public SettingField VoiceOn { get; }
+    public SettingField Voice { get; }
+
+    /// <summary>The three meters of the preview, 0-100.</summary>
+    public double Steps => Volume.Value * 100;
+
+    public double Songs => Volume.Value * Music.Value * 100;
+    public double Voices => VoiceOn.IsOn ? Volume.Value * Voice.Value * 100 : 0;
+
+    protected override void OnDraftChanged()
+    {
+        OnPropertyChanged(nameof(Steps));
+        OnPropertyChanged(nameof(Songs));
+        OnPropertyChanged(nameof(Voices));
+    }
 }
 
 public sealed partial class ControlsToolModule : FieldsToolModule
 {
     public ControlsToolModule(ToolsViewModel page, ControlsModule module)
-        : base(page, module)
+        : base(page, module, "raton")
     {
         RawInput = Add("m_rawinput", "Ratón sin aceleración", "Se mueve igual siempre, sin ayuda de Windows.");
-        Add("sensitivity", "Sensibilidad", "La misma del menú del juego.", 0.05, v => CfgSyntax.FormatNumber(v, 2));
+        Sensitivity = Add("sensitivity", "Sensibilidad", "La misma del menú del juego.", 0.05, v => CfgSyntax.FormatNumber(v, 2));
+        Questions =
+        [
+            new("¿Qué tan rápido giras?") { Slider = new EasySlider(Sensitivity, "Más lento", "Más rápido", 0.5, 8), Help = "El juego viene en 3." },
+            new("¿Ignorar los ajustes de ratón de Windows?", Option("No", "", (RawInput, 0)), Option("Sí", "Se mueve siempre igual", (RawInput, 1))),
+        ];
     }
 
     public SettingField RawInput { get; }
+    public SettingField Sensitivity { get; }
+    public override string PreviewNote => "Así de rápido giras";
+
+    /// <summary>How fast the preview looks around (as the game brings it: 1).</summary>
+    public double Turning => Math.Min(3, Sensitivity.Value / 3);
 
     [ObservableProperty]
     private bool _nullMovement;
@@ -994,7 +755,7 @@ public sealed partial class ControlsToolModule : FieldsToolModule
     protected override void Fill(IReadOnlyDictionary<string, string> values)
     {
         base.Fill(values);
-        NullMovement = values.TryGetValue(ControlsModule.NullMovement, out var nm) && nm == "1";
+        NullMovement = values.TryGetValue(ControlsModule.NullMovement, out var on) && on == "1";
     }
 
     protected override Dictionary<string, string> Draft()
@@ -1005,198 +766,34 @@ public sealed partial class ControlsToolModule : FieldsToolModule
     }
 
     protected override string GameDefault(string key) => key == ControlsModule.NullMovement ? "0" : base.GameDefault(key);
-
-    protected override bool ComputePending() =>
-        Fields.Any(f => f.Text != Effective(f.Name)) || NullMovement != (FileValues.TryGetValue(ControlsModule.NullMovement, out var v) && v == "1");
-}
-
-// ======================================================================= Binds
-
-public sealed record BindActionOption(BindAction Action, string Label, bool NeedsText, string Placeholder)
-{
-    // The themed ComboBox shows the selected item through ToString().
-    public override string ToString() => Label;
-}
-
-public sealed partial class BindRow : ObservableObject
-{
-    private readonly Action _changed;
-
-    public BindRow(string key, BindAction action, string text, Action changed)
-    {
-        Key = key;
-        _action = BindsToolModule.Actions.First(a => a.Action == action);
-        _text = text;
-        _changed = changed;
-    }
-
-    public string Key { get; }
-    public string KeyDisplay => SourceKeys.Display(Key);
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(NeedsText))]
-    private BindActionOption _action;
-
-    [ObservableProperty]
-    private string _text;
-
-    [ObservableProperty]
-    private string _warning = string.Empty;
-
-    public bool NeedsText => Action.NeedsText;
-
-    partial void OnActionChanged(BindActionOption value) => _changed();
-
-    partial void OnTextChanged(string value) => _changed();
-
-    public string Command => new BindEntry(Key, Action.Action, Text.Trim()).Command;
-}
-
-public sealed partial class BindsToolModule : AutoexecToolModule
-{
-    public static readonly IReadOnlyList<BindActionOption> Actions =
-    [
-        new(BindAction.TeamMessage, "Mensaje al equipo", true, "Ej.: Mis back"),
-        new(BindAction.AllMessage, "Mensaje a todos", true, "Ej.: gg"),
-        new(BindAction.ThirdPerson, "Cámara en tercera persona", false, string.Empty),
-        new(BindAction.Command, "Comando", true, "Ej.: disconnect"),
-    ];
-
-    private HashSet<string> _movementKeys = [];
-
-    public BindsToolModule(ToolsViewModel page, BindsModule module)
-        : base(page, module)
-    {
-        _newAction = Actions[0];
-    }
-
-    public override string ShortName => "Teclas";
-    public ObservableCollection<BindRow> Rows { get; } = [];
-    public IReadOnlyList<BindActionOption> ActionOptions => Actions;
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(NewKeyDisplay))]
-    [NotifyCanExecuteChangedFor(nameof(AddBindCommand))]
-    private string _newKey = string.Empty;
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(NewNeedsText), nameof(NewPlaceholder))]
-    [NotifyCanExecuteChangedFor(nameof(AddBindCommand))]
-    private BindActionOption _newAction;
-
-    [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(AddBindCommand))]
-    private string _newText = string.Empty;
-
-    [ObservableProperty]
-    private string _newKeyWarning = string.Empty;
-
-    public string NewKeyDisplay => NewKey.Length == 0 ? "Pulsa una tecla…" : SourceKeys.Display(NewKey);
-    public bool NewNeedsText => NewAction.NeedsText;
-    public string NewPlaceholder => NewAction.Placeholder;
-
-    partial void OnNewKeyChanged(string value)
-    {
-        var k = SourceKeys.Normalize(value);
-        NewKeyWarning = k.Length == 0 ? string.Empty
-            : _movementKeys.Contains(k) ? $"{SourceKeys.Display(k)} se usa para moverte."
-            : Rows.Any(r => r.Key == k) ? $"{SourceKeys.Display(k)} ya hace otra cosa: se cambiará."
-            : string.Empty;
-    }
-
-    /// <summary>Called by the key-capture box with a Source key name.</summary>
-    public void CaptureKey(string key) => NewKey = SourceKeys.IsValid(key) ? SourceKeys.Normalize(key) : string.Empty;
-
-    private bool CanAdd() => NewKey.Length > 0 && (!NewAction.NeedsText || NewText.Trim().Length > 0);
-
-    [RelayCommand(CanExecute = nameof(CanAdd))]
-    private void AddBind()
-    {
-        var existing = Rows.FirstOrDefault(r => r.Key == NewKey);
-        if (existing is not null)
-        {
-            Rows.Remove(existing);
-        }
-
-        Rows.Add(new BindRow(NewKey, NewAction.Action, NewAction.NeedsText ? NewText.Trim() : string.Empty, Changed));
-        NewKey = string.Empty;
-        NewText = string.Empty;
-        Changed();
-    }
-
-    [RelayCommand]
-    private void RemoveBind(BindRow row)
-    {
-        Rows.Remove(row);
-        Changed();
-    }
-
-    public override void Load(AutoexecSnapshot snapshot)
-    {
-        ArgumentNullException.ThrowIfNull(snapshot);
-        _movementKeys = ControlsModule.IsNullMovementActive(snapshot.Document)
-            ? ControlsModule.MovementKeys(snapshot.Document).Values.ToHashSet(StringComparer.OrdinalIgnoreCase)
-            : [];
-        base.Load(snapshot);
-    }
-
-    protected override void Fill(IReadOnlyDictionary<string, string> values)
-    {
-        Rows.Clear();
-        foreach (var (k, command) in values.OrderBy(kv => kv.Key, StringComparer.Ordinal))
-        {
-            var key = BindsModule.KeyOf(k);
-            var entry = BindEntry.FromCommand(key, command);
-            Rows.Add(new BindRow(key, entry.Action, entry.Text, Changed));
-        }
-    }
-
-    protected override Dictionary<string, string> Draft() =>
-        Rows.ToDictionary(r => BindsModule.Prefix + r.Key, r => r.Command, StringComparer.OrdinalIgnoreCase);
-
-    public override IReadOnlyDictionary<string, string> Desired() => Draft();
-
-    protected override bool ComputePending()
-    {
-        var d = Draft();
-        return !AutoexecCatalog.SameSettings(d, FileValues);
-    }
-
-    protected override void OnDraftChanged()
-    {
-        foreach (var r in Rows)
-        {
-            r.Warning = _movementKeys.Contains(r.Key) ? "Esta tecla también se usa para moverte."
-                : r.NeedsText && r.Text.Contains(';', StringComparison.Ordinal) && r.Action.Action != BindAction.Command ? "Quita el «;»: el juego se confunde."
-                : r.Text.Contains('"', StringComparison.Ordinal) ? "No uses comillas."
-                : string.Empty;
-        }
-    }
-
-    protected override void LoadDefaults()
-    {
-        // Binds have no «game values»: the button just clears the draft.
-        Rows.Clear();
-        Changed();
-    }
 }
 
 // ======================================================================= Infected vision
 
-public sealed record VisionFileRow(string Name, string StateText, bool Present);
+public sealed record VisionFileRow(string Name, string StateText);
 
 public sealed partial class InfectedVisionToolModule : ToolModuleViewModel
 {
+    private static readonly InfectedEyes Eyes = new();
+
     public InfectedVisionToolModule(ToolsViewModel page)
-        : base(page)
+        : base(page, "Sin filtro naranja", "filtro")
     {
+        Questions =
+        [
+            new("¿Cómo quieres ver cuando eres infectado?",
+                new EasyOption("Como viene", "Todo se pone naranja", () => HasFilter, () => _ = Restore()),
+                new EasyOption("Sin filtro", "Los colores normales del mapa", () => !HasFilter, () => _ = RemoveFilter()))
+            {
+                Help = "Solo cambia lo que ves tú. Se aplica al momento y se puede deshacer.",
+            },
+        ];
     }
 
     public override string Id => "vision";
-    public override string Name => "Sin filtro naranja";
-    public override string Summary => "Juega como infectado con los colores normales.";
-    public override string Glyph => "";
-    public override bool IsAutoexecModule => false;
+    public override string Summary => "Juega como infectado con los colores normales del mapa.";
+    public override string PreviewNote => "Así ves siendo infectado";
+    public override ISceneGuest? Guest => HasFilter ? Eyes : null;
 
     public ObservableCollection<VisionFileRow> Files { get; } = [];
 
@@ -1207,20 +804,24 @@ public sealed partial class InfectedVisionToolModule : ToolModuleViewModel
     private string _detail = string.Empty;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasFilter), nameof(Guest))]
     [NotifyCanExecuteChangedFor(nameof(RemoveFilterCommand), nameof(RestoreCommand))]
     private InfectedVisionState _visionState;
 
     [ObservableProperty]
     private string _modsNote = string.Empty;
 
-    public bool CanRemove => VisionState is InfectedVisionState.Original or InfectedVisionState.Partial;
-    public bool CanRestore => VisionState is InfectedVisionState.FilterRemoved or InfectedVisionState.Partial;
+    public bool HasFilter => VisionState != InfectedVisionState.FilterRemoved;
+
+    private bool CanRemove => VisionState is InfectedVisionState.Original or InfectedVisionState.Partial;
+
+    private bool CanRestore => VisionState is InfectedVisionState.FilterRemoved or InfectedVisionState.Partial;
 
     [RelayCommand(CanExecute = nameof(CanRemove))]
-    private Task RemoveFilter() => Page.SetVisionAsync(remove: true);
+    private Task RemoveFilter() => CanRemove ? Page.SetVisionAsync(remove: true) : Task.CompletedTask;
 
     [RelayCommand(CanExecute = nameof(CanRestore))]
-    private Task Restore() => Page.SetVisionAsync(remove: false);
+    private Task Restore() => CanRestore ? Page.SetVisionAsync(remove: false) : Task.CompletedTask;
 
     public void Show(InfectedVisionStatus status)
     {
@@ -1230,24 +831,19 @@ public sealed partial class InfectedVisionToolModule : ToolModuleViewModel
         Files.Clear();
         foreach (var t in status.Tables)
         {
-            Files.Add(new VisionFileRow(t.Name,
-                t.Present ? "Original" : t.RenamedPath is { } r ? $"Apartado: {System.IO.Path.GetFileName(r)}" : "No existe",
-                t.Present));
+            Files.Add(new VisionFileRow(t.Name, t.Present ? "Original" : t.RenamedPath is { } r ? $"Apartado: {System.IO.Path.GetFileName(r)}" : "No existe"));
         }
 
         (StateText, Tone, Detail) = status.State switch
         {
-            InfectedVisionState.Original => ("Con filtro", ToolTone.Dim, "El juego pinta todo de naranja cuando eres infectado."),
-            InfectedVisionState.FilterRemoved => ("Sin filtro", ToolTone.Ok, "Ves los colores normales del mapa."),
+            InfectedVisionState.Original => ("Como viene", ToolTone.Dim, "El juego pinta todo de naranja cuando eres infectado."),
+            InfectedVisionState.FilterRemoved => ("Quitado", ToolTone.Ok, "Ves los colores normales del mapa."),
             InfectedVisionState.Partial => ("A medias", ToolTone.Warn, "Quítalo otra vez o vuelve al original para arreglarlo."),
             _ => ("No disponible", ToolTone.Warn, "Al juego le faltan estos archivos. Verifícalo en Steam."),
         };
-        ModsNote = status.ModsOverriding.Count > 0
-            ? "Uno de tus mods también cambia estos colores, y manda el mod."
-            : string.Empty;
-        SetOn(status.State == InfectedVisionState.FilterRemoved);
-        OnPropertyChanged(nameof(CanRemove));
-        OnPropertyChanged(nameof(CanRestore));
+        ModsNote = status.ModsOverriding.Count > 0 ? "Uno de tus mods también cambia estos colores, y manda el mod." : string.Empty;
+        SetOn(!HasFilter);
+        RefreshQuestions();
     }
 
     public override void DiscardDraft()

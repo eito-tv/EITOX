@@ -58,22 +58,23 @@ public static class PixelWipe
     }
 }
 
-/// <summary>The edge of «Jugar»: the rainbow in blocks, that run around the button while <see cref="Running"/>.</summary>
+/// <summary>The edge of «Jugar»: a rainbow in blocks that never stops going round, and hurries while <see cref="Running"/>.</summary>
 public sealed class RainbowEdge : PixelElement
 {
     public static readonly DependencyProperty RunningProperty = DependencyProperty.Register(nameof(Running), typeof(bool), typeof(RainbowEdge),
-        new PropertyMetadata(false, (d, _) => ((RainbowEdge)d).UpdateClock()));
+        new PropertyMetadata(false));
 
     /// <summary>Times the rainbow goes round the button, so the top and the bottom look the same.</summary>
     private const int Turns = 2;
 
-    /// <summary>Blocks it advances in each frame.</summary>
-    private const int Speed = 3;
+    /// <summary>Seconds for a whole turn: at rest, and with the pointer on it.</summary>
+    private const double Calm = 4, Hurried = 1.4;
 
     private static readonly Brush[] Colors =
         [PixelArt.Paint("#FF4D5E"), PixelArt.Paint("#FF8A3D"), PixelArt.Paint("#FFC93D"), PixelArt.Paint("#3DDC84"), PixelArt.Paint("#00E5FF"), PixelArt.Paint("#4D9DFF"), PixelArt.Paint("#8B7BFF"), PixelArt.Paint("#FF5CC8")];
 
-    private int _tick;
+    /// <summary>How far round it is (0-1).</summary>
+    private double _turn;
 
     /// <summary>The pointer or the keyboard is on the button.</summary>
     public bool Running
@@ -82,11 +83,11 @@ public sealed class RainbowEdge : PixelElement
         set => SetValue(RunningProperty, value);
     }
 
-    protected override bool Moves => Running;
+    protected override bool Moves => true;
 
     protected override void Advance()
     {
-        _tick++;
+        _turn = (_turn + (1 / ((Running ? Hurried : Calm) * PixelClock.FramesPerSecond))) % 1;
         InvalidateVisual();
     }
 
@@ -108,9 +109,10 @@ public sealed class RainbowEdge : PixelElement
 
         // The last column and row reach the edge even when the button is not a whole number of blocks.
         var (right, bottom) = (ActualWidth - block, ActualHeight - block);
+        var start = (int)(_turn * total);
         for (var n = 0; n < total; n++)
         {
-            var color = Colors[PixelArt.Wrap(n - (_tick * Speed), total) * Colors.Length * Turns / total % Colors.Length];
+            var color = Colors[PixelArt.Wrap(n - start, total) * Colors.Length * Turns / total % Colors.Length];
             var corner = n < columns ? new Point(n * block, 0)
                 : n < columns + rows ? new Point(right, (n - columns) * block)
                 : n < (2 * columns) + rows ? new Point(right - ((n - columns - rows) * block), bottom)

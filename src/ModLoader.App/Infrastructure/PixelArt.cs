@@ -72,10 +72,19 @@ public static class PixelClock
         get;
         set
         {
+            if (field == value)
+            {
+                return;
+            }
+
             field = value;
             Update();
+            PausedChanged?.Invoke();
         }
     }
+
+    /// <summary>For what has a rhythm of its own (the living scenes).</summary>
+    public static event Action? PausedChanged;
 
     public static void Add(Action tick)
     {

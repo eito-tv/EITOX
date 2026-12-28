@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using ModLoader.App.Infrastructure;
 using System.Diagnostics;
 using System.IO;
+using System.Windows.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ModLoader.Backup;
@@ -12,12 +13,19 @@ using ModLoader.Services.Sounds;
 
 namespace ModLoader.App.ViewModels;
 
+/// <summary>A moment of the game the player can go back to.</summary>
+public sealed record Moment(BackupSet Set, bool IsLatest)
+{
+    public string When { get; } = HomeViewModel.When(Set.CreatedAt.LocalDateTime);
+    public string What { get; } = Set.IsBaseline ? "Como estaba antes de EITOX" : $"Antes de «{Set.Change}»";
+}
+
 public sealed partial class GameViewModel(AppState state) : PageViewModel(state)
 {
-    public override string Title => "Copias y papelera";
+    public override string Title => "Volver atrás";
     public override string Glyph => "";
 
-    public ObservableCollection<BackupSet> Backups { get; } = [];
+    public ObservableCollection<Moment> Moments { get; } = [];
     public ObservableCollection<TrashItem> Trash { get; } = [];
 
     [ObservableProperty]
@@ -30,12 +38,7 @@ public sealed partial class GameViewModel(AppState state) : PageViewModel(state)
     [NotifyCanExecuteChangedFor(nameof(RestoreTrashCommand), nameof(PurgeTrashCommand))]
     private TrashItem? _selectedTrash;
 
-    [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(RestoreBackupCommand))]
-    private BackupSet? _selectedBackup;
-
     private bool HasTrashSelected => SelectedTrash is not null;
-    private bool HasBackupSelected => SelectedBackup is not null;
 
     public override Task OnShownAsync() => RefreshAsync();
 
@@ -50,10 +53,10 @@ public sealed partial class GameViewModel(AppState state) : PageViewModel(state)
         var data = await Task.Run(Gather);
         GamePath = data.GamePath;
         MountText = data.MountText;
-        Backups.Clear();
+        Moments.Clear();
         foreach (var b in data.Backups)
         {
-            Backups.Add(b);
+            Moments.Add(new Moment(b, Moments.Count == 0));
         }
 
         Trash.Clear();
@@ -77,11 +80,11 @@ public sealed partial class GameViewModel(AppState state) : PageViewModel(state)
         {
             var m = gs.Engine.GetMountState();
             mountText = m.IsMounted ? $"Mods puestos: {m.ModIds.Count}, en {PathDisplay.Exact(gs.Engine.MountDir)}\\{InstallEngine.PakName} (línea «Game {InstallEngine.MountFolderName}» en gameinfo.txt)."
-                : m.IsInconsistent ? "El paquete quedó a medias: míralo en «Revisión»."
+                : m.IsInconsistent ? "El paquete quedó a medias: míralo en «Arreglar»."
                 : "Sin mods puestos.";
             if (m.MarksLost)
             {
-                mountText += "\nOtro programa tocó el paquete: se arregla en «Revisión».";
+                mountText += "\nOtro programa tocó el paquete: se arregla en «Arreglar».";
             }
 
             var audit = gs.Engine.AuditGameInfo();
@@ -93,7 +96,7 @@ public sealed partial class GameViewModel(AppState state) : PageViewModel(state)
 
             if (audit.HasModLoaderLeftovers)
             {
-                mountText += "\nHay restos de una versión anterior de EITOX: se limpian en «Revisión».";
+                mountText += "\nHay restos de una versión anterior de EITOX: se limpian en «Arreglar».";
             }
 
             if (backups.FirstOrDefault(b => b.IsBaseline && b.Entries.Any(e => e.OriginalPath.EndsWith("gameinfo.txt", StringComparison.OrdinalIgnoreCase))) is { } original)
@@ -206,16 +209,13 @@ public sealed partial class GameViewModel(AppState state) : PageViewModel(state)
         Status = "✓ Left 4 Dead 2 quedó como antes de EITOX.";
     });
 
-    [RelayCommand(CanExecute = nameof(HasBackupSelected))]
-    private Task RestoreBackup() => RunAsync("Volviendo a la copia", async () =>
+    [RelayCommand]
+    private Task RestoreBackup(Moment moment) => RunAsync("Volviendo a ese momento", async () =>
     {
-        if (SelectedBackup is not { } set)
-        {
-            return;
-        }
-
+        ArgumentNullException.ThrowIfNull(moment);
+        var set = moment.Set;
         var files = string.Join(", ", set.Entries.Select(e => Path.GetFileName(e.OriginalPath)).Distinct(StringComparer.OrdinalIgnoreCase));
-        if (!Dialogs.Confirm("Volver a esta copia", $"Tu juego queda como estaba el {set.CreatedAt:g}. Antes se guarda una copia de cómo está ahora.{Environment.NewLine}{Environment.NewLine}Cambia: {files}.", danger: true))
+        if (!Dialogs.Confirm("Volver a este momento", $"Tu juego queda como estaba: {moment.When}. Antes se guarda una copia de cómo está ahora.{Environment.NewLine}{Environment.NewLine}Cambia: {files}.", danger: true))
         {
             return;
         }
@@ -224,7 +224,7 @@ public sealed partial class GameViewModel(AppState state) : PageViewModel(state)
         await State.ReloadLibraryAsync();
         await RefreshAsync();
         ResultSound = UiSound.Heal;
-        Status = "✓ Volviste a esa copia.";
+        Status = "✓ Tu juego volvió a ese momento.";
     });
 
     [RelayCommand(CanExecute = nameof(HasTrashSelected))]
@@ -256,19 +256,51 @@ public sealed partial class GameViewModel(AppState state) : PageViewModel(state)
     });
 }
 
+/// <summary>One of the things the check-up looks at, with its tick.</summary>
+public sealed record CheckLine(string Text, Tone Tone)
+{
+    public string Glyph => Tone == Tone.Good ? "\uE73E" : "\uE7BA";
+}
+
+/// <summary>What the player notices, in their words, and what EITOX does about it.</summary>
+public sealed record Symptom(string Sprite, string Title, string Help, ICommand Command);
+
+/// <summary>«Arreglar»: looks at the game by itself and offers what to do; the player only has to press.</summary>
 public sealed partial class DiagnosticsViewModel(AppState state) : PageViewModel(state)
 {
-    public override string Title => "Revisión";
-    public override string Glyph => "";
+    private static readonly (HealthArea Area, string Fine, string Wrong)[] Looked =
+    [
+        (HealthArea.Game, "El juego encuentra lo que necesita", "Al juego le falta o le sobra algo"),
+        (HealthArea.Package, "Tus mods están en su sitio", "Tus mods no están bien puestos"),
+        (HealthArea.Mods, "Ningún mod está dañado", "Un mod puede dar problemas"),
+        (HealthArea.Changes, "Ningún cambio quedó a medias", "Un cambio quedó a medias"),
+        (HealthArea.Computer, "Tu PC tiene espacio y permisos", "Tu PC necesita algo"),
+        (HealthArea.Crashes, "El juego no se ha cerrado solo", "El juego se cerró solo"),
+    ];
 
+    public override string Title => "Arreglar";
+    public override string Glyph => "";
+
+    /// <summary>What has to be fixed.</summary>
     public ObservableCollection<DiagnosticIssue> Issues { get; } = [];
 
-    [ObservableProperty]
-    private string _headline = "Revisa tu juego";
+    /// <summary>Good to know, nothing to do: folded, so a healthy game does not look ill.</summary>
+    public ObservableCollection<DiagnosticIssue> Notes { get; } = [];
 
-    /// <summary>What the page shows instead of a list: analysing, all good, no game, or nothing yet.</summary>
+    public ObservableCollection<CheckLine> Checks { get; } = [];
+
+    /// <summary>«O dime qué te pasa»; another one is another line in <see cref="RepairViewModel"/>.</summary>
+    public IReadOnlyList<Symptom> Symptoms { get; init; } = [];
+
     [ObservableProperty]
-    private string _stateText = "EITOX busca fallos y te dice cómo arreglarlos.";
+    private string _headline = "¿Algo anda mal?";
+
+    /// <summary>Under the headline: looking, all good, no game.</summary>
+    [ObservableProperty]
+    private string _stateText = "EITOX lo busca y te ayuda a arreglarlo.";
+
+    [ObservableProperty]
+    private string _notesText = string.Empty;
 
     [ObservableProperty]
     private bool _isHealthy;
@@ -278,46 +310,65 @@ public sealed partial class DiagnosticsViewModel(AppState state) : PageViewModel
     [NotifyPropertyChangedFor(nameof(HealthTone))]
     private double _health;
 
+    private DateTime _lastLook;
+
     public Tone HealthTone => Health >= 70 ? Tone.Good : Health >= 40 ? Tone.Warn : Tone.Bad;
 
-    public override Task OnShownAsync() => Issues.Count == 0 ? Analyze() : Task.CompletedTask;
+    /// <summary>Something is wrong with the package of mods.</summary>
+    public bool PackageIsWrong => Issues.Any(i => i.Area == HealthArea.Package);
+
+    /// <summary>Looks on arrival, but not again each time the player comes and goes.</summary>
+    public override Task OnShownAsync() => IsBusy || DateTime.UtcNow - _lastLook < TimeSpan.FromMinutes(2) ? Task.CompletedTask : Analyze();
 
     [RelayCommand]
     private Task Analyze() => RunAsync("Revisando tu juego", async () =>
     {
         if (!State.GameFound)
         {
-            StateText = "Indica dónde está la carpeta del juego en «Ajustes».";
+            StateText = "Dinos dónde está la carpeta del juego en «Ajustes».";
             Headline = "No encuentro Left 4 Dead 2";
             return;
         }
 
-        StateText = "Buscando fallos en el juego y en tus mods…";
+        Headline = "Revisando tu juego…";
+        StateText = "Miramos el juego y tus mods. No se cambia nada.";
         IsHealthy = false;
         // One fresh scan, shared by the library page and the diagnosis (files may have changed outside ModLoader).
         await State.ReloadLibraryAsync();
         var library = State.Mods;
         var report = await Task.Run(() => Context.RequireGame().Diagnostics.Run(library));
+        Show(report);
+        _lastLook = DateTime.UtcNow;
+    });
+
+    private void Show(DiagnosticReport report)
+    {
         Issues.Clear();
+        Notes.Clear();
         foreach (var i in report.Issues.OrderByDescending(i => i.Severity))
         {
-            Issues.Add(i);
+            (i.Severity == Severity.Info ? Notes : Issues).Add(i);
+        }
+
+        Checks.Clear();
+        foreach (var (area, fine, wrong) in Looked)
+        {
+            var worst = report.Worst(area);
+            Checks.Add(new CheckLine(worst == Severity.Info ? fine : wrong, worst switch { Severity.Error => Tone.Bad, Severity.Warning => Tone.Warn, _ => Tone.Good }));
         }
 
         IsHealthy = report.Healthy;
-        var errors = report.Issues.Count(i => i.Severity == Severity.Error);
-        var warnings = report.Issues.Count(i => i.Severity == Severity.Warning);
-        Health = Math.Max(10, 100 - (25 * errors) - (10 * warnings));
-        Headline = (errors, warnings) switch
+        var errors = Issues.Count(i => i.Severity == Severity.Error);
+        Health = Math.Max(10, 100 - (25 * errors) - (10 * (Issues.Count - errors)));
+        Headline = Issues.Count switch
         {
-            (0, 0) => "Tu juego está sano",
-            (0, 1) => "1 cosa por revisar",
-            (0, _) => $"{warnings} cosas por revisar",
-            (1, _) => "1 problema que arreglar",
-            _ => $"{errors} problemas que arreglar",
+            0 => "Tu juego está sano",
+            1 => "Encontramos 1 cosa",
+            _ => $"Encontramos {Issues.Count} cosas",
         };
-        StateText = Issues.Count == 0 ? "No hay nada que arreglar." : string.Empty;
-    });
+        StateText = Issues.Count == 0 ? "No hay nada que arreglar. ¡A jugar!" : "Están aquí abajo, con lo que puedes hacer.";
+        NotesText = Notes.Count == 0 ? string.Empty : $"Para que lo sepas ({Notes.Count})";
+    }
 
     [RelayCommand]
     private Task Repair(DiagnosticIssue issue) => RunAsync("Reparando", async () =>

@@ -4,22 +4,19 @@ using System.Windows.Media;
 namespace ModLoader.App.Infrastructure;
 
 /// <summary>
-/// A place of the campaigns, alive: the top of every page and the wall of Inicio. The pictures are layers of
+/// A place of the campaigns, alive: the top of every page but Inicio. The pictures are layers of
 /// Assets/Pixel/escenas (made by scripts/arte/refugio.py), drawn from back to front, so what flies passes behind the
-/// buildings. No characters nor infected (DU7): the most you will see is a pair of eyes in the dark.
+/// buildings. No characters nor infected (DU7).
 /// </summary>
 public sealed class PixelScene : PixelElement
 {
-    /// <summary>The wall of Inicio fills the width it is given, held by its right side (the door is there); the other places have their own size.</summary>
-    public const string Wall = "inicio";
-
     public static readonly DependencyProperty PlaceProperty = DependencyProperty.Register(nameof(Place), typeof(string), typeof(PixelScene),
         new FrameworkPropertyMetadata(string.Empty, FrameworkPropertyMetadataOptions.AffectsMeasure | FrameworkPropertyMetadataOptions.AffectsRender));
 
-    private const int SceneWidth = 320, SceneTall = 44, WallWidth = 928, WallTall = 116;
+    private const int SceneWidth = 320, SceneTall = 44;
 
     private static readonly Brush Vapor = PixelArt.Paint("#E3B48F"), Rain = PixelArt.Paint("#516A7B"), Glow = PixelArt.Paint("#D9F27A"), GlowDim = PixelArt.Paint("#7D9A45"),
-        SignOff = PixelArt.Paint("#4F3D1C"), WetPaint = PixelArt.Paint("#9EA3A8"), Dust = PixelArt.Paint("#8E6765"), Eyes = PixelArt.Paint("#FFD27A"), Dark = PixelArt.Paint("#05070D");
+        SignOff = PixelArt.Paint("#4F3D1C");
 
     /// <summary>Where each crow flies: behind the first one, and height.</summary>
     private static readonly (int Behind, int Y)[] Flock = [(0, 17), (10, 14), (13, 21), (24, 17), (31, 23), (44, 15)];
@@ -40,7 +37,7 @@ public sealed class PixelScene : PixelElement
     protected override Size MeasureOverride(Size availableSize)
     {
         var pixel = PixelArt.Snap(this, PixelArt.DefaultPixel);
-        return Place is "" or Wall ? default : new Size(SceneWidth * pixel, SceneTall * pixel);
+        return Place.Length == 0 ? default : new Size(SceneWidth * pixel, SceneTall * pixel);
     }
 
     protected override void OnRender(DrawingContext drawingContext)
@@ -71,17 +68,7 @@ public sealed class PixelScene : PixelElement
     internal void Draw(DrawingContext context, int t)
     {
         var pixel = PixelArt.Snap(this, PixelArt.DefaultPixel);
-        if (Place == Wall)
-        {
-            var device = VisualTreeHelper.GetDpi(this).DpiScaleX;
-            var left = Math.Round((ActualWidth - (WallWidth * pixel)) * device) / device;
-            // A little below the top: the red lamp has to be seen whole.
-            var top = -Math.Clamp(WallTall - (int)(ActualHeight / pixel), 0, 4) * pixel;
-            DrawWall(new Canvas(context, pixel, left, top), t);
-            return;
-        }
-
-        var on = new Canvas(context, pixel, 0, 0);
+        var on = new Canvas(context, pixel);
         var lights = t / 6 % 4;
         switch (Place)
         {
@@ -165,67 +152,6 @@ public sealed class PixelScene : PixelElement
         on.Picture("escenas/velo");
     }
 
-    /// <summary>The safe room wall. Something knocks at the door and looks in, and someone lives in the bin.</summary>
-    private static void DrawWall(Canvas on, int t)
-    {
-        on.Picture("escenas/inicio");
-        if (t % 420 is 300 or 303 or (> 305 and < 380))
-        {
-            on.Picture("escenas/inicio-ventana");
-        }
-
-        // The paint of the X is still wet.
-        var drip = t % 130;
-        if (drip is > 24 and < 66)
-        {
-            on.Box(794, drip < 34 ? 55 : Math.Min(86, 55 + ((drip - 34) * (drip - 34) / 6)), 1, 2, WetPaint);
-        }
-
-        var scene = t % 380;
-        var knock = scene is >= 60 and < 72 ? scene - 60 : scene is >= 92 and < 100 ? scene - 92 : -1;
-        if (knock >= 0 && knock % 4 < 2)
-        {
-            on.Box(847, 20, 39, 68, Dark);
-            on.Picture("escenas/inicio-puerta", x: knock % 4 == 0 ? 848 : 846, y: 20);
-        }
-
-        for (var n = 0; scene is >= 60 and < 118 && n < 12; n++)
-        {
-            // Dust from the frame of the door, a little with each knock.
-            var age = scene - 60 - (n * 3);
-            if (age is >= 0 and < 22)
-            {
-                on.Box(848 + (n * 17 % 36), 19 + (age * age / 6), 1, 1, Dust);
-            }
-        }
-
-        var lid = scene is >= 236 and < 300 ? Math.Min(3, Math.Min(scene - 235, 300 - scene)) : 0;
-        if (lid > 0)
-        {
-            on.Picture("escenas/inicio-tapa", 3, lid - 1, 580, 59);
-        }
-
-        // A tired lamp: two short failures every few seconds. What looks at you shines in the dark.
-        if (t % 74 is 40 or 42 or 43)
-        {
-            on.Picture("escenas/inicio-sombra");
-        }
-
-        if (scene is >= 122 and < 190 and not (150 or 151 or 170))
-        {
-            var side = scene is >= 134 and < 146 ? -1 : 0;
-            on.Box(862 + side, 31, 2, 2, Eyes);
-            on.Box(867 + side, 31, 2, 2, Eyes);
-        }
-
-        if (lid == 3 && scene is not (262 or 263))
-        {
-            var side = scene < 250 ? 0 : scene < 276 ? 5 : -4;
-            on.Box(594 + side, 64, 2, 2, Eyes);
-            on.Box(600 + side, 64, 2, 2, Eyes);
-        }
-    }
-
     /// <summary>Art pixels the train has gone: 5 s stopped, it speeds up, runs, brakes, and four whole pictures later it stops.</summary>
     private static int Train(int t)
     {
@@ -237,15 +163,15 @@ public sealed class PixelScene : PixelElement
     private static int Wave(int t, double slow, int size) => (int)Math.Round(size * Math.Sin(t / slow));
 
     /// <summary>Draws in art pixels.</summary>
-    private readonly struct Canvas(DrawingContext context, double pixel, double left, double top)
+    private readonly struct Canvas(DrawingContext context, double pixel)
     {
         public void Picture(string name, int frames = 1, int frame = 0, int x = 0, int y = 0)
         {
             var art = PixelArt.Load(name, frames)[frame];
-            context.DrawImage(art, new Rect(left + (x * pixel), top + (y * pixel), art.PixelWidth * pixel, art.PixelHeight * pixel));
+            context.DrawImage(art, new Rect(x * pixel, y * pixel, art.PixelWidth * pixel, art.PixelHeight * pixel));
         }
 
         public void Box(int x, int y, int width, int height, Brush brush) =>
-            context.DrawRectangle(brush, null, new Rect(left + (x * pixel), top + (y * pixel), width * pixel, height * pixel));
+            context.DrawRectangle(brush, null, new Rect(x * pixel, y * pixel, width * pixel, height * pixel));
     }
 }

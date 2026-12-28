@@ -12,6 +12,9 @@ public partial class MainWindow : Window
     /// <summary>Below this width the navigation rail shows icons only and the library folds its filters.</summary>
     private const double CompactWidth = 1300;
 
+    /// <summary>The menu with its names (244) and the page as wide as the smallest window leaves it (1024 minus the folded menu).</summary>
+    private const double RailWidth = 244 + 1024 - 72;
+
     public MainWindow()
     {
         InitializeComponent();
@@ -42,16 +45,23 @@ public partial class MainWindow : Window
                 UpdateClock();
             }
         };
-        var inside = new TaskCompletionSource();
-        Door.Opening += (_, _) =>
+        vm.State.PropertyChanged += (_, e) =>
         {
-            DoorText.Visibility = Visibility.Collapsed;
-            StartMusic(vm.State);
+            if (e.PropertyName == nameof(AppState.Reading) && vm.State.Reading is { Total: > 0 } reading)
+            {
+                ShowReading(reading);
+            }
         };
+        var inside = new TaskCompletionSource();
+        // Behind the closed door the page waits hidden: nothing moves there, and it is laid out before anybody sees it.
+        PageHost.Visibility = Visibility.Hidden;
+        Door.Unlocked += (_, _) => PageHost.Visibility = Visibility.Visible;
+        Door.Opening += (_, _) => HideDoorText(true);
         Door.Entered += (_, _) =>
         {
-            StartMusic(vm.State);
+            PageHost.Visibility = Visibility.Visible;
             ((System.Windows.Controls.Panel)Entrance.Parent)?.Children.Remove(Entrance);
+            Infrastructure.MusicPlayer.Current.Enter();
             inside.TrySetResult();
         };
         vm.PropertyChanged += (_, e) =>
@@ -59,7 +69,8 @@ public partial class MainWindow : Window
             if (e.PropertyName == nameof(MainViewModel.IsLoading) && !vm.IsLoading)
             {
                 DoorStatus.Text = vm.State.GameFound ? "¡Todo listo!" : "Bienvenido";
-                DoorBar.Visibility = Visibility.Hidden;
+                DoorBar.IsIndeterminate = false;
+                DoorBar.Value = DoorBar.Maximum;
                 vm.Entrance = FrozenDoor is null ? inside.Task : Task.CompletedTask;
                 if (FrozenDoor is null && vm.State.Context.Settings.ShouldAskMotion(SystemParameters.ClientAreaAnimation))
                 {
@@ -81,12 +92,25 @@ public partial class MainWindow : Window
         };
     }
 
+    internal void ShowReading(Library.ScanProgress reading)
+    {
+        DoorStatus.Text = $"Revisando tus mods… {reading.Done} de {reading.Total}";
+        DoorBar.IsIndeterminate = false;
+        DoorBar.Maximum = reading.Total;
+        DoorBar.Value = reading.Done;
+    }
+
+    internal void HideDoorText(bool hide)
+    {
+        DoorText.Visibility = hide ? Visibility.Collapsed : Visibility.Visible;
+        PageHost.Visibility = hide ? Visibility.Visible : PageHost.Visibility;
+    }
+
     /// <summary>The question written on the closed door, in place of the progress. The door does not open until it has an answer.</summary>
     internal void AskMotion(bool ask)
     {
         MotionQuestion.Visibility = ask ? Visibility.Visible : Visibility.Collapsed;
-        DoorStatus.Visibility = ask ? Visibility.Collapsed : Visibility.Visible;
-        DoorBar.Visibility = ask ? Visibility.Collapsed : Visibility.Hidden;
+        DoorStatus.Visibility = DoorBar.Visibility = ask ? Visibility.Collapsed : Visibility.Visible;
         DoorText.IsHitTestVisible = ask;
         if (ask)
         {
@@ -108,15 +132,6 @@ public partial class MainWindow : Window
     /// <summary>The door, for the screenshot mode: it waits, still, until someone calls <see cref="Views.DoorScreen.Skip"/>.</summary>
     internal Views.DoorScreen? FrozenDoor => RememberPlacement ? null : Door;
 
-    /// <summary>The music comes out of the safe room when its door opens. Not in the screenshot mode.</summary>
-    private void StartMusic(AppState state)
-    {
-        if (FrozenDoor is null)
-        {
-            Infrastructure.MusicPlayer.Current.Start(state);
-        }
-    }
-
     private void UpdateClock()
     {
         Infrastructure.PixelClock.Paused = WindowState == WindowState.Minimized || DataContext is MainViewModel { State.GameRunning: true };
@@ -132,7 +147,9 @@ public partial class MainWindow : Window
     {
         if (DataContext is MainViewModel vm)
         {
-            vm.State.IsCompact = ActualWidth / Infrastructure.UiPrefs.Current.Scale < CompactWidth;
+            var width = ActualWidth / Infrastructure.UiPrefs.Current.Scale;
+            vm.State.IsCompact = width < CompactWidth;
+            vm.State.IsRailTight = width < RailWidth;
         }
     }
 
@@ -161,6 +178,7 @@ public partial class MainWindow : Window
     protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
     {
         base.OnClosing(e);
+        Infrastructure.MusicPlayer.Current.Stop();
         if (RememberPlacement && DataContext is MainViewModel vm)
         {
             SavePlacement(vm.State.Context);
