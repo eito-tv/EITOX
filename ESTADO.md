@@ -3,6 +3,7 @@
 *Actualizado: 2026-12-27*
 
 ## Última sesión
+- **2026-12-27 · Sprays en dos clics** (#17, rama `feat/spray-rapido`): «Guardar y equipar» guarda el spray y lo deja puesto; sin nombre pone uno libre (DU27). Corregidos los nombres con acentos o reservados y un spray ajeno que iba a la papelera sin preguntar. `dotnet test` 622/622. Falta la revisión de Juan y verlo en una partida. Detalle en [docs/cambios.md](docs/cambios.md).
 - **2026-12-27 · Cabos sueltos** (rama `fix/cabos-sueltos`): la CLI ya no se cae con un archivo abierto por otro programa, `SteamLocator` tolera un registro que no se puede leer, README corregido y ramas fusionadas archivadas (DU25). `dotnet test` 606/606. Detalle en [docs/cambios.md](docs/cambios.md).
 - **2026-12-27 · Una sola copia de EITOX en el equipo de Eito** (fuera de git): `EITOX.exe` en el Escritorio, edición completa de `main` (0.6.0-beta.3, `8b45fd5`), que se renueva con `C:\Proyectos\EITOX\actualizar-escritorio.ps1`. Retiradas a la Papelera las compilaciones e instaladores anteriores y la beta.2 instalada; sin tocar los datos. `dotnet test` 605/605. Detalle en [docs/MOVES_LOG.md](docs/MOVES_LOG.md).
 - **2026-12-22 · Kit de la sesión con jugadores al día** (DU19, rama `docs/kit-sesion`): `main` (la beta.3 publicada) y la piel sobre beta.3, las dos en edición Beta, con las 7 tareas ya posibles; el kit del día 16 tenía fallos y no debe usarse. En la piel, el botón de las tarjetas ya no sale cortado a 125 %. Falta reclutar de 3 a 5 jugadores. Detalle en [docs/cambios.md](docs/cambios.md).
@@ -47,12 +48,12 @@ Comprobado el 2026-12-27 en un juego de prueba, con el video ya convertido: sin 
 
 ## Versión
 - En `main`: **0.6.0-beta.3** (beta.2 más créditos, Narrador, redes, barra lateral y Configuración: #76 y #82–#86), con la auditoría, las correcciones, el rendimiento y la concha renovada ya integrados (#49, #48, #47, #50). Respaldo previo a esa tanda: tag `pre-mejoras` (= `4c696ae`). Detalle en [docs/auditorias/auditoria-2026-11-13.md §6](docs/auditorias/auditoria-2026-11-13.md) y [docs/planes/plan-mejoras-2026-11-13.md](docs/planes/plan-mejoras-2026-11-13.md).
-- `dotnet test`: 606/606 (2026-12-27, rama `fix/cabos-sueltos` sobre `8b45fd5`).
+- `dotnet test`: 622/622 (2026-12-27, rama `feat/spray-rapido` sobre `9020081`).
 - Publicada (instalador entregado a usuarios): **0.6.0-beta.3** (2026-12-21, beta para testers), etiqueta `v0.6.0-beta.3`. Instalador y su SHA-256 en `..\_archive-ModLoader\2026-12-21_release-v0.6.0-beta.3\`. Para volver atrás: 0.6.0-beta.2, en `..\_archive-ModLoader\2026-12-12_release-v0.6.0-beta.2\`.
 - Ramas: en GitHub quedan `main`, `feat/piel-refugio` (#90), `poc/medicion` y `poc/refugio-minimalista` (2026-12-27), más las de los PR que se abran. Las ya fusionadas se guardaron como etiquetas `archivo/<rama>` antes de borrarlas (`git checkout -b <rama> archivo/<rama>` las recupera); `fix/activar-mods-versus` se borró sin etiqueta porque ya está dentro de `main`.
 
 ## Issue #15 — checklist de la v0.6.0
-- **Abiertas:** #13 (F-6, rutas y secretos en el historial), #17 (Sprays: de imagen a spray en 2 clics), #18 (constructor de autoexec) y #35 (pruebas manuales antes del release).
+- **Abiertas:** #13 (F-6, rutas y secretos en el historial), #17 (Sprays: de imagen a spray en 2 clics; hecho en `feat/spray-rapido`, falta verlo en una partida), #18 (constructor de autoexec) y #35 (pruebas manuales antes del release).
 - **Cerradas:** #6 (H-3), #7 (H-1), #8 (H-2), #9 (H-6), #10 (H-7), #11 (N-1, límite del paquete Versus, en #70), #12 (H-14, carpeta de datos), #14 (F-8), #16 (limpieza de la interfaz) y #26.
 
 ## Siguiente paso: cerrar la v0.6.0
