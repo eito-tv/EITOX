@@ -16,7 +16,7 @@ Antes de empezar
 Qué probar
 ----------
 1. Sprays: crea un spray con una imagen (arrastrar, pegar o hacer clic), prueba «Eliminar fondo», texto, marco y
-   «Fondo»; guárdalo y pulsa «Equipar en el juego». La primera vez que uses «Eliminar fondo», EITOX te pedirá
+   «Fondo»; pulsa «Guardar y equipar» y ya es tu spray al abrir el juego. La primera vez que uses «Eliminar fondo», EITOX te pedirá
    descargar un modelo de IA de 176 MB (una sola vez; tus imágenes nunca salen de tu PC).
 2. ModLoader: marca mods de tu biblioteca y pulsa «Crear e instalar» para jugarlos en Versus.
 3. Herramientas: cambia la mira, los glows o los binds y pulsa «Aplicar».

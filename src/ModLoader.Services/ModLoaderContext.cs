@@ -125,6 +125,7 @@ public sealed class GameServices
         Config = new ConfigManager(game, ctx.Paths, ctx.Journal, ctx.Log, Autoexec);
         InfectedVision = new InfectedVisionManager(game, ctx.Journal, ctx.Log);
         Sprays = new SprayInstaller(game, ctx.Paths, ctx.Journal, ctx.Trash, ctx.Log);
+        SpraySelection = new SpraySelection(game, Config);
         Diagnostics = new DiagnosticsService(game, Engine, ctx.Journal, ctx.Backups, ctx.Scanner, ctx.Monitor, ctx.Log, ctx.LibraryStore);
         Backgrounds = new MenuBackgroundService(game, ctx.Paths, ctx.Backups, ctx.Monitor.IsGameRunning, ctx.Log);
         MenuIcons = new MenuIconService(game, ctx.Paths, ctx.Journal, ctx.Monitor.IsGameRunning, ctx.Log);
@@ -145,6 +146,10 @@ public sealed class GameServices
     /// <summary>Herramientas → «Visión de infectado» (game files, not the autoexec).</summary>
     public InfectedVisionManager InfectedVision { get; }
     public SprayInstaller Sprays { get; }
+
+    /// <summary>Which of them is the player's spray (<c>cl_logofile</c> in autoexec.cfg).</summary>
+    public SpraySelection SpraySelection { get; }
+
     public DiagnosticsService Diagnostics { get; }
 
     /// <summary>Fondos: the background of the game's menus (left4dead2\media\l4d2_background01-05.bik).</summary>

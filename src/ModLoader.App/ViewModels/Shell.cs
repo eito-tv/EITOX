@@ -384,7 +384,7 @@ public abstract partial class PageViewModel(AppState state) : ObservableObject
     }
 
     /// <summary>The technical message plus, where it helps, what the user can do about it.</summary>
-    private static string Describe(Exception ex) => ex switch
+    protected static string Describe(Exception ex) => ex switch
     {
         InvalidDataException => $"el archivo está dañado o no tiene el formato esperado. {ex.Message}",
         System.Text.Json.JsonException => $"se recibió o leyó un dato con un formato inesperado. {ex.Message}",
@@ -395,7 +395,7 @@ public abstract partial class PageViewModel(AppState state) : ObservableObject
     };
 
     /// <summary>When undoing the failed operation also failed (H-2), the error says so after the original one.</summary>
-    private static string RollbackNote(Exception ex) =>
+    protected static string RollbackNote(Exception ex) =>
         ex.Data["rollback"] is Exception r ? $"{Environment.NewLine}{Environment.NewLine}Además, no se pudo deshacer: {r.Message}" : string.Empty;
 }
 

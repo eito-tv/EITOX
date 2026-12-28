@@ -15,6 +15,20 @@ Aquí quedan las dos últimas semanas. Las entradas anteriores están, sin cambi
 
 ---
 
+## 2026-12-27 — Sprays: de la imagen al juego en dos clics (#17)
+Claude Code (Opus 5.6) para Eito · feat/spray-rapido · 3 commits
+- Botón «Guardar y equipar»: guarda el spray y lo deja puesto (`cl_logofile` en el autoexec). Es el botón principal; «Guardar en carpeta de Sprays» queda debajo. Sin nombre pone uno libre, `mi_spray`, `mi_spray_2`… (`SprayInstaller.FreeName`, DU27).
+- Si el spray se guarda pero el autoexec no se puede escribir, lo dice y el spray queda en la lista para equiparlo después.
+- `SpraySelection` (Services): qué spray usa el juego, sacado de `SprayCreatorViewModel` para poder probarlo. Mismo comportamiento.
+- Nombres: «Corazón» se guarda como `corazon` (antes `corazn`), y los nombres reservados de Windows (`nul`, `con`, `com1`…) llevan un guion bajo.
+- Corregido: un spray de otro programa con espacios o mayúsculas en el nombre («Bocchi Rock») iba a la papelera sin preguntar al guardar cambios; ahora pide confirmación, como los demás ajenos.
+- Corregido: lo que se cambia en el lienzo mientras se guarda ya no se da por guardado, y un lienzo nuevo no se queda con el nombre del anterior.
+- DU25: las ramas de GitHub se borran solo con el OK de Juan (estaba mal anotado).
+- Validación: `dotnet test` 622/622 (16 nuevas). Con el editor real y juegos de prueba, 52 comprobaciones: estático, GIF, lenticular, modo lectura, nombre ocupado propio y ajeno, juego abierto, sin juego, autoexec bloqueado y carpeta que no se puede escribir. En `EITOX.exe`, por UI Automation: elegir imagen y «Guardar y equipar» dejan los cuatro archivos y la línea del autoexec. Capturas a 1280x672 y 1536x826.
+- Pendiente: verlo en una partida (Eito) y la revisión de Juan, porque toca Sprays.
+
+---
+
 ## 2026-12-27 — Cabos sueltos: consola, git y notas del equipo de Eito
 Claude Code (Opus 5.6) para Eito · fix/cabos-sueltos · 5 commits
 - CLI: un archivo abierto por otro programa (el paquete Versus con el juego abierto), sin permiso o sin conexión termina con un mensaje y código 2; antes, con una excepción sin controlar. Prueba nueva en `tests/ModLoader.Tests/Cli/`.
