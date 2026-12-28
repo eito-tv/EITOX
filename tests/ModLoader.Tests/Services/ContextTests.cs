@@ -87,7 +87,7 @@ public class ContextTests
         File.WriteAllText(Path.Combine(paths.Config, "settings.json"), "{ \"FetchWorkshopDetails\": false }");
         var old = new SettingsStore(paths).Load();
         Assert.False(old.FetchWorkshopDetails);
-        Assert.Equal(AfterLaunch.StayOpen, old.AfterLaunch);
+        Assert.Equal(AfterLaunch.Close, old.AfterLaunch);
         Assert.Equal(MotionPreference.FollowWindows, old.Motion);
         Assert.Equal(1, old.UiScaleOrDefault());
         Assert.True(old.LibraryGrid);

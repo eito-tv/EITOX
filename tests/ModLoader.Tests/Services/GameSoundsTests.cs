@@ -189,4 +189,13 @@ public sealed class GameSoundsTests : IDisposable
         Assert.True(settings.Sounds);
         Assert.Equal(50, settings.SoundVolumeOrDefault());
     }
+
+    /// <summary>The door scared Eito the first time: nothing that sounds without being asked for is louder than a button.</summary>
+    [Theory]
+    [InlineData(UiSound.DoorUnlock)]
+    [InlineData(UiSound.Door)]
+    [InlineData(UiSound.Notice)]
+    [InlineData(UiSound.Hover)]
+    public void WhatSoundsByItselfIsSofterThanAButton(UiSound sound) =>
+        Assert.True(GameSounds.Level(sound) < GameSounds.Level(UiSound.Click));
 }

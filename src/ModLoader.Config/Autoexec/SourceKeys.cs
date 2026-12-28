@@ -14,6 +14,28 @@ public static class SourceKeys
         "[", "]", "'", "`", ",", ".", "/", "\\", "-", "=",
     };
 
+    /// <summary>Easy to reach without leaving WASD first. Not F12: Steam takes its screenshots with it.</summary>
+    private static readonly string[] Comfortable =
+    [
+        "f3", "f4", "b", "v", "n", "g", "f6", "f7", "f8", "f9", "f10", "f11", "j", "k", "l", "o", "p", "i", "h",
+        "mouse4", "mouse5", "kp_ins", "kp_end", "kp_downarrow", "kp_pgdn", "kp_leftarrow", "kp_5", "kp_rightarrow", "kp_home", "kp_uparrow", "kp_pgup",
+    ];
+
+    /// <summary>The keys the game brings (cfg/config_default.cfg).</summary>
+    private static readonly Dictionary<string, string> Uses = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["+forward"] = "avanzar", ["+back"] = "retroceder", ["+moveleft"] = "ir a la izquierda", ["+moveright"] = "ir a la derecha",
+        ["+mfwd"] = "avanzar", ["+mback"] = "retroceder", ["+mleft"] = "ir a la izquierda", ["+mright"] = "ir a la derecha",
+        ["+jump"] = "saltar", ["+duck"] = "agacharte", ["+speed"] = "caminar", ["+use"] = "usar y recoger", ["+reload"] = "recargar",
+        ["+attack"] = "disparar", ["+attack2"] = "empujar", ["+zoom"] = "la mira telescópica", ["lastinv"] = "cambiar de arma",
+        ["invnext"] = "cambiar de arma", ["invprev"] = "cambiar de arma", ["slot1"] = "sacar el arma principal", ["slot2"] = "sacar la secundaria",
+        ["slot3"] = "sacar lo que lanzas", ["slot4"] = "sacar el botiquín", ["slot5"] = "sacar las pastillas", ["impulse 100"] = "la linterna",
+        ["impulse 201"] = "poner tu spray", ["+voicerecord"] = "hablar", ["messagemode"] = "escribir a todos", ["messagemode2"] = "escribir a tu equipo",
+        ["+showscores"] = "ver los puntos", ["chooseteam"] = "cambiar de equipo", ["Vote Yes"] = "votar que sí", ["Vote No"] = "votar que no",
+        ["+mouse_menu QA"] = "las frases del juego", ["+mouse_menu Orders"] = "las órdenes del juego", ["motd"] = "ver el mensaje del servidor",
+        ["jpeg"] = "tomar una captura", ["toggleconsole"] = "abrir la consola", ["cancelselect"] = "abrir el menú",
+    };
+
     public static bool IsValid(string? key)
     {
         if (string.IsNullOrWhiteSpace(key))
@@ -36,6 +58,21 @@ public static class SourceKeys
     }
 
     public static string Normalize(string key) => key.Trim().ToLowerInvariant();
+
+    /// <summary>A comfortable key nobody uses; null when they are all taken.</summary>
+    public static string? FirstFree(IEnumerable<string> used)
+    {
+        var taken = used.Select(Normalize).ToHashSet(StringComparer.Ordinal);
+        return Comfortable.FirstOrDefault(k => !taken.Contains(k));
+    }
+
+    /// <summary>What a command does, in plain words that follow «se usa para»; null for the ones only their owner knows.</summary>
+    public static string? DescribeUse(string command)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        var entry = BindEntry.FromCommand(string.Empty, command.Trim());
+        return entry.Action is BindAction.TeamMessage or BindAction.AllMessage ? $"decir «{entry.Text}»" : Uses.GetValueOrDefault(command.Trim());
+    }
 
     /// <summary>How a key is shown on the key chip («B», «F9», «Ratón 4»).</summary>
     public static string Display(string key)

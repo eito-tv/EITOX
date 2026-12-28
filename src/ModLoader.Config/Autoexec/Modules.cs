@@ -33,8 +33,18 @@ public sealed record GlowColor(string Id, GlowGroup Group, string Label, string 
     }
 }
 
+/// <summary>A ready-made set of colours (0xRRGGBB) and effects for every situation.</summary>
+public sealed record GlowLook(string Id, string Name, string Detail, IReadOnlyDictionary<string, int> Colors, IReadOnlyDictionary<string, GlowEffect> Effects);
+
+/// <summary>Colours of the contours, and the ones that blink or go through the rainbow (<see cref="GlowScript"/>).</summary>
 public sealed class GlowsModule : AutoexecModule
 {
+    /// <summary>«@luz:survivor»: the effect of a situation (<see cref="GlowEffect.Text"/>; empty, none).</summary>
+    public const string EffectPrefix = "@luz:";
+
+    /// <summary>The frames per second the effects are timed for: the console counts frames, not seconds.</summary>
+    public const string EffectFps = "@luz_fps";
+
     public const string Pulse = "cl_glow_survivor_health_bleed_pulse";
     public const string PulseAmount = "cl_glow_survivor_health_bleed_pulse_amount";
     public const string PulseSpeed = "cl_glow_survivor_health_bleed_pulse_speed";
@@ -60,12 +70,29 @@ public sealed class GlowsModule : AutoexecModule
         new("thirdstrike", GlowGroup.Items, "Objetos en blanco y negro", "Cuando estás a una caída de morir (pantalla en blanco y negro).", "cl_glow_thirdstrike_item", true, 1.0, 0.0, 0.0),
     ];
 
+    private static readonly int[] RainbowColors = [0xFF0000, 0xFFFF00, 0x00FF00, 0x00FFFF, 0x0040FF, 0xFF00B4];
+
+    /// <summary>Ready-made looks. Whoever needs help keeps a colour of alarm in all of them.</summary>
+    public static readonly IReadOnlyList<GlowLook> Looks =
+    [
+        Look("game", "Como viene", "Los colores del juego.", [.. Colors.Select(c => (Rgb(c.R) << 16) | (Rgb(c.G) << 8) | Rgb(c.B))]),
+        Look("vivid", "Más vivos", "Se notan de lejos.",
+            [0x00FF5A, 0xFF8000, 0xFF0000, 0xB4FF00, 0x00FF00, 0xFFFF00, 0xFF8000, 0xFF0000, 0x40A0FF, 0x00C8FF, 0xFF30E0, 0x00FF80, 0xFF0000, 0x00E5FF, 0x0080FF, 0xFF0000]),
+        Look("contrast", "Alto contraste", "Fáciles de distinguir.",
+            [0xFFE600, 0xFF6A00, 0xFF0000, 0xFFFFFF, 0x00FFFF, 0xFFFF00, 0xFF8000, 0xFF0040, 0xFFFFFF, 0x00FFFF, 0xFF00FF, 0xFFFFFF, 0xFF0000, 0xFFE600, 0xFFFFFF, 0xFF0000]),
+        Look("neon", "Neón", "Rosa, cian y violeta.",
+            [0xFF3DAE, 0xFF7A00, 0xFF0033, 0xB4FF39, 0x39FF14, 0xFAFF00, 0xFF7A00, 0xFF1744, 0x7DF9FF, 0xB026FF, 0xFF3DAE, 0x39FF14, 0xFF0033, 0x00E5FF, 0xB026FF, 0xFF0033]),
+        Look("rainbow", "Arcoíris", "Todo cambia de color.",
+            [0xFF3DAE, 0xFFB400, 0xFF0000, 0xB4FF00, 0x00FF00, 0xFFFF00, 0xFF8000, 0xFF0000, 0x40A0FF, 0x00C8FF, 0xFF30E0, 0x00FF80, 0xFF0000, 0x00E5FF, 0x0080FF, 0xFF0000],
+            moving: ["survivor", "survivor_vomit", "ghost", "infected", "witch_idle", "item", "item_far"],
+            alarm: ["hurt", "ability", "health_crit", "witch_angry", "thirdstrike"]),
+    ];
+
     private static readonly IReadOnlyList<CvarDef> AllCvars = BuildCvars();
 
     public override string Id => "glows";
-    public override string Name => "Contornos (glows)";
-    public override string Summary => "El color que rodea a tu equipo, a los infectados y a los objetos.";
-    public override string Glyph => "";
+    public override string Name => "Contornos";
+    public override string Summary => "El color que rodea a tu equipo, a los infectados y a los objetos (glows).";
     public override IReadOnlyList<CvarDef> Cvars => AllCvars;
 
     private static List<CvarDef> BuildCvars()
@@ -96,6 +123,96 @@ public sealed class GlowsModule : AutoexecModule
     }
 
     private static string Fmt(double v) => CfgSyntax.FormatNumber(v, 3);
+
+    private static int Rgb(double channel) => (int)Math.Round(channel * 255);
+
+    private static GlowLook Look(string id, string name, string detail, int[] colors, string[]? moving = null, string[]? alarm = null) =>
+        new(id, name, detail, Colors.Select((c, i) => (c.Id, Color: colors[i])).ToDictionary(c => c.Id, c => c.Color),
+            (moving ?? []).Select(m => (Id: m, Effect: GlowEffect.Rainbow(GlowPace.Normal, RainbowColors)))
+                .Concat((alarm ?? []).Select(a => (Id: a, Effect: GlowEffect.Blink(GlowPace.Fast))))
+                .ToDictionary(e => e.Id, e => e.Effect));
+
+    public override bool Owns(CfgCommand command) => base.Owns(command) || GlowScript.Owns(command);
+
+    public override ModuleReading Read(AutoexecDocument doc)
+    {
+        var reading = base.Read(doc);
+        var (effects, fps) = GlowScript.Read(doc);
+        if (effects.Count == 0)
+        {
+            return reading;
+        }
+
+        var values = new Dictionary<string, string>(reading.Values, StringComparer.OrdinalIgnoreCase)
+        {
+            [EffectFps] = CfgSyntax.FormatNumber(fps ?? GlowScript.DefaultFps, 0),
+        };
+        foreach (var (id, effect) in effects)
+        {
+            values[EffectPrefix + id] = effect.Text;
+        }
+
+        var written = doc.Commands().Where(GlowScript.Owns).Select(c => c.Line.Text.Trim()).Distinct();
+        var issues = GlowScript.Write(effects, fps ?? GlowScript.DefaultFps, name => Value(reading.Values, name)).Distinct().SequenceEqual(written)
+            ? reading.Issues
+            : [.. reading.Issues, "Los contornos que parpadean se cambiaron a mano. Al guardar aquí se vuelven a escribir bien."];
+        return new ModuleReading(values, issues);
+    }
+
+    public override IReadOnlyList<string> Validate(IReadOnlyDictionary<string, string> desired)
+    {
+        ArgumentNullException.ThrowIfNull(desired);
+        var problems = base.Validate(desired.Where(d => !IsEffect(d.Key)).ToDictionary(d => d.Key, d => d.Value, StringComparer.OrdinalIgnoreCase)).ToList();
+        foreach (var (key, value) in desired.Where(d => IsEffect(d.Key)))
+        {
+            var valid = key.Equals(EffectFps, StringComparison.OrdinalIgnoreCase)
+                ? CfgSyntax.TryParseNumber(value, out var fps) && fps is >= GlowScript.LeastFps and <= GlowScript.MostFps
+                : Colors.Any(c => c.Id == key[EffectPrefix.Length..]) && (value.Length == 0 || GlowEffect.Parse(value) is not null);
+            if (!valid)
+            {
+                problems.Add($"«{key} {value}» no es un efecto que EITOX sepa poner.");
+            }
+        }
+
+        return problems;
+    }
+
+    public override void Apply(AutoexecDocument doc, IReadOnlyDictionary<string, string> desired)
+    {
+        ArgumentNullException.ThrowIfNull(doc);
+        ArgumentNullException.ThrowIfNull(desired);
+        base.Apply(doc, desired);
+        var (effects, fps) = GlowScript.Read(doc);
+        foreach (var (key, value) in desired.Where(d => d.Key.StartsWith(EffectPrefix, StringComparison.OrdinalIgnoreCase)))
+        {
+            if (GlowEffect.Parse(value) is { } effect)
+            {
+                effects[key[EffectPrefix.Length..]] = effect;
+            }
+            else
+            {
+                effects.Remove(key[EffectPrefix.Length..]);
+            }
+        }
+
+        fps = desired.TryGetValue(EffectFps, out var asked) ? (int)double.Parse(asked, System.Globalization.CultureInfo.InvariantCulture) : fps ?? GlowScript.DefaultFps;
+        var values = base.Read(doc).Values;
+        var script = GlowScript.Write(effects, fps.Value, name => Value(values, name));
+        if (script.SequenceEqual(doc.Commands().Where(GlowScript.Owns).Select(c => c.Line.Text)))
+        {
+            return;
+        }
+
+        doc.RemoveLines(GlowScript.Owns);
+        script.ForEach(line => doc.AppendToBlock(Id, line));
+    }
+
+    private static bool IsEffect(string key) =>
+        key.StartsWith(EffectPrefix, StringComparison.OrdinalIgnoreCase) || key.Equals(EffectFps, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>What a variable is worth with these values: theirs or the one the game brings.</summary>
+    private string Value(IReadOnlyDictionary<string, string> values, string name) =>
+        values.TryGetValue(name, out var value) ? value : FindCvar(name) is { } def ? def.Format(def.DefaultNumber) : string.Empty;
 }
 
 public sealed class CrosshairModule : AutoexecModule
@@ -113,8 +230,7 @@ public sealed class CrosshairModule : AutoexecModule
 
     public override string Id => "crosshair";
     public override string Name => "Mira";
-    public override string Summary => "Su color, su grosor y si se mueve al disparar.";
-    public override string Glyph => string.Empty;
+    public override string Summary => "Su color, su grosor y si se abre al disparar (crosshair).";
     public override IReadOnlyList<CvarDef> Cvars => AllCvars;
 }
 
@@ -154,9 +270,8 @@ public sealed class LerpModule : AutoexecModule
     ];
 
     public override string Id => "lerp";
-    public override string Name => "Conexión (lerp)";
-    public override string Summary => "Que los demás se muevan bien en línea.";
-    public override string Glyph => "";
+    public override string Name => "En línea";
+    public override string Summary => "Que los demás se muevan bien cuando juegas con gente (lerp).";
     public override IReadOnlyList<CvarDef> Cvars => AllCvars;
 
     /// <summary>Interpolation delay the engine uses on a server sending <paramref name="serverTick"/> updates per second.</summary>
@@ -192,9 +307,8 @@ public sealed class FpsModule : AutoexecModule
     ];
 
     public override string Id => "fps";
-    public override string Name => "Rendimiento (FPS)";
-    public override string Summary => "Qué tan fluido va el juego.";
-    public override string Glyph => "";
+    public override string Name => "Fluidez";
+    public override string Summary => "Cuántas imágenes por segundo hace el juego (FPS).";
     public override IReadOnlyList<CvarDef> Cvars => AllCvars;
 }
 
@@ -208,9 +322,8 @@ public sealed class ImageModule : AutoexecModule
     ];
 
     public override string Id => "image";
-    public override string Name => "Imagen";
-    public override string Summary => "Brillo, cuánto ves a los lados y el arma.";
-    public override string Glyph => "";
+    public override string Name => "Vista";
+    public override string Summary => "Cuánto ves a los lados, el brillo y el arma (FOV).";
     public override IReadOnlyList<CvarDef> Cvars => AllCvars;
 }
 
@@ -226,8 +339,7 @@ public sealed class AudioModule : AutoexecModule
 
     public override string Id => "audio";
     public override string Name => "Sonido";
-    public override string Summary => "Volumen, música y voz.";
-    public override string Glyph => "";
+    public override string Summary => "El volumen, la música y las voces.";
     public override IReadOnlyList<CvarDef> Cvars => AllCvars;
 }
 
@@ -276,9 +388,8 @@ public sealed class ControlsModule : AutoexecModule
     private static readonly HashSet<string> ScriptNames = ScriptAliases.Select(a => a.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
     public override string Id => "controls";
-    public override string Name => "Movimiento y ratón";
-    public override string Summary => "Cómo te mueves y cómo apuntas.";
-    public override string Glyph => "";
+    public override string Name => "Ratón";
+    public override string Summary => "Qué tan rápido giras y cómo te mueves.";
     public override IReadOnlyList<CvarDef> Cvars => AllCvars;
 
     public override bool Owns(CfgCommand command)
@@ -451,9 +562,8 @@ public sealed class BindsModule : AutoexecModule
     public const string Prefix = "bind:";
 
     public override string Id => "binds";
-    public override string Name => "Teclas (binds)";
-    public override string Summary => "Mensajes y acciones con una sola tecla.";
-    public override string Glyph => "";
+    public override string Name => "Frases";
+    public override string Summary => "Cosas que decir o hacer con una sola tecla (binds).";
 
     public override bool Owns(CfgCommand command)
     {
@@ -538,6 +648,35 @@ public sealed class BindsModule : AutoexecModule
                 doc.SetBind(Id, k[Prefix.Length..], command);
             }
         }
+    }
+
+    /// <summary>
+    /// The game writes every key in config.cfg when it closes, so one taken out of the autoexec would keep doing the same. It is
+    /// freed here («unbind», with what it did as a comment) while the game remembers exactly that. Once it forgets, or the player
+    /// gives the key another use in the game's menu, the line goes: the key is theirs again.
+    /// </summary>
+    /// <param name="before">The keys the file had until now.</param>
+    /// <param name="gameKeys">What config.cfg says of each key.</param>
+    public void Release(AutoexecDocument doc, IReadOnlyDictionary<string, string> before, IReadOnlyDictionary<string, string> gameKeys)
+    {
+        ArgumentNullException.ThrowIfNull(doc);
+        ArgumentNullException.ThrowIfNull(before);
+        ArgumentNullException.ThrowIfNull(gameKeys);
+        var freed = doc.Commands().Where(IsRelease).ToDictionary(c => c.Statement.Tokens[1].Value.ToLowerInvariant(), Did, StringComparer.OrdinalIgnoreCase);
+        doc.RemoveLines(IsRelease);
+        foreach (var (key, command) in before.Select(b => (KeyOf(b.Key), b.Value)).Where(b => !freed.ContainsKey(b.Item1)))
+        {
+            freed[key] = command;
+        }
+
+        foreach (var (key, command) in freed.Where(f => doc.GetEffectiveBind(f.Key) is null && gameKeys.TryGetValue(f.Key, out var now) && now == f.Value))
+        {
+            doc.AppendToBlock(Id, $"unbind {CfgSyntax.Quote(key)} // {command}");
+        }
+
+        bool IsRelease(CfgCommand c) => c.Name == "unbind" && c.Line.Block == AutoexecDocument.EitoxPrefix + Id && c.Statement.Tokens.Count == 2;
+
+        static string Did(CfgCommand c) => c.Line.CommentStart < 0 ? string.Empty : c.Line.Text[(c.Line.CommentStart + 2)..].Trim();
     }
 
     public static string KeyOf(string setting) => setting.StartsWith(Prefix, StringComparison.Ordinal) ? setting[Prefix.Length..] : setting;

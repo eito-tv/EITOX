@@ -6,6 +6,9 @@ using ModLoader.Vpk;
 
 namespace ModLoader.Library;
 
+/// <summary>How far a scan is, in mods.</summary>
+public readonly record struct ScanProgress(int Done, int Total);
+
 /// <summary>
 /// Builds the mod library from addons/*.vpk and addons/workshop/*.vpk. VPK metadata is cached by
 /// (path, size, mtime) so rescans only open new or changed files.
@@ -17,9 +20,12 @@ public sealed class LibraryScanner(AppDataPaths paths, IOperationLog log)
     private sealed record CacheEntry(long Size, DateTime ModifiedUtc, AddonInfo? Info, bool IsValid, List<string> Errors, VersusAssessment? Versus = null,
         LocalResourceAssessment? Local = null);
 
+    /// <summary>A scan tells how far it is about this many times, whatever the number of mods.</summary>
+    private const int ProgressSteps = 50;
+
     private string CacheFile => Path.Combine(paths.Library, "scan-cache.json");
 
-    public IReadOnlyList<ModRecord> Scan(GameInstallation game, IReadOnlyCollection<ulong>? subscribedIds = null, CancellationToken cancellationToken = default)
+    public IReadOnlyList<ModRecord> Scan(GameInstallation game, IReadOnlyCollection<ulong>? subscribedIds = null, IProgress<ScanProgress>? progress = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(game);
         var cache = LoadCache();
@@ -33,6 +39,8 @@ public sealed class LibraryScanner(AppDataPaths paths, IOperationLog log)
         // parallel; nothing shared is written meanwhile (the cache is only read here and updated afterwards, in file order).
         var files = EnumerateVpks(game).ToList();
         var scanned = new (ModRecord Record, CacheEntry Entry)[files.Count];
+        var (done, told) = (0, new Lock());
+        progress?.Report(new ScanProgress(0, files.Count));
         var options = new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount), CancellationToken = cancellationToken };
         try
         {
@@ -72,6 +80,17 @@ public sealed class LibraryScanner(AppDataPaths paths, IOperationLog log)
                     PreviewPath = FindPreview(file) ?? ExtractPreview(file, cached.Info),
                 };
                 scanned[i] = (record with { EnabledInAddonList = addonList.Get(record.AddonListKey) }, cached);
+                if (progress is not null)
+                {
+                    lock (told)
+                    {
+                        // One at a time, so the count never goes back.
+                        if (++done % Math.Max(1, files.Count / ProgressSteps) == 0 || done == files.Count)
+                        {
+                            progress.Report(new ScanProgress(done, files.Count));
+                        }
+                    }
+                }
             });
         }
         catch (AggregateException ex) when (ex.InnerExceptions.Count > 0)

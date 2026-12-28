@@ -30,7 +30,10 @@ public sealed class AppSettings
     // ---------- Configuración ----------
 
     /// <summary>What EITOX does once «Jugar» has started the game.</summary>
-    public AfterLaunch AfterLaunch { get; set; } = AfterLaunch.StayOpen;
+    public AfterLaunch AfterLaunch { get; set; } = AfterLaunch.Close;
+
+    /// <summary>«Jugar» goes straight to the menu, without the video of the beginning.</summary>
+    public bool SkipIntro { get; set; }
 
     /// <summary>Size of the whole interface (1 = 100 %). Read through <see cref="UiScaleOrDefault"/>: the file can be edited by hand.</summary>
     public double UiScale { get; set; } = 1;
@@ -62,7 +65,7 @@ public sealed class AppSettings
 
     public int SoundVolumeOrDefault() => SoundVolume is >= 0 and <= 100 ? SoundVolume : DefaultSoundVolume;
 
-    /// <summary>The music of the game's main menu behind EITOX (see <see cref="ModLoader.Services.Sounds.MenuMusic"/>).</summary>
+    /// <summary>Music of the player's own game behind EITOX (<see cref="Sounds.MenuMusic"/>).</summary>
     public bool Music { get; set; } = true;
 
     /// <summary>0–100. Read through <see cref="MusicVolumeOrDefault"/>: the file can be edited by hand.</summary>
@@ -74,6 +77,31 @@ public sealed class AppSettings
 
     /// <summary>The songs a mod that is on puts in the menu, instead of the original ones.</summary>
     public bool ModMusic { get; set; }
+
+    /// <summary>The music goes on with EITOX minimized or behind another window (never with the game open).</summary>
+    public bool MusicInBackground { get; set; }
+
+    /// <summary>The scene of the home page the player keeps; null lets it change by itself.</summary>
+    public string? HomeScene { get; set; }
+
+    /// <summary>Minutes in each scene of the home page before it goes to another; 0, only another one each time EITOX opens.</summary>
+    public int SceneMinutes { get; set; } = DefaultSceneMinutes;
+
+    private const int DefaultSceneMinutes = 3;
+
+    /// <summary>What the home page offers; anything else in the file falls back to the default.</summary>
+    public static readonly IReadOnlyList<int> SceneTimes = [1, 3, 10, 0];
+
+    public int SceneMinutesOrDefault() => SceneTimes.Contains(SceneMinutes) ? SceneMinutes : DefaultSceneMinutes;
+
+    /// <summary>The last one shown, so the next time it is another.</summary>
+    public string? LastScene { get; set; }
+
+    /// <summary>The sprays are covered: many players carry pictures that are not for every eye.</summary>
+    public bool HideSprays { get; set; }
+
+    /// <summary>Personalizar opens with every option instead of the simple questions.</summary>
+    public bool AllToolOptions { get; set; }
 
     /// <summary>The navigation rail folded by the user (a narrow window folds it anyway).</summary>
     public bool RailCollapsed { get; set; }
@@ -167,6 +195,7 @@ public sealed class GameServices
         Diagnostics = new DiagnosticsService(game, Engine, ctx.Journal, ctx.Backups, ctx.Scanner, ctx.Monitor, ctx.Log, ctx.LibraryStore);
         Backgrounds = new MenuBackgroundService(game, ctx.Paths, ctx.Backups, ctx.Monitor.IsGameRunning, ctx.Log);
         MenuIcons = new MenuIconService(game, ctx.Paths, ctx.Journal, ctx.Monitor.IsGameRunning, ctx.Log);
+        MenuLook = new MenuLookService(game, ctx.Paths, ctx.Journal, ctx.Monitor.IsGameRunning, ctx.Log);
     }
 
     public GameInstallation Game { get; }
@@ -195,6 +224,9 @@ public sealed class GameServices
 
     /// <summary>«Menú principal › Íconos»: the player's own icons for the game modes (an addon of EITOX's own).</summary>
     public MenuIconService MenuIcons { get; }
+
+    /// <summary>«Menú del juego»: the picture of the start, the song and the sounds of the menu (another addon of EITOX's own).</summary>
+    public MenuLookService MenuLook { get; }
 }
 
 /// <summary>
@@ -251,6 +283,10 @@ public sealed class ModLoaderContext : IDisposable
 
     /// <summary>The Bink compressor for Fondos, downloaded the first time it is needed.</summary>
     public RadVideoTools RadTools { get; }
+
+    /// <summary>The stars of EITOX on GitHub, for «Califica nuestra app». Only asked when the player opens that page.</summary>
+    public Task<ProjectStars> CountStarsAsync(CancellationToken cancellationToken = default) => ProjectStars.CountAsync(_http, ProjectStars.Project, cancellationToken);
+
     public GameServices? GameServices { get; private set; }
 
     public GameServices RequireGame() =>
@@ -285,15 +321,15 @@ public sealed class ModLoaderContext : IDisposable
     /// <summary>Scans the library and, when allowed, enriches Workshop items with official metadata (best effort).</summary>
     public async Task<IReadOnlyList<ModRecord>> LoadLibraryAsync(CancellationToken cancellationToken = default)
     {
-        var mods = await ScanLibraryAsync(cancellationToken).ConfigureAwait(false);
+        var mods = await ScanLibraryAsync(null, cancellationToken).ConfigureAwait(false);
         return await EnrichWithWorkshopAsync(mods, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>The local part only: files, VPK contents, classification and package state. No network.</summary>
-    public async Task<IReadOnlyList<ModRecord>> ScanLibraryAsync(CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<ModRecord>> ScanLibraryAsync(IProgress<ScanProgress>? progress = null, CancellationToken cancellationToken = default)
     {
         var services = RequireGame();
-        return await Task.Run(() => MarkMounted(services, Scanner.Scan(services.Game, SubscribedIds(), cancellationToken)), cancellationToken).ConfigureAwait(false);
+        return await Task.Run(() => MarkMounted(services, Scanner.Scan(services.Game, SubscribedIds(), progress, cancellationToken)), cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>

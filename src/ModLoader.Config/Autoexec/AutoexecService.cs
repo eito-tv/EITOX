@@ -9,6 +9,12 @@ namespace ModLoader.Config.Autoexec;
 public sealed record AutoexecSnapshot(string Path, bool Exists, AutoexecDocument Document, AutoexecAnalysis Analysis, bool ChangedOutsideEitox)
 {
     public string Text => Document.Serialize();
+
+    /// <summary>What the game itself remembers (config.cfg) of the settings EITOX knows: the ones moved in its own menu.</summary>
+    public IReadOnlyDictionary<string, string> Remembered { get; init; } = new Dictionary<string, string>();
+
+    /// <summary>What each key does in the game (config.cfg), by its lowercase name. It includes what the autoexec gave it last time.</summary>
+    public IReadOnlyDictionary<string, string> GameKeys { get; init; } = new Dictionary<string, string>();
 }
 
 public sealed record AutoexecBackup(string Id, string Label, DateTimeOffset CreatedAt, bool FileExisted, bool IsOriginal);
@@ -92,8 +98,42 @@ public sealed class AutoexecService
         var doc = AutoexecDocument.Load(AutoexecPath);
         var state = LoadState();
         var changed = exists && state.LastWrittenSha is { } sha && AtomicFile.Sha256(AutoexecPath) != sha;
-        return new AutoexecSnapshot(AutoexecPath, exists, doc, Analyze(doc, state), changed);
+        var config = LoadGameConfig();
+        return new AutoexecSnapshot(AutoexecPath, exists, doc, Analyze(doc, state), changed) { Remembered = Remembered(config), GameKeys = KeysOf(config) };
     }
+
+    /// <summary>The file where the game keeps what is moved in its own menu. It is only read; without it, everything is as the game brings it.</summary>
+    private AutoexecDocument LoadGameConfig()
+    {
+        try
+        {
+            return AutoexecDocument.Load(Path.Combine(_game.CfgDir, "config.cfg"));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _log.Error("autoexec", "No se pudo leer lo que recuerda el juego (config.cfg).", ex);
+            return AutoexecDocument.Parse(string.Empty);
+        }
+    }
+
+    private Dictionary<string, string> Remembered(AutoexecDocument config)
+    {
+        var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var cvar in Catalog.Modules.SelectMany(m => m.Cvars))
+        {
+            if (config.GetEffective(cvar.Name) is { } raw && cvar.TryRead(raw, out var value, out _))
+            {
+                values[cvar.Name] = cvar.Format(value);
+            }
+        }
+
+        return values;
+    }
+
+    private static Dictionary<string, string> KeysOf(AutoexecDocument config) =>
+        config.Commands().Select(c => c.BindKey).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase)
+            .Select(k => (Key: k, Command: config.GetEffectiveBind(k))).Where(k => k.Command is not null)
+            .ToDictionary(k => k.Key, k => k.Command!, StringComparer.OrdinalIgnoreCase);
 
     public AutoexecAnalysis Analyze(AutoexecDocument doc) => Analyze(doc, LoadState());
 
@@ -101,27 +141,64 @@ public sealed class AutoexecService
         Catalog.Analyze(doc, id => state.Applied.TryGetValue(id, out var v) ? v : null, GameCommands);
 
     /// <summary>Writes a module's settings. Only values that differ from the file are touched.</summary>
-    public AutoexecSnapshot ApplyModule(string moduleId, IReadOnlyDictionary<string, string> desired)
+    public AutoexecSnapshot ApplyModule(string moduleId, IReadOnlyDictionary<string, string> desired) =>
+        ApplyModules(new Dictionary<string, IReadOnlyDictionary<string, string>> { [moduleId] = desired });
+
+    /// <summary>The settings of several modules as one change: all of them or none, with one copy to come back to.</summary>
+    public AutoexecSnapshot ApplyModules(IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> desired)
     {
         ArgumentNullException.ThrowIfNull(desired);
-        var module = Catalog.Get(moduleId);
-        var problems = module.Validate(desired);
+        var modules = desired.Select(d => (Module: Catalog.Get(d.Key), Settings: d.Value)).ToList();
+        var problems = modules.SelectMany(m => m.Module.Validate(m.Settings)).ToList();
         if (problems.Count > 0)
         {
             throw new ModLoaderException(ErrorCode.InvalidFormat, string.Join(Environment.NewLine, problems));
         }
 
-        return Write($"Aplicar {module.Name}", doc =>
+        return Write($"Aplicar {string.Join(", ", modules.Select(m => m.Module.Name))}", doc =>
         {
-            if (doc.Commands(includeDisabled: true).Any(c => !c.IsActive && Catalog.OwnerOf(c) == module))
+            foreach (var (module, settings) in modules)
             {
-                module.OnEnabled(doc);
-                doc.EnableLines(c => Catalog.OwnerOf(c) == module);
+                if (doc.Commands(includeDisabled: true).Any(c => !c.IsActive && Catalog.OwnerOf(c) == module))
+                {
+                    module.OnEnabled(doc);
+                    doc.EnableLines(c => Catalog.OwnerOf(c) == module);
+                }
+
+                var before = module.Read(doc).Values;
+                module.Apply(doc, settings);
+                if (module is BindsModule binds)
+                {
+                    binds.Release(doc, before, KeysOf(LoadGameConfig()));
+                }
             }
 
-            module.Apply(doc, desired);
-            return [module];
+            return [.. modules.Select(m => m.Module)];
         });
+    }
+
+    /// <summary>
+    /// Leaves the player without an autoexec: the file goes, or only what other parts of EITOX manage in it stays (the spray).
+    /// Like every change, it takes a copy first.
+    /// </summary>
+    public AutoexecSnapshot Delete()
+    {
+        const string label = "Borrar el autoexec";
+        var kept = string.Join('\n', AutoexecDocument.Load(AutoexecPath).Lines.Where(l => l.IsProtected).Select(l => l.Text));
+        if (kept.Length > 0)
+        {
+            return Write(label, doc => [], replaceWith: kept + "\n", clearRecords: true);
+        }
+
+        using (var tx = _journal.Begin(label, [AutoexecPath], baseline: true))
+        {
+            tx.Step("borrar autoexec.cfg", () => File.Delete(AutoexecPath));
+            tx.Commit();
+        }
+
+        SaveState(new EitoxState());
+        _log.Info("autoexec", label);
+        return Read();
     }
 
     /// <summary>Switches a module's lines off (commented, reversible) or back on.</summary>

@@ -24,6 +24,14 @@ public class PublicLinkTests
         Assert.Equal([("Twitch", "https://twitch.tv/eito"), ("X", "https://x.com/eito")], links);
     }
 
+    [Theory]
+    [InlineData("https://www.youtube.com/@eito_ttv", "@eito_ttv")]
+    [InlineData("https://www.twitch.tv/eito_ttv/", "@eito_ttv")]
+    [InlineData("https://x.com/Lixy_TTV", "@Lixy_TTV")]
+    [InlineData("https://discord.gg/ReUtMYvgrx", "Entra a mi servidor")] // an invitation is not a name
+    [InlineData("https://eito.example", "eito.example")]
+    public void AProfileIsShownByItsName(string url, string expected) => Assert.Equal(expected, PublicLink.Handle(url));
+
     [Fact]
     public void NoLinksMeansNoButtons() => Assert.Empty(PublicLink.Usable([("YouTube", null), ("Discord", null)]));
 }

@@ -13,19 +13,27 @@ public sealed class WavClip
 
     private readonly double _gain;
 
-    private WavClip(int channels, int sampleRate, short[] samples)
+    private WavClip(int channels, int sampleRate, short[] samples, double loudness)
     {
         Channels = channels;
         SampleRate = sampleRate;
         Samples = samples;
-        _gain = LevelGain(samples, channels, sampleRate);
+        (Loudness, var peak) = Measure(samples, channels, sampleRate);
+        _gain = peak == 0 ? 0 : Math.Min(loudness / Loudness, Ceiling / peak);
     }
+
+    public static WavClip FromSamples(short[] samples, int channels, int sampleRate, double loudness) => new(channels, sampleRate, samples, loudness);
+
+    /// <summary>How loud the file is in its loudest moment (0–1), before any levelling.</summary>
+    public double Loudness { get; }
 
     public int Channels { get; }
     public int SampleRate { get; }
     public IReadOnlyList<short> Samples { get; }
 
-    /// <summary>Reads the file, or returns null when it is damaged, empty or in a format EITOX does not play.</summary>
+    /// <summary>
+    /// Reads the file, or returns null when it is damaged, empty or in a format EITOX does not play.
+    /// </summary>
     public static WavClip? TryRead(byte[] file)
     {
         ArgumentNullException.ThrowIfNull(file);
@@ -56,7 +64,7 @@ public sealed class WavClip
             else if (id.SequenceEqual("data"u8))
             {
                 return channels is 1 or 2 && rate is >= 8000 and <= 48000 && Decode(chunk, bits) is { Length: > 0 } samples
-                    ? new WavClip(channels, rate, samples)
+                    ? new WavClip(channels, rate, samples, TargetLoudness)
                     : null;
             }
 
@@ -69,14 +77,47 @@ public sealed class WavClip
     /// <summary>16-bit samples ready for the sound card, with every clip at the same loudness. Volume from 0 to 1.</summary>
     public byte[] ToPcm(double volume)
     {
-        var gain = _gain * Math.Clamp(volume, 0, 1);
-        var pcm = new byte[Samples.Count * 2];
-        for (var i = 0; i < Samples.Count; i++)
+        var samples = ToSamples(volume);
+        var pcm = new byte[samples.Length * 2];
+        for (var i = 0; i < samples.Length; i++)
         {
-            BinaryPrimitives.WriteInt16LittleEndian(pcm.AsSpan(i * 2), (short)(Samples[i] * gain));
+            BinaryPrimitives.WriteInt16LittleEndian(pcm.AsSpan(i * 2), samples[i]);
         }
 
         return pcm;
+    }
+
+    /// <summary>The samples at the common loudness. Volume from 0 to 1.</summary>
+    public short[] ToSamples(double volume)
+    {
+        var gain = _gain * Math.Clamp(volume, 0, 1);
+        return [.. Samples.Select(s => (short)(s * gain))];
+    }
+
+    /// <summary>A plain 16-bit .wav, like the ones of the game.</summary>
+    public static byte[] Write(ReadOnlySpan<short> samples, int channels, int sampleRate)
+    {
+        const int header = 44;
+        var file = new byte[header + (samples.Length * 2)];
+        var bytes = file.AsSpan();
+        "RIFF"u8.CopyTo(bytes);
+        BinaryPrimitives.WriteInt32LittleEndian(bytes[4..], file.Length - 8);
+        "WAVEfmt "u8.CopyTo(bytes[8..]);
+        BinaryPrimitives.WriteInt32LittleEndian(bytes[16..], 16);
+        BinaryPrimitives.WriteInt16LittleEndian(bytes[20..], 1);
+        BinaryPrimitives.WriteInt16LittleEndian(bytes[22..], (short)channels);
+        BinaryPrimitives.WriteInt32LittleEndian(bytes[24..], sampleRate);
+        BinaryPrimitives.WriteInt32LittleEndian(bytes[28..], sampleRate * channels * 2);
+        BinaryPrimitives.WriteInt16LittleEndian(bytes[32..], (short)(channels * 2));
+        BinaryPrimitives.WriteInt16LittleEndian(bytes[34..], 16);
+        "data"u8.CopyTo(bytes[36..]);
+        BinaryPrimitives.WriteInt32LittleEndian(bytes[40..], samples.Length * 2);
+        for (var i = 0; i < samples.Length; i++)
+        {
+            BinaryPrimitives.WriteInt16LittleEndian(bytes[(header + (i * 2))..], samples[i]);
+        }
+
+        return file;
     }
 
     private static short[]? Decode(ReadOnlySpan<byte> data, int bits)
@@ -96,7 +137,7 @@ public sealed class WavClip
     }
 
     /// <summary>The game's files differ by more than 20 dB: the loudest 50 ms of each one decide its gain, up to the ceiling.</summary>
-    private static double LevelGain(short[] samples, int channels, int sampleRate)
+    private static (double Loudest, double Peak) Measure(short[] samples, int channels, int sampleRate)
     {
         var window = Math.Min(samples.Length, Math.Max(1, sampleRate * channels / 20));
         double loudest = 0, peak = 0;
@@ -114,6 +155,6 @@ public sealed class WavClip
             loudest = Math.Max(loudest, Math.Sqrt(sum / part.Length));
         }
 
-        return peak == 0 ? 0 : Math.Min(TargetLoudness / loudest, Ceiling / peak);
+        return (loudest, peak);
     }
 }

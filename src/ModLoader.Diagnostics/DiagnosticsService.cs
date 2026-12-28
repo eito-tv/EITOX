@@ -15,6 +15,22 @@ public enum Severity
     Error,
 }
 
+/// <summary>What the check-up looks at, as the player would name it.</summary>
+public enum HealthArea
+{
+    /// <summary>The files of the game EITOX works with.</summary>
+    Game,
+
+    /// <summary>The package of mods inside the game.</summary>
+    Package,
+    Mods,
+
+    /// <summary>Changes left half done and EITOX's own notes.</summary>
+    Changes,
+    Computer,
+    Crashes,
+}
+
 /// <summary>A finding. When <see cref="Repair"/> is set, <see cref="RequiresConfirmation"/> tells the UI whether to ask first.</summary>
 public sealed record DiagnosticIssue(
     string Id,
@@ -24,11 +40,26 @@ public sealed record DiagnosticIssue(
     string? RepairLabel = null,
     Action? Repair = null,
     bool RequiresConfirmation = true,
-    string? Confirmation = null);
+    string? Confirmation = null)
+{
+    /// <summary>Taken from the first part of <see cref="Id"/>; a kind nobody placed counts against the game, never in silence.</summary>
+    public HealthArea Area => Id.Split(':')[0] switch
+    {
+        "mount" => HealthArea.Package,
+        "vpk" or "model" or "conflict" => HealthArea.Mods,
+        "tx" or "tx-abandoned" or "records" or "library" => HealthArea.Changes,
+        "env" => HealthArea.Computer,
+        "crash" => HealthArea.Crashes,
+        _ => HealthArea.Game,
+    };
+}
 
 public sealed record DiagnosticReport(DateTimeOffset At, IReadOnlyList<DiagnosticIssue> Issues)
 {
     public bool Healthy => Issues.All(i => i.Severity == Severity.Info);
+
+    /// <summary><see cref="Severity.Info"/> when there is nothing to fix in the area.</summary>
+    public Severity Worst(HealthArea area) => Issues.Where(i => i.Area == area).Select(i => i.Severity).DefaultIfEmpty(Severity.Info).Max();
 }
 
 /// <summary>Health checks over the game folder and ModLoader's own state, each with an optional, reversible repair.</summary>

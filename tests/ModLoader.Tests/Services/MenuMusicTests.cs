@@ -55,8 +55,8 @@ public sealed class MenuMusicTests : IDisposable
         var songs = MenuMusic.Songs(Game);
 
         Assert.Equal([1, 3], songs.Select(s => s.Number));
-        Assert.Equal([first, third], songs.Select(s => MenuMusic.Prepare(s, _tmp.Combine("cache"))));
-        Assert.Equal(["Dead Center", "Swamp Fever"], songs.Select(s => s.Name));
+        Assert.Equal([first, third], songs.Select(s => GameMusic.Prepare(s, _tmp.Combine("cache"))));
+        Assert.Equal(["la del menú de Dead Center", "la del menú de Swamp Fever"], songs.Select(s => s.Name));
         Assert.DoesNotContain(songs, s => s.FromMod);
     }
 
@@ -65,7 +65,7 @@ public sealed class MenuMusicTests : IDisposable
     {
         Assert.Empty(MenuMusic.Songs(null));
         Assert.Empty(MenuMusic.Songs(Game));
-        Assert.Null(MenuMusic.Next([], null, new Random(1)));
+        Assert.Null(GameMusic.Next([], null, new Random(1)));
     }
 
     [Fact]
@@ -80,7 +80,7 @@ public sealed class MenuMusicTests : IDisposable
 
         Assert.Equal([true, false], songs.Select(s => s.FromMod));
         Assert.Contains("encendido", songs[0].Name, StringComparison.Ordinal);
-        Assert.Equal("del mod", File.ReadAllText(MenuMusic.Prepare(songs[0], _tmp.Combine("cache"))!));
+        Assert.Equal("del mod", File.ReadAllText(GameMusic.Prepare(songs[0], _tmp.Combine("cache"))!));
     }
 
     [Fact]
@@ -103,7 +103,7 @@ public sealed class MenuMusicTests : IDisposable
         var song = Assert.Single(MenuMusic.Songs(Game, [mounted]));
 
         Assert.True(song.FromMod);
-        Assert.Equal("del paquete", File.ReadAllText(MenuMusic.Prepare(song, _tmp.Combine("cache"))!));
+        Assert.Equal("del paquete", File.ReadAllText(GameMusic.Prepare(song, _tmp.Combine("cache"))!));
 
         // The same file left behind by a package that is no longer in the game changes nothing.
         Assert.False(Assert.Single(MenuMusic.Songs(Game)).FromMod);
@@ -118,7 +118,7 @@ public sealed class MenuMusicTests : IDisposable
         var song = Assert.Single(MenuMusic.Songs(Game));
 
         Assert.False(song.FromMod);
-        Assert.Equal(path, MenuMusic.Prepare(song, _tmp.Combine("cache")));
+        Assert.Equal(path, GameMusic.Prepare(song, _tmp.Combine("cache")));
         Assert.False(new AppSettings().ModMusic);
     }
 
@@ -138,9 +138,9 @@ public sealed class MenuMusicTests : IDisposable
         var cache = _tmp.Combine("cache");
         var songs = MenuMusic.Songs(Game, [Mod("musica", on: true, (1, "una"), (2, "otra"))]);
 
-        var first = MenuMusic.Prepare(songs[0], cache)!;
-        Assert.Equal(first, MenuMusic.Prepare(songs[0], cache));
-        var second = MenuMusic.Prepare(songs[1], cache)!;
+        var first = GameMusic.Prepare(songs[0], cache)!;
+        Assert.Equal(first, GameMusic.Prepare(songs[0], cache));
+        var second = GameMusic.Prepare(songs[1], cache)!;
 
         Assert.Equal("otra", File.ReadAllText(second));
         Assert.Equal([second], Directory.GetFiles(cache));
@@ -169,7 +169,7 @@ public sealed class MenuMusicTests : IDisposable
         var song = Assert.Single(MenuMusic.Songs(Game, [mod]));
         File.Delete(mod.FullPath);
 
-        Assert.Null(MenuMusic.Prepare(song, _tmp.Combine("cache")));
+        Assert.Null(GameMusic.Prepare(song, _tmp.Combine("cache")));
     }
 
     [Fact]
@@ -181,23 +181,57 @@ public sealed class MenuMusicTests : IDisposable
         var songs = MenuMusic.Songs(Game);
         var random = new Random(7);
 
-        var current = MenuMusic.Next(songs, null, random);
+        var current = GameMusic.Next(songs, null, random);
         for (var i = 0; i < 20; i++)
         {
-            var next = MenuMusic.Next(songs, current, random);
+            var next = GameMusic.Next(songs, current, random);
             Assert.NotEqual(current, next);
             current = next;
         }
 
-        Assert.Equal(songs[0], MenuMusic.Next([songs[0]], songs[0], random));
+        Assert.Equal(songs[0], GameMusic.Next([songs[0]], songs[0], random));
+    }
+
+    [Fact]
+    public void TheWelcomeIsTheMusicOfTheSafeRoomAndNeverOneOfTheRest()
+    {
+        Original(1);
+        Assert.Null(MenuMusic.Welcome(null));
+        Assert.Null(MenuMusic.Welcome(Game));
+        var file = Path.Combine(Game, "left4dead2", "sound", "music", "cpmusic", "prayfordeath.wav");
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        File.WriteAllBytes(file, WavClip.Write([1, 2], 1, 100));
+
+        var welcome = MenuMusic.Welcome(Game)!;
+
+        Assert.Equal(file, GameMusic.Prepare(welcome, _tmp.Combine("cache"))); // played where it is, never copied
+        Assert.False(welcome.FromMod);
+        Assert.DoesNotContain(welcome, MenuMusic.Songs(Game));
+    }
+
+    [Fact]
+    public void ThePlayerChoosesHowOftenTheSceneChanges()
+    {
+        Assert.Equal(3, new AppSettings().SceneMinutesOrDefault());
+        Assert.Equal(0, new AppSettings { SceneMinutes = 0 }.SceneMinutesOrDefault());
+        Assert.Equal(3, new AppSettings { SceneMinutes = -7 }.SceneMinutesOrDefault());
+    }
+
+    [Fact]
+    public void AWaveThatIsWrittenCanBeReadAgain()
+    {
+        var clip = WavClip.TryRead(WavClip.Write([1, -2, 300, -400], 2, 44100))!;
+
+        Assert.Equal([1, -2, 300, -400], clip.Samples);
+        Assert.Equal((2, 44100), (clip.Channels, clip.SampleRate));
     }
 
     [Fact]
     public void TheVolumeGrowsAsTheEarHearsIt()
     {
-        Assert.Equal(0, MenuMusic.Gain(0));
-        Assert.Equal(1, MenuMusic.Gain(100));
-        Assert.Equal(0.25, MenuMusic.Gain(50), 3);
+        Assert.Equal(0, GameMusic.Gain(0));
+        Assert.Equal(1, GameMusic.Gain(100));
+        Assert.Equal(0.25, GameMusic.Gain(50), 3);
     }
 
     [Theory]
@@ -207,4 +241,15 @@ public sealed class MenuMusicTests : IDisposable
     [InlineData(1000, 40)]
     public void AVolumeEditedByHandNeverGetsOutOfRange(int saved, int used) =>
         Assert.Equal(used, new AppSettings { MusicVolume = saved }.MusicVolumeOrDefault());
+
+    [Fact]
+    public void EachSceneHasTheSongOfItsCampaign()
+    {
+        Original(2);
+        var fourth = Original(4);
+        var songs = MenuMusic.Songs(Game);
+
+        Assert.Equal(fourth, MenuMusic.For(songs, 4)?.FilePath);
+        Assert.Null(MenuMusic.For(songs, 5));
+    }
 }

@@ -309,6 +309,18 @@ public sealed class AutoexecDocument
         CleanEmptyBlocks();
     }
 
+    /// <summary>Deletes, wherever they are, the lines with nothing but these commands. Only for commands EITOX invented (its scripts).</summary>
+    public void RemoveLines(Func<CfgCommand, bool> owns)
+    {
+        foreach (var l in _lines.Where(l => l.Statements.Count > 0 && !l.IsProtected && l.Statements.All(s => owns(new CfgCommand(l, s)))).OrderByDescending(l => l.Index).ToList())
+        {
+            _text.RemoveAt(l.Index);
+        }
+
+        Reparse();
+        CleanEmptyBlocks();
+    }
+
     /// <summary>
     /// Comments out every active line whose commands all belong to the module (reversible with <see cref="EnableLines"/>).
     /// Lines that mix the module's commands with other commands are left alone. Returns how many lines changed.

@@ -77,6 +77,40 @@ public class AddonListFileTests
 
 public class LibraryScannerTests
 {
+    /// <summary>The door and «Mis mods» show how far the reading is: it starts at zero, never goes back and ends with every file.</summary>
+    [Fact]
+    public void SaysHowManyModsItHasRead()
+    {
+        using var f = new GameFixture();
+        for (var i = 0; i < 130; i++)
+        {
+            f.AddVpk($"mod{i}.vpk", b => b.AddText("models/a.mdl", "a"));
+        }
+
+        var seen = new Progress();
+        new LibraryScanner(f.Paths, f.Log).Scan(f.Game, progress: seen);
+
+        Assert.Equal(new ScanProgress(0, 130), seen.Steps[0]);
+        Assert.Equal(new ScanProgress(130, 130), seen.Steps[^1]);
+        Assert.Equal(seen.Steps.Select(s => s.Done).Order(), seen.Steps.Select(s => s.Done));
+        Assert.InRange(seen.Steps.Count, 10, 70); // enough to look smooth, never one notice per file
+    }
+
+    private sealed class Progress : IProgress<ScanProgress>
+    {
+        private readonly Lock _gate = new();
+
+        public List<ScanProgress> Steps { get; } = [];
+
+        public void Report(ScanProgress value)
+        {
+            lock (_gate)
+            {
+                Steps.Add(value);
+            }
+        }
+    }
+
     [Fact]
     public void ScansLocalAndWorkshopWithMetadataStateAndPreview()
     {

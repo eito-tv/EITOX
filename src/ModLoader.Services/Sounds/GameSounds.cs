@@ -95,9 +95,10 @@ public static class GameSounds
     public static double Level(UiSound sound) => sound switch
     {
         UiSound.Hover => 0.25,
-        UiSound.Switch or UiSound.Unload or UiSound.Notice => 0.5,
+        UiSound.DoorUnlock or UiSound.Door => 0.18, // they come by themselves, and in the game they are among the loudest
+        UiSound.Switch or UiSound.Unload or UiSound.Notice or UiSound.Play => 0.5,
         UiSound.Click or UiSound.Navigate or UiSound.Back or UiSound.Load or UiSound.Discard => 0.6,
-        UiSound.Play or UiSound.Door or UiSound.DoorUnlock or UiSound.PackageReady => 1,
+        UiSound.PackageReady => 1,
         _ => 0.8,
     };
 
