@@ -10,12 +10,12 @@
                 AutomationProperties.Name="{Binding Title}" AutomationProperties.HelpText="{Binding Name}">
             <Grid>
                 <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto" SharedSizeGroup="SlotTitle"/>
                     <RowDefinition Height="176"/>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
-                <TextBlock Text="{Binding Title}" Style="{StaticResource Subtitle}" Margin="14,12,8,8" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+                <TextBlock Text="{Binding Title}" Style="{StaticResource Subtitle}" Margin="14,12,8,8"/>
                 <Grid Grid.Row="1" Margin="12,0" ClipToBounds="True">
                     <Rectangle Fill="{StaticResource Bricks}" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
                     <Border x:Name="Shelf" Height="8" VerticalAlignment="Bottom" Background="#6B4A2E" BorderBrush="#8C6440" BorderThickness="0,2,0,0"/>
@@ -119,7 +119,7 @@
                 </Border>
 
                 <!-- The table -->
-                <ItemsControl ItemsSource="{Binding Slots}" ItemTemplate="{StaticResource HomeSlot}" Margin="0,12,-10,0" Focusable="False">
+                <ItemsControl ItemsSource="{Binding Slots}" ItemTemplate="{StaticResource HomeSlot}" Margin="0,12,-10,0" Focusable="False" Grid.IsSharedSizeScope="True">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>

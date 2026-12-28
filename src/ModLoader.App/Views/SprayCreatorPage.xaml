@@ -72,6 +72,9 @@
                                 <Setter TargetName="Bd" Property="Background" Value="{StaticResource AccentSoft}"/>
                                 <Setter Property="Foreground" Value="{StaticResource Accent}"/>
                             </Trigger>
+                            <DataTrigger Binding="{Binding State.IsCompact}" Value="True">
+                                <Setter TargetName="Bd" Property="Padding" Value="10,7"/>
+                            </DataTrigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
@@ -352,15 +355,9 @@
 
             <!-- ===== Center: kind of spray, canvas, main action, frames, tools ===== -->
             <Border Grid.Column="2" Style="{StaticResource Card}">
-                <Grid>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="*"/>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
-                    </Grid.RowDefinitions>
-
+                <inf:WorkColumn>
+                    <StackPanel>
+                    <TextBlock Text="¿Cómo lo quieres?" Style="{StaticResource Subtitle}" Margin="2,0,0,8"/>
                     <DockPanel>
                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Bottom" Margin="8,0,0,0"
                                         Visibility="{Binding IsReadOnly, Converter={StaticResource Vis}, ConverterParameter=invert}">
@@ -371,8 +368,6 @@
                                     <TextBlock Text="&#xE7A6;" Style="{StaticResource Icon}"/>
                                 </Button>
                             </StackPanel>
-                    <StackPanel>
-                        <TextBlock Text="¿Cómo lo quieres?" Style="{StaticResource Subtitle}" Margin="2,0,0,8"/>
                         <!-- Kind of spray -->
                         <Border HorizontalAlignment="Left" Padding="4" Background="{StaticResource Surface2}" BorderBrush="{StaticResource Border}" BorderThickness="2" inf:Pixel.Cut="2">
                             <WrapPanel>
@@ -399,10 +394,10 @@
                                 </RadioButton>
                             </WrapPanel>
                         </Border>
-                    </StackPanel>
                     </DockPanel>
+                    </StackPanel>
 
-                    <Grid Grid.Row="1" Margin="0,10,0,0">
+                    <Grid Margin="0,10,0,0">
                         <!-- View zoom (Ctrl + rueda or the buttons below): the board grows inside this scroll area; 100 % fits it. -->
                         <ScrollViewer x:Name="StageScroll" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" Focusable="False"
                                       SizeChanged="OnStageScrollSizeChanged">
@@ -507,7 +502,7 @@
                                 </StackPanel>
                             </Border>
                             <!-- Empty canvas (the only one, or the selected frame / distance): click to pick an image, drop one, or paste it (Ctrl+V / right click) -->
-                            <Button HorizontalAlignment="Center" VerticalAlignment="Center" Padding="0" Cursor="Hand" FocusVisualStyle="{StaticResource FocusRing}"
+                            <Button MaxWidth="300" VerticalAlignment="Center" Padding="0" Cursor="Hand" FocusVisualStyle="{StaticResource FocusRing}"
                                     Command="{Binding PickImageCommand}" AllowDrop="True" DragOver="OnDragOver" Drop="OnDrop"
                                     AutomationProperties.Name="{Binding AddPromptTitle}"
                                     Visibility="{Binding ShowAddPrompt, Converter={StaticResource BoolVis}}">
@@ -519,7 +514,7 @@
                                 </Button.ContextMenu>
                                 <Button.Template>
                                     <ControlTemplate TargetType="Button">
-                                        <Border x:Name="Card" Width="300" Padding="22,20" Background="{StaticResource Scrim}" BorderBrush="{StaticResource Accent}" BorderThickness="2" inf:Pixel.Cut="2">
+                                        <Border x:Name="Card" Padding="22,20" Background="{StaticResource Scrim}" BorderBrush="{StaticResource Accent}" BorderThickness="2" inf:Pixel.Cut="2">
                                             <StackPanel>
                                                 <Border Width="52" Height="52" Background="{StaticResource AccentSoft}" HorizontalAlignment="Center">
                                                     <TextBlock Text="&#xE710;" Style="{StaticResource Icon}" FontSize="{DynamicResource IconSizeL}" Foreground="{StaticResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
@@ -543,8 +538,11 @@
                     </Grid>
 
 
+                    <!-- In a small window this part scrolls and the canvas stays (WorkColumn). -->
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                    <StackPanel>
                     <!-- Hand-made animation / lenticular: the small canvases -->
-                    <DockPanel Grid.Row="3" Margin="0,12,0,0" Visibility="{Binding ShowSlots, Converter={StaticResource BoolVis}}">
+                    <DockPanel Margin="0,12,0,0" Visibility="{Binding ShowSlots, Converter={StaticResource BoolVis}}">
                         <StackPanel DockPanel.Dock="Right" Width="200" Margin="12,0,0,0" VerticalAlignment="Top">
                             <Button Margin="0" Padding="0,8" HorizontalContentAlignment="Center" Style="{StaticResource Primary}"
                                     Command="{Binding PickForSlotCommand}" AutomationProperties.Name="Elegir imagen"
@@ -609,7 +607,7 @@
                     </DockPanel>
 
                     <!-- GIF timeline: every frame of the GIF; the lit ones are used. Click a frame or drag the handles to choose. -->
-                        <Border Grid.Row="3" Margin="0,12,0,0" Padding="10,8" Background="{StaticResource Surface2}" BorderBrush="{StaticResource Border}" BorderThickness="2" inf:Pixel.Cut="2">
+                        <Border Margin="0,12,0,0" Padding="10,8" Background="{StaticResource Surface2}" BorderBrush="{StaticResource Border}" BorderThickness="2" inf:Pixel.Cut="2">
                             <Border.Style>
                                 <Style TargetType="Border">
                                     <Setter Property="Visibility" Value="Collapsed"/>
@@ -675,7 +673,7 @@
 
 
                     <!-- Tools -->
-                    <Grid Grid.Row="4">
+                    <Grid>
                         <!-- Toolbar -->
                         <Border Margin="0,12,0,0" Padding="10" Background="{StaticResource Surface2}" BorderBrush="{StaticResource Border}" BorderThickness="2" inf:Pixel.Cut="2">
                           <DockPanel>
@@ -686,6 +684,12 @@
                                     <Style TargetType="Button" BasedOn="{StaticResource ToolButton}">
                                         <Setter Property="Margin" Value="0,0,6,6"/>
                                         <Setter Property="IsEnabled" Value="{Binding CanEdit}"/>
+                                        <!-- One row less in a narrow window: that height goes to the canvas. -->
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding State.IsCompact}" Value="True">
+                                                <Setter Property="Padding" Value="9,8"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
                                     </Style>
                                 </WrapPanel.Resources>
                                 <Button Command="{Binding FitImageCommand}" ToolTip="Que quepa entera" AutomationProperties.Name="Ajustar">
@@ -968,7 +972,9 @@
                         </Border>
 
                     </Grid>
-                </Grid>
+                    </StackPanel>
+                    </ScrollViewer>
+                </inf:WorkColumn>
             </Border>
 
             <!-- ===== Right: how it will look in the game, weight and light ===== -->

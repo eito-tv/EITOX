@@ -237,12 +237,7 @@
 
         <!-- ============================== Crosshair ============================== -->
         <DataTemplate DataType="{x:Type vm:CrosshairToolModule}">
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="280"/>
-                    <ColumnDefinition Width="20"/>
-                    <ColumnDefinition Width="*"/>
-                </Grid.ColumnDefinitions>
+            <inf:SideBySide First="280" MinSecond="420">
                 <StackPanel>
                     <Border Height="200" ClipToBounds="True" BorderBrush="{StaticResource Border}" BorderThickness="2" inf:Pixel.Cut="2">
                         <Border.Background>
@@ -268,7 +263,7 @@
                         <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE768;" Style="{StaticResource Icon}" Margin="0,0,8,0"/><TextBlock Text="Simular disparo"/></StackPanel>
                     </Button>
                 </StackPanel>
-                <StackPanel Grid.Column="2">
+                <StackPanel>
                     <ContentControl Content="{Binding Visible}" ContentTemplate="{StaticResource FieldRow}"/>
                     <Grid Margin="0,7">
                         <Grid.ColumnDefinitions>
@@ -302,7 +297,7 @@
                                    Text="El juego no deja cambiar su tamaño ni su forma."/>
                     </Border>
                 </StackPanel>
-            </Grid>
+            </inf:SideBySide>
         </DataTemplate>
 
         <!-- ============================== LERP ============================== -->
