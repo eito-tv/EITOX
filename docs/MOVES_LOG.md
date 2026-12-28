@@ -2,6 +2,19 @@
 
 Movimientos de carpetas y archivos del proyecto, el más reciente arriba. Las rutas personales se escriben como `%USERPROFILE%`; `<repo>` es la carpeta del repositorio y `<archivo>` es `<repo>\..\_archive-ModLoader` (fuera del repositorio desde el 2026-11-26).
 
+## 2026-12-27 — Copias viejas del código
+
+**Motivo:** lo pidió Eito. Antes se comprobó que casi todo es idéntico a lo actual o está en el historial de git; lo único distinto se conserva.
+
+| Qué | Destino |
+|---|---|
+| En `C:\Respaldos\EITOX-migracion-2026-12-15\copia\`: `ModLoader` (307 MB), `ModLoader-alto` y `EITOX_Builds` | Papelera; la nota `CLAUDE.local.md`, única, pasa a `C:\Respaldos\EITOX-migracion-2026-12-15\CLAUDE.local-antes.md` |
+| `<archivo>\2026-11-02_copias-paralelas` y `2026-11-02_capturas-0.1` (versión 0.1) | Papelera |
+
+**Se conserva:** `EITOX-todas-las-refs.bundle` (todo el historial, verificado), los inventarios, las notas y `copia\claude-proyecto`. De `reference/`, que no está en git, queda solo la copia de `<repo>`.
+
+**Cómo deshacerlo:** restaurar desde la Papelera.
+
 ## 2026-12-27 — Una sola copia de EITOX en el equipo de Eito
 
 **Motivo:** lo pidió Eito: solo la última versión, sin copias viejas. Queda `%USERPROFILE%\Desktop\EITOX.exe`, que crea y renueva `C:\Proyectos\EITOX\actualizar-escritorio.ps1` desde `origin/main`.

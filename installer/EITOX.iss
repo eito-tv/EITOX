@@ -67,10 +67,10 @@ Name: "es"; MessagesFile: "compiler:Languages\Spanish.isl"
 Name: "en"; MessagesFile: "compiler:Default.isl"
 
 [CustomMessages]
-es.BetaWelcome=Vas a instalar EITOX {#AppVersion}, una suite de herramientas para Left 4 Dead 2.%n%nEs una versión beta: puede contener errores. Desde la propia aplicación puedes enviar tus reportes e ideas con el botón «Comentarios».%n%nNo hace falta tener el juego configurado para instalarla.
-en.BetaWelcome=You are about to install EITOX {#AppVersion}, a tool suite for Left 4 Dead 2.%n%nThis is a beta and may contain bugs. Use the «Comentarios» button inside the app to send reports and ideas.
-es.DeleteData=¿Quieres borrar también tus datos de EITOX?%n%nIncluye ajustes, paquetes de mods guardados, registros, el modelo de IA descargado y las copias de seguridad de los archivos del juego.%n%nSi los borras, ya no podrás usar «Restaurar originales». Si quieres dejar el juego como estaba, pulsa «No», abre EITOX y usa «Juego» → «Restaurar originales» antes de desinstalar.%n%n«Sí» = borrar todo.   «No» = conservar los datos.
-en.DeleteData=Also delete your EITOX data?%n%nThis includes settings, saved mod packages, logs, the downloaded AI model and the backups of the game files. Without them «Restore originals» is no longer possible.
+es.BetaWelcome=Vas a instalar EITOX {#AppVersion}, una suite de herramientas para Left 4 Dead 2.%n%nEs una versión beta: puede contener errores. Desde la propia aplicación puedes enviar tus reportes e ideas con el botón «Opinar».%n%nNo hace falta tener el juego configurado para instalarla.
+en.BetaWelcome=You are about to install EITOX {#AppVersion}, a tool suite for Left 4 Dead 2.%n%nThis is a beta and may contain bugs. Use the «Opinar» button inside the app to send reports and ideas.
+es.DeleteData=¿Quieres borrar también tus datos de EITOX?%n%nIncluye ajustes, paquetes de mods guardados, registros, el modelo de IA descargado y las copias de seguridad de los archivos del juego.%n%nSi los borras, ya no podrás volver atrás. Si quieres dejar el juego como estaba, pulsa «No», abre EITOX y usa «Reparar» → «Copias y papelera» → «Empezar de cero…» antes de desinstalar.%n%n«Sí» = borrar todo.   «No» = conservar los datos.
+en.DeleteData=Also delete your EITOX data?%n%nThis includes settings, saved mod packages, logs, the downloaded AI model and the backups of the game files. Without them the game can no longer be put back as it was.
 es.LegacyFailed=Hay una versión anterior instalada con el nombre «ModLoader» que no se pudo quitar automáticamente. Puedes desinstalarla después desde Configuración de Windows → Aplicaciones; tus datos se conservan.
 en.LegacyFailed=An earlier version installed as «ModLoader» could not be removed automatically. You can uninstall it later from Windows Settings → Apps; your data is kept.
 es.OpenGuide=Ver la guía rápida de la beta

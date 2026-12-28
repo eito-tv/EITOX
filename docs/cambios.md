@@ -15,6 +15,19 @@ Aquí quedan las dos últimas semanas. Las entradas anteriores están, sin cambi
 
 ---
 
+## 2026-12-27 — «El Refugio» en toda la app, con sonido y música del juego (DU28)
+Claude Code (Opus 5.6) para Eito · feat/refugio-animado (PR en borrador) · 8 commits
+- Parte de `fix/arreglos-inicio` (#92, que trae #90) y une #93 y #91. Resuelve el conflicto de #90 con `main`.
+- Pixel art en toda la app: puerta animada al abrir, «Tu equipo» en Inicio con cinco objetos, una escena por sección e íconos propios. Todo es original y sale de generadores incluidos en el repositorio. Va a 12 cuadros por segundo y se para con el juego abierto o la ventana minimizada.
+- Sonidos y música del menú (`ModLoader.Services/Sounds`): se leen del juego instalado de cada jugador; no se incluye nada de Valve. Suena la música original; la de un mod, solo si se elige en Ajustes. Se callan al jugar, al cambiar de ventana o al minimizar.
+- Textos cortos y sin tecnicismos. «Reparar» junta revisión, copias, papelera e historial. Las copias antiguas se ven con los nombres nuevos sin tocar sus archivos.
+- Si Windows tiene las animaciones apagadas, pregunta una sola vez.
+- Corregido: la lista de mods se ponía blanca mientras una página trabajaba; los botones de copias y papelera se podían pulsar sin elegir nada; Inicio decía «Paquete sin nombre» con un paquete puesto.
+- Corregido en ventanas pequeñas: Sprays conserva el lienzo a la vista (`WorkColumn`), la mira pasa sus ajustes debajo de la vista previa (`SideBySide`) y los nombres de Inicio no se cortan.
+- Validación: `dotnet test` 681/681. Cada commit compila. Capturas a 1024x600, 1280x672, 1400x860 y 1536x864. CPU por sección: 1,4–2,5 % de un núcleo. Todo con juegos y datos de prueba.
+- Pendiente: probarlo con Left 4 Dead 2 abierto y con la biblioteca real de Eito; los sonidos están medidos, no escuchados. A 1024x600 las herramientas de Sprays se desplazan («Quitar imagen» queda más abajo) y los botones de zoom tapan una esquina del lienzo. Los avisos cubren unos segundos la esquina inferior derecha.
+- Sigue en borrador: Eito quiere mejorarlo más. No se fusiona hasta que él lo apruebe, con la sesión de jugadores (DU19) y #35.
+
 ## 2026-12-27 — Sprays: de la imagen al juego en dos clics (#17)
 Claude Code (Opus 5.6) para Eito · feat/spray-rapido · 3 commits
 - Botón «Guardar y equipar»: guarda el spray y lo deja puesto (`cl_logofile` en el autoexec). Es el botón principal; «Guardar en carpeta de Sprays» queda debajo. Sin nombre pone uno libre, `mi_spray`, `mi_spray_2`… (`SprayInstaller.FreeName`, DU27).

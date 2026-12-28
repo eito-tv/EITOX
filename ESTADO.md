@@ -3,6 +3,9 @@
 *Actualizado: 2026-12-27*
 
 ## Última sesión
+- **2026-12-27 · El Refugio en pixel art, con sonidos y música del juego** (DU28, rama `feat/refugio-animado`, **PR en borrador**). Lleva dentro #90, #92 y #93. Puerta animada, «Tu equipo» en Inicio, escena propia en cada sección, textos cortos y «Reparar» en lugar de «Mantenimiento». Los sonidos y la música se leen del juego de cada jugador: no se incluye nada de Valve. A Eito le gusta y quiere seguir mejorándolo: **no se fusiona** hasta que lo apruebe, con la sesión de jugadores (DU19) y #35. `dotnet test` 681/681. **Sin probar:** el juego real abierto y la biblioteca real de Eito; los sonidos están medidos, no escuchados. Detalle en [docs/cambios.md](docs/cambios.md).
+  - Siguiente paso: las mejoras que pida Eito, en esta misma rama, y la revisión de Juan, porque toca archivos suyos.
+  - `EITOX.exe` del Escritorio de Eito es esta versión y `actualizar-escritorio.ps1` la respeta (cuarta línea de `escritorio-version.txt`). Para volver a `main`: `actualizar-escritorio.ps1 -Forzar`.
 - **2026-12-27 · Inicio y nombres en español** (DU26, rama `fix/arreglos-inicio`, sobre #90): «Mis mods», «Sprays», «Mira» y «Comentarios»; Inicio sin «Próximamente» (cierra E10), con «Menú principal» y «Configuración»; sin el título repetido en la portada. `dotnet test` 605/605. Se fusiona después de #90. Detalle en [docs/cambios.md](docs/cambios.md).
 - **2026-12-22 · Piel «El Refugio» en toda la app** (DU17, DU18, rama `feat/piel-refugio`, PR en borrador): todas las páginas y ventanas con la misma piel, licencias de las fuentes incluidas y sin código de medición. No se fusiona hasta que Eito apruebe; la sesión con jugadores (DU19) sigue pendiente. Falta el alto contraste (DU21). Detalle en [docs/cambios.md](docs/cambios.md).
 - **2026-12-27 · Sprays en dos clics** (#17, rama `feat/spray-rapido`): «Guardar y equipar» guarda el spray y lo deja puesto; sin nombre pone uno libre (DU27). Corregidos los nombres con acentos o reservados y un spray ajeno que iba a la papelera sin preguntar. `dotnet test` 622/622. Falta la revisión de Juan y verlo en una partida. Detalle en [docs/cambios.md](docs/cambios.md).
@@ -50,7 +53,7 @@ Comprobado el 2026-12-27 en un juego de prueba, con el video ya convertido: sin 
 
 ## Versión
 - En `main`: **0.6.0-beta.3** (beta.2 más créditos, Narrador, redes, barra lateral y Configuración: #76 y #82–#86), con la auditoría, las correcciones, el rendimiento y la concha renovada ya integrados (#49, #48, #47, #50). Respaldo previo a esa tanda: tag `pre-mejoras` (= `4c696ae`). Detalle en [docs/auditorias/auditoria-2026-11-13.md §6](docs/auditorias/auditoria-2026-11-13.md) y [docs/planes/plan-mejoras-2026-11-13.md](docs/planes/plan-mejoras-2026-11-13.md).
-- `dotnet test`: 622/622 (2026-12-27, rama `feat/spray-rapido` sobre `9020081`).
+- `dotnet test`: 681/681 (2026-12-27, rama `feat/refugio-animado`).
 - Publicada (instalador entregado a usuarios): **0.6.0-beta.3** (2026-12-21, beta para testers), etiqueta `v0.6.0-beta.3`. Instalador y su SHA-256 en `..\_archive-ModLoader\2026-12-21_release-v0.6.0-beta.3\`. Para volver atrás: 0.6.0-beta.2, en `..\_archive-ModLoader\2026-12-12_release-v0.6.0-beta.2\`.
 - Ramas: en GitHub quedan `main`, `feat/piel-refugio` (#90), `poc/medicion` y `poc/refugio-minimalista` (2026-12-27), más las de los PR que se abran. Las ya fusionadas se guardaron como etiquetas `archivo/<rama>` antes de borrarlas (`git checkout -b <rama> archivo/<rama>` las recupera); `fix/activar-mods-versus` se borró sin etiqueta porque ya está dentro de `main`.
 

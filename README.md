@@ -5,14 +5,15 @@ EITOX (antes «ModLoader») es un gestor de mods para **Left 4 Dead 2** en Windo
 ## Qué hace
 - **Biblioteca:** detecta tus addons locales y del Workshop y lee los VPK (metadatos, contenido y validez). Incluye búsqueda sin acentos, categorías, favoritos, vistas previas, conflictos y duplicados.
 - **Instalación segura:** valida cada VPK con CRC, avisa de conflictos, nunca sobrescribe y desinstala a una papelera recuperable.
-- **Paquetes de mods** (antes «Perfiles»): combinaciones con nombre, portada, descripción, orden de prioridad, tamaño, fecha y estado. Se activan, desactivan y cambian con un clic usando el mismo motor Versus; el paquete creado en «Mis mods» se guarda en Paquetes con «Guardar el paquete instalado» y nunca sobrescribe otro. Exportación `.mlpack` (con portada), dependencias y accesos directos de escritorio.
-- **Mods locales inteligentes:** detecta por sus archivos los mods que solo cambian pantallas de carga, fondos, música o sonidos del menú y ofrece «Instalar como local» (copia verificada en `addons`, con respaldo); mientras están así no entran en paquetes.
+- **Paquetes de mods** (antes «Perfiles»): combinaciones con nombre, portada, descripción, orden de prioridad, tamaño, fecha y estado. Se activan, desactivan y cambian con un clic usando el mismo motor Versus; el paquete creado en «Mis mods» se guarda en Paquetes con «Guardarlo» y nunca sobrescribe otro. Exportación `.mlpack` (con portada), dependencias y accesos directos de escritorio.
+- **Mods locales inteligentes:** detecta por sus archivos los mods que solo cambian pantallas de carga, fondos, música o sonidos del menú y ofrece «Ponerlo suelto» (copia verificada en `addons`, con respaldo); mientras están así no entran en paquetes.
 - **Workshop oficial:** metadatos de la Web API de Steam y descarga directa por HTTPS con verificación de tamaño, estructura y CRC.
 - **Juego:** detección por Steam, copias de seguridad automáticas, «estado original» que nunca se borra, restauración y recuperación de operaciones interrumpidas.
-- **Herramientas:** gestor de `autoexec.cfg` por bloques, mira, cámara en tercera persona y ajustes visuales.
+- **Personalizar** (antes «Herramientas»): gestor de `autoexec.cfg` por bloques, mira, cámara en tercera persona y ajustes visuales.
 - **Sprays:** creador con lienzo de 256×256 (mover y escalar), quitar fondo, recorte de márgenes, GIF animados y conversión propia a VTF (DXT1/DXT5, tamaño automático hasta 510 KB). Instala en el formato del menú del juego y gestiona la carpeta `left4dead2\sprays` («Mis Sprays»).
-- **Menú principal:** hasta 5 fondos propios (imagen o video) para el menú del juego, con editor y vista previa, e íconos propios para los modos del menú. «Volver al fondo original» deja los del juego idénticos.
-- **Diagnóstico:** rutas de carga rotas, huérfanos, VPK dañados, permisos, espacio en disco y cierres del juego, cada uno con su reparación reversible.
+- **Fondos** (antes «Menú principal»): hasta 5 fondos propios (imagen o video) para el menú del juego, con editor y vista previa, e íconos propios para los modos del menú. «Volver al fondo original» deja los del juego idénticos.
+- **Reparar** (antes «Diagnóstico», «Juego» y «Actividad»): rutas de carga rotas, huérfanos, VPK dañados, permisos, espacio en disco y cierres del juego, cada uno con su reparación reversible; copias para volver atrás, papelera e historial.
+- **Sonido y música:** EITOX usa los sonidos y la música del menú de tu propio Left 4 Dead 2; no incluye ningún archivo de Valve. Se apagan en «Ajustes» y se callan solos mientras juegas.
 
 ## Principios de seguridad
 1. Antes de modificar un archivo del juego se crea una copia verificada por SHA-256.

@@ -39,7 +39,7 @@ aplicación, en la carpeta `licencias`.
 - Rubik: Copyright 2015 The Rubik Project Authors (https://github.com/googlefonts/rubik).
 - Silkscreen: Copyright 2001 The Silkscreen Project Authors (https://github.com/googlefonts/silkscreen).
 - Licencia: SIL Open Font License 1.1. Textos completos en `licencias/Rubik-OFL.txt` y `licencias/Silkscreen-OFL.txt`.
-- Uso: van incrustadas en `EITOX.exe`, sin modificar: Rubik en los textos y Silkscreen en los títulos de página y el logo.
+- Uso: van incrustadas en `EITOX.exe`, sin modificar: Rubik en los textos y Silkscreen en el logo, los títulos y algunos botones.
 
 ## Descargado aparte, solo si lo usas (no va en el instalador)
 
@@ -75,6 +75,8 @@ aplicación, en la carpeta `licencias`.
 ## Marcas
 Left 4 Dead 2, Steam y Valve son marcas de Valve Corporation. Left 4 Dead se creó con Turtle Rock Studios. EITOX es un
 proyecto independiente y no es un producto oficial de Valve ni de Turtle Rock Studios, ni está patrocinado por ellos.
+Los sonidos y la música que se oyen en EITOX son del juego: se reproducen desde tu propia instalación de Left 4 Dead 2.
+EITOX no los incluye, no los copia y no los distribuye.
 
 YouTube, Twitch, TikTok, X, Discord, GitHub e Instagram son marcas de sus respectivos dueños. Sus íconos solo se usan
 para enlazar a los perfiles del equipo; no implican patrocinio ni relación con EITOX.

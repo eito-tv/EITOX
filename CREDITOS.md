@@ -21,6 +21,9 @@ la dirección del proyecto se hicieron dentro del proyecto, por su creador.
 | Banner de Inicio (`Assets/banner-eitox.png`) | Pixel art original de EITO, generado con `scripts/arte/banner_eitox.py` a partir del kit de escenarios procedurales y de los sprites de infectados comunes de la biblioteca de pixel art de EITO (en silueta). No usa capturas, texturas, logos ni tipografías de Valve. | Propiedad de Eito |
 | Pintada «EITOX» del banner | Fuente Press Start 2P de CodeMan38, rasterizada sin modificar | SIL OFL 1.1 (ver `THIRD-PARTY-NOTICES`) |
 | Fuentes de la interfaz | Rubik y Silkscreen, incrustadas sin modificar | SIL OFL 1.1 (ver `THIRD-PARTY-NOTICES`) |
+| Escenas, puerta y objetos de la interfaz (`Assets/Pixel/`) | Pixel art original de EITO, generado con `scripts/arte/refugio.py` a partir de su biblioteca de pixel art. Sin personajes, capturas, texturas ni logos de Valve | Propiedad de Eito |
+| Íconos de la interfaz (`Assets/Fonts/EitoxIcons.ttf`) | Dibujados para EITOX en `scripts/arte/iconos_pixel.py` | Propiedad de Eito |
+| Sonidos y música | No van incluidos: EITOX los reproduce desde el Left 4 Dead 2 de cada jugador | De Valve |
 | Paleta del banner | Colores de los escenarios del kit y de la web de EITO (eito-tv.github.io) | Propiedad de Eito |
 
 ## Componentes de terceros
