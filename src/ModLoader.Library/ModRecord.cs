@@ -87,12 +87,12 @@ public sealed record ModRecord
     public string VersusLabel => !IsValid ? "Dañado" : IsMap ? "Mapa" : InstalledAsLocal ? "Instalado como local" : Versus?.Label ?? (UsesVScript ? "Exclusivo de campaña" : "Compatible con Versus");
 
     /// <summary>Why the mod cannot go into the Versus package (null when it can).</summary>
-    public string? VersusBlockReason => !IsValid ? "VPK dañado o incompleto."
-        : IsMap ? "Es un mapa: los mapas no van en el paquete Versus. Siguen funcionando desde addons en las partidas que alojas tú."
-        : InstalledAsLocal ? "Está instalado como local: el juego ya lo carga desde addons, así que no hace falta en el paquete. Quita la instalación local si prefieres añadirlo."
+    public string? VersusBlockReason => !IsValid ? "Está dañado o incompleto."
+        : IsMap ? "Es un mapa: los mapas no van en el paquete."
+        : InstalledAsLocal ? "Ya va suelto: no hace falta en el paquete."
         : VersusCompatible ? null
         : Versus?.Findings.FirstOrDefault(f => f.Tag is VersusTag.Incompatible or VersusTag.CampaignOnly)?.Reason
-          ?? (Versus is { Findings.Count: > 0 } v ? v.Findings[^1].Reason : null) ?? "Usa VScript: solo funciona en campaña local.";
+          ?? (Versus is { Findings.Count: > 0 } v ? v.Findings[^1].Reason : null) ?? "Usa scripts: solo funciona en campaña.";
 
     /// <summary>Key used in addonlist.txt (relative to addons/).</summary>
     public string AddonListKey => Source == ModSource.Workshop ? $"workshop\\{FileName}" : FileName;

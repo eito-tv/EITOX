@@ -65,7 +65,7 @@ public partial class SprayCreatorPage : UserControl
         }
     }
 
-    /// <summary>«Ver spray equipado»: brings that row of «Mis Sprays» into sight.</summary>
+    /// <summary>«Ver el que uso»: brings that row of «Mis sprays» into sight.</summary>
     private void OnScrollToEntry(SprayEntry entry) => SprayList.ScrollIntoView(entry);
 
     private void OnRangeSizeChanged(object sender, SizeChangedEventArgs e) => LayoutRange();

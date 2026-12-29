@@ -12,11 +12,11 @@ using ModLoader.Services;
 namespace ModLoader.App.ViewModels;
 
 /// <summary>
-/// «Menú principal»: the game's menu, with two tabs. «Fondo»: up to five pictures or videos of the player's choice as the
+/// «Menú del juego»: everything of the game's menu the player can make their own. «Fondo»: up to five pictures or videos of the player's choice as the
 /// backgrounds of L4D2's menus (the game picks one when it starts), each adjusted in an editor (frame, light, colour,
 /// darkening, blur and, for a video, the exact part to use), with a generic outline of the menu over the preview. They become
 /// Bink 1 videos with RAD Video Tools and are written over the game's five background videos; «Volver al fondo original» puts
-/// the game's own back. «Íconos»: the mode icons (its own task).
+/// the game's own back. «Íconos»: the mode icons. The other sections are in BackgroundsViewModel.Look.cs.
 /// </summary>
 public sealed partial class BackgroundsViewModel : PageViewModel
 {
@@ -31,27 +31,35 @@ public sealed partial class BackgroundsViewModel : PageViewModel
     {
         Slots = [.. Enumerable.Range(0, MenuBackgroundService.FileCount).Select(i => new BackgroundSlotViewModel { Index = i })];
         _slot = Slots[0];
+        _section = Sections[0];
     }
 
-    public override string Title => "Menú principal";
+    public override string Title => "Menú del juego";
+    public override string Sprite => "menu/fondos";
     public override string Glyph => ""; // TV monitor (Segoe Fluent / MDL2)
 
-    public IReadOnlyList<string> Tabs { get; } = ["Fondo", "Íconos"];
+    private const string BackgroundId = "fondo", OpeningId = "abrir", IconsId = "iconos", SongId = "musica", SoundsId = "sonidos";
+
+    public IReadOnlyList<MenuSection> Sections { get; } =
+    [
+        new(BackgroundId, "Fondo", "Lo que se ve detrás del menú", "menu/fondos"),
+        new(OpeningId, "Al abrir", "La imagen mientras carga el juego", "menu/abrir"),
+        new(IconsId, "Íconos", "Los cuadros de cada modo", "menu/iconos"),
+        new(SongId, "Música", "La canción del menú", "menu/musica"),
+        new(SoundsId, "Sonidos", "Lo que suena al moverte y elegir", "temas/sonido"),
+    ];
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsBackgroundTab), nameof(IsIconsTab))]
-    private string _selectedTab = "Fondo";
+    [NotifyPropertyChangedFor(nameof(IsBackgroundTab), nameof(IsOpeningTab), nameof(IsIconsTab), nameof(IsSongTab), nameof(IsSoundsTab))]
+    private MenuSection _section;
 
-    public bool IsBackgroundTab => SelectedTab == "Fondo";
-    public bool IsIconsTab => SelectedTab == "Íconos";
+    public bool IsBackgroundTab => Section.Id == BackgroundId;
+    public bool IsOpeningTab => Section.Id == OpeningId;
+    public bool IsIconsTab => Section.Id == IconsId;
+    public bool IsSongTab => Section.Id == SongId;
+    public bool IsSoundsTab => Section.Id == SoundsId;
 
-    partial void OnSelectedTabChanged(string value)
-    {
-        if (IsIconsTab && Icons.Count == 0)
-        {
-            _ = LoadIconsAsync();
-        }
-    }
+    partial void OnSectionChanged(MenuSection value) => _listening?.Stop();
 
     // ---------------- Íconos ----------------
 
@@ -71,7 +79,7 @@ public sealed partial class BackgroundsViewModel : PageViewModel
     {
         if (Context.GameServices?.MenuIcons is not { } service)
         {
-            IconsStateText = "EITOX necesita encontrar Left 4 Dead 2 para leer los íconos del menú (página Juego).";
+            IconsStateText = "No encontramos Left 4 Dead 2. Dinos dónde está en «Ajustes».";
             return;
         }
 
@@ -83,11 +91,12 @@ public sealed partial class BackgroundsViewModel : PageViewModel
         }
 
         HasCustomIcons = Icons.Any(i => i.HasReplacement);
+        Mark(IconsId, HasCustomIcons);
         IconsStateText = !HasCustomIcons
-            ? "El menú usa los íconos que trae el juego. Elige una imagen para cambiar cualquiera de ellos."
+            ? "Son los del juego. Cambia el que quieras por una imagen tuya."
             : active
-                ? $"Tus íconos están puestos ({Icons.Count(i => i.HasReplacement)}). Van en un addon propio de EITOX, {Core.EitoxAddons.MenuIconsFileName}, que los paquetes no desactivan."
-                : "Tus íconos están guardados pero el addon no está activo en el juego. Cambia o revierte uno para volver a ponerlo.";
+                ? $"Ya usas {LibraryViewModel.Count(Icons.Count(i => i.HasReplacement), "ícono tuyo", "íconos tuyos")}."
+                : "Tus íconos están guardados, pero el juego no los usa ahora. Cambia uno para volver a ponerlos.";
     }
 
     [RelayCommand]
@@ -128,7 +137,7 @@ public sealed partial class BackgroundsViewModel : PageViewModel
     private Task RevertAllIcons() => RunAsync("Volviendo a los íconos originales", async () =>
     {
         var service = Context.RequireGame().MenuIcons;
-        if (!Dialogs.Confirm("Revertir todos", "Todos los íconos vuelven a ser los del juego y se quita el addon de íconos de EITOX. Tus imágenes no se borran de tu PC.", confirmText: "Revertir todos"))
+        if (!Dialogs.Confirm("Volver a los del juego", "Todos los íconos vuelven a ser los originales. Tus imágenes no se borran.", confirmText: "Volver a los del juego"))
         {
             return;
         }
@@ -155,7 +164,7 @@ public sealed partial class BackgroundsViewModel : PageViewModel
     public bool IsMaximum => Quality.Quality == VideoQuality.Maximum;
 
     public string QualityText => string.Create(CultureInfo.CurrentCulture,
-        $"Hasta unos {Quality.MaxBytes / 1024 / 1024} MB por fondo y {Quality.MaxSeconds:0} s de video. Cuanto más corto el tramo, más calidad cabe.");
+        $"Hasta {Quality.MaxSeconds:0} segundos. Cuanto más corto, mejor se ve.");
 
     /// <summary>«Fundido en el bucle»: the end of a video fades to black and its start back, so the jump does not show.</summary>
     [ObservableProperty]
@@ -209,11 +218,21 @@ public sealed partial class BackgroundsViewModel : PageViewModel
 
     public override async Task OnShownAsync()
     {
+        await LoadOriginalsAsync();
         await RestoreLastAsync();
         await RefreshAsync(offerReapply: false);
+        await LoadLookAsync();
+        if (Icons.Count == 0)
+        {
+            await LoadIconsAsync();
+        }
     }
 
-    public override void OnHidden() => SaveEditor();
+    public override void OnHidden()
+    {
+        _listening?.Stop();
+        SaveEditor();
+    }
 
     /// <summary>At start: when Steam put the game's backgrounds back over the player's ones, offer to apply them again.</summary>
     public async Task CheckAtStartupAsync()
@@ -261,7 +280,7 @@ public sealed partial class BackgroundsViewModel : PageViewModel
     {
         if (file is null || !IsSupported(file))
         {
-            Status = "Elige una imagen (PNG, JPG o BMP), un video (MP4) o un .bik.";
+            Status = "Elige una imagen (PNG, JPG) o un video (MP4).";
             return;
         }
 
@@ -342,7 +361,7 @@ public sealed partial class BackgroundsViewModel : PageViewModel
     private bool CanApply() => Slots.Any(s => s.HasSource) && !IsBusy;
 
     [RelayCommand(CanExecute = nameof(CanApply))]
-    private Task Apply() => RunAsync("Aplicando los fondos", async () =>
+    private Task Apply() => RunAsync("Poniendo tus fondos", async () =>
     {
         var services = Context.RequireGame();
         var chosen = Slots.Where(s => s.HasSource).ToList();
@@ -353,7 +372,7 @@ public sealed partial class BackgroundsViewModel : PageViewModel
 
         if (Context.Monitor.IsGameRunning())
         {
-            Dialogs.ShowError("Cierra el juego", "Cierra Left 4 Dead 2 para cambiar el fondo del menú y vuelve a pulsar «Aplicar».");
+            Dialogs.ShowError("Cierra el juego", "Cierra Left 4 Dead 2 y vuelve a pulsar «Poner en el juego».");
             return;
         }
 
@@ -419,13 +438,13 @@ public sealed partial class BackgroundsViewModel : PageViewModel
 
             cancel.Token.ThrowIfCancellationRequested();
             IsApplying = false;
-            Status = "Escribiendo los fondos en el juego…";
+            Status = "Llevándolos al juego…";
             var progress = new Progress<double>(p => Progress = p);
             await Task.Run(() => services.Backgrounds.Apply(sources, progress));
         }
         catch (OperationCanceledException)
         {
-            throw new ModLoaderException(ErrorCode.Cancelled, "Conversión cancelada: el juego no se tocó.");
+            throw new ModLoaderException(ErrorCode.Cancelled, "Cancelado: el juego no cambió.");
         }
         finally
         {
@@ -439,12 +458,12 @@ public sealed partial class BackgroundsViewModel : PageViewModel
 
         Progress = null;
         await RefreshAsync(offerReapply: false);
-        var what = sources.Count == 1 ? "Fondo aplicado" : $"{sources.Count} fondos aplicados";
+        var what = sources.Count == 1 ? "Fondo puesto" : $"{sources.Count} fondos puestos";
         var extra = notes.Count > 0 ? " Aviso: " + string.Join("; ", notes) + "." : string.Empty;
         Status = $"✓ {what}.{extra} Abre Left 4 Dead 2 para verlo.";
         if (notes.Count > 0)
         {
-            Dialogs.Info("Fondos aplicados", string.Join("\n", notes));
+            Dialogs.Info("Fondos puestos", string.Join("\n", notes));
         }
     });
 
@@ -454,7 +473,7 @@ public sealed partial class BackgroundsViewModel : PageViewModel
     private void CancelApply() => _applying?.Cancel();
 
     [RelayCommand(CanExecute = nameof(CanReapply))]
-    private Task Reapply() => RunAsync("Volviendo a aplicar los fondos", async () =>
+    private Task Reapply() => RunAsync("Poniendo otra vez tus fondos", async () =>
     {
         var services = Context.RequireGame();
         var progress = new Progress<double>(p => Progress = p);
@@ -468,7 +487,7 @@ public sealed partial class BackgroundsViewModel : PageViewModel
     private Task Restore() => RunAsync("Volviendo al fondo original", async () =>
     {
         var services = Context.RequireGame();
-        if (!Dialogs.Confirm("Volver al fondo original", "Se pondrán otra vez los fondos del menú que trae el juego. Tus imágenes y videos no se borran de tu PC.", confirmText: "Volver al original"))
+        if (!Dialogs.Confirm("Volver al fondo original", "Vuelven los fondos que trae el juego. Tus imágenes y videos no se borran.", confirmText: "Volver al original"))
         {
             return;
         }
@@ -477,7 +496,7 @@ public sealed partial class BackgroundsViewModel : PageViewModel
         await RefreshAsync(offerReapply: false);
         if (result == MenuBackgroundRestore.NoBackup)
         {
-            Dialogs.Info("Sin copia del fondo original", NoBackupHelp);
+            Dialogs.Info("Cómo recuperar el original", NoBackupHelp);
             return;
         }
 
@@ -485,9 +504,9 @@ public sealed partial class BackgroundsViewModel : PageViewModel
     });
 
     private const string NoBackupHelp =
-        "EITOX no tiene una copia de los fondos originales (cuando aplicaste el primero ya había otro fondo puesto).\n\n" +
-        "Para recuperarlos: en Steam, clic derecho en Left 4 Dead 2 › Propiedades › Archivos instalados › «Verificar integridad de los archivos». " +
-        "Steam descargará los fondos del juego.";
+        "EITOX no tiene copia, porque ya había otro fondo puesto.\n\n" +
+        "En Steam: clic derecho en Left 4 Dead 2, «Propiedades», «Archivos instalados» y «Verificar integridad de los archivos». " +
+        "Steam los baja otra vez.";
 
     /// <summary>Finds RAD Video Tools, or installs it with the player's permission. Null when the player says no.</summary>
     private async Task<string?> EnsureRadAsync()
@@ -497,14 +516,14 @@ public sealed partial class BackgroundsViewModel : PageViewModel
             return existing;
         }
 
-        if (!Dialogs.Confirm("Hace falta RAD Video Tools",
-                "El menú de Left 4 Dead 2 usa videos Bink. Para convertir tus imágenes y videos, EITOX usa RAD Video Tools, el programa " +
-                "gratuito de Epic Games que los crea.\n\n" +
-                "Se descarga una sola vez (unos 1,3 MB) de radgametools.com, EITOX comprueba su firma digital y lo instala en su carpeta " +
-                "de datos, sin pedir permisos de administrador.",
-                confirmText: "Descargar e instalar"))
+        if (!Dialogs.Confirm("Falta un programa gratis",
+                "Para que el juego entienda tu imagen o tu video hace falta RAD Video Tools, " +
+                "un programa gratuito de Epic Games.\n\n" +
+                "Se baja una sola vez (1,3 MB) de radgametools.com y EITOX " +
+                "comprueba que sea el auténtico.",
+                confirmText: "Descargar"))
         {
-            Status = "Sin RAD Video Tools no se pueden convertir los fondos.";
+            Status = "Sin ese programa no se pueden poner fondos.";
             return null;
         }
 
@@ -520,7 +539,7 @@ public sealed partial class BackgroundsViewModel : PageViewModel
         if (Context.GameServices?.Backgrounds is not { } service)
         {
             StateTitle = "Juego no encontrado";
-            StateText = "EITOX necesita encontrar Left 4 Dead 2 para cambiar el fondo del menú (página Juego).";
+            StateText = "Dinos dónde está Left 4 Dead 2 en «Ajustes».";
             StateTone = Tone.Warn;
             CanRestore = CanReapply = false;
             return;
@@ -532,16 +551,17 @@ public sealed partial class BackgroundsViewModel : PageViewModel
         {
             MenuBackgroundState.Applied => ("Tus fondos están puestos", $"El menú muestra «{source}».", Tone.Good),
             MenuBackgroundState.Replaced => ("Steam devolvió el fondo original",
-                $"Tus fondos («{source}») ya no están: Steam puso los del juego (al verificar los archivos o al actualizarse).", Tone.Warn),
+                $"Tus fondos («{source}») ya no están: Steam actualizó el juego y puso los suyos.", Tone.Warn),
             MenuBackgroundState.Foreign => ("Hay un fondo de otro mod",
-                "Los fondos del menú son un mismo video que no puso EITOX. Si aplicas uno, «Volver al fondo original» no podrá recuperar ese.", Tone.Info),
+                "No lo puso EITOX. Si lo cambias, no podremos devolverte ese.", Tone.Info),
             MenuBackgroundState.Interrupted => ("Un cambio de fondo quedó a medias",
-                "Al aplicar o volver al original, EITOX deja primero los archivos como estaban.", Tone.Warn),
-            MenuBackgroundState.MissingMediaFolder => ("No se encontró la carpeta de fondos",
-                "Falta left4dead2\\media en el juego. Verifica los archivos del juego en Steam.", Tone.Bad),
-            _ => ("Fondo original del juego", "El menú muestra los fondos que trae Left 4 Dead 2.", Tone.Info),
+                "Pon tu fondo otra vez, o vuelve al original, y queda arreglado.", Tone.Warn),
+            MenuBackgroundState.MissingMediaFolder => ("Al juego le faltan archivos",
+                "En Steam: clic derecho en Left 4 Dead 2, «Propiedades», «Archivos instalados» y «Verificar».", Tone.Bad),
+            _ => ("Fondo original del juego", "Elige abajo una casilla y pon tu imagen o tu video.", Tone.Info),
         };
         CanReapply = status.CanReapply && status.State is MenuBackgroundState.Replaced or MenuBackgroundState.Interrupted;
+        Mark(BackgroundId, status.State == MenuBackgroundState.Applied);
         CanRestore = status.State is MenuBackgroundState.Applied or MenuBackgroundState.Replaced or MenuBackgroundState.Interrupted;
         Details = string.Join('\n',
             $"Carpeta: {service.MediaDir}",
@@ -559,8 +579,8 @@ public sealed partial class BackgroundsViewModel : PageViewModel
         if (offerReapply && status is { State: MenuBackgroundState.Replaced, CanReapply: true })
         {
             var choice = Dialogs.Choose("Fondo del menú",
-                $"Steam devolvió los fondos originales del menú (al verificar los archivos o al actualizarse el juego). ¿Vuelves a poner los tuyos («{source}»)?",
-                "Volver a aplicar", "Ahora no");
+                $"Steam actualizó el juego y puso sus fondos. ¿Ponemos otra vez los tuyos («{source}»)?",
+                "Sí, ponlos", "Ahora no");
             if (choice == true)
             {
                 await ReapplyCommand.ExecuteAsync(null);

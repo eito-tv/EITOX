@@ -1,0 +1,240 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:vm="clr-namespace:ModLoader.App.ViewModels"
+                    xmlns:inf="clr-namespace:ModLoader.App.Infrastructure"
+                    xmlns:glob="clr-namespace:System.Globalization;assembly=System.Runtime">
+
+    <inf:NullToCollapsedConverter x:Key="Vis"/>
+    <inf:SeverityToBrushConverter x:Key="Sev"/>
+    <inf:TagToneToBrushConverter x:Key="Tone"/>
+    <BooleanToVisibilityConverter x:Key="BoolVis"/>
+
+    <!-- ===================== Reparar: three pages under tabs ===================== -->
+    <DataTemplate DataType="{x:Type vm:RepairViewModel}">
+        <Grid Margin="24,20,24,20">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+            <inf:SectionHeader Title="Reparar" Text="Tranquilo: aquí nada se borra sin preguntarte." Scene="reparar" Margin="0,0,0,12"/>
+            <ListBox Grid.Row="1" ItemsSource="{Binding Tabs}" SelectedIndex="{Binding TabIndex}" Style="{StaticResource Tabs}" Margin="0,0,0,12" AutomationProperties.Name="Partes de Reparar"/>
+            <ContentControl Grid.Row="2" Content="{Binding Active}" Focusable="False"/>
+        </Grid>
+    </DataTemplate>
+
+    <!-- ===================== Arreglar ===================== -->
+    <DataTemplate x:Key="Finding">
+        <Border Style="{StaticResource Card}" Margin="0,0,0,10" Padding="0">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="5"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <Border Background="{Binding Severity, Converter={StaticResource Sev}}"/>
+                <StackPanel Grid.Column="1" Margin="16,12">
+                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                    <TextBlock Text="{Binding Detail}" Style="{StaticResource Dim}" Margin="0,4,0,0"/>
+                </StackPanel>
+                <Button Grid.Column="2" Content="{Binding RepairLabel}" Margin="0,0,16,0" VerticalAlignment="Center"
+                        Command="{Binding DataContext.RepairCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"
+                        Style="{StaticResource Primary}" Visibility="{Binding RepairLabel, Converter={StaticResource Vis}}"/>
+            </Grid>
+        </Border>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type vm:DiagnosticsViewModel}">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+            <StackPanel>
+                <!-- The medkit: looking, all good, or how many things to fix -->
+                <Border Style="{StaticResource Card}" Padding="20,18">
+                    <StackPanel>
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Content="Revisar mi juego" Command="{Binding AnalyzeCommand}" Style="{StaticResource PrimaryLarge}" inf:Sfx.Click="Checkup" VerticalAlignment="Center" Margin="16,0,0,0"/>
+                            <inf:PixelSprite DockPanel.Dock="Left" Source="objetos/botiquin" Rest="30" Margin="0,0,20,0" VerticalAlignment="Center"/>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="{Binding Headline}" FontSize="{StaticResource FsXl}" FontWeight="SemiBold" TextWrapping="Wrap">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Foreground" Value="{StaticResource Text}"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsHealthy}" Value="True"><Setter Property="Foreground" Value="{StaticResource Ok}"/></DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <TextBlock Text="{Binding StateText}" Style="{StaticResource Dim}" Margin="0,3,0,0"/>
+                                <ProgressBar Style="{StaticResource Thin}" IsIndeterminate="{Binding IsBusy}" Height="16" Margin="0,12,0,0" Maximum="100" Value="{Binding Health, Mode=OneWay}" Width="288" HorizontalAlignment="Left"
+                                             Foreground="{Binding HealthTone, Converter={StaticResource Tone}}" AutomationProperties.Name="Salud del juego"/>
+                            </StackPanel>
+                        </DockPanel>
+                        <ItemsControl ItemsSource="{Binding Checks}" Focusable="False" Visibility="{Binding Checks.Count, Converter={StaticResource Vis}}" Margin="0,16,0,0">
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="2"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal" Margin="0,4">
+                                        <TextBlock Style="{StaticResource Icon}" Text="{Binding Glyph}" Foreground="{Binding Tone, Converter={StaticResource Tone}}" Margin="0,0,10,0"/>
+                                        <TextBlock Text="{Binding Text}" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <ItemsControl ItemsSource="{Binding Issues}" ItemTemplate="{StaticResource Finding}" Focusable="False" Margin="0,12,0,0" Visibility="{Binding Issues.Count, Converter={StaticResource Vis}}"/>
+
+                <TextBlock Text="O dime qué te pasa" FontSize="{StaticResource FsL}" FontWeight="SemiBold" Margin="2,16,0,8"/>
+                <ItemsControl ItemsSource="{Binding Symptoms}" Focusable="False" Margin="-4,0">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="4"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Button Style="{StaticResource CardButton}" Command="{Binding Command}" Margin="4,0" Padding="10,14" AutomationProperties.Name="{Binding Title}">
+                                <StackPanel>
+                                    <Grid Height="72"><inf:PixelSprite Source="{Binding Sprite}" Rest="40" HorizontalAlignment="Center" VerticalAlignment="Center"/></Grid>
+                                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextAlignment="Center" TextWrapping="Wrap" Margin="0,8,0,2"/>
+                                    <TextBlock Text="{Binding Help}" Style="{StaticResource Dim}" TextAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <Expander Header="{Binding NotesText}" Margin="2,16,0,0" Visibility="{Binding NotesText, Converter={StaticResource Vis}}">
+                    <ItemsControl ItemsSource="{Binding Notes}" ItemTemplate="{StaticResource Finding}" Focusable="False" Margin="0,8,0,0"/>
+                </Expander>
+            </StackPanel>
+        </ScrollViewer>
+    </DataTemplate>
+
+    <!-- ===================== Volver atrás: the moments of the game and the trash ===================== -->
+    <DataTemplate DataType="{x:Type vm:GameViewModel}">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+            <StackPanel>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="3*"/>
+                        <ColumnDefinition Width="12"/>
+                        <ColumnDefinition Width="2*"/>
+                    </Grid.ColumnDefinitions>
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Text="Volver a un momento" Style="{StaticResource Subtitle}"/>
+                            <TextBlock Text="EITOX guarda tu juego antes de cada cambio. Elige cuándo todo iba bien." Style="{StaticResource Dim}" Margin="0,4,0,10"/>
+                            <Grid Height="280">
+                                <TextBlock Text="Todavía no hay ninguno: el primero se guarda solo cuando cambies algo." Style="{StaticResource Dim}" Visibility="{Binding Moments.Count, Converter={StaticResource Vis}, ConverterParameter=invert}"/>
+                                <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+                                    <ItemsControl ItemsSource="{Binding Moments}" Focusable="False" AutomationProperties.Name="Momentos guardados">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="28"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <Border Width="2" Background="{StaticResource Border}" HorizontalAlignment="Center"/>
+                                                    <Border x:Name="Dot" Width="12" Height="12" Background="{StaticResource Surface3}" BorderBrush="{StaticResource ControlBorder}" BorderThickness="2" inf:Pixel.Cut="2"/>
+                                                    <StackPanel Grid.Column="1" Margin="8,9,12,9" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding When}" FontWeight="SemiBold"/>
+                                                        <TextBlock Text="{Binding What}" Style="{StaticResource Dim}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip="{Binding What}"/>
+                                                    </StackPanel>
+                                                    <Button Grid.Column="2" Content="Volver aquí" Margin="0,0,12,0" VerticalAlignment="Center"
+                                                            Command="{Binding DataContext.RestoreBackupCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"/>
+                                                </Grid>
+                                                <DataTemplate.Triggers>
+                                                    <DataTrigger Binding="{Binding IsLatest}" Value="True">
+                                                        <Setter TargetName="Dot" Property="Background" Value="{StaticResource Accent}"/>
+                                                        <Setter TargetName="Dot" Property="BorderBrush" Value="{StaticResource Accent}"/>
+                                                    </DataTrigger>
+                                                </DataTemplate.Triggers>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </ScrollViewer>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+                    <Border Grid.Column="2" Style="{StaticResource Card}">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Top" Text="Papelera" Style="{StaticResource Subtitle}"/>
+                            <TextBlock DockPanel.Dock="Top" Text="{Binding TrashText}" Style="{StaticResource Dim}" Margin="0,4,0,10"/>
+                            <WrapPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                                <Button Content="Recuperar" Command="{Binding RestoreTrashCommand}"/>
+                                <Button Content="Borrar para siempre…" Command="{Binding PurgeTrashCommand}"/>
+                                <Button Content="Vaciar…" Command="{Binding PurgeAllCommand}" Style="{StaticResource DangerButton}" ToolTip="Borra para siempre todo lo que hay en la papelera. Antes te pregunta."/>
+                            </WrapPanel>
+                            <ListBox ItemsSource="{Binding Trash}" SelectedItem="{Binding SelectedTrash}" Height="196" VerticalAlignment="Top" AutomationProperties.Name="Papelera">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip="{Binding OriginalPath}"/>
+                                            <TextBlock Text="{Binding DeletedAt, StringFormat=g, ConverterCulture={x:Static glob:CultureInfo.CurrentCulture}}" Foreground="{StaticResource TextDim}" FontSize="{StaticResource FsXs}"/>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </DockPanel>
+                    </Border>
+                </Grid>
+
+                <Border Style="{StaticResource Card}" BorderBrush="{StaticResource Danger}" Margin="0,12,0,0">
+                    <DockPanel>
+                        <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0">
+                            <Button Content="Quitar mis mods del juego…" Command="{Binding UnmountCommand}" ToolTip="Saca el paquete del juego. Tus mods no se borran."/>
+                            <Button Content="Empezar de cero…" Command="{Binding RestoreOriginalsCommand}" Style="{StaticResource DangerButton}" Margin="0"/>
+                        </WrapPanel>
+                        <StackPanel>
+                            <TextBlock Text="Empezar de cero" Style="{StaticResource Subtitle}"/>
+                            <TextBlock Text="Deja Left 4 Dead 2 como estaba antes de EITOX. Tus mods no se borran." Style="{StaticResource Dim}" Margin="0,4,0,0"/>
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+
+                <Expander Header="Ver detalles" Margin="2,12,0,0">
+                    <Border Style="{StaticResource Card}" Margin="0,8,0,0">
+                        <StackPanel>
+                            <TextBlock Text="{Binding GamePath}" Style="{StaticResource Dim}"/>
+                            <TextBlock Text="{Binding MountText}" Style="{StaticResource Dim}" Margin="0,8,0,0"/>
+                        </StackPanel>
+                    </Border>
+                </Expander>
+            </StackPanel>
+        </ScrollViewer>
+    </DataTemplate>
+
+    <!-- ===================== Activity ===================== -->
+    <DataTemplate DataType="{x:Type vm:ActivityViewModel}">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Content="Abrir carpeta" ToolTip="Los archivos con todo lo que ha hecho EITOX" Command="{Binding OpenLogFolderCommand}" Margin="0"/>
+                <TextBlock Text="Lo que EITOX ha hecho desde que lo abriste." Style="{StaticResource Dim}" VerticalAlignment="Center"/>
+            </DockPanel>
+            <Border Grid.Row="1" Style="{StaticResource Card}" Margin="0,12,0,0" Padding="6">
+                <ListBox ItemsSource="{Binding Entries}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="80"/>
+                                    <ColumnDefinition Width="80"/>
+                                    <ColumnDefinition Width="110"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{Binding Timestamp, StringFormat=HH:mm:ss}" Foreground="{StaticResource TextDim}" FontFamily="Consolas"/>
+                                <TextBlock Grid.Column="1" Text="{Binding Level}"/>
+                                <TextBlock Grid.Column="2" Text="{Binding Operation}" Foreground="{StaticResource Accent}"/>
+                                <TextBlock Grid.Column="3" Text="{Binding Message}" TextTrimming="CharacterEllipsis"/>
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Border>
+        </Grid>
+    </DataTemplate>
+</ResourceDictionary>

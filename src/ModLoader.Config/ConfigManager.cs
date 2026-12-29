@@ -31,10 +31,11 @@ public sealed class ConfigManager(GameInstallation game, AppDataPaths paths, Tra
 
     public CfgDocument LoadAutoexec() => CfgDocument.Load(game.AutoexecPath);
 
-    public void ApplyBlock(string section, IEnumerable<string> lines)
+    /// <param name="change">How the player will read this change in their safety copies.</param>
+    public void ApplyBlock(string section, IEnumerable<string> lines, string? change = null)
     {
         var body = lines.ToList();
-        Write($"Configurar {section}", doc => doc.SetBlock(section, body));
+        Write(change ?? $"Configurar {section}", doc => doc.SetBlock(section, body));
     }
 
     public void RemoveBlock(string section) => Write($"Quitar {section}", doc => doc.RemoveBlock(section));

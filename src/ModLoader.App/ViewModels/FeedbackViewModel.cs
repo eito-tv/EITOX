@@ -20,7 +20,7 @@ public sealed record TeamMember(string Name, string Role, string Summary, IReadO
 }
 
 /// <summary>
-/// «Feedback»: what the beta is, a simple way to write a report (copied or saved as a text file, there is no server
+/// «Comentarios»: what the beta is, a simple way to write a report (copied or saved as a text file, there is no server
 /// behind it), where to send it, and the credits. Nothing is sent anywhere by EITOX.
 /// </summary>
 public sealed partial class FeedbackViewModel : PageViewModel
@@ -31,7 +31,8 @@ public sealed partial class FeedbackViewModel : PageViewModel
         _kind = Kinds[0];
     }
 
-    public override string Title => "Feedback";
+    public override string Title => "Opinar";
+    public override string Sprite => "menu/opinar";
     public override string Glyph => "";
 
     public string VersionText => AppEdition.DisplayName;
@@ -41,9 +42,9 @@ public sealed partial class FeedbackViewModel : PageViewModel
     [
         new("Algo falló", "Qué hacías, qué esperabas y qué pasó.", ""),
         new("No entiendo algo", "Qué pantalla o botón y qué te confundió.", ""),
-        new("Quiero una función", "Qué te gustaría poder hacer.", ""),
-        new("Sugerencia", "Cualquier idea para mejorar EITOX.", ""),
-        new("Interfaz", "Algo que se ve mal, cuesta encontrar o se podría ver mejor.", ""),
+        new("Me gustaría…", "Qué te gustaría poder hacer.", ""),
+        new("Sugerencia", "Cualquier idea sirve.", ""),
+        new("Se ve mal", "Qué se ve mal o cuesta encontrar.", ""),
     ];
 
     [ObservableProperty]
@@ -58,8 +59,8 @@ public sealed partial class FeedbackViewModel : PageViewModel
 
     /// <summary>Where reports go. There is no public channel yet: the tester sends the text to Eito directly.</summary>
     public string ContactText => Branding.FeedbackUrl is null
-        ? "Envía el reporte a Eito por el canal de la beta en Discord (o por mensaje directo). Si es un error, adjunta también los registros."
-        : "Pulsa «Abrir canal de feedback» y pega el reporte allí. Si es un error, adjunta también los registros.";
+        ? "Cópialo y pégaselo a Eito en Discord. Si algo falló, manda también el historial."
+        : "Pulsa «Abrir el canal» y pégalo ahí. Si algo falló, manda también el historial.";
 
     public bool HasFeedbackUrl => Branding.FeedbackUrl is not null;
 
@@ -96,11 +97,11 @@ public sealed partial class FeedbackViewModel : PageViewModel
         try
         {
             Clipboard.SetText(BuildReport());
-            Status = "Reporte copiado. Pégalo en Discord para enviárselo a Eito.";
+            Status = "✓ Copiado. Pégalo en Discord.";
         }
         catch (System.Runtime.InteropServices.ExternalException)
         {
-            Status = "No se pudo usar el portapapeles; prueba «Guardar como archivo».";
+            Status = "No se pudo copiar. Prueba «Guardar en un archivo».";
         }
     }
 
@@ -112,11 +113,11 @@ public sealed partial class FeedbackViewModel : PageViewModel
         try
         {
             File.WriteAllText(file, BuildReport(), new UTF8Encoding(false));
-            Status = $"Reporte guardado en el Escritorio: {Path.GetFileName(file)}";
+            Status = $"✓ Guardado en el Escritorio: {Path.GetFileName(file)}";
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            Status = $"No se pudo guardar el reporte ({ex.Message}).";
+            Status = $"No se pudo guardar ({ex.Message}).";
         }
     }
 

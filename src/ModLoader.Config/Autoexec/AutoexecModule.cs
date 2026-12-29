@@ -61,11 +61,9 @@ public abstract class AutoexecModule
     private HashSet<string>? _names;
 
     public abstract string Id { get; }
+    /// <summary>What it is called everywhere, in a word or two that anybody understands.</summary>
     public abstract string Name { get; }
     public abstract string Summary { get; }
-
-    /// <summary>Segoe Fluent glyph for the UI (empty: the UI draws its own icon).</summary>
-    public abstract string Glyph { get; }
 
     public virtual IReadOnlyList<CvarDef> Cvars => [];
 

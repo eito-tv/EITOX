@@ -7,30 +7,31 @@ Esta versión está en pruebas y puede contener errores. Gracias por probarla.
 Antes de empezar
 ----------------
 - Windows 10 (1809 o posterior) u 11, de 64 bits. No hace falta instalar .NET ni nada más.
-- Left 4 Dead 2 instalado (Steam lo encuentra solo). Si no aparece, en «Juego» → «Cambiar carpeta» elige la carpeta
-  que contiene «left4dead2».
+- Left 4 Dead 2 instalado (Steam lo encuentra solo). Si no aparece, en «Ajustes» → «Juego» → «Elegir carpeta…» elige
+  la que contiene «left4dead2».
 - Windows puede mostrar «Windows protegió su PC» (SmartScreen) porque el instalador todavía no está firmado
   digitalmente. Si lo descargaste del enlace oficial de la beta, pulsa «Más información» → «Ejecutar de todas formas».
 - Cierra Left 4 Dead 2 antes de instalar mods o restaurar archivos.
 
 Qué probar
 ----------
-1. Sprays: crea un spray con una imagen (arrastrar, pegar o hacer clic), prueba «Eliminar fondo», texto, marco y
-   «Fondo»; pulsa «Guardar y equipar» y ya es tu spray al abrir el juego. La primera vez que uses «Eliminar fondo», EITOX te pedirá
+1. Sprays: crea un spray con una imagen (arrastrar, pegar o hacer clic), prueba «Quitar fondo», texto y marco;
+   pulsa «Guardar y usar» y ya es tu spray al abrir el juego. La primera vez que uses «Quitar fondo», EITOX te pedirá
    descargar un modelo de IA de 176 MB (una sola vez; tus imágenes nunca salen de tu PC).
-2. ModLoader: marca mods de tu biblioteca y pulsa «Crear e instalar» para jugarlos en Versus.
-3. Herramientas: cambia la mira, los glows o los binds y pulsa «Aplicar».
-4. Diagnóstico: comprueba si tu instalación tiene algún problema.
+2. Mis mods: marca los que quieras y pulsa «Poner en el juego». Los que sirven en Versus lo dicen.
+3. Personalizar: cambia la mira, los contornos o las teclas y pulsa «Guardar y usar».
+4. Reparar: pulsa «Revisar ahora» para saber si tu juego tiene algún problema.
+5. Música y sonidos: salen de tu propio juego. Se apagan abajo a la izquierda y el volumen está en «Ajustes» → «Sonido».
 
 Si algo sale mal
 ----------------
-- «Juego» → «Restaurar originales» deja gameinfo.txt y addonlist.txt como estaban antes de EITOX.
+- «Reparar» → «Volver atrás» → «Empezar de cero…» deja el juego como estaba antes de EITOX. Tus mods no se borran.
 - EITOX guarda una copia de cada archivo del juego antes de cambiarlo.
 
 Enviar feedback
 ---------------
-Abre «Feedback» en el menú de la izquierda, elige qué quieres contar, escríbelo y pulsa «Copiar reporte». Pégalo en el
-canal de la beta en Discord o envíaselo a Eito. Si es un error, adjunta la carpeta de «Abrir registros».
+Abre «Opinar» (el botón de la radio, abajo a la izquierda), elige qué quieres contar, escríbelo y pulsa «Copiar». Pégalo
+en el canal de la beta en Discord o envíaselo a Eito. Si algo falló, manda también lo que hay en «Abrir historial».
 
 Dónde guarda EITOX sus datos
 ----------------------------
@@ -40,7 +41,7 @@ Si usaste una versión anterior llamada «ModLoader», sus datos se trasladan aq
 Al desinstalar
 --------------
 El desinstalador pregunta si quieres borrar también tus datos de EITOX. Si los borras, se pierden las copias de
-seguridad: antes de desinstalar, usa «Juego» → «Restaurar originales» si quieres dejar el juego como estaba.
+seguridad: si quieres dejar el juego como estaba, usa antes «Reparar» → «Volver atrás» → «Empezar de cero…».
 
 Para usuarios avanzados
 -----------------------

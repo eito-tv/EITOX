@@ -168,7 +168,7 @@ public class MountStorageTests
         f.Engine.RestoreOriginals(userConfirmed: true);
         Assert.Equal(original, File.ReadAllText(f.Game.AddonListPath));
 
-        var restoreSet = f.Backups.List().First(s => s.Label == "Antes de: Restaurar originales");
+        var restoreSet = f.Backups.List().First(s => s.Label == "Antes de: Empezar de cero");
         f.Backups.Restore(restoreSet);
         Assert.Equal(changed, File.ReadAllText(f.Game.AddonListPath));
     }

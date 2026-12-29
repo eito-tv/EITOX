@@ -4,10 +4,12 @@ using System.Net.Http;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ModLoader.App.Infrastructure;
+using ModLoader.App.Infrastructure.Scenes;
 using ModLoader.Core;
 using ModLoader.Library;
 using ModLoader.Logging;
 using ModLoader.Services;
+using ModLoader.Services.Sounds;
 
 namespace ModLoader.App.ViewModels;
 
@@ -18,6 +20,8 @@ public sealed partial class AppState : ObservableObject
     {
         Context = context;
         Dialogs = dialogs;
+        _hideSprays = context.Settings.HideSprays;
+        _skipIntro = context.Settings.SkipIntro;
     }
 
     public ModLoaderContext Context { get; }
@@ -48,10 +52,44 @@ public sealed partial class AppState : ObservableObject
     /// <summary>«Jugar» works whenever the game is found and closed; with no package it simply starts the game as it is (N-5).</summary>
     public bool CanLaunch => GameFound && !GameRunning;
 
-    public string LaunchHint => !GameFound ? "No se ha encontrado Left 4 Dead 2."
+    public string LaunchHint => !GameFound ? "No encontramos Left 4 Dead 2."
         : GameRunning ? "Left 4 Dead 2 ya está abierto."
-        : !HasPackage ? "Inicia Left 4 Dead 2 a través de Steam (sin paquete Versus: el juego carga sus addons normales)."
-        : "Inicia Left 4 Dead 2 a través de Steam";
+        : (HasPackage ? "Abre el juego con tus mods." : "Abre el juego. Aún no tienes mods puestos.")
+            + (Context.Settings.AfterLaunch is AfterLaunch.Close ? " EITOX se cierra solo; puedes cambiarlo en «Ajustes»." : string.Empty);
+
+    /// <summary>«Saltar la intro», under «Jugar».</summary>
+    [ObservableProperty]
+    private bool _skipIntro;
+
+    /// <summary>Steam already does it, because the player wrote it in the options of the game: here there is nothing to choose.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SkipIntroHint), nameof(CanSkipIntro))]
+    private bool _steamSkipsIntro;
+
+    public bool CanSkipIntro => !SteamSkipsIntro;
+
+    public string SkipIntroHint => SteamSkipsIntro ? "Ya lo tienes puesto en Steam, en las opciones del juego." : "El juego abre directo en el menú, sin el video del principio.";
+
+    partial void OnSkipIntroChanged(bool value)
+    {
+        if (!SteamSkipsIntro)
+        {
+            Context.Settings.SkipIntro = value;
+            SaveSettings();
+        }
+    }
+
+    partial void OnSteamSkipsIntroChanged(bool value) => SkipIntro = value || Context.Settings.SkipIntro;
+
+    /// <summary>What the player has in Steam, read in the background when EITOX starts.</summary>
+    public async Task ReadSteamAsync() => SteamSkipsIntro = await Task.Run(() => ExternalApps.SteamSkipsIntro(Context));
+
+    public void SetAfterLaunch(AfterLaunch value)
+    {
+        Context.Settings.AfterLaunch = value;
+        SaveSettings();
+        OnPropertyChanged(nameof(LaunchHint));
+    }
 
     // ---------- Sidebar game card ----------
 
@@ -59,44 +97,89 @@ public sealed partial class AppState : ObservableObject
     [ObservableProperty]
     private string _gameSourceText = string.Empty;
 
-    /// <summary>«Listo para jugar», «Abierto: no se puede instalar», «No encontrado».</summary>
+    /// <summary>«Listo para jugar», «Juego abierto», «Falta el juego».</summary>
     [ObservableProperty]
     private string _gameStateText = "Buscando Left 4 Dead 2…";
 
     [ObservableProperty]
     private Tone _gameStateTone = Tone.Muted;
 
-    /// <summary>«70 mods en Versus · 1,67 GB» or «Sin paquete Versus».</summary>
+    /// <summary>«70 mods puestos · 1,67 GB» or «Sin mods puestos».</summary>
     [ObservableProperty]
     private string _packageSummary = string.Empty;
 
     private void RefreshGameState()
     {
-        GameStateText = !GameFound ? "No encontrado" : GameRunning ? "Abierto: no se puede instalar" : "Listo para jugar";
+        GameStateText = !GameFound ? "Falta el juego" : GameRunning ? "Juego abierto" : "Listo para jugar";
         GameStateTone = !GameFound ? Tone.Bad : GameRunning ? Tone.Warn : Tone.Good;
     }
 
-    partial void OnGameRunningChanged(bool value) => RefreshGameState();
+    partial void OnGameRunningChanged(bool value)
+    {
+        RefreshGameState();
+        if (!value)
+        {
+            _ = FreeKeysAsync(); // the game has just written what its keys do
+        }
+    }
+
+    /// <summary>The keys taken out of «Frases» that the game has already forgotten are the player's again. Best effort: it can wait for the next time.</summary>
+    public Task FreeKeysAsync() => Task.Run(() =>
+    {
+        try
+        {
+            Context.GameServices?.Autoexec.ForgetFreedKeys();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ModLoaderException)
+        {
+            Context.Log.Warn("autoexec", $"No se pudieron soltar las teclas quitadas: {ex.Message}");
+        }
+    });
 
     partial void OnGameFoundChanged(bool value) => RefreshGameState();
 
     // ---------- Window ----------
 
-    /// <summary>Narrow window: the navigation rail shows icons only and the library folds its filters.</summary>
+    /// <summary>Narrow window: the library folds its filters and the wide panels leave their place.</summary>
     [ObservableProperty]
     private bool _isCompact;
+
+    /// <summary>Not even so does the page fit beside the menu with its names: only its icons.</summary>
+    [ObservableProperty]
+    private bool _isRailTight;
+
+    // ---------- Sprays ----------
+
+    /// <summary>The player's sprays are covered on every page (<see cref="AppSettings.HideSprays"/>); in the game nothing changes.</summary>
+    [ObservableProperty]
+    private bool _hideSprays;
+
+    partial void OnHideSpraysChanged(bool value)
+    {
+        Context.Settings.HideSprays = value;
+        SaveSettings();
+    }
+
+    // ---------- Sounds ----------
+
+    /// <summary>Asks the interface for a sound (<see cref="Sfx"/> listens; without it, silence).</summary>
+    public event Action<UiSound>? Sound;
+
+    public void PlaySound(UiSound sound) => Sound?.Invoke(sound);
 
     // ---------- Toasts ----------
 
     /// <summary>Short notices at the bottom right: success and information close on their own; at most three at once.</summary>
     public ObservableCollection<ToastItem> Toasts { get; } = [];
 
-    public void Notify(string text, ToastKind kind)
+    public void Notify(string text, ToastKind kind, UiSound? sound = null)
     {
         if (string.IsNullOrWhiteSpace(text))
         {
             return;
         }
+
+        PlaySound(sound ?? kind switch { ToastKind.Success => UiSound.Success, ToastKind.Warning => UiSound.Warning, _ => UiSound.Notice });
 
         while (Toasts.Count >= 3)
         {
@@ -117,11 +200,16 @@ public sealed partial class AppState : ObservableObject
     public void Dismiss(ToastItem toast) => Toasts.Remove(toast);
 
     [RelayCommand(CanExecute = nameof(CanLaunch))]
-    private void LaunchGame()
+    private async Task LaunchGameAsync()
     {
+        if (IsIdle)
+        {
+            await FreeKeysAsync();
+        }
+
         try
         {
-            ExternalApps.LaunchGame();
+            ExternalApps.LaunchGame(Context);
         }
         catch (ModLoaderException ex)
         {
@@ -130,7 +218,7 @@ public sealed partial class AppState : ObservableObject
             return;
         }
 
-        // Configuración › General. EITOX never closes in the middle of an operation: it minimizes instead.
+        // Ajustes › General. EITOX never closes in the middle of an operation: it minimizes instead.
         if (System.Windows.Application.Current?.MainWindow is not { } window)
         {
             return;
@@ -147,7 +235,7 @@ public sealed partial class AppState : ObservableObject
         }
     }
 
-    /// <summary>Writes settings.json now (Configuración saves each change at once). A failure is a notice, never a crash.</summary>
+    /// <summary>Writes settings.json now (Ajustes saves each change at once). A failure is a notice, never a crash.</summary>
     public void SaveSettings()
     {
         try
@@ -156,8 +244,8 @@ public sealed partial class AppState : ObservableObject
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ModLoaderException)
         {
-            Context.Log.Warn("ajustes", $"No se pudo guardar la configuración: {ex.Message}");
-            Notify($"No se pudo guardar la configuración: {ex.Message}", ToastKind.Warning);
+            Context.Log.Warn("ajustes", $"No se pudieron guardar tus ajustes: {ex.Message}");
+            Notify($"No se pudieron guardar tus ajustes: {ex.Message}", ToastKind.Warning);
         }
     }
 
@@ -192,20 +280,38 @@ public sealed partial class AppState : ObservableObject
 
     public event Action? LibraryReloaded;
 
+    /// <summary>How far the reading of the mods is; null when nothing is being read.</summary>
+    [ObservableProperty]
+    private ScanProgress? _reading;
+
     /// <summary>
     /// Scans the library and shows it at once; the Workshop titles and dates arrive in a second pass (at most 15 s, the
     /// network never holds the list back), after which the pages are told again.
     /// </summary>
     public async Task ReloadLibraryAsync()
     {
+        await ScanLibraryAsync();
+        await CompleteLibraryAsync();
+    }
+
+    /// <summary>What is on the disk: files, contents and what is in the game.</summary>
+    public async Task ScanLibraryAsync()
+    {
         var game = Context.GameServices?.Game;
         GameFound = game is not null;
         GameStatus = game is null ? "Juego no encontrado" : $"Left 4 Dead 2 · {game.Source switch { GameSource.Custom => "ruta personalizada", GameSource.Environment => "L4D2_DIR", _ => "Steam" }}";
-        GameSourceText = game is null ? "Indica su carpeta en «Juego»"
+        GameSourceText = game is null ? "Indica su carpeta en «Ajustes»"
             : (game.Source switch { GameSource.Custom => "Carpeta elegida", GameSource.Environment => "L4D2_DIR", _ => "Steam" }) + (game.BuildId is { } b ? $" · build {b}" : string.Empty);
-        var local = game is null ? [] : await Context.ScanLibraryAsync();
+        var local = game is null ? [] : await Context.ScanLibraryAsync(new Progress<ScanProgress>(p => Reading = p));
+        Reading = null;
         Publish(local);
-        if (game is null || local.Count == 0)
+    }
+
+    /// <summary>The Workshop titles and dates of what was scanned.</summary>
+    public async Task CompleteLibraryAsync()
+    {
+        var local = Mods;
+        if (!GameFound || local.Count == 0)
         {
             return;
         }
@@ -224,8 +330,8 @@ public sealed partial class AppState : ObservableObject
         var packaged = mods.Where(m => m.Mounted).ToList();
         HasPackage = packaged.Count > 0;
         PackageSummary = !GameFound ? string.Empty
-            : packaged.Count == 0 ? "Sin paquete Versus"
-            : $"{packaged.Count} mods en Versus · {ModItemViewModel.FormatSize(packaged.Sum(m => m.SizeBytes))}";
+            : packaged.Count == 0 ? "Sin mods puestos"
+            : $"{packaged.Count} {(packaged.Count == 1 ? "mod puesto" : "mods puestos")} · {ModItemViewModel.FormatSize(packaged.Sum(m => m.SizeBytes))}";
         RefreshGameState();
         LibraryReloaded?.Invoke();
     }
@@ -257,6 +363,18 @@ public abstract partial class PageViewModel(AppState state) : ObservableObject
     public abstract string Title { get; }
     public abstract string Glyph { get; }
 
+    /// <summary>The title in the menu, where a long one needs two lines.</summary>
+    public virtual string NavTitle => Title;
+
+    /// <summary>The section's pixel icon in Assets/Pixel/menu.</summary>
+    public virtual string Sprite => string.Empty;
+
+    /// <summary>The page that is really working: this one, or the open tab of a page made of others («Reparar»).</summary>
+    public virtual PageViewModel Active => this;
+
+    /// <summary>Sound of the next result notice, instead of the usual one («paquete listo», «spray»…). Used once.</summary>
+    protected UiSound? ResultSound { get; set; }
+
     /// <summary>Technical or unfinished options: shown on the full build, hidden on the Beta (the code is the same).</summary>
     public bool ShowAdvanced => !AppEdition.IsBeta;
 
@@ -280,7 +398,7 @@ public abstract partial class PageViewModel(AppState state) : ObservableObject
     protected IProgress<ModLoader.Install.MountProgress> MountProgressTo(string working) => new Progress<ModLoader.Install.MountProgress>(p =>
     {
         Progress = p.Fraction;
-        var phase = p.Phase == "verificando" ? "verificando" : "combinando";
+        var phase = p.Phase == "verificando" ? "comprobando" : "juntando";
         Status = $"{working}: {phase} {p.Done / 1024d / 1024 / 1024:0.0} de {p.Total / 1024d / 1024 / 1024:0.0} GB · {p.Fraction * 100:0} %";
     });
 
@@ -307,7 +425,8 @@ public abstract partial class PageViewModel(AppState state) : ObservableObject
             return;
         }
 
-        State.Notify(text.TrimStart('✓', ' '), text.StartsWith('✓') ? ToastKind.Success : ToastKind.Info);
+        State.Notify(text.TrimStart('✓', ' '), text.StartsWith('✓') ? ToastKind.Success : ToastKind.Info, ResultSound);
+        ResultSound = null;
     }
 
     /// <summary>Runs an operation, keeps the UI responsive and turns ModLoader errors into readable messages.</summary>
@@ -344,9 +463,9 @@ public abstract partial class PageViewModel(AppState state) : ObservableObject
         catch (OperationCanceledException ex)
         {
             // A download or a Web API call that ran out of time (HttpClient reports it as a cancellation).
-            Status = $"{label}: tardó demasiado y se ha cancelado.";
+            Status = $"{label}: tardó demasiado.";
             Context.Log.Error("ui", label, ex);
-            Dialogs.ShowError("EITOX", $"{label}: la operación tardó demasiado y se ha cancelado. Comprueba la conexión e inténtalo de nuevo.{RollbackNote(ex)}");
+            Dialogs.ShowError("EITOX", $"{label}: tardó demasiado. Revisa tu internet y prueba otra vez.{RollbackNote(ex)}");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or HttpRequestException or InvalidDataException
             or System.Text.Json.JsonException or NotSupportedException or System.ComponentModel.Win32Exception)
@@ -361,6 +480,7 @@ public abstract partial class PageViewModel(AppState state) : ObservableObject
             State.RunningOperations--;
             IsBusy = State.RunningOperations > 0;
             Progress = null;
+            ResultSound = null;
             _inRun = false;
         }
     }
@@ -386,11 +506,11 @@ public abstract partial class PageViewModel(AppState state) : ObservableObject
     /// <summary>The technical message plus, where it helps, what the user can do about it.</summary>
     protected static string Describe(Exception ex) => ex switch
     {
-        InvalidDataException => $"el archivo está dañado o no tiene el formato esperado. {ex.Message}",
-        System.Text.Json.JsonException => $"se recibió o leyó un dato con un formato inesperado. {ex.Message}",
-        NotSupportedException => $"el formato no es compatible. {ex.Message}",
+        InvalidDataException => $"el archivo está dañado. {ex.Message}",
+        System.Text.Json.JsonException => $"llegó un dato que no entendemos. {ex.Message}",
+        NotSupportedException => $"ese tipo de archivo no sirve. {ex.Message}",
         HttpRequestException => $"no se pudo conectar. {ex.Message}",
-        UnauthorizedAccessException => $"sin permiso para acceder al archivo o la carpeta. {ex.Message}",
+        UnauthorizedAccessException => $"Windows no dejó abrir el archivo o la carpeta. {ex.Message}",
         _ => ex.Message,
     };
 
@@ -407,24 +527,24 @@ public sealed partial class MainViewModel : ObservableObject
         Library = new LibraryViewModel(state);
         Packages = new PackagesViewModel(state);
         Game = new GameViewModel(state);
-        Tools = new ToolsViewModel(state);
+        var scenes = new SceneChoice(state);
+        Tools = new ToolsViewModel(state, scenes);
         Sprays = new SprayCreatorViewModel(state);
         Backgrounds = new BackgroundsViewModel(state);
-        Diagnostics = new DiagnosticsViewModel(state);
-        Home = new HomeViewModel(state, this);
-        Eito = new EitoViewModel(state);
+        // The Beta hides the technical log (still reachable from «Opinar» → «Abrir registros»).
+        Repair = new RepairViewModel(state, Game, AppEdition.IsBeta ? null : new ActivityViewModel(state), () => Current = Library);
+        Home = new HomeViewModel(state, this, scenes);
+        Eito = new EitoViewModel(state, scenes);
         Feedback = new FeedbackViewModel(state);
-        Settings = new SettingsViewModel(state, Game);
-        // The Beta hides the technical activity log (still reachable from Feedback → «Abrir registros»).
-        NavPages = AppEdition.IsBeta
-            ? [Home, Library, Packages, Sprays, Backgrounds, Tools, Game, Diagnostics, Feedback]
-            : [Home, Library, Packages, Sprays, Backgrounds, Tools, Game, Diagnostics, new ActivityViewModel(state), Feedback];
-        Pages = [.. NavPages, Settings, Eito];
+        Rate = new RateViewModel(state);
+        Settings = new SettingsViewModel(state, Game, scenes);
+        NavPages = [Home, Library, Packages, Sprays, Backgrounds, Tools, Repair, Rate];
+        Pages = [.. NavPages, Settings, Feedback, Eito];
         _current = Home;
         _railCollapsed = state.Context.Settings.RailCollapsed;
         State.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName == nameof(AppState.IsCompact))
+            if (e.PropertyName == nameof(AppState.IsRailTight))
             {
                 OnPropertyChanged(nameof(IsRailNarrow));
             }
@@ -439,16 +559,19 @@ public sealed partial class MainViewModel : ObservableObject
     public ToolsViewModel Tools { get; }
     public SprayCreatorViewModel Sprays { get; }
 
-    /// <summary>«Fondos»: the background of the game's menus.</summary>
+    /// <summary>«Menú del juego»: its background, opening picture, icons, song and sounds.</summary>
     public BackgroundsViewModel Backgrounds { get; }
-    public DiagnosticsViewModel Diagnostics { get; }
+
+    /// <summary>«Reparar»: the check-up, the safety copies with the trash, and the history.</summary>
+    public RepairViewModel Repair { get; }
     public EitoViewModel Eito { get; }
     public FeedbackViewModel Feedback { get; }
+    public RateViewModel Rate { get; }
 
-    /// <summary>«Configuración»: at the bottom of the rail, above «Eito» (DU8, DU23).</summary>
+    /// <summary>«Ajustes»: a small button at the foot of the rail (DU8, DU23).</summary>
     public SettingsViewModel Settings { get; }
 
-    /// <summary>Main navigation rail; «Eito» sits apart at the bottom.</summary>
+    /// <summary>The seven sections of the rail; Ajustes, Opinar and Eito are small buttons at its foot.</summary>
     public IReadOnlyList<PageViewModel> NavPages { get; }
 
     /// <summary>Every page, in rail order (used by the screenshot mode).</summary>
@@ -470,6 +593,9 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty]
     private System.Windows.Media.ImageSource? _gameIcon;
 
+    /// <summary>Done when the startup door has opened: dialogs wait for it instead of covering it.</summary>
+    public Task Entrance { get; set; } = Task.CompletedTask;
+
     async partial void OnCurrentChanged(PageViewModel value) => await value.OnShownAsync();
 
     partial void OnCurrentChanged(PageViewModel? oldValue, PageViewModel newValue) => oldValue?.OnHidden();
@@ -477,13 +603,13 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void Navigate(PageViewModel page) => Current = page;
 
-    /// <summary>The user's own choice for the rail; a narrow window folds it anyway (<see cref="AppState.IsCompact"/>).</summary>
+    /// <summary>The user's own choice for the rail; a narrow window folds it anyway (<see cref="AppState.IsRailTight"/>).</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsRailNarrow))]
     private bool _railCollapsed;
 
     /// <summary>Icons only on the navigation rail.</summary>
-    public bool IsRailNarrow => RailCollapsed || State.IsCompact;
+    public bool IsRailNarrow => RailCollapsed || State.IsRailTight;
 
     [RelayCommand]
     private void ToggleRail() => RailCollapsed = !RailCollapsed;
@@ -494,20 +620,28 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void DismissToast(ToastItem toast) => toast?.Dismiss();
 
-    /// <summary>Opens Herramientas on a module («crosshair», «glows»…); null keeps the last one.</summary>
+    /// <summary>Opens Personalizar on a module («crosshair», «glows»…); null keeps the last one.</summary>
     public void OpenTools(string? moduleId)
     {
         Tools.Focus(moduleId);
         Current = Tools;
     }
 
+    public void OpenRepair(RepairTab tab)
+    {
+        Repair.TabIndex = (int)tab;
+        Current = Repair;
+    }
+
     public async Task InitializeAsync()
     {
         IsLoading = true;
         _ = State.WatchGameAsync();
+        _ = State.ReadSteamAsync();
         try
         {
-            await State.ReloadLibraryAsync();
+            await State.ScanLibraryAsync();
+            await State.FreeKeysAsync();
             if (State.Context.GameServices?.Game is { } game)
             {
                 GameIcon = GameIconLoader.Load(Path.Combine(game.Root, "left4dead2.exe"));
@@ -519,6 +653,10 @@ public sealed partial class MainViewModel : ObservableObject
         {
             IsLoading = false;
         }
+
+        // The door does not wait for the network: the Workshop titles arrive behind it.
+        await State.CompleteLibraryAsync();
+        await Entrance;
 
         // After loading: if Steam put the game's menu backgrounds back over the player's one, offer to apply it again.
         await Backgrounds.CheckAtStartupAsync();
@@ -545,7 +683,7 @@ public sealed partial class ActivityViewModel : PageViewModel
         });
     }
 
-    public override string Title => "Actividad";
+    public override string Title => "Historial";
     public override string Glyph => "";
     public ObservableCollection<OperationLogEntry> Entries { get; } = [];
 

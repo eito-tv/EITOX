@@ -146,7 +146,7 @@ public static class ListReorder
 
         private static Pen CreatePen()
         {
-            var pen = new Pen(new SolidColorBrush(Color.FromRgb(0xA8, 0x55, 0xF7)), 3);
+            var pen = new Pen((Brush)Application.Current.FindResource("Accent"), 3);
             pen.Freeze();
             return pen;
         }

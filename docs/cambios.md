@@ -15,6 +15,60 @@ Aquí quedan las dos últimas semanas. Las entradas anteriores están, sin cambi
 
 ---
 
+## 2026-12-28 — Arreglos de la revisión del PR 94
+Claude Code (Opus 5.6) para Juan · fix/revision-94 (sobre feat/refugio-animado)
+- «Frases»: la tecla quitada deja de soltarse en cada arranque en cuanto el juego la olvida. Se limpia al abrir EITOX, al pulsar «Jugar» y al cerrarse el juego con EITOX abierto.
+- Contornos: ningún color dura menos de 56 imágenes, así el parpadeo no pasa de 3 por segundo ni a 300 FPS, diga lo que diga el jugador. Con pocos FPS va más lento, y la vista previa lo enseña igual.
+- «Menú del juego»: si un cambio falla, el juego y la copia de EITOX quedan iguales; antes podía volver sola la canción anterior.
+- «Apagar el mod» ya no quita los títulos del Workshop de la lista. Instalador y guía de la beta: «Volver atrás» en lugar de «Copias y papelera». Créditos de `Escenas` y `Contornos`. A 1024×600 caben el menú entero y «No disponible».
+- Validación: `dotnet test` 804/804 y capturas a 1536×816 y 1024×600, con datos y juego de prueba.
+- Pendiente: verlo en el juego real. Si se juega siempre desde Steam sin abrir EITOX, la tecla se sigue soltando hasta la próxima vez que se abra. DU7 y DU32 siguen por decidir.
+
+## 2026-12-28 — The Parish de entrada, fondo a elegir y «Pray for Death» en bucle
+Claude Code (Opus 5.6) para Eito · feat/refugio-animado (PR 94, en borrador) · varios commits
+- Inicio abre siempre con The Parish y sigue en orden fijo (DU33). En «Ajustes › Pantalla» se elige con qué fondo abre, cada cuánto cambia o si se queda uno; «Como viene» lo deja como al principio.
+- «Ajustes › Sonido»: interruptor para repetir «Pray for Death». Apagado, suena una vez y siguen las del menú.
+- Las secciones de Ajustes llevan ícono. «Califica nuestra app» muestra las redes de Eito.
+- Validación: `dotnet test` 800/800. En la app abierta, con datos y juego de prueba: la canción se repite, al apagarlo termina y sigue la del menú; elegir fondo se ve y se guarda al momento.
+- Incluye `main` hasta el PR 95 (no perder el borrador de Sprays al guardar).
+- Pendiente: escuchar si se nota la unión al repetirse la canción.
+
+## 2026-12-28 — «Menú del juego», «Califica nuestra app» y saltar la intro
+Claude Code (Opus 5.6) para Eito · feat/refugio-animado (PR 94, en borrador) · varios commits
+- «Fondos» pasa a ser «Menú del juego» (DU29): fondo, imagen al abrir, íconos, canción y sonidos. Los huecos vacíos enseñan el original y los pasos. Avisa si un mod suelto cambia lo mismo.
+- Música (DU31): al abrir suena una vez «Pray for Death», la del refugio al empezar un capítulo; después, las canciones del menú. Entrada más baja y un botón para elegir cuándo cambia el escenario.
+- «Califica nuestra app» (DU32), debajo de «Reparar»: pasos para dar la estrella en GitHub y cuántas lleva.
+- Página de Eito nueva: el escenario de Inicio detrás, un cuadro de diálogo («¿Tienes dudas o quisieras participar agregando algo? ¡Contáctame! :)») que lleva a su Discord, y sus redes en fichas iguales.
+- Personalizar: «Ver autoexec» pasa abajo a la izquierda, con vuelta en el mismo sitio.
+- «Jugar» cierra EITOX de serie y puede saltar la intro (DU30).
+- Sprays: tres pasos numerados, explicación de cada tipo y herramientas solo cuando ya hay imagen.
+- Dependencia nueva: NAudio 2.2.1 (MIT), para convertir audio con los códecs de Windows.
+- Validación: `dotnet test` 793/793. La música, en la app abierta: «Pray for Death» al entrar y, a los 32 s, la del menú. En un juego de prueba, puestos desde la pantalla una imagen PNG, una canción M4A y un sonido MP3: el addon sale con el formato del original y, al volver atrás, desaparece. La música sigue sonando minimizado (sesión de audio activa, con señal). CPU: 0,2 % con la ventana detrás de otras y 0,1 % minimizado; memoria, 121 MB.
+- Pendiente: el repositorio es privado; mientras lo sea, los jugadores no pueden abrirlo ni darle estrella, y la página lo dice. Verlo en el juego real (canción, sonidos, imagen al abrir, `-novid`, contornos animados) y medir CPU con la ventana delante.
+
+## 2026-12-28 — Segunda vuelta de «El Refugio»: mapas, Personalizar y Reparar
+Claude Code (Opus 5.6) para Eito · feat/refugio-animado (PR 94, en borrador) · varios commits
+- Diez escenarios de mapas en Inicio, cada uno con su canción; menú lateral decorado según el mapa; entrada nueva con «LEFT 4 DEAD 2» pintado; redes como botones; el spray se puede ocultar.
+- Ajustes: la música puede seguir con EITOX minimizado (apagado de serie).
+- «Personalizar» con tres vistas: Fácil, Todas las opciones y Ver autoexec (editar, copiar, reemplazar, borrar con copia, abrir su carpeta). Contornos con parpadeo y arcoíris, sobre personajes pixel propios.
+- «Reparar»: lista de lo revisado, «O dime qué te pasa» y vuelta a un momento anterior.
+- Corregido: con el juego a medio instalar, EITOX decía que el juego no conocía comandos buenos.
+- Para Juan: Eito pidió personajes, infectados y letreros de los mapas en pixel art (cambia DU7). Todo es dibujo propio, sin archivos de Valve; anotado en DUDAS.md.
+- Validación: `dotnet test` 760/760 y capturas a 1024x600 y 1280x752, con datos y juego de prueba.
+- Pendiente: probar con el juego real (contornos animados incluidos), y lo que sigue en la entrada de arriba.
+
+## 2026-12-27 — «El Refugio» en toda la app, con sonido y música del juego (DU28)
+Claude Code (Opus 5.6) para Eito · feat/refugio-animado (PR en borrador) · 8 commits
+- Parte de `fix/arreglos-inicio` (#92, que trae #90) y une #93 y #91. Resuelve el conflicto de #90 con `main`.
+- Pixel art en toda la app: puerta animada al abrir, «Tu equipo» en Inicio con cinco objetos, una escena por sección e íconos propios. Todo es original y sale de generadores incluidos en el repositorio. Va a 12 cuadros por segundo y se para con el juego abierto o la ventana minimizada.
+- Sonidos y música del menú (`ModLoader.Services/Sounds`): se leen del juego instalado de cada jugador; no se incluye nada de Valve. Suena la música original; la de un mod, solo si se elige en Ajustes. Se callan al jugar, al cambiar de ventana o al minimizar.
+- Textos cortos y sin tecnicismos. «Reparar» junta revisión, copias, papelera e historial. Las copias antiguas se ven con los nombres nuevos sin tocar sus archivos.
+- Si Windows tiene las animaciones apagadas, pregunta una sola vez.
+- Corregido: la lista de mods se ponía blanca mientras una página trabajaba; los botones de copias y papelera se podían pulsar sin elegir nada; Inicio decía «Paquete sin nombre» con un paquete puesto.
+- Corregido en ventanas pequeñas: Sprays conserva el lienzo a la vista (`WorkColumn`), la mira pasa sus ajustes debajo de la vista previa (`SideBySide`) y los nombres de Inicio no se cortan.
+- Validación: `dotnet test` 681/681. Cada commit compila. Capturas a 1024x600, 1280x672, 1400x860 y 1536x864. CPU por sección: 1,4–2,5 % de un núcleo. Todo con juegos y datos de prueba.
+- Pendiente: probarlo con Left 4 Dead 2 abierto y con la biblioteca real de Eito; los sonidos están medidos, no escuchados. A 1024x600 las herramientas de Sprays se desplazan («Quitar imagen» queda más abajo) y los botones de zoom tapan una esquina del lienzo. Los avisos cubren unos segundos la esquina inferior derecha.
+- Sigue en borrador: Eito quiere mejorarlo más. No se fusiona hasta que él lo apruebe, con la sesión de jugadores (DU19) y #35.
 ## 2026-12-28 — Repositorio público: cómo contribuir y avisar de fallos
 Claude Code (Opus 5.6) para Juan · docs/repo-publico
 - `CONTRIBUTING.md`, `SECURITY.md` y plantilla para reportar fallos. Los textos que decían que el código es privado, al día; en la licencia solo se quita esa frase.
@@ -53,6 +107,31 @@ Claude Code (Opus 5.6) para Eito · fix/cabos-sueltos · 5 commits
 - Validación: `dotnet test` 606/606. En un juego de prueba, con el paquete bloqueado: `versus --deactivate` sale con código 2 y el paquete queda igual (mismo SHA-256); al soltarlo, se quita bien. Menú principal con RAD: tramo de 10 s de un video de 1 minuto, 1920x1088, sin franja abajo en el video convertido; con dos fondos, los cinco archivos del menú solo contienen esos dos, y «Volver al fondo original» devuelve los cinco con el mismo SHA-256.
 - Sin probar: nada de esto dentro del juego real. La lectura del registro de Steam sin permiso no se ha simulado.
 - Pendiente: ver en el juego los fondos y los íconos (Eito) y #35.
+
+---
+
+## 2026-12-27 — Inicio y nombres en español (DU26, cierra E10)
+Claude Code (Opus 5.6) para Eito · fix/arreglos-inicio (sale de feat/piel-refugio) · 3 commits
+- Encargo `2026-11-26-arreglos-rapidos-inicio.md`. Un solo nombre por cosa: «Mis mods» (antes ModLoader, como dice DU8), «Sprays», «Mira» y «Comentarios», también en el instalador y en los textos de la beta. En el editor de sprays, «Guardar spray» y «Actualizar spray».
+- Inicio sin «Próximamente»: fuera HUD, Optimización, los tres perfiles sin hacer (#19) y «Limpiar caché». En su sitio, «Menú principal» y «Configuración», que ya existen y no se veían desde Inicio. La sección se llama «¿Qué quieres hacer?» y «Perfiles rápidos» pasa a «Tus paquetes».
+- Portada: queda la pintada «EITOX» y se quita el título repetido. El pie de la barra lateral se lee entero.
+- LERP: «Paquetes de margen (cl_interp_ratio)» salía cortado; ahora pasa de línea, igual que los nombres de las opciones.
+- Va sobre `feat/piel-refugio` (#90) porque los dos tocan las mismas líneas de cuatro archivos: así Juan no tiene que resolver choques.
+- Validación: `dotnet test` 605/605; 28 capturas a 1920x1032, 1536x826 y 1280x672 (una pantalla 1080p a 100, 125 y 150 %) antes y después, y Herramientas a 1280x672. Son tamaños de ventana equivalentes, no monitores con ese escalado. [Antes y después](auditorias/inicio-2026-12-27/antes-despues.png).
+- Pendiente: visto bueno de Juan a la portada sin el título en Silkscreen.
+
+---
+
+## 2026-12-22 — Piel «El Refugio» en toda la app, lista para revisar (DU17, DU18)
+Claude Code (Opus 5.6) para Juan · feat/piel-refugio · PR en borrador, sin fusionar hasta que Eito apruebe
+- La piel de la prueba de concepto llega a todas las páginas, ventanas y diálogos: colores, esquinas y tamaños de letra salen de `Theme.xaml`. Fuera el violeta y los brillos; el arcoíris queda solo en el logo y en «Jugar» (antes lo llevaban otros botones y «Jugar» no); Silkscreen, solo en títulos de página y logo.
+- Se dejan a mano los colores que son contenido: vista previa del menú y de los glows, selectores de color, cuadrícula de transparencia y redes.
+- Licencias SIL OFL 1.1 de Rubik y Silkscreen en `licenses/`, `THIRD-PARTY-NOTICES.md`, `CREDITOS.md` y créditos de la app.
+- Fuera el código de medición (`PerfMode`, `--perf`, `--a11y`, `medir-biblioteca.ps1`): sigue en `poc/*`.
+- Textos ilegibles o cortados corregidos: «Desactivar» y «Activo» en un paquete activo, «Combinar con mi autoexec», «Elegir este», «Mis Sprays», los rótulos de Glows y «Listo para Left 4 Dead 2».
+- Validación: `dotnet test` 605/605; todas las páginas a 1536×816 y 1024×600; ventanas de conflictos, resumen, paquete guardado, importar autoexec, spray con imagen y diálogo de peligro, abiertas en un sandbox sin avisos ni errores. 55 combinaciones de color cumplen (texto ≥4,5:1, controles ≥3:1). Con «Menos animaciones», 0 % de píxeles cambian tras pasar de página.
+- Antes y después: [auditorias/piel-2026-12-22/antes-despues.png](auditorias/piel-2026-12-22/antes-despues.png).
+- Pendiente: visto bueno de Eito; alto contraste de Windows (DU21), sin soporte ni probado: los estilos usan `StaticResource` y no cambian con el tema de Windows, así que no sale barato. A 1024 px de ancho el panel del autoexec sigue cortado, igual que en `main`. Quedan plurales «(s)» fuera de la Biblioteca y el velo detrás de los diálogos.
 
 ---
 

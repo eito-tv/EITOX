@@ -1,43 +1,68 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ModLoader.App.Infrastructure;
+using ModLoader.App.Infrastructure.Scenes;
 using ModLoader.Services;
+using ModLoader.Services.Sounds;
 
 namespace ModLoader.App.ViewModels;
 
+/// <summary>A section of «Ajustes»: its name and its 16×16 drawing.</summary>
+public sealed record SettingsCategory(string Name, string Sprite)
+{
+    /// <summary>What a screen reader says.</summary>
+    public override string ToString() => Name;
+}
+
 /// <summary>
-/// «Configuración» (DU23): categories on the left and their options on the right, like Steam, Discord or Vortex. Each change
+/// «Ajustes» (DU23): categories on the left and their options on the right, like Steam, Discord or Vortex. Each change
 /// is saved at once to settings.json. The game folder reuses the Juego page's commands, so both places stay the same.
 /// </summary>
 public sealed partial class SettingsViewModel : PageViewModel
 {
-    public SettingsViewModel(AppState state, GameViewModel game)
+    public SettingsViewModel(AppState state, GameViewModel game, SceneChoice scenes)
         : base(state)
     {
         Game = game;
+        Scenes = scenes;
         var s = state.Context.Settings;
         // A hand-edited settings.json can hold any number: unknown values show the default.
-        _afterLaunchIndex = Enum.IsDefined(s.AfterLaunch) ? (int)s.AfterLaunch : 0;
+        _afterLaunchIndex = (int)(Enum.IsDefined(s.AfterLaunch) ? s.AfterLaunch : AfterLaunch.Close);
         _motionIndex = Enum.IsDefined(s.Motion) ? (int)s.Motion : 0;
         _scaleIndex = Math.Max(0, AppSettings.UiScales.ToList().IndexOf(s.UiScaleOrDefault()));
         _fetchWorkshopDetails = s.FetchWorkshopDetails;
+        _soundsOn = s.Sounds;
+        _soundVolume = s.SoundVolumeOrDefault();
+        _musicOn = s.Music;
+        _musicVolume = s.MusicVolumeOrDefault();
+        _modMusic = s.ModMusic;
+        _musicInBackground = s.MusicInBackground;
+        _repeatWelcome = s.RepeatWelcome;
     }
 
-    public override string Title => "Configuración";
+    public override string Title => "Ajustes";
+    public override string Sprite => "menu/ajustes";
     public override string Glyph => "";
 
     public GameViewModel Game { get; }
 
-    public IReadOnlyList<string> Categories { get; } = ["General", "Juego", "Carpetas", "Accesibilidad"];
+    /// <summary>The background of «Inicio»: which one and when it changes.</summary>
+    public SceneChoice Scenes { get; }
+
+    public IReadOnlyList<SettingsCategory> Categories { get; } =
+    [
+        new("General", "menu/ajustes"), new("Sonido", "temas/sonido"), new("Juego", "menu/juego"), new("Carpetas", "menu/carpetas"), new("Pantalla", "menu/pantalla"),
+    ];
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsGeneral), nameof(IsGame), nameof(IsFolders), nameof(IsAccessibility))]
+    [NotifyPropertyChangedFor(nameof(IsGeneral), nameof(IsSound), nameof(IsGame), nameof(IsFolders), nameof(IsAccessibility))]
     private int _categoryIndex;
 
     public bool IsGeneral => CategoryIndex == 0;
-    public bool IsGame => CategoryIndex == 1;
-    public bool IsFolders => CategoryIndex == 2;
-    public bool IsAccessibility => CategoryIndex == 3;
+    public bool IsSound => CategoryIndex == 1;
+    public bool IsGame => CategoryIndex == 2;
+    public bool IsFolders => CategoryIndex == 3;
+    public bool IsAccessibility => CategoryIndex == 4;
 
     // ---------- General ----------
 
@@ -53,9 +78,98 @@ public sealed partial class SettingsViewModel : PageViewModel
             return;
         }
 
-        Context.Settings.AfterLaunch = (AfterLaunch)value;
+        State.SetAfterLaunch((AfterLaunch)value);
+    }
+
+    // ---------- Sonido ----------
+
+    /// <summary>The game's own sounds in EITOX. Also the small speaker at the foot of the menu.</summary>
+    [ObservableProperty]
+    private bool _soundsOn;
+
+    partial void OnSoundsOnChanged(bool value)
+    {
+        Context.Settings.Sounds = value;
+        State.SaveSettings();
+        State.PlaySound(UiSound.Success);
+    }
+
+    /// <summary>0–100.</summary>
+    [ObservableProperty]
+    private int _soundVolume;
+
+    partial void OnSoundVolumeChanged(int value)
+    {
+        Context.Settings.SoundVolume = value;
         State.SaveSettings();
     }
+
+    [RelayCommand]
+    private void TrySound() => State.PlaySound(UiSound.PackageReady);
+
+    public MusicPlayer Player => MusicPlayer.Current;
+
+    /// <summary>The music of the game behind EITOX. Also the small note at the foot of the menu.</summary>
+    [ObservableProperty]
+    private bool _musicOn;
+
+    partial void OnMusicOnChanged(bool value)
+    {
+        Context.Settings.Music = value;
+        State.SaveSettings();
+        Player.Update();
+    }
+
+    /// <summary>0–100.</summary>
+    [ObservableProperty]
+    private int _musicVolume;
+
+    partial void OnMusicVolumeChanged(int value)
+    {
+        Context.Settings.MusicVolume = value;
+        State.SaveSettings();
+        Player.Update();
+    }
+
+    /// <summary>The music a mod puts in the menu, instead of the original one.</summary>
+    [ObservableProperty]
+    private bool _modMusic;
+
+    partial void OnModMusicChanged(bool value)
+    {
+        Context.Settings.ModMusic = value;
+        State.SaveSettings();
+        Player.Reload();
+    }
+
+    /// <summary>It goes on with EITOX minimized or behind another window, until EITOX closes.</summary>
+    [ObservableProperty]
+    private bool _musicInBackground;
+
+    partial void OnMusicInBackgroundChanged(bool value)
+    {
+        Context.Settings.MusicInBackground = value;
+        State.SaveSettings();
+        Player.Update();
+    }
+
+    /// <summary>«Pray for Death» over and over, instead of once before the songs of the menu.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanSkipSong))]
+    private bool _repeatWelcome;
+
+    partial void OnRepeatWelcomeChanged(bool value)
+    {
+        Context.Settings.RepeatWelcome = value;
+        State.SaveSettings();
+        Player.RepeatWelcome();
+    }
+
+    /// <summary>«Otra canción» makes no sense while one repeats.</summary>
+    public bool CanSkipSong => !RepeatWelcome;
+
+    [RelayCommand]
+    private void NextSong() => Player.Another();
 
     // ---------- Juego ----------
 
@@ -114,8 +228,17 @@ public sealed partial class SettingsViewModel : PageViewModel
         }
 
         Context.Settings.Motion = (MotionPreference)value;
+        Context.Settings.MotionAsked = true;
         UiPrefs.Current.Apply(Context.Settings);
         State.SaveSettings();
+    }
+
+    /// <summary>The answer to the question of the startup door (<see cref="AppSettings.ShouldAskMotion"/>).</summary>
+    public void AnswerMotion(bool animate)
+    {
+        Context.Settings.AnswerMotion(animate);
+        State.SaveSettings();
+        MotionIndex = (int)Context.Settings.Motion; // a new value is applied at once
     }
 
     /// <summary>The game folder text comes from the Juego page, which reads it off the UI thread.</summary>

@@ -71,7 +71,7 @@ public sealed class TransactionJournal(AppDataPaths paths, BackupStore backups, 
                 backups.EnsureBaseline(files);
             }
 
-            var set = backups.Snapshot($"Antes de: {name}", files);
+            var set = backups.Snapshot(BackupSet.Before + name, files);
             var record = new TransactionRecord
             {
                 Id = set.Id,
@@ -125,7 +125,7 @@ public sealed class TransactionJournal(AppDataPaths paths, BackupStore backups, 
         if (backups.Find(record.BackupSetId) is not { } set)
         {
             Abandon(record, $"Falta su respaldo ({record.BackupSetId}) o está dañado.");
-            throw new ModLoaderException(ErrorCode.NotFound, $"No se pudo revertir «{record.Name}»: falta su respaldo o está dañado. Revisa Diagnóstico.");
+            throw new ModLoaderException(ErrorCode.NotFound, $"No se pudo volver atrás en «{record.Name}»: falta su copia o está dañada. Entra en «Reparar».");
         }
 
         try
@@ -136,7 +136,7 @@ public sealed class TransactionJournal(AppDataPaths paths, BackupStore backups, 
         {
             // Restore stops at the first damaged copy: earlier files are already back, so retrying cannot finish it either.
             Abandon(record, ex.Message);
-            throw new ModLoaderException(ErrorCode.IntegrityMismatch, $"No se pudo revertir «{record.Name}» del todo: {ex.Message} Revisa Diagnóstico.", ex);
+            throw new ModLoaderException(ErrorCode.IntegrityMismatch, $"No se pudo volver atrás del todo en «{record.Name}»: {ex.Message} Entra en «Reparar».", ex);
         }
 
         record.State = TransactionState.RolledBack;

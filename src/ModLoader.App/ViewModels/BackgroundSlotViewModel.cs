@@ -37,6 +37,10 @@ public sealed partial class BackgroundSlotViewModel : ObservableObject
     [ObservableProperty]
     private BitmapSource? _preview;
 
+    /// <summary>The game's own background of this place, to see what is being changed.</summary>
+    [ObservableProperty]
+    private BitmapSource? _original;
+
     [ObservableProperty]
     private string _info = string.Empty;
 
@@ -185,7 +189,7 @@ public sealed partial class BackgroundSlotViewModel : ObservableObject
         {
             MenuBackgroundService.ValidateBink(file);
             SetSource(file, video: false, bink: true, width: 0, height: 0, seconds: 0, preview: null, edits: null);
-            Info = $"{Path.GetFileName(file)} · video Bink ya convertido: se aplica tal cual, sin ajustes";
+            Info = $"{Path.GetFileName(file)} · ya viene listo para el juego: se pone tal cual";
             Preview = null;
             return;
         }

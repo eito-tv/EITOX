@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using ModLoader.App.ViewModels;
 using ModLoader.Logging;
 using ModLoader.Services;
+using ModLoader.Services.Sounds;
 
 namespace ModLoader.App;
 
@@ -11,10 +12,15 @@ public partial class MainWindow : Window
     /// <summary>Below this width the navigation rail shows icons only and the library folds its filters.</summary>
     private const double CompactWidth = 1300;
 
+    /// <summary>The menu with its names (244) and the page as wide as the smallest window leaves it (1024 minus the folded menu).</summary>
+    private const double RailWidth = 244 + 1024 - 72;
+
     public MainWindow()
     {
         InitializeComponent();
         SizeChanged += (_, _) => UpdateCompact();
+        DataContextChanged += (_, _) => WatchDoor();
+        StateChanged += (_, _) => UpdateClock();
         Infrastructure.UiPrefs.Current.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(Infrastructure.UiPrefs.Scale))
@@ -24,21 +30,135 @@ public partial class MainWindow : Window
         };
     }
 
+    /// <summary>The door opens when the first scan ends, and is thrown away once inside: it only happens at startup.</summary>
+    private void WatchDoor()
+    {
+        if (DataContext is not MainViewModel vm)
+        {
+            return;
+        }
+
+        vm.State.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(AppState.GameRunning))
+            {
+                UpdateClock();
+            }
+        };
+        vm.State.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(AppState.Reading) && vm.State.Reading is { Total: > 0 } reading)
+            {
+                ShowReading(reading);
+            }
+        };
+        var inside = new TaskCompletionSource();
+        // Behind the closed door the page waits hidden: nothing moves there, and it is laid out before anybody sees it.
+        PageHost.Visibility = Visibility.Hidden;
+        Door.Unlocked += (_, _) => PageHost.Visibility = Visibility.Visible;
+        Door.Opening += (_, _) => HideDoorText(true);
+        Door.Entered += (_, _) =>
+        {
+            PageHost.Visibility = Visibility.Visible;
+            ((System.Windows.Controls.Panel)Entrance.Parent)?.Children.Remove(Entrance);
+            Infrastructure.MusicPlayer.Current.Enter();
+            inside.TrySetResult();
+        };
+        vm.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(MainViewModel.IsLoading) && !vm.IsLoading)
+            {
+                DoorStatus.Text = vm.State.GameFound ? "¡Todo listo!" : "Bienvenido";
+                DoorBar.IsIndeterminate = false;
+                DoorBar.Value = DoorBar.Maximum;
+                vm.Entrance = FrozenDoor is null ? inside.Task : Task.CompletedTask;
+                if (FrozenDoor is null && vm.State.Context.Settings.ShouldAskMotion(SystemParameters.ClientAreaAnimation))
+                {
+                    AskMotion(true);
+                }
+                else
+                {
+                    Door.Open(wait: FrozenDoor is not null);
+                }
+            }
+        };
+        PreviewKeyDown += (_, e) => e.Handled = Entrance.Parent is not null && Door.Skip();
+        vm.State.Sound += sound =>
+        {
+            if (sound == UiSound.PackageReady)
+            {
+                Casings.Fire();
+            }
+        };
+    }
+
+    internal void ShowReading(Library.ScanProgress reading)
+    {
+        DoorStatus.Text = $"Revisando tus mods… {reading.Done} de {reading.Total}";
+        DoorBar.IsIndeterminate = false;
+        DoorBar.Maximum = reading.Total;
+        DoorBar.Value = reading.Done;
+    }
+
+    internal void HideDoorText(bool hide)
+    {
+        DoorText.Visibility = hide ? Visibility.Collapsed : Visibility.Visible;
+        PageHost.Visibility = hide ? Visibility.Visible : PageHost.Visibility;
+    }
+
+    /// <summary>The question written on the closed door, in place of the progress. The door does not open until it has an answer.</summary>
+    internal void AskMotion(bool ask)
+    {
+        MotionQuestion.Visibility = ask ? Visibility.Visible : Visibility.Collapsed;
+        DoorStatus.Visibility = DoorBar.Visibility = ask ? Visibility.Collapsed : Visibility.Visible;
+        DoorText.IsHitTestVisible = ask;
+        if (ask)
+        {
+            MotionYes.Focus();
+        }
+    }
+
+    private void MotionYes_Click(object sender, RoutedEventArgs e) => AnswerMotion(true);
+
+    private void MotionNo_Click(object sender, RoutedEventArgs e) => AnswerMotion(false);
+
+    private void AnswerMotion(bool animate)
+    {
+        AskMotion(false);
+        ((MainViewModel)DataContext).Settings.AnswerMotion(animate);
+        Door.Open();
+    }
+
+    /// <summary>The door, for the screenshot mode: it waits, still, until someone calls <see cref="Views.DoorScreen.Skip"/>.</summary>
+    internal Views.DoorScreen? FrozenDoor => RememberPlacement ? null : Door;
+
+    private void UpdateClock()
+    {
+        Infrastructure.PixelClock.Paused = WindowState == WindowState.Minimized || DataContext is MainViewModel { State.GameRunning: true };
+        if (Infrastructure.PixelClock.Paused && Entrance.Parent is not null)
+        {
+            // A door halfway open would stay like that: nobody is looking, so straight inside.
+            Door.Skip();
+        }
+    }
+
     /// <summary>Compact is measured in the interface's own pixels: at 150 % the same window holds less.</summary>
     private void UpdateCompact()
     {
         if (DataContext is MainViewModel vm)
         {
-            vm.State.IsCompact = ActualWidth / Infrastructure.UiPrefs.Current.Scale < CompactWidth;
+            var width = ActualWidth / Infrastructure.UiPrefs.Current.Scale;
+            vm.State.IsCompact = width < CompactWidth;
+            vm.State.IsRailTight = width < RailWidth;
         }
     }
 
-    /// <summary>The new page fades and slides in, unless Configuración › Accesibilidad asks for fewer animations.</summary>
+    /// <summary>The new page appears in blocks, unless Ajustes › Pantalla asks for fewer animations.</summary>
     private void PageHost_TargetUpdated(object? sender, System.Windows.Data.DataTransferEventArgs e)
     {
-        if (Infrastructure.UiPrefs.Current.Animate)
+        if (Infrastructure.UiPrefs.Current.Animate && PageHost.ActualWidth > 0)
         {
-            ((System.Windows.Media.Animation.Storyboard)PageHost.Resources["PageIn"]).Begin(PageHost);
+            PageHost.BeginAnimation(ClipProperty, Infrastructure.PixelWipe.Across(PageHost.RenderSize));
         }
     }
 
@@ -58,6 +178,7 @@ public partial class MainWindow : Window
     protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
     {
         base.OnClosing(e);
+        Infrastructure.MusicPlayer.Current.Stop();
         if (RememberPlacement && DataContext is MainViewModel vm)
         {
             SavePlacement(vm.State.Context);

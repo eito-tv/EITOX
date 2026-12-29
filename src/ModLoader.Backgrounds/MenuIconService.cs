@@ -1,4 +1,3 @@
-using System.Text;
 using ModLoader.Backup;
 using ModLoader.Core;
 using ModLoader.Logging;
@@ -41,10 +40,9 @@ public sealed class MenuIconService(GameInstallation game, AppDataPaths paths, T
         new("offline_coop", "Cooperativo sin conexión"),
     ];
 
-    /// <summary>The game's folders with a pak01_dir.vpk, highest priority first (the order of gameinfo.txt).</summary>
-    private static readonly string[] GameFolders = ["update", "left4dead2_dlc3", "left4dead2_dlc2", "left4dead2_dlc1", GameInstallation.GameFolderName];
+    private readonly OwnAddon _addon = new(game, journal, EitoxAddons.MenuIconsFileName, "EITOX - Iconos del menu", "Iconos propios de los modos del menu, hechos con EITOX.");
 
-    public string AddonPath => Path.Combine(game.AddonsDir, EitoxAddons.MenuIconsFileName);
+    public string AddonPath => _addon.FilePath;
 
     private string StoreDir => Path.Combine(paths.Storage, "menu-icons");
 
@@ -53,21 +51,16 @@ public sealed class MenuIconService(GameInstallation game, AppDataPaths paths, T
     /// <summary>Every icon with its original (read from the game, not copied anywhere) and the player's replacement, if any.</summary>
     public IReadOnlyList<MenuIconState> GetIcons()
     {
-        var archives = OpenGameArchives();
+        var paks = GamePaks.Open(game, log);
         var result = new List<MenuIconState>();
         foreach (var icon in Icons)
         {
             RgbaImage? original = null;
             VtfInfo? info = null;
-            foreach (var vpk in archives)
+            if (paks.Read(icon.TexturePath) is { } bytes)
             {
-                if (vpk.Find(icon.TexturePath) is { } entry)
-                {
-                    var bytes = vpk.ReadEntry(entry, VpkArchive.MaxImageBytes);
-                    info = VtfFile.ReadInfo(bytes);
-                    original = VtfFile.ReadFrames(bytes)[0];
-                    break;
-                }
+                info = VtfFile.ReadInfo(bytes);
+                original = VtfFile.ReadFrames(bytes)[0];
             }
 
             RgbaImage? replacement = null;
@@ -136,96 +129,15 @@ public sealed class MenuIconService(GameInstallation game, AppDataPaths paths, T
         RebuildAddon("Volver a los íconos originales del menú");
     }
 
-    /// <summary>
-    /// Writes the addon with the stored replacements and switches it on in addonlist.txt, or, with none left, removes both.
-    /// One transaction: a failure puts the addon and addonlist.txt back as they were.
-    /// </summary>
+    /// <summary>Writes the addon with the stored replacements or, with none left, takes it away.</summary>
     private void RebuildAddon(string label)
     {
         var replacements = Icons.Where(i => File.Exists(StoredReplacement(i))).ToList();
-        var key = AddonListFile.KeyFor(EitoxAddons.MenuIconsFileName);
-        var addonExisted = File.Exists(AddonPath);
-        using var tx = journal.Begin(label, [AddonPath, game.AddonListPath]);
-        if (replacements.Count == 0)
-        {
-            tx.Step("quitar el addon de íconos", () =>
-            {
-                if (File.Exists(AddonPath))
-                {
-                    File.Delete(AddonPath);
-                }
-            });
-            tx.Step("quitar su entrada de addonlist.txt", () => EditAddonList(list => list.Remove(key)));
-        }
-        else
-        {
-            if (!addonExisted)
-            {
-                tx.TrackCreated(AddonPath);
-            }
-
-            tx.Step("escribir el addon de íconos", () =>
-            {
-                var files = new List<VpkSourceFile>
-                {
-                    VpkSourceFile.FromBytes("addoninfo.txt", Encoding.UTF8.GetBytes(AddonInfo)),
-                };
-                files.AddRange(replacements.Select(i => VpkSourceFile.FromBytes(i.TexturePath, File.ReadAllBytes(StoredReplacement(i)))));
-                Directory.CreateDirectory(game.AddonsDir);
-                AtomicFile.Write(AddonPath, output => VpkWriter.Write(output, files));
-            });
-            tx.Step("activarlo en addonlist.txt", () => EditAddonList(list => list.Set(key, true)));
-        }
-
-        tx.Commit();
+        _addon.Write(label, [.. replacements.Select(i => VpkSourceFile.FromBytes(i.TexturePath, File.ReadAllBytes(StoredReplacement(i))))]);
         log.Info("menu-icons", $"{label}: {replacements.Count} ícono(s) propio(s).");
     }
 
-    /// <summary>Whether the addon is in place and switched on (a package or another tool could have changed addonlist.txt).</summary>
-    public bool IsAddonActive() =>
-        File.Exists(AddonPath) && File.Exists(game.AddonListPath)
-        && AddonListFile.Load(game.AddonListPath).Get(AddonListFile.KeyFor(EitoxAddons.MenuIconsFileName)) == true;
-
-    private void EditAddonList(Action<AddonListFile> change)
-    {
-        var list = AddonListFile.Load(game.AddonListPath);
-        change(list);
-        list.Save(game.AddonListPath);
-    }
-
-    private const string AddonInfo = """
-        "AddonInfo"
-        {
-            addonSteamAppID     550
-            addontitle          "EITOX - Iconos del menu"
-            addonversion        1
-            addonauthor         "EITOX"
-            addonDescription    "Iconos propios de los modos del menu, hechos con EITOX."
-            addonContent_Campaign 0
-        }
-        """;
-
-    private List<VpkArchive> OpenGameArchives()
-    {
-        var archives = new List<VpkArchive>();
-        foreach (var folder in GameFolders)
-        {
-            var pak = Path.Combine(game.Root, folder, "pak01_dir.vpk");
-            if (File.Exists(pak))
-            {
-                try
-                {
-                    archives.Add(VpkArchive.Open(pak));
-                }
-                catch (ModLoaderException ex)
-                {
-                    log.Warn("menu-icons", $"No se pudo leer {pak}: {ex.Message}");
-                }
-            }
-        }
-
-        return archives;
-    }
+    public bool IsAddonActive() => _addon.IsActive();
 
     private void EnsureGameClosed()
     {

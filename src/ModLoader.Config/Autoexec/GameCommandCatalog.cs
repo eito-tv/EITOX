@@ -27,12 +27,12 @@ public sealed class GameCommandCatalog
     public static GameCommandCatalog FromNames(IEnumerable<string> names) =>
         new(names.Select(n => n.ToLowerInvariant()).ToHashSet(StringComparer.Ordinal));
 
-    /// <summary>Loads from <paramref name="cacheFile"/> when it matches the game files; otherwise scans and rewrites it. Null when no binary is found.</summary>
+    /// <summary>Loads from <paramref name="cacheFile"/> when it matches the game files; otherwise scans and rewrites it. Null without the libraries of the game: the .exe alone knows almost nothing, and good lines would look wrong.</summary>
     public static GameCommandCatalog? Load(GameInstallation game, string cacheFile)
     {
         ArgumentNullException.ThrowIfNull(game);
         var files = Binaries(game).ToList();
-        if (files.Count == 0)
+        if (!files.Exists(f => f.Extension.Equals(".dll", StringComparison.OrdinalIgnoreCase)))
         {
             return null;
         }

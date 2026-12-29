@@ -1,137 +1,229 @@
-using System.Windows;
 using System.Windows.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ModLoader.App.Infrastructure;
-using ModLoader.Library;
+using ModLoader.App.Infrastructure.Scenes;
 using ModLoader.Services;
 
 namespace ModLoader.App.ViewModels;
 
-/// <summary>A home page tile. Without an action it is shown as «Próximamente».</summary>
-public sealed record HomeCard(string Title, string Description, string Glyph, string ColorKey, Func<Task>? Action, bool CrosshairIcon = false)
+/// <summary>One of the five things the player takes to the match: what is in the slot, how it looks and where it is changed.</summary>
+public sealed partial class HomeSlot(string title, string sprite) : ObservableObject
 {
-    public bool Available => Action is not null;
-    public string ActionLabel => Available ? "Entrar" : "Próximamente";
-    public Brush? Brush => Application.Current?.TryFindResource(ColorKey) as Brush;
+    public string Title { get; } = title;
+
+    /// <summary>The object that stands on the ground: a strip of Assets/Pixel.</summary>
+    public string Sprite { get; } = sprite;
+
+    [ObservableProperty]
+    private string _name = string.Empty;
+
+    [ObservableProperty]
+    private string _detail = string.Empty;
+
+    /// <summary>What its button says.</summary>
+    [ObservableProperty]
+    private string _action = string.Empty;
+
+    /// <summary>Nothing of the player's in it: the object is only hinted.</summary>
+    [ObservableProperty]
+    private bool _isEmpty;
+
+    /// <summary>The real spray, instead of the drawing.</summary>
+    [ObservableProperty]
+    private ImageSource? _picture;
+
+    /// <summary>The player's own crosshair, drawn over the target.</summary>
+    [ObservableProperty]
+    private Brush? _crosshair;
+
+    [ObservableProperty]
+    private double _crosshairThickness = 2;
+
+    public Action Open { get; private set; } = () => { };
+
+    /// <summary>Changes what is in it without making the slot again, so nothing blinks on the page.</summary>
+    internal void Fill(string name, string detail, bool isEmpty, string action, Action open)
+    {
+        (Name, Detail, IsEmpty, Action, Open) = (name, detail, isEmpty, action, open);
+    }
 }
+
+/// <summary>Something to fix before playing, with the one button that fixes it.</summary>
+public sealed record HomeAlert(string Text, string Action, Func<Task> Fix);
+
+/// <summary>One of the three steps a new player follows until the first package is in the game.</summary>
+public sealed record HomeStep(string Number, string Text, string Action, bool IsDone, bool IsNext, Action Open);
 
 /// <summary>A public profile with its address; profiles without one are not listed (<see cref="Branding.UsableSocials"/>).</summary>
 public sealed record SocialLink(string Name, string Url)
 {
+    /// <summary>The profiles of Eito, for the pages that show them.</summary>
+    public static IReadOnlyList<SocialLink> Eitos { get; } = [.. Branding.UsableSocials.Select(s => new SocialLink(s.Name, s.Url))];
+
     public Geometry? Icon { get; } = SocialIcons.Icon(Name);
     public Brush? Brand { get; } = SocialIcons.Brand(Name);
+    public string Handle { get; } = PublicLink.Handle(Url);
 }
 
+/// <summary>
+/// «Inicio»: a place of a campaign, alive, with the player's gear standing on its ground (DU28). Five slots with what is in
+/// the game now, what to fix before playing and the last change. A new player also sees three steps until the first
+/// package is installed.
+/// </summary>
 public sealed partial class HomeViewModel : PageViewModel
 {
     private readonly MainViewModel _shell;
+    private readonly HomeSlot _mods = new("Mods", "objetos/municion"), _spray = new("Spray", "objetos/spray"), _crosshair = new("Mira", "objetos/diana"),
+        _commands = new("Comandos", "objetos/libreta"), _menu = new("Menú del juego", "objetos/tele");
+    private int _reading;
 
-    public HomeViewModel(AppState state, MainViewModel shell)
+    public HomeViewModel(AppState state, MainViewModel shell, SceneChoice scenes)
         : base(state)
     {
         _shell = shell;
-        Tools =
-        [
-            new("ModLoader", "Instala, organiza y administra mods.", "", "Violet", Go(() => _shell.Current = _shell.Library)),
-            new("Sprites", "Convierte imágenes en sprays e instálalos.", "", "Blue", Go(() => _shell.Current = _shell.Sprays)),
-            new("HUD", "Personaliza la interfaz del juego.", "", "Orange", null),
-            new("Crosshair", "Configura y personaliza la mira.", string.Empty, "Ok", Go(() => _shell.OpenTools("crosshair")), CrosshairIcon: true),
-            new("Autoexec", "Administra configuraciones y comandos.", "", "Accent", Go(() => _shell.OpenTools(null))),
-            new("Optimización", "Ajustes orientados a FPS y estabilidad.", "", "Warn", null),
-            new("Herramientas", "Glows, binds, LERP, controles y más.", "", "Pink", Go(() => _shell.Current = _shell.Tools)),
-            new("Eito", "Conoce a Eito y sigue sus redes.", "", "VioletHover", Go(() => _shell.Current = _shell.Eito)),
-        ];
-
-        // Only «Personalizado» exists today (the user's own mod packages); the presets are not implemented yet.
-        Profiles =
-        [
-            new("Casual", "Equilibrado y sencillo.", "", "Blue", null),
-            new("Rendimiento FPS", "Máximos FPS y menos lag.", "", "Ok", null),
-            new("Competitivo", "Mayor claridad y respuesta.", string.Empty, "Violet", null, CrosshairIcon: true),
-            new("Personalizado", "Tus paquetes de mods guardados.", "", "Accent", Go(() => _shell.Current = _shell.Packages)),
-        ];
-
-        QuickActions =
-        [
-            new("Restaurar archivos del juego", "Analiza la instalación y repara lo que encuentre.", "", "Accent", Go(() => _shell.Current = _shell.Diagnostics)),
-            new("Volver a la configuración original", "gameinfo.txt y addonlist.txt como antes de EITOX.", "", "Orange", RestoreOriginalsAsync),
-            new("Limpiar caché", "Elimina datos temporales de EITOX.", "", "TextDim", null),
-        ];
-
-        // The Beta shows only what works today; «Próximamente» cards stay on the full build.
-        if (AppEdition.IsBeta)
-        {
-            Tools = [.. Tools.Where(t => t.Action is not null)];
-            Profiles = [.. Profiles.Where(t => t.Action is not null)];
-            QuickActions = [.. QuickActions.Where(t => t.Action is not null)];
-        }
-
-        Socials = [.. Branding.UsableSocials.Select(s => new SocialLink(s.Name, s.Url))];
-        State.LibraryReloaded += RefreshStats;
+        Slots = [_mods, _spray, _crosshair, _commands, _menu];
+        Scenes = scenes;
+        State.LibraryReloaded += async () => await RefreshAsync();
     }
 
     public override string Title => "Inicio";
-    public override string Glyph => "";
+    public override string Glyph => "\uE80F";
+    public override string Sprite => "menu/inicio";
 
-    public IReadOnlyList<HomeCard> Tools { get; }
-    public IReadOnlyList<HomeCard> Profiles { get; }
-    public IReadOnlyList<HomeCard> QuickActions { get; }
-    public IReadOnlyList<SocialLink> Socials { get; }
-    public bool CanDonate => Branding.CanDonate;
+    public IReadOnlyList<SocialLink> Socials => SocialLink.Eitos;
+
+    /// <summary>The place behind the page, and its song.</summary>
+    public SceneChoice Scenes { get; }
+
+    public IReadOnlyList<HomeSlot> Slots { get; }
+
+    /// <summary>Only the place, without anything over it: somebody is just watching.</summary>
+    [ObservableProperty]
+    private bool _isWatching;
+
+    [RelayCommand]
+    private void StopWatching() => IsWatching = false;
 
     [ObservableProperty]
-    private string _modsText = "—";
+    [NotifyPropertyChangedFor(nameof(IsReady))]
+    private IReadOnlyList<HomeAlert> _alerts = [];
+
+    /// <summary>Nothing to fix: «Todo listo».</summary>
+    public bool IsReady => Alerts.Count == 0;
 
     [ObservableProperty]
-    private string _packageText = "—";
+    [NotifyPropertyChangedFor(nameof(ShowSteps))]
+    private IReadOnlyList<HomeStep> _steps = [];
+
+    public bool ShowSteps => Steps.Count > 0;
 
     [ObservableProperty]
-    private string _compatibleText = "—";
+    private string _lastChange = string.Empty;
 
     [ObservableProperty]
-    private string _profilesText = string.Empty;
+    private string _lastChangeWhen = string.Empty;
 
-    public override Task OnShownAsync()
+    public override Task OnShownAsync() => RefreshAsync();
+
+    public override void OnHidden() => IsWatching = false;
+
+    private async Task RefreshAsync()
     {
-        RefreshStats();
-        return Task.CompletedTask;
+        var turn = ++_reading;
+        var mods = State.Mods;
+        var (gear, picture) = await Task.Run(() =>
+        {
+            var g = LoadoutReader.Read(Context, mods);
+            return (g, g.Spray is { } spray ? SprayCreatorViewModel.LoadPicture(spray, 256) : null);
+        });
+        if (turn == _reading)
+        {
+            Show(gear, picture, mods.Count);
+        }
     }
 
-    private void RefreshStats()
+    private void Show(Loadout gear, ImageSource? picture, int modCount)
     {
-        var mods = State.Mods;
-        ModsText = State.GameFound ? mods.Count.ToString(System.Globalization.CultureInfo.CurrentCulture) : "—";
-        PackageText = State.GameFound ? mods.Count(m => m.Mounted).ToString(System.Globalization.CultureInfo.CurrentCulture) : "—";
-        CompatibleText = State.GameFound ? ModPresentation.CountWorksInVersus(mods).ToString(System.Globalization.CultureInfo.CurrentCulture) : "—";
-        var count = Context.Profiles.List().Count;
-        // Since 99feca5 (2026-11-03) a package built in ModLoader is not saved by itself: say so instead of «no packages».
-        ProfilesText = count == 0
-            ? (State.GameFound && mods.Any(m => m.Mounted) ? "Tu paquete instalado aún no está guardado" : "Aún no tienes paquetes de mods")
-            : count == 1 ? "1 paquete de mods guardado" : $"{count} paquetes de mods guardados";
+        if (gear.ModCount > 0)
+        {
+            _mods.Fill(gear.PackageName ?? "Paquete sin nombre", $"{Count(gear.ModCount, "mod", "mods")} · {ModItemViewModel.FormatSize(gear.ModBytes)}", false, "Cambiar", () => _shell.Current = _shell.Packages);
+        }
+        else
+        {
+            _mods.Fill("Sin mods puestos", "Elige los que quieras llevar", true, "Elegir mods", () => _shell.Current = _shell.Library);
+        }
+
+        _spray.Fill(gear.SprayName ?? "Sin spray", gear.SprayName is null ? "Usa cualquier imagen tuya" : "Lo pintas con la T", gear.SprayName is null,
+            gear.SprayName is null ? "Crear spray" : "Cambiar", () => _shell.Current = _shell.Sprays);
+        _spray.Picture = picture;
+
+        var look = gear.Crosshair;
+        _crosshair.Fill(look is null ? "La del juego" : look.Visible ? "Tu mira" : "Mira apagada",
+            look is null ? "Cambia su color y grosor" : look.Visible ? "Color y grosor a tu gusto" : "Juegas sin mira", look is null,
+            look is null ? "Hacer la mía" : "Cambiar", () => _shell.OpenTools("crosshair"));
+        _crosshair.CrosshairThickness = Math.Clamp(Math.Round(look?.Thickness ?? 1) * 2, 2, 8);
+        _crosshair.Crosshair = look is { Visible: true } ? Frozen(Color.FromArgb(look.Alpha, look.Red, look.Green, look.Blue)) : null;
+
+        _commands.Fill(gear.Commands > 0 ? Count(gear.Commands, "comando", "comandos") : "Sin comandos", gear.Commands > 0 ? "Se cargan solos al jugar" : "Teclas, conexión y rendimiento",
+            gear.Commands == 0, gear.Commands > 0 ? "Cambiar" : "Ajustar", () => _shell.OpenTools(null));
+        _menu.Fill(gear.BackgroundName ?? "Fondo original", gear.BackgroundName is null ? "Pon una imagen o un video" : "Tu fondo en el menú", gear.BackgroundName is null,
+            gear.BackgroundName is null ? "Poner fondo" : "Cambiar", () => _shell.Current = _shell.Backgrounds);
+
+        Alerts = State.GameFound
+            ? [.. gear.Warnings.Select(ToAlert)]
+            : [new("No encuentro Left 4 Dead 2 en esta PC.", "Buscar carpeta", () => _shell.Game.ChangePathCommand.ExecuteAsync(null))];
+
+        Steps = !State.GameFound || gear.ModCount > 0 ? [] :
+        [
+            new("1", "Añade tus mods", "Añadir mods", modCount > 0, modCount == 0, () => _shell.Current = _shell.Library),
+            new("2", "Marca los que quieras y ponlos en el juego", "Elegir mods", false, modCount > 0, () => _shell.Current = _shell.Library),
+            new("3", "Pulsa «Jugar» y disfruta", string.Empty, false, false, () => { }),
+        ];
+
+        LastChange = gear.LastChange?.Change ?? "Todavía no has cambiado nada.";
+        LastChangeWhen = gear.LastChange is { } change ? When(change.CreatedAt.LocalDateTime) : string.Empty;
+    }
+
+    private HomeAlert ToAlert(LoadoutWarning warning) => warning switch
+    {
+        LoadoutWarning.PackageBroken => new("Tu paquete de mods quedó a medias.", "Reparar", Go(() => _shell.OpenRepair(RepairTab.Checkup))),
+        LoadoutWarning.BackgroundInterrupted => new("El cambio de fondo quedó a medias.", "Arreglar", Go(() => _shell.Current = _shell.Backgrounds)),
+        _ => new("Steam quitó tu fondo del menú.", "Ponerlo otra vez", Go(() => _shell.Current = _shell.Backgrounds)),
+    };
+
+    internal static string When(DateTime at)
+    {
+        var day = (DateTime.Today - at.Date).Days;
+        return (day switch { 0 => "Hoy", 1 => "Ayer", _ => $"{at:d}" }) + $", {at:t}";
+    }
+
+    private static string Count(int n, string one, string many) => $"{n} {(n == 1 ? one : many)}";
+
+    private static SolidColorBrush Frozen(Color color)
+    {
+        var brush = new SolidColorBrush(color);
+        brush.Freeze();
+        return brush;
     }
 
     [RelayCommand]
-    private Task Open(HomeCard card) => card?.Action?.Invoke() ?? Task.CompletedTask;
+    private static void OpenSlot(HomeSlot slot) => slot?.Open();
+
+    [RelayCommand]
+    private static void OpenStep(HomeStep step) => step?.Open();
+
+    [RelayCommand]
+    private static Task Fix(HomeAlert alert) => alert?.Fix() ?? Task.CompletedTask;
+
+    [RelayCommand]
+    private void ToggleSpray() => State.HideSprays = !State.HideSprays;
+
+    [RelayCommand]
+    private void ShowCopies() => _shell.OpenRepair(RepairTab.Copies);
 
     [RelayCommand]
     private void OpenSocial(SocialLink link) => Guard(() => Branding.Open(link?.Url));
-
-    [RelayCommand]
-    private void Donate() => Guard(() => Branding.Open(Branding.DonationUrl));
-
-    [RelayCommand]
-    private void ShowEito() => _shell.Current = _shell.Eito;
-
-    /// <summary>Same operation as «Restaurar originales» on the Juego page (it asks for confirmation first).</summary>
-    private async Task RestoreOriginalsAsync()
-    {
-        await _shell.Game.RestoreOriginalsCommand.ExecuteAsync(null);
-        if (!string.IsNullOrEmpty(_shell.Game.Status))
-        {
-            Status = _shell.Game.Status;
-        }
-    }
 
     private static Func<Task> Go(Action navigate) => () =>
     {
@@ -140,25 +232,22 @@ public sealed partial class HomeViewModel : PageViewModel
     };
 }
 
-public sealed partial class EitoViewModel(AppState state) : PageViewModel(state)
+public sealed partial class EitoViewModel(AppState state, SceneChoice scenes) : PageViewModel(state)
 {
     public override string Title => "Eito";
     public override string Glyph => "";
 
-    public IReadOnlyList<SocialLink> Socials { get; } = [.. Branding.UsableSocials.Select(s => new SocialLink(s.Name, s.Url))];
+    public IReadOnlyList<SocialLink> Socials => SocialLink.Eitos;
     public bool CanDonate => Branding.CanDonate;
+
+    /// <summary>Where to write to him: his Discord. Null hides the button.</summary>
+    public SocialLink? Contact => Socials.FirstOrDefault(s => s.Name == "Discord");
+
+    /// <summary>The place of «Inicio», also behind this page.</summary>
+    public SceneChoice Scenes => scenes;
 
     /// <summary>The team after Eito, in a small line at the foot of his page.</summary>
     public IReadOnlyList<TeamMember> Collaborators { get; } = [.. TeamMember.All.Skip(1)];
-
-    /// <summary>What is still missing under the buttons, or null (hidden) when every link is filled in.</summary>
-    public string? PendingText => (Socials.Count > 0, CanDonate) switch
-    {
-        (false, false) => "Las donaciones y los enlaces se activarán cuando estén disponibles.",
-        (true, false) => "Las donaciones se activarán cuando estén disponibles.",
-        (false, true) => "Los enlaces se activarán cuando estén disponibles.",
-        _ => null,
-    };
 
     [RelayCommand]
     private void OpenSocial(SocialLink link) => Guard(() => Branding.Open(link?.Url));

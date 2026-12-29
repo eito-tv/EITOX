@@ -10,7 +10,7 @@
 EITOX empezó como una forma de facilitarme algunas tareas de Left 4 Dead 2 y fue creciendo hasta convertirse en una
 suite de herramientas:
 
-- **ModLoader**: elige tus mods y júgalos en Versus con un solo paquete.
+- **Mis mods**: elige tus mods y júgalos en Versus con un solo paquete.
 - **Sprays**: crea sprays estáticos, animados o lenticulares, con texto, marcos, fondo y eliminación de fondo.
 - **Herramientas**: mira, glows, binds, LERP y más, sin escribir comandos.
 - **Diagnóstico**: revisa tu instalación y repara lo que encuentre.
@@ -21,7 +21,7 @@ integración y las pruebas las hice yo dentro del proyecto. Gracias también a *
 rompieran cosas por el camino, revisó la seguridad del código y me dio apoyo técnico.
 
 Es una **beta**: puede tener errores. Antes de tocar archivos del juego EITOX guarda una copia, y con «Restaurar
-originales» lo dejas como estaba. Si algo falla, no se entiende o se te ocurre una mejora, usa el botón **Feedback**
+originales» lo dejas como estaba. Si algo falla, no se entiende o se te ocurre una mejora, usa el botón **Comentarios**
 de la app y mándamelo.
 
 El código ya se puede ver en GitHub, en eito-tv/EITOX.

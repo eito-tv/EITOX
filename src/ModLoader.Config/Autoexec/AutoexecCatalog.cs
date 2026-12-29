@@ -107,8 +107,7 @@ public sealed class AutoexecCatalog
             }
             else if (c.IsActive && !c.Line.IsProtected)
             {
-                var exists = gameCommands is null || Structural.Contains(c.Name) || aliases.Contains(c.Name) || gameCommands.Contains(c.Name);
-                foreign.Add(new ForeignCommand(c.Line.Index, c.Name, c.Line.Text.Trim(), exists));
+                foreign.Add(new ForeignCommand(c.Line.Index, c.Name, c.Line.Text.Trim(), Exists(c.Name, aliases, gameCommands)));
             }
         }
 
@@ -142,6 +141,10 @@ public sealed class AutoexecCatalog
 
         return new AutoexecAnalysis(modules, foreign, [.. foreign.Where(f => !f.ExistsInGame)], duplicates);
     }
+
+    /// <summary>False only for a name that is neither an alias of the file nor anything the installed game knows.</summary>
+    internal static bool Exists(string name, IReadOnlySet<string> aliases, GameCommandCatalog? gameCommands) =>
+        gameCommands is null || Structural.Contains(name) || aliases.Contains(name) || gameCommands.Contains(name);
 
     public static bool SameSettings(IReadOnlyDictionary<string, string> a, IReadOnlyDictionary<string, string> b) =>
         a.Count == b.Count && a.All(kv => b.TryGetValue(kv.Key, out var v) && v == kv.Value);

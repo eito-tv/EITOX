@@ -29,12 +29,12 @@ public sealed record ConflictGroup(IReadOnlyList<ModRecord> Mods, IReadOnlyList<
 
             if (Kinds.Contains(ConflictKind.Sound))
             {
-                parts.Add("Sonará la versión del mod ganador.");
+                parts.Add("Sonará el mod que elijas.");
             }
 
             if (Kinds.Contains(ConflictKind.Interface) || Kinds.Contains(ConflictKind.Script))
             {
-                parts.Add("Si son archivos de interfaz o scripts, mezclarlos puede descolocar o romper el HUD o los menús.");
+                parts.Add("Mezclar dos HUD puede romper los menús: mejor deja uno.");
             }
 
             return string.Join(" ", parts);

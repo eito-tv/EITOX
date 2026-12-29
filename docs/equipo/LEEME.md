@@ -10,7 +10,7 @@ src/ModLoader.Services     Fachada única para App y CLI
 src/ModLoader.Install      Único motor que escribe en el juego (con Config y Sprays)
 src/ModLoader.Library      Escaneo, conflictos, clasificación Versus
 src/ModLoader.Modpacks     Paquetes de mods (.mlpack)
-src/ModLoader.Backgrounds  Fondos e íconos del menú principal del juego
+src/ModLoader.Backgrounds  Menú del juego: fondos, imagen al abrir, íconos, canción y sonidos
 src/ModLoader.Vpk          Lectura, validación y fusión de VPK
 src/ModLoader.Backup       Transacciones con diario y respaldos
 src/ModLoader.Core         Rutas, escritura atómica, KeyValues, addonlist
@@ -30,17 +30,25 @@ Rutas dentro de `src/ModLoader.App/` salvo que se diga otra cosa:
 |---|---|
 | Ventana principal | `MainWindow.xaml` (+ `.xaml.cs`) |
 | Navegación, estado compartido y base de las páginas | `ViewModels/Shell.cs` (`AppState`, `PageViewModel`, `MainViewModel`) |
+| Puerta de entrada | `Views/DoorScreen.cs` |
+| Pixel art con movimiento: escenas, objetos y efectos | `Infrastructure/PixelArt.cs`, `PixelScene.cs`, `PixelEffects.cs`, `SectionHeader.cs`; dibujos en `Assets/Pixel/`, generados con `scripts/arte/refugio.py` |
+| Íconos | `Assets/Fonts/EitoxIcons.ttf`, generada con `scripts/arte/iconos_pixel.py` |
+| Sonidos y música | `Infrastructure/Sfx.cs`, `MusicPlayer.cs`; de qué archivo del juego sale cada uno, en `src/ModLoader.Services/Sounds/` (con pruebas) |
 | Colores, estilos, botones, filas y chips | `Themes/Theme.xaml`; unión de diccionarios en `App.xaml` |
 | Logo y banner | `Themes/Logo.xaml`, `Assets/` (`banner-eitox.png`: pixel art propio, ver `docs/planes/banner-propuestas/LEEME.md`) |
-| Inicio | `Views/HomePage.xaml`, `ViewModels/HomeViewModel.cs` |
-| ModLoader (biblioteca) | `Views/LibraryPage.xaml`, `ViewModels/LibraryViewModel.cs` |
-| Paquetes de mods | plantilla en `Views/Pages.xaml`; `ViewModels/PackagesViewModel.cs`, `PackageEditorViewModel.cs`, `Views/PackageEditorWindow.xaml` |
-| Conflictos | `Views/ConflictsWindow.xaml`, `ViewModels/ConflictResolutionViewModel.cs` |
+| Inicio («Tu equipo») | `Views/HomePage.xaml`, `ViewModels/HomeViewModel.cs`; lo que lleva puesto el jugador, en `src/ModLoader.Services/Home/Loadout.cs` (con pruebas) |
+| Mis mods (biblioteca) | `Views/LibraryPage.xaml`, `ViewModels/LibraryViewModel.cs` |
+| Paquetes | plantilla en `Views/Pages.xaml`; `ViewModels/PackagesViewModel.cs`, `PackageEditorViewModel.cs`, `Views/PackageEditorWindow.xaml` |
+| Choques entre mods | `Views/ConflictsWindow.xaml`, `ViewModels/ConflictResolutionViewModel.cs` |
 | Resumen antes de crear el paquete | `Views/PackageSummaryWindow.xaml` |
 | Sprays | `Views/SprayCreatorPage.xaml`, `ViewModels/SprayCreatorViewModel.cs` |
-| Menú principal (fondos e íconos) | `Views/BackgroundsPage.xaml`, `ViewModels/BackgroundsViewModel.cs`, `BackgroundSlotViewModel.cs`, `MenuIconItemViewModel.cs` |
-| Herramientas | `Views/ToolsPage.xaml`, `ViewModels/ToolsViewModel.cs`, `ToolModules.cs` |
-| Juego, Diagnóstico, Actividad, Feedback | `Views/Pages.xaml`; `ViewModels/GameViewModel.cs` (Juego y Diagnóstico), `Shell.cs` (Actividad), `FeedbackViewModel.cs` |
+| Menú del juego (fondo, al abrir, íconos, música y sonidos) | `Views/BackgroundsPage.xaml`, `ViewModels/BackgroundsViewModel.cs` y `BackgroundsViewModel.Look.cs`, `MenuPartViewModel.cs`, `BackgroundSlotViewModel.cs`, `MenuIconItemViewModel.cs` |
+| Página de Eito | `Views/EitoPage.xaml`, `EitoViewModel` en `ViewModels/HomeViewModel.cs`; los enlaces, en `Infrastructure/Branding.cs` |
+| Fondos de Inicio | orden en `Infrastructure/Scenes/LivingScene.cs` (`LivingScenes`); cuál sigue, en `src/ModLoader.Services/Home/SceneOrder.cs` (con pruebas) |
+| Califica nuestra app | `Views/RatePage.xaml`, `ViewModels/RateViewModel.cs`; la cuenta de estrellas, en `src/ModLoader.Services/ProjectStars.cs` (con pruebas) |
+| Personalizar | `Views/ToolsPage.xaml`, `ViewModels/ToolsViewModel.cs`, `ToolModules.cs` |
+| Reparar | `Views/Pages.xaml`; `ViewModels/RepairViewModel.cs` (las pestañas), `GameViewModel.cs` (Arreglar y Volver atrás), `Shell.cs` (Historial) |
+| Ajustes, Opinar | `Views/Pages.xaml`; `ViewModels/SettingsViewModel.cs`, `FeedbackViewModel.cs` |
 | Avisos propios y diálogos | `Views/EitoxDialog.xaml`, `Infrastructure/UiServices.cs` (`IDialogService`) |
 | Arrastrar para ordenar, menús desplegables | `Infrastructure/ListReorder.cs`, `Infrastructure/DropDown.cs` |
 | Textos de estado y explicaciones (con pruebas) | `src/ModLoader.Services/ModPresentation.cs`, `PackageGuide.cs` |

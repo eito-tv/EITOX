@@ -104,25 +104,25 @@ public static class ModPresentation
 
     public static string Label(CompatStatus status) => status switch
     {
-        CompatStatus.Compatible => "Compatible con Versus",
-        CompatStatus.CompatibleWithWarnings => "Compatible con advertencias",
-        CompatStatus.Unknown => "No determinado",
-        CompatStatus.NotAnalyzed => "Sin analizar",
+        CompatStatus.Compatible => "Sirve en Versus",
+        CompatStatus.CompatibleWithWarnings => "Sirve, con un aviso",
+        CompatStatus.Unknown => "No lo sabemos",
+        CompatStatus.NotAnalyzed => "Sin revisar",
         CompatStatus.CampaignOnly => "Solo campaña",
-        CompatStatus.Incompatible => "Incompatible con Versus",
-        CompatStatus.InstalledLocal => "Instalado como local",
+        CompatStatus.Incompatible => "No sirve en Versus",
+        CompatStatus.InstalledLocal => "Puesto, va suelto",
         _ => "Archivo dañado",
     };
 
     public static string ShortLabel(CompatStatus status) => status switch
     {
         CompatStatus.Compatible => "Versus ✓",
-        CompatStatus.CompatibleWithWarnings => "Con advertencias",
-        CompatStatus.Unknown => "No determinado",
-        CompatStatus.NotAnalyzed => "Sin analizar",
+        CompatStatus.CompatibleWithWarnings => "Con aviso",
+        CompatStatus.Unknown => "No lo sabemos",
+        CompatStatus.NotAnalyzed => "Sin revisar",
         CompatStatus.CampaignOnly => "Solo campaña",
-        CompatStatus.Incompatible => "Incompatible",
-        CompatStatus.InstalledLocal => "Local",
+        CompatStatus.Incompatible => "No sirve",
+        CompatStatus.InstalledLocal => "Suelto",
         _ => "Dañado",
     };
 
@@ -138,14 +138,14 @@ public static class ModPresentation
     /// <summary>One sentence anybody understands.</summary>
     public static string Headline(CompatStatus status, bool hasConflict) => status switch
     {
-        CompatStatus.Compatible => "Este mod funciona en Versus.",
-        CompatStatus.CompatibleWithWarnings when hasConflict => "Este mod funciona, pero puede tener problemas con otro.",
-        CompatStatus.CompatibleWithWarnings => "Este mod funciona en Versus, con algo que debes saber.",
-        CompatStatus.Unknown => "No podemos determinar si funciona.",
-        CompatStatus.NotAnalyzed => "Todavía no se ha analizado.",
-        CompatStatus.CampaignOnly => "Este mod es para campaña.",
-        CompatStatus.Incompatible => "No se puede usar en el paquete Versus.",
-        CompatStatus.InstalledLocal => "Ya funciona como mod local.",
+        CompatStatus.Compatible => "Funciona en Versus y en campaña.",
+        CompatStatus.CompatibleWithWarnings when hasConflict => "Funciona, pero choca con otro.",
+        CompatStatus.CompatibleWithWarnings => "Funciona, pero lee esto antes.",
+        CompatStatus.Unknown => "No sabemos si funciona en Versus.",
+        CompatStatus.NotAnalyzed => "Todavía no lo hemos revisado.",
+        CompatStatus.CampaignOnly => "Solo funciona en campaña.",
+        CompatStatus.Incompatible => "No se puede usar en Versus.",
+        CompatStatus.InstalledLocal => "Ya lo estás usando.",
         _ => "El archivo de este mod está dañado.",
     };
 
@@ -170,22 +170,22 @@ public static class ModPresentation
 
         if (!mod.IsValid)
         {
-            return "Este archivo está dañado: vuelve a descargarlo para poder usarlo.";
+            return "Está dañado. Vuelve a descargarlo.";
         }
 
         if (mod.InstalledAsLocal)
         {
-            return "Ya lo tienes instalado como local y el juego lo carga solo: no hace falta meterlo al paquete.";
+            return "Ya lo estás usando suelto: no hace falta ponerlo otra vez.";
         }
 
         if (mod.VersusCompatible)
         {
-            return "Es un mod local (está en tu carpeta addons): se carga desde ahí, no va en el paquete.";
+            return "Es un mod suelto: está en la carpeta del juego y se carga desde ahí.";
         }
 
         var v = mod.Versus;
-        return mod.IsMap ? "Es un mapa: los mapas no van en el paquete Versus. Siguen funcionando en las partidas que alojas tú."
-            : mod.UsesVScript || v?.Verdict == VersusVerdict.CampaignOnly ? "Es solo para campaña o modos de zombis: en Versus no funcionaría."
+        return mod.IsMap ? "Es un mapa. Ya funciona en las partidas que creas tú."
+            : mod.UsesVScript || v?.Verdict == VersusVerdict.CampaignOnly ? "Es solo para campaña: en Versus no funciona."
             : $"No funciona en Versus. {mod.VersusBlockReason}";
     }
 
@@ -198,18 +198,18 @@ public static class ModPresentation
         var unknown = mod.Versus?.Findings.FirstOrDefault(f => f.Tag == VersusTag.Unknown)?.Reason;
         return status switch
         {
-            CompatStatus.Compatible => $"{head} Solo cambia contenido que el juego carga en tu equipo, así que puedes añadirlo al paquete.",
+            CompatStatus.Compatible => $"{head} Solo cambia lo que ves y oyes tú.",
             CompatStatus.CompatibleWithWarnings => string.Join(" ", new[]
             {
                 head,
-                conflictsWith is null ? null : $"Modifica archivos que también utiliza {conflictsWith}: solo se verá una versión. Puedes usarlo, pero debes elegir cuál conservar.",
+                conflictsWith is null ? null : $"Cambia lo mismo que {conflictsWith}: elige cuál se ve.",
             }.Concat(Warnings(mod)).OfType<string>()),
-            CompatStatus.Unknown => $"{head} {unknown} Puedes añadirlo al paquete, pero conviene probarlo antes de jugar en línea.",
-            CompatStatus.NotAnalyzed => $"{head} Pulsa «Volver a analizar» en Más acciones.",
-            CompatStatus.CampaignOnly => $"{head} {reason} Fuera del paquete sigue funcionando por separado en las partidas que tú alojas.",
+            CompatStatus.Unknown => $"{head} {unknown} Pruébalo antes de jugar en línea.",
+            CompatStatus.NotAnalyzed => $"{head} Pulsa «Más» y luego «Buscar mods de nuevo».",
+            CompatStatus.CampaignOnly => $"{head} {reason} Sigue funcionando en las partidas que creas tú.",
             CompatStatus.Incompatible => $"{head} {reason}",
-            CompatStatus.InstalledLocal => $"{head} El juego lo carga desde tu carpeta addons, también en el menú. Mientras esté así no se añade a ningún paquete, para que no se cargue dos veces.",
-            _ => $"{head} No se puede usar; vuelve a descargarlo.",
+            CompatStatus.InstalledLocal => $"{head} Va suelto, sin paquete, y también se ve en el menú.",
+            _ => $"{head} Vuelve a descargarlo.",
         };
     }
 
@@ -227,14 +227,14 @@ public static class ModPresentation
         var list = new List<CompatPoint>();
         if (!mod.IsValid)
         {
-            list.Add(new(Tone.Bad, "El archivo está dañado o incompleto: el juego no podría leerlo."));
+            list.Add(new(Tone.Bad, "Está dañado o incompleto: el juego no podría leerlo."));
             return list;
         }
 
         list.AddRange(Warnings(mod).Select(w => new CompatPoint(Tone.Warn, w)));
         if (conflictsWith is not null)
         {
-            list.Add(new(Tone.Warn, $"Este mod modifica archivos que también utiliza {conflictsWith}. Al crear el paquete eliges qué versión se conserva."));
+            list.Add(new(Tone.Warn, $"Cambia lo mismo que {conflictsWith}. Al ponerlo eliges cuál se ve."));
         }
 
         if (duplicateOf is not null)
@@ -293,26 +293,26 @@ public static class ModPresentation
 
     public static string Recommendation(CompatStatus status) => status switch
     {
-        CompatStatus.Compatible => "Márcalo y pulsa «Crear e instalar paquete».",
-        CompatStatus.CompatibleWithWarnings => "Puedes añadirlo. Lee la advertencia y, si hay conflicto, elige qué versión conservar.",
-        CompatStatus.Unknown => "Pruébalo en una partida local antes de jugar en línea.",
-        CompatStatus.NotAnalyzed => "Pulsa «Volver a analizar» en Más acciones.",
-        CompatStatus.CampaignOnly => "Úsalo en campaña; no se añade al paquete Versus.",
-        CompatStatus.Incompatible => "No se puede añadir al paquete Versus.",
-        CompatStatus.InstalledLocal => "No tienes que hacer nada. Si prefieres meterlo en un paquete, pulsa «Quitar instalación local».",
-        _ => "Vuelve a descargarlo o suscríbete de nuevo desde el Workshop.",
+        CompatStatus.Compatible => "Márcalo y pulsa «Poner en el juego».",
+        CompatStatus.CompatibleWithWarnings => "Puedes ponerlo. Lee el aviso y, si choca con otro, elige cuál se ve.",
+        CompatStatus.Unknown => "Pruébalo tú solo antes de jugar en línea.",
+        CompatStatus.NotAnalyzed => "Pulsa «Más» y luego «Buscar mods de nuevo».",
+        CompatStatus.CampaignOnly => "Úsalo en campaña.",
+        CompatStatus.Incompatible => "No se puede poner en Versus.",
+        CompatStatus.InstalledLocal => "No tienes que hacer nada.",
+        _ => "Descárgalo otra vez o vuelve a suscribirte en Steam.",
     };
 
     /// <summary>Where the mod is loaded from today, in plain words.</summary>
     public static string InstallState(ModRecord mod)
     {
         ArgumentNullException.ThrowIfNull(mod);
-        return mod.Mounted ? "Ya está en tu paquete Versus."
-            : mod.LocalCopyPath is not null ? $"Instalado como local: EITOX lo copió a addons ({Path.GetFileName(mod.LocalCopyPath)}). La copia del Workshop queda desactivada; tu suscripción no cambia."
-            : mod.LocalCopyOf is not null ? "Copia local de un mod del Workshop, instalada por EITOX."
-            : mod.EnabledInAddonList == true && mod.Source == ModSource.Local ? "Este mod ya está instalado en tu carpeta del juego y se carga por separado."
-            : mod.EnabledInAddonList == true ? "Activado como complemento del juego (se carga por separado)."
-            : mod.Source == ModSource.Local ? "Está en tu carpeta addons, pero desactivado."
+        return mod.Mounted ? "Ya está puesto en el juego."
+            : mod.LocalCopyPath is not null ? $"Puesto y suelto ({Path.GetFileName(mod.LocalCopyPath)}). Tu suscripción de Steam no cambia."
+            : mod.LocalCopyOf is not null ? "Copia de un mod de Steam que puso EITOX."
+            : mod.EnabledInAddonList == true && mod.Source == ModSource.Local ? "Este mod ya está instalado en tu carpeta del juego y va suelto."
+            : mod.EnabledInAddonList == true ? "Puesto, va suelto."
+            : mod.Source == ModSource.Local ? "Está en la carpeta del juego, pero apagado."
             : "Descargado, pero no se está usando.";
     }
 
@@ -329,21 +329,21 @@ public static class ModPresentation
         Add(kinds, content, AddonContent.Material, "texturas");
         Add(kinds, content, AddonContent.Sound, "sonidos");
         Add(kinds, content, AddonContent.Particle, "efectos");
-        Add(kinds, content, AddonContent.Script, "VScript");
+        Add(kinds, content, AddonContent.Script, "scripts");
 
         var subjects = new List<string>();
         Add(subjects, content, AddonContent.Weapon, "armas");
         Add(subjects, content, AddonContent.Survivor, "supervivientes");
         Add(subjects, content, AddonContent.Infected, "infectados");
-        Add(subjects, content, AddonContent.Interface, "la interfaz");
+        Add(subjects, content, AddonContent.Interface, "el HUD y los menús");
 
         if (kinds.Count == 0 && subjects.Count == 0)
         {
-            return "No se pudo identificar qué modifica.";
+            return "No sabemos qué cambia.";
         }
 
         var what = kinds.Count == 0 ? "archivos" : JoinEs(kinds);
-        return subjects.Count == 0 ? $"Modifica {what}." : $"Modifica {what} de {JoinEs(subjects)}.";
+        return subjects.Count == 0 ? $"Cambia {what}." : $"Cambia {what} de {JoinEs(subjects)}.";
     }
 
     /// <summary>Folder prefixes of the game and what they mean to a player (most specific first).</summary>
@@ -360,7 +360,7 @@ public static class ModPresentation
         ("materials/models/survivors/", "las texturas de los supervivientes"),
         ("materials/models/infected/", "las texturas de los infectados"),
         ("materials/correction/", "los filtros de color de la pantalla"),
-        ("materials/vgui/", "imágenes de la interfaz y los menús"),
+        ("materials/vgui/", "imágenes del HUD y los menús"),
         ("materials/particle", "texturas de efectos"),
         ("materials/", "otras texturas"),
         ("sound/player/survivor/voice/", "las voces de los supervivientes"),
@@ -368,14 +368,14 @@ public static class ModPresentation
         ("sound/music/", "la música"),
         ("sound/", "otros sonidos"),
         ("particles/", "los efectos visuales"),
-        ("resource/", "la interfaz (HUD y menús)"),
-        ("scripts/hud", "la interfaz (HUD)"),
-        ("scripts/vscripts/", "VScript (lógica del juego)"),
+        ("resource/", "el HUD y los menús"),
+        ("scripts/hud", "el HUD"),
+        ("scripts/vscripts/", "scripts del juego"),
         ("scripts/", "scripts del juego"),
         ("maps/", "mapas"),
         ("missions/", "campañas"),
         ("models/", "otros modelos"),
-        ("cfg/", "configuración"),
+        ("cfg/", "ajustes del juego"),
     ];
 
     /// <summary>Plain list of the parts of the game a mod touches, from its file paths ("los brazos de los personajes").</summary>
@@ -414,7 +414,7 @@ public static class ModPresentation
         ModGroup.Textures => "Texturas",
         ModGroup.Models => "Modelos",
         ModGroup.Sounds => "Sonidos",
-        ModGroup.Interface => "HUD e interfaz",
+        ModGroup.Interface => "HUD y menús",
         ModGroup.Effects => "Efectos",
         ModGroup.Maps => "Mapas",
         ModGroup.Scripts => "Scripts y VScript",

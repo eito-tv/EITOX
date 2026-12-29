@@ -202,4 +202,37 @@ public class DiagnosticsTests
         var info = new DiagnosticIssue("x", Severity.Info, "t", "d");
         Assert.Throws<ModLoaderException>(() => Service(f).Repair(info, true));
     }
+
+    /// <summary>The page ticks a short list of things looked at: every problem has to count against one of them.</summary>
+    [Theory]
+    [InlineData("tx:1", HealthArea.Changes)]
+    [InlineData("tx-abandoned:1", HealthArea.Changes)]
+    [InlineData("records:damaged", HealthArea.Changes)]
+    [InlineData("library:damaged", HealthArea.Changes)]
+    [InlineData("gameinfo:unreadable", HealthArea.Game)]
+    [InlineData("vision:disabled", HealthArea.Game)]
+    [InlineData("mount:marks-lost", HealthArea.Package)]
+    [InlineData("addonlist:orphans", HealthArea.Game)]
+    [InlineData("vpk:invalid:x", HealthArea.Mods)]
+    [InlineData("model:rejected:x", HealthArea.Mods)]
+    [InlineData("conflict:x", HealthArea.Mods)]
+    [InlineData("env:space", HealthArea.Computer)]
+    [InlineData("crash:dump:x", HealthArea.Crashes)]
+    [InlineData("algo-nuevo", HealthArea.Game)]
+    public void EveryIssueBelongsToOneOfTheThingsLookedAt(string id, HealthArea area) =>
+        Assert.Equal(area, new DiagnosticIssue(id, Severity.Info, "t", "d").Area);
+
+    [Fact]
+    public void AnAreaIsAsBadAsItsWorstIssueAndNotesDoNotCount()
+    {
+        var report = new DiagnosticReport(DateTimeOffset.Now,
+        [
+            new("vpk:duplicate:x", Severity.Info, "t", "d"),
+            new("env:space", Severity.Warning, "t", "d"),
+            new("env:readonly", Severity.Error, "t", "d"),
+        ]);
+        Assert.Equal(Severity.Info, report.Worst(HealthArea.Mods));
+        Assert.Equal(Severity.Info, report.Worst(HealthArea.Crashes));
+        Assert.Equal(Severity.Error, report.Worst(HealthArea.Computer));
+    }
 }

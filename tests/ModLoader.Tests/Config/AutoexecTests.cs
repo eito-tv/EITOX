@@ -465,6 +465,161 @@ public class AutoexecServiceTests
     }
 
     [Fact]
+    public void SeveralModulesAreSavedAsOneChange()
+    {
+        using var f = new AutoexecFixture();
+        File.WriteAllText(f.Game.AutoexecPath, SampleAutoexec.Text);
+        var snap = f.Service.ApplyModules(new Dictionary<string, IReadOnlyDictionary<string, string>>
+        {
+            ["fps"] = new Dictionary<string, string> { ["fps_max"] = "60" },
+            ["crosshair"] = new Dictionary<string, string> { ["cl_crosshair_red"] = "0" },
+        });
+        Assert.Equal(ModuleState.Applied, snap.Analysis["fps"].State);
+        Assert.Equal(ModuleState.Applied, snap.Analysis["crosshair"].State);
+        var backup = Assert.Single(f.Service.Backups(), b => !b.IsOriginal);
+        Assert.Equal(SampleAutoexec.Text, f.Service.RestoreBackup(backup.Id).Text);
+    }
+
+    [Fact]
+    public void NothingIsSavedWhenOneOfTheModulesIsWrong()
+    {
+        using var f = new AutoexecFixture();
+        File.WriteAllText(f.Game.AutoexecPath, SampleAutoexec.Text);
+        Assert.Throws<ModLoaderException>(() => f.Service.ApplyModules(new Dictionary<string, IReadOnlyDictionary<string, string>>
+        {
+            ["fps"] = new Dictionary<string, string> { ["fps_max"] = "60" },
+            ["crosshair"] = new Dictionary<string, string> { ["cl_crosshair_red"] = "999" },
+        }));
+        Assert.Equal(SampleAutoexec.Text, f.Service.Read().Text);
+    }
+
+    [Fact]
+    public void DeletingTheAutoexecKeepsACopyToComeBackTo()
+    {
+        using var f = new AutoexecFixture();
+        File.WriteAllText(f.Game.AutoexecPath, "fps_max 60\n");
+        var gone = f.Service.Delete();
+        Assert.False(File.Exists(f.Game.AutoexecPath));
+        Assert.False(gone.Exists);
+        Assert.False(gone.ChangedOutsideEitox);
+        var backup = f.Service.Backups().First(b => !b.IsOriginal);
+        Assert.Equal("fps_max 60\n", f.Service.RestoreBackup(backup.Id).Text);
+    }
+
+    [Fact]
+    public void DeletingTheAutoexecKeepsTheSpray()
+    {
+        using var f = new AutoexecFixture();
+        File.WriteAllText(f.Game.AutoexecPath, SampleAutoexec.Text);
+        var left = f.Service.Delete();
+        Assert.Equal("""
+            // >>> ModLoader:spray (gestionado por ModLoader)
+            cl_logofile "materials/vgui/logos/custom/mio.vtf"
+            // <<< ModLoader:spray
+
+            """.ReplaceLineEndings("\n"), left.Text);
+        Assert.All(left.Analysis.Modules, m => Assert.Equal(ModuleState.NotConfigured, m.State));
+    }
+
+    [Fact]
+    public void KnowsWhatTheGameRemembersFromItsOwnMenu()
+    {
+        using var f = new AutoexecFixture();
+        Assert.Empty(f.Service.Read().Remembered);
+        File.WriteAllText(Path.Combine(f.Game.CfgDir, "config.cfg"), "unbindall\nsensitivity \"1.5\"\ncl_crosshair_red \"12\"\nname \"Eito\"\nfps_max \"\"\n");
+        Assert.Equal(new Dictionary<string, string> { ["sensitivity"] = "1.5", ["cl_crosshair_red"] = "12" }, f.Service.Read().Remembered);
+    }
+
+    [Fact]
+    public void KnowsWhichKeysTheGameUses()
+    {
+        using var f = new AutoexecFixture();
+        File.WriteAllText(Path.Combine(f.Game.CfgDir, "config.cfg"), "unbindall\nbind \"SPACE\" \"+jump\"\nbind \"F1\" \"Vote Yes\"\n");
+        var keys = f.Service.Read().GameKeys;
+        Assert.Equal("+jump", keys["space"]);
+        Assert.Equal("Vote Yes", keys["f1"]);
+        Assert.Equal("f3", SourceKeys.FirstFree(keys.Keys));
+        Assert.Equal("f4", SourceKeys.FirstFree(["F3", "f1"]));
+    }
+
+    [Fact]
+    public void APhraseTakenOffStopsWorkingInTheGameToo()
+    {
+        // The game writes every key in config.cfg when it closes: without its line in the autoexec, the phrase would still be there.
+        const string phrase = "say_team ¡Gracias!";
+        using var f = new AutoexecFixture();
+        var config = Path.Combine(f.Game.CfgDir, "config.cfg");
+        AutoexecSnapshot Save(params (string Key, string Command)[] keys) =>
+            f.Service.ApplyModule("binds", keys.ToDictionary(k => "bind:" + k.Key, k => k.Command));
+
+        Save(("n", phrase), ("k", "say_team Tank"));
+        File.WriteAllText(config, $"bind \"n\" \"{phrase}\"\nbind \"k\" \"say_team Tank\"\n");
+        var off = Save(("k", "say_team Tank"));
+        Assert.Contains($"unbind \"n\" // {phrase}", off.Text, StringComparison.Ordinal);
+        Assert.False(off.Analysis["binds"].Reading.Values.ContainsKey("bind:n"));
+        Assert.Contains("unbind", Save(("k", "say_team Tank"), ("j", "say hola")).Text, StringComparison.Ordinal); // it stays until the game forgets
+
+        // The player gives the key another use in the game's menu: it is theirs again.
+        File.WriteAllText(config, "bind \"n\" \"+zoom\"\nbind \"k\" \"say_team Tank\"\n");
+        Assert.DoesNotContain("unbind", Save(("k", "say_team Tank")).Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AKeyTheGameHasForgottenIsThePlayersAgainWithoutSavingAnything()
+    {
+        using var f = new AutoexecFixture();
+        var config = Path.Combine(f.Game.CfgDir, "config.cfg");
+        f.Service.ApplyModule("binds", new Dictionary<string, string> { ["bind:n"] = "say hola", ["bind:k"] = "say adios" });
+        File.WriteAllText(config, "bind \"n\" \"say hola\"\nbind \"k\" \"say adios\"\n");
+        f.Service.ApplyModule("binds", new Dictionary<string, string> { ["bind:k"] = "say adios" });
+        Assert.False(f.Service.ForgetFreedKeys()); // the game still has it: it must go on being freed
+        Assert.Contains("unbind \"n\"", File.ReadAllText(f.Game.AutoexecPath), StringComparison.Ordinal);
+
+        File.WriteAllText(config, "bind \"n\" \"+zoom\"\nbind \"k\" \"say adios\"\n");
+        Assert.True(f.Service.ForgetFreedKeys());
+        var after = f.Service.Read();
+        Assert.DoesNotContain("unbind", after.Text, StringComparison.Ordinal);
+        Assert.Equal("say adios", after.Document.GetEffectiveBind("k"));
+        Assert.False(after.ChangedOutsideEitox);
+        Assert.False(f.Service.ForgetFreedKeys());
+    }
+
+    [Fact]
+    public void ForgettingKeysKeepsTheNoticeOfAChangeMadeOutside()
+    {
+        using var f = new AutoexecFixture();
+        var config = Path.Combine(f.Game.CfgDir, "config.cfg");
+        f.Service.ApplyModule("binds", new Dictionary<string, string> { ["bind:n"] = "say hola" });
+        File.WriteAllText(config, "bind \"n\" \"say hola\"\n");
+        f.Service.ApplyModule("binds", new Dictionary<string, string>());
+        File.AppendAllText(f.Game.AutoexecPath, "mi_comando 1\n");
+        File.WriteAllText(config, string.Empty);
+        Assert.True(f.Service.ForgetFreedKeys());
+        var after = f.Service.Read();
+        Assert.Contains("mi_comando 1", after.Text, StringComparison.Ordinal);
+        Assert.True(after.ChangedOutsideEitox);
+    }
+
+    [Fact]
+    public void APhraseBackOnItsKeyNoLongerFreesIt()
+    {
+        using var f = new AutoexecFixture();
+        f.Service.ApplyModule("binds", new Dictionary<string, string> { ["bind:n"] = "say hola" });
+        File.WriteAllText(Path.Combine(f.Game.CfgDir, "config.cfg"), "bind \"n\" \"say hola\"\n");
+        f.Service.ApplyModule("binds", new Dictionary<string, string>());
+        var back = f.Service.ApplyModule("binds", new Dictionary<string, string> { ["bind:n"] = "say hola" });
+        Assert.DoesNotContain("unbind", back.Text, StringComparison.Ordinal);
+        Assert.Equal("say hola", back.Document.GetEffectiveBind("n"));
+    }
+
+    [Theory]
+    [InlineData("+jump", "saltar")]
+    [InlineData("Vote Yes", "votar que sí")]
+    [InlineData("say_team GO GO", "decir «GO GO»")]
+    [InlineData("haymaker_toggle", null)]
+    public void SaysWhatAKeyDoesInPlainWords(string command, string? use) => Assert.Equal(use, SourceKeys.DescribeUse(command));
+
+    [Fact]
     public void ImportAnalysesBeforeAndMergeNeverDuplicates()
     {
         using var f = new AutoexecFixture();

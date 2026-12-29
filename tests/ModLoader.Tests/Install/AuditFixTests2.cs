@@ -127,7 +127,7 @@ public class AuditFixTests2
         f.Engine.RestoreBackup(beforeDisable, userConfirmed: true);
         Assert.Equal(afterEnable, File.ReadAllText(f.Game.AddonListPath));
 
-        var undo = f.Backups.List().First(s => s.Label.StartsWith("Antes de: Restaurar respaldo", StringComparison.Ordinal));
+        var undo = f.Backups.List().First(s => s.Label.StartsWith("Antes de: Volver a la copia", StringComparison.Ordinal));
         f.Backups.Restore(undo);
         Assert.Equal(afterDisable, File.ReadAllText(f.Game.AddonListPath));
 

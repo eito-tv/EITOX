@@ -36,7 +36,7 @@ public sealed partial class SpraySelection(GameInstallation game, ConfigManager 
     }
 
     /// <summary>Makes <paramref name="name"/> the player's spray from the next start of the game.</summary>
-    public void Use(string name) => config.ApplyBlock(Section, [SprayInstaller.SelectionLine(name)]);
+    public void Use(string name) => config.ApplyBlock(Section, [SprayInstaller.SelectionLine(name)], "Usar un spray");
 
     /// <summary>Drops EITOX's choice if it is <paramref name="name"/> (a spray that has just been removed).</summary>
     public void Forget(string name)

@@ -40,8 +40,8 @@ public enum CapacityLevel
 public static class PackageGuide
 {
     public const string LimitInfo =
-        "A partir de 2 GB el paquete se crea igual, pero puede fallar el sonido en el juego. " +
-        "Por encima de 4 GB no se puede crear: es el máximo que admite el formato de los paquetes del juego.";
+        "Hasta 2 GB todo va bien. Con más, el sonido del juego puede fallar. " +
+        "El máximo que aguanta el juego son 4 GB.";
 
     public static CapacityLevel Capacity(long bytes) =>
         bytes > VersusPlan.MaxPackageBytes ? CapacityLevel.TooLarge
@@ -98,7 +98,7 @@ public static class PackageGuide
             foreach (var id in g.ModIds.Where(byId.ContainsKey))
             {
                 var others = g.ModIds.Where(o => o != id && byId.ContainsKey(o)).Select(o => Where(byId[o]));
-                notes[id] = $"Este mod está instalado dos veces (la otra copia está en: {string.Join(", ", others)}). En el paquete solo se incluye una.";
+                notes[id] = $"Lo tienes dos veces (la otra copia: {string.Join(", ", others)}). Solo se usa una.";
             }
         }
 
@@ -107,7 +107,7 @@ public static class PackageGuide
             foreach (var m in g.Where(m => !notes.ContainsKey(m.Id)))
             {
                 var others = g.Where(o => o.Id != m.Id).Select(Where);
-                notes[m.Id] = $"Hay otra versión con el mismo número de Workshop ({string.Join(", ", others)}) pero con contenido distinto; puede ser una copia antigua. Usa solo una.";
+                notes[m.Id] = $"Tienes otra versión con el mismo número de Workshop ({string.Join(", ", others)}), quizá más vieja. Usa solo una.";
             }
         }
 
@@ -136,7 +136,7 @@ public static class PackageGuide
             .Select(id => plan.Disable.Concat(plan.Released).Concat(plan.Excluded.Select(e => e.Mod)).FirstOrDefault(m => m.Id == id))
             .OfType<ModRecord>()
             .Select(m => new SummaryItem(Tone.Info, m.DisplayTitle, plan.Released.Any(r => r.Id == m.Id)
-                ? "Sale del paquete y vuelve a cargarse por separado, como antes."
+                ? "Sale del paquete y vuelve a ir suelto."
                 : "Sale del paquete."))
             .ToList();
 
@@ -150,15 +150,15 @@ public static class PackageGuide
 
         var conflicts = plan.Conflicts
             .Select(c => new SummaryItem(Tone.Warn, string.Join(" ↔ ", c.Mods.Select(m => m.DisplayTitle)),
-                $"Comparten {c.Files.Count} archivo(s) distintos: se conserva la versión de «{c.Winner.DisplayTitle}»."))
+                $"Cambian lo mismo ({c.Files.Count} archivo(s) distintos): se verá «{c.Winner.DisplayTitle}»."))
             .Concat(plan.ModelMixes.Select(x => new SummaryItem(Tone.Warn, Path.GetFileName(x.Model),
-                $"Posible conflicto: piezas del mismo modelo vienen de mods distintos ({string.Join(", ", x.ModIds.Select(id => Title(plan, id)))}). Si se mezclan, el modelo puede verse roto; si pasa, cambia el orden de carga.")))
+                $"Piezas mezcladas de {string.Join(" y ", x.ModIds.Select(id => Title(plan, id)))}. Si se ve mal, cambia el orden en «Ver choques».")))
             .Concat(plan.Leftovers.Select(kv => new SummaryItem(Tone.Info, Title(plan, kv.Key),
-                $"Se quitan {kv.Value.Count} archivo(s) suyos de lo que no se verá (texturas y piezas del mismo objeto), para que no se mezclen con el mod elegido.")))
+                $"Se apartan {kv.Value.Count} archivo(s) suyos que no se verían, para que no se mezclen con el que elegiste.")))
             .ToList();
         if (plan.IdenticalFiles.Count > 0)
         {
-            conflicts.Add(new(Tone.Info, $"{plan.IdenticalFiles.Count} archivo(s) idénticos", "Varios mods traen exactamente el mismo archivo: no es un problema."));
+            conflicts.Add(new(Tone.Info, $"{plan.IdenticalFiles.Count} archivo(s) idénticos", "Varios mods traen lo mismo: no pasa nada."));
         }
 
         var excluded = plan.Excluded
@@ -167,11 +167,11 @@ public static class PackageGuide
 
         var local = plan.TakenOverFromAddons
             .Select(m => new SummaryItem(Tone.Info, m.DisplayTitle,
-                "Se cargaba por separado: al añadirlo al paquete se desactiva esa carga para que no se cargue dos veces. El archivo no se mueve ni se borra, y puedes devolverlo como estaba."))
+                "Ahora irá en el paquete, para que no se use dos veces. El archivo no se mueve."))
             .ToList();
 
         var blocker = plan.TooLarge
-            ? $"El paquete ocuparía {plan.TotalBytes / 1024d / 1024 / 1024:0.00} GB. {VersusPlan.SizeWarning(plan.TotalBytes)}"
+            ? $"Pesaría {plan.TotalBytes / 1024d / 1024 / 1024:0.00} GB. {VersusPlan.SizeWarning(plan.TotalBytes)}"
             : plan.Included.FirstOrDefault(m => !m.VersusCompatible) is { } bad
                 ? $"«{bad.DisplayTitle}» no se puede usar en Versus: {bad.VersusBlockReason}"
                 : null;

@@ -191,7 +191,7 @@ public class CleanPackageTests
         var mods = f.Scan().ToDictionary(m => m.FileName);
 
         Assert.Null(ModPresentation.LockReason(mods["ok.vpk"] with { Source = ModSource.Workshop }));
-        Assert.Contains("local", ModPresentation.LockReason(mods["ok.vpk"]), StringComparison.Ordinal);
+        Assert.Contains("suelto", ModPresentation.LockReason(mods["ok.vpk"]), StringComparison.Ordinal);
         Assert.Contains("campaña", ModPresentation.LockReason(mods["bots.vpk"]), StringComparison.Ordinal);
         Assert.Contains("dañado", ModPresentation.LockReason(mods["ok.vpk"] with { IsValid = false }), StringComparison.Ordinal);
     }

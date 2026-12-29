@@ -9,6 +9,10 @@ public static class EitoxAddons
     /// <summary>The player's own icons for the game modes in the menu («Menú principal › Íconos»).</summary>
     public const string MenuIconsFileName = "eitox_menu_iconos.vpk";
 
+    /// <summary>The player's own picture, song and sounds for the menu («Menú del juego»).</summary>
+    public const string MenuLookFileName = "eitox_menu.vpk";
+
     public static bool IsOwn(string path) =>
-        string.Equals(Path.GetFileName(path), MenuIconsFileName, StringComparison.OrdinalIgnoreCase);
+        Path.GetFileName(path) is var name
+        && (name.Equals(MenuIconsFileName, StringComparison.OrdinalIgnoreCase) || name.Equals(MenuLookFileName, StringComparison.OrdinalIgnoreCase));
 }

@@ -1,0 +1,215 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:vm="clr-namespace:ModLoader.App.ViewModels"
+                    xmlns:inf="clr-namespace:ModLoader.App.Infrastructure">
+    <!-- What the pieces of «Personalizar» share: answers, colours, sliders and keys. -->
+    <inf:NullToCollapsedConverter x:Key="Vis"/>
+    <BooleanToVisibilityConverter x:Key="BoolVis"/>
+
+    <!-- A box with something worth knowing. -->
+    <Style x:Key="Note" TargetType="Border">
+        <Setter Property="Background" Value="{StaticResource Surface2}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource Border}"/>
+        <Setter Property="BorderThickness" Value="2"/>
+        <Setter Property="inf:Pixel.Cut" Value="2"/>
+        <Setter Property="Padding" Value="12,8"/>
+    </Style>
+
+    <!-- ============================== An answer ============================== -->
+    <Style x:Key="AnswerButton" TargetType="Button" BasedOn="{StaticResource BaseButton}">
+        <Setter Property="Margin" Value="0,0,8,8"/>
+        <Setter Property="Padding" Value="12,6"/>
+        <Setter Property="MinHeight" Value="40"/>
+        <Setter Property="HorizontalContentAlignment" Value="Left"/>
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding IsChosen}" Value="True">
+                <Setter Property="Background" Value="{StaticResource AccentSoft}"/>
+                <Setter Property="BorderBrush" Value="{StaticResource Accent}"/>
+                <Setter Property="AutomationProperties.ItemStatus" Value="Elegida"/>
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- The little box that says which one is chosen. -->
+    <Style x:Key="Tick" TargetType="Border">
+        <Setter Property="Width" Value="14"/>
+        <Setter Property="Height" Value="14"/>
+        <Setter Property="Margin" Value="0,0,9,0"/>
+        <Setter Property="Padding" Value="2"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="BorderBrush" Value="{StaticResource ControlBorder}"/>
+        <Setter Property="BorderThickness" Value="2"/>
+        <Setter Property="inf:Pixel.Cut" Value="2"/>
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding IsChosen}" Value="True">
+                <Setter Property="BorderBrush" Value="{StaticResource Accent}"/>
+                <Setter Property="Background" Value="{StaticResource Accent}"/>
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+
+    <DataTemplate x:Key="Answer" DataType="{x:Type vm:EasyOption}">
+        <Button Style="{StaticResource AnswerButton}" Command="{Binding ChooseCommand}" AutomationProperties.Name="{Binding Label}" AutomationProperties.HelpText="{Binding Detail}">
+            <StackPanel Orientation="Horizontal">
+                <Border Style="{StaticResource Tick}"/>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Label}" FontWeight="SemiBold"/>
+                    <TextBlock Text="{Binding Detail}" Foreground="{StaticResource TextDim}" FontSize="{StaticResource FsXs}" Visibility="{Binding Detail, Converter={StaticResource Vis}}"/>
+                </StackPanel>
+            </StackPanel>
+        </Button>
+    </DataTemplate>
+
+    <Style x:Key="Answers" TargetType="ItemsControl">
+        <Setter Property="Focusable" Value="False"/>
+        <Setter Property="ItemTemplate" Value="{StaticResource Answer}"/>
+        <Setter Property="ItemsPanel">
+            <Setter.Value>
+                <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- ============================== Colours ============================== -->
+    <Style x:Key="SwatchItem" TargetType="ListBoxItem">
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+        <Setter Property="ToolTip" Value="{Binding Name}"/>
+        <Setter Property="AutomationProperties.Name" Value="{Binding Name}"/>
+        <Setter Property="inf:Sfx.Click" Value="Click"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ListBoxItem">
+                    <Grid Background="Transparent">
+                        <Border x:Name="Bd" Margin="2" Background="{Binding Brush}" BorderBrush="{StaticResource ControlBorder}" BorderThickness="2" inf:Pixel.Cut="2">
+                            <Path x:Name="Cross" Data="M0,0 L10,10 M10,0 L0,10" Stroke="{StaticResource TextDim}" StrokeThickness="2" Width="10" Height="10" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"/>
+                        </Border>
+                        <Border x:Name="Ring" BorderBrush="{StaticResource Text}" BorderThickness="2" Visibility="Collapsed"/>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <DataTrigger Binding="{Binding IsNone}" Value="True">
+                            <Setter TargetName="Cross" Property="Visibility" Value="Visible"/>
+                        </DataTrigger>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Text}"/>
+                        </Trigger>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter TargetName="Ring" Property="Visibility" Value="Visible"/>
+                            <Setter TargetName="Bd" Property="Margin" Value="4"/>
+                            <Setter TargetName="Bd" Property="BorderThickness" Value="0"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- A colour: one of the palette or any other. -->
+    <DataTemplate x:Key="Palette" DataType="{x:Type vm:ColorChoice}">
+        <StackPanel>
+            <ListBox ItemsSource="{Binding Palette}" SelectedItem="{Binding Picked}" ItemContainerStyle="{StaticResource SwatchItem}" HorizontalAlignment="Left"
+                     ScrollViewer.VerticalScrollBarVisibility="Disabled" AutomationProperties.Name="Colores">
+                <ListBox.ItemsPanel>
+                    <ItemsPanelTemplate><UniformGrid Columns="14" Width="364" Height="52"/></ItemsPanelTemplate>
+                </ListBox.ItemsPanel>
+            </ListBox>
+            <StackPanel Orientation="Horizontal" Margin="2,6,0,0">
+                <ToggleButton x:Name="More" AutomationProperties.Name="Otro color">
+                    <ToggleButton.Style>
+                        <Style TargetType="ToggleButton" BasedOn="{StaticResource Chip}">
+                            <Style.Triggers>
+                                <!-- A click on it while the colours are open closes them, and must not open them again. -->
+                                <DataTrigger Binding="{Binding IsOpen, ElementName=Colours}" Value="True">
+                                    <Setter Property="IsHitTestVisible" Value="False"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </ToggleButton.Style>
+                    <StackPanel Orientation="Horizontal">
+                        <Border Width="16" Height="16" Background="{Binding Brush}" BorderBrush="{StaticResource ControlBorder}" BorderThickness="2" Margin="0,0,8,0"/>
+                        <TextBlock Text="Otro color…"/>
+                    </StackPanel>
+                </ToggleButton>
+                <Popup x:Name="Colours" IsOpen="{Binding IsChecked, ElementName=More, Mode=TwoWay}" PlacementTarget="{Binding ElementName=More}" Placement="Bottom" VerticalOffset="4" StaysOpen="False" AllowsTransparency="True">
+                    <Border Background="{StaticResource Surface3}" BorderBrush="{StaticResource ControlBorder}" BorderThickness="2" inf:Pixel.Cut="2" Padding="12">
+                        <StackPanel Width="350">
+                            <inf:ColorField Height="144" Rgb="{Binding Rgb}" AutomationProperties.Name="Todos los colores"/>
+                            <DockPanel Margin="0,10,0,0">
+                                <Border Width="36" Background="{Binding Brush}" BorderBrush="{StaticResource ControlBorder}" BorderThickness="2" Margin="0,0,8,0"/>
+                                <TextBlock Text="O escribe su código:" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                <TextBox Text="{Binding HexInput, UpdateSourceTrigger=PropertyChanged}" FontFamily="Consolas" MaxLength="7" AutomationProperties.Name="Código del color, como #FF0000"/>
+                            </DockPanel>
+                        </StackPanel>
+                    </Border>
+                </Popup>
+            </StackPanel>
+        </StackPanel>
+    </DataTemplate>
+
+    <!-- ============================== Sliders ============================== -->
+    <DataTemplate x:Key="WordSlider" DataType="{x:Type vm:EasySlider}">
+        <StackPanel Width="420" HorizontalAlignment="Left">
+            <Slider Minimum="{Binding From}" Maximum="{Binding To}" Value="{Binding Field.Value}" SmallChange="{Binding Field.Step}" LargeChange="{Binding Field.Step}"
+                    TickFrequency="{Binding Field.Step}" IsSnapToTickEnabled="True" AutomationProperties.Name="{Binding Field.Label}"/>
+            <Grid Margin="0,2,0,0">
+                <TextBlock Text="{Binding Low}" Foreground="{StaticResource TextDim}"/>
+                <TextBlock Text="{Binding Field.Display}" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                <TextBlock Text="{Binding High}" Foreground="{StaticResource TextDim}" HorizontalAlignment="Right"/>
+            </Grid>
+        </StackPanel>
+    </DataTemplate>
+
+    <!-- A slider or a switch with its name, for «Todas las opciones». -->
+    <DataTemplate x:Key="FieldRow" DataType="{x:Type vm:SettingField}">
+        <Grid Margin="0,7">
+            <Grid.ColumnDefinitions>
+                <!-- The label gives way before the control does (DU20). -->
+                <ColumnDefinition Width="1.2*" MaxWidth="260"/>
+                <ColumnDefinition Width="*" MinWidth="110"/>
+                <ColumnDefinition Width="Auto" MinWidth="76"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel VerticalAlignment="Center" Margin="0,0,14,0">
+                <TextBlock Text="{Binding Label}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                <TextBlock Text="{Binding Help}" Style="{StaticResource Dim}" FontSize="{StaticResource FsXs}"/>
+            </StackPanel>
+            <Slider Grid.Column="1" Minimum="{Binding Min}" Maximum="{Binding Max}" Value="{Binding Value}" SmallChange="{Binding Step}" LargeChange="{Binding Step}"
+                    TickFrequency="{Binding Step}" IsSnapToTickEnabled="True" VerticalAlignment="Center" AutomationProperties.Name="{Binding Label}"
+                    Visibility="{Binding IsToggle, Converter={StaticResource Vis}, ConverterParameter=invert}"/>
+            <ToggleButton Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding IsOn}" HorizontalAlignment="Left" AutomationProperties.Name="{Binding Label}"
+                          Visibility="{Binding IsToggle, Converter={StaticResource BoolVis}}"/>
+            <TextBlock Grid.Column="2" Text="{Binding Display}" HorizontalAlignment="Right" VerticalAlignment="Center" FontWeight="SemiBold"/>
+        </Grid>
+    </DataTemplate>
+
+    <!-- ============================== A question of «Fácil» ============================== -->
+    <DataTemplate x:Key="Question" DataType="{x:Type vm:EasyQuestion}">
+        <StackPanel Margin="0,0,0,14" Visibility="{Binding IsAsked, Converter={StaticResource BoolVis}}">
+            <TextBlock Text="{Binding Text}" FontSize="{StaticResource FsM}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+            <TextBlock Text="{Binding Help}" Style="{StaticResource Dim}" Margin="0,2,0,0" Visibility="{Binding Help, Converter={StaticResource Vis}}"/>
+            <ItemsControl ItemsSource="{Binding Options}" Style="{StaticResource Answers}" Margin="0,8,0,0" Visibility="{Binding Options.Count, Converter={StaticResource Vis}}"/>
+            <ContentControl Content="{Binding Color}" ContentTemplate="{StaticResource Palette}" Focusable="False" Margin="0,8,0,0" Visibility="{Binding Color, Converter={StaticResource Vis}}"/>
+            <ContentControl Content="{Binding Slider}" ContentTemplate="{StaticResource WordSlider}" Focusable="False" Margin="0,8,0,0" Visibility="{Binding Slider, Converter={StaticResource Vis}}"/>
+            <TextBlock Text="{Binding Own}" Style="{StaticResource Dim}" Visibility="{Binding Own, Converter={StaticResource Vis}}"/>
+        </StackPanel>
+    </DataTemplate>
+
+    <!-- ============================== A key ============================== -->
+    <Style x:Key="KeyCap" TargetType="inf:KeyCapture" BasedOn="{StaticResource BaseButton}">
+        <Setter Property="MinWidth" Value="64"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="HorizontalContentAlignment" Value="Center"/>
+        <Setter Property="ToolTip" Value="Haz clic y pulsa la tecla que quieras. También vale la rueda o un botón del ratón."/>
+        <Setter Property="AutomationProperties.Name" Value="Cambiar la tecla"/>
+        <Style.Triggers>
+            <Trigger Property="IsListening" Value="True">
+                <Setter Property="Background" Value="{StaticResource AccentSoft}"/>
+                <Setter Property="BorderBrush" Value="{StaticResource Accent}"/>
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- What this key did before. -->
+    <DataTemplate x:Key="KeyWarning" DataType="{x:Type vm:BindRow}">
+        <TextBlock Text="{Binding Warning}" Foreground="{StaticResource Warn}" FontSize="{StaticResource FsXs}" TextWrapping="Wrap" Margin="0,3,0,0" Visibility="{Binding Warning, Converter={StaticResource Vis}}"/>
+    </DataTemplate>
+</ResourceDictionary>

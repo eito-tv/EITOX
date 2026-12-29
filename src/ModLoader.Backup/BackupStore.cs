@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using ModLoader.Core;
 using ModLoader.Logging;
 
@@ -7,7 +8,14 @@ namespace ModLoader.Backup;
 
 public sealed record BackupEntry(string OriginalPath, bool Existed, string? Sha256, string? StoredName);
 
-public sealed record BackupSet(string Id, string Label, DateTimeOffset CreatedAt, bool IsBaseline, List<BackupEntry> Entries);
+public sealed record BackupSet(string Id, string Label, DateTimeOffset CreatedAt, bool IsBaseline, List<BackupEntry> Entries)
+{
+    internal const string Before = "Antes de: ";
+
+    /// <summary>The change this copy was made before: «Poner mods en el juego».</summary>
+    [JsonIgnore]
+    public string Change => Label.StartsWith(Before, StringComparison.Ordinal) ? Label[Before.Length..] : Label;
+}
 
 /// <summary>
 /// Content-verified file snapshots. Every snapshot stores the exact bytes and SHA-256 of each file
@@ -16,6 +24,23 @@ public sealed record BackupSet(string Id, string Label, DateTimeOffset CreatedAt
 public sealed class BackupStore
 {
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
+
+    /// <summary>What the changes were called up to EITOX 0.6.0, and how the player knows them now. Those copies are still on their disk.</summary>
+    private static readonly (string Old, string Plain)[] Renamed =
+    [
+        ("Montar ruta de carga", "Poner mods en el juego"),
+        ("Desmontar ruta de carga", "Quitar los mods del juego"),
+        ("Configurar spray", "Usar un spray"),
+        ("Instalar spray ", "Guardar spray "),
+        ("Instalar como local ", "Poner suelto "),
+        ("Quitar copia local ", "Quitar suelto "),
+        ("Desinstalar ", "Borrar "),
+        ("Restaurar originales", "Empezar de cero"),
+        ("Restaurar respaldo ", "Volver a la copia "),
+        ("Restaurar marcas del paquete Versus", "Arreglar el paquete"),
+        ("Limpiar restos de versiones anteriores de ModLoader", "Limpiar restos de una versión anterior"),
+    ];
+
     private readonly string _root;
     private readonly IOperationLog _log;
     private readonly TrashBin _trash;
@@ -83,7 +108,7 @@ public sealed class BackupStore
             {
                 if (JsonSerializer.Deserialize<BackupSet>(File.ReadAllText(manifest), Json) is { } set)
                 {
-                    result.Add(set);
+                    result.Add(set with { Label = PlainName(set.Label) });
                 }
             }
             catch (JsonException ex)
@@ -97,6 +122,20 @@ public sealed class BackupStore
 
     public BackupSet? Find(string id) => List().FirstOrDefault(s => s.Id == id);
 
+    private static string PlainName(string label)
+    {
+        var start = label.StartsWith(BackupSet.Before, StringComparison.Ordinal) ? BackupSet.Before.Length : 0;
+        foreach (var (old, plain) in Renamed)
+        {
+            if (label.AsSpan(start).StartsWith(old, StringComparison.Ordinal))
+            {
+                return label[..start] + plain + label[(start + old.Length)..];
+            }
+        }
+
+        return label;
+    }
+
     /// <summary>Returns every file in the set to its recorded state. Files that did not exist are moved to the trash.</summary>
     public void Restore(BackupSet set, Func<string, bool>? filter = null)
     {
@@ -109,7 +148,7 @@ public sealed class BackupStore
                 var stored = Path.Combine(dir, entry.StoredName!);
                 if (AtomicFile.Sha256(stored) != entry.Sha256)
                 {
-                    throw new ModLoaderException(ErrorCode.IntegrityMismatch, $"El respaldo de '{entry.OriginalPath}' está dañado; no se restaura.");
+                    throw new ModLoaderException(ErrorCode.IntegrityMismatch, $"La copia de «{entry.OriginalPath}» está dañada: no la usamos.");
                 }
 
                 AtomicFile.WriteAllBytes(entry.OriginalPath, File.ReadAllBytes(stored));
