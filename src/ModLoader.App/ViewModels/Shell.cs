@@ -114,7 +114,27 @@ public sealed partial class AppState : ObservableObject
         GameStateTone = !GameFound ? Tone.Bad : GameRunning ? Tone.Warn : Tone.Good;
     }
 
-    partial void OnGameRunningChanged(bool value) => RefreshGameState();
+    partial void OnGameRunningChanged(bool value)
+    {
+        RefreshGameState();
+        if (!value)
+        {
+            _ = FreeKeysAsync(); // the game has just written what its keys do
+        }
+    }
+
+    /// <summary>The keys taken out of «Frases» that the game has already forgotten are the player's again. Best effort: it can wait for the next time.</summary>
+    public Task FreeKeysAsync() => Task.Run(() =>
+    {
+        try
+        {
+            Context.GameServices?.Autoexec.ForgetFreedKeys();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ModLoaderException)
+        {
+            Context.Log.Warn("autoexec", $"No se pudieron soltar las teclas quitadas: {ex.Message}");
+        }
+    });
 
     partial void OnGameFoundChanged(bool value) => RefreshGameState();
 
@@ -180,8 +200,13 @@ public sealed partial class AppState : ObservableObject
     public void Dismiss(ToastItem toast) => Toasts.Remove(toast);
 
     [RelayCommand(CanExecute = nameof(CanLaunch))]
-    private void LaunchGame()
+    private async Task LaunchGameAsync()
     {
+        if (IsIdle)
+        {
+            await FreeKeysAsync();
+        }
+
         try
         {
             ExternalApps.LaunchGame(Context);
@@ -616,6 +641,7 @@ public sealed partial class MainViewModel : ObservableObject
         try
         {
             await State.ScanLibraryAsync();
+            await State.FreeKeysAsync();
             if (State.Context.GameServices?.Game is { } game)
             {
                 GameIcon = GameIconLoader.Load(Path.Combine(game.Root, "left4dead2.exe"));

@@ -178,6 +178,36 @@ public sealed class AutoexecService
     }
 
     /// <summary>
+    /// Takes away the «unbind» of the keys the game no longer remembers (<see cref="BindsModule.Release"/>): left there, it would
+    /// also free the key each time the game opens after the player gave it another use in the game's own menu.
+    /// </summary>
+    /// <returns>True when the file changed.</returns>
+    public bool ForgetFreedKeys()
+    {
+        // Read here and not with LoadGameConfig: when it cannot be read, nothing is known of the keys and nothing is touched.
+        var keys = KeysOf(AutoexecDocument.Load(Path.Combine(_game.CfgDir, "config.cfg")));
+        var doc = AutoexecDocument.Load(AutoexecPath);
+        var before = doc.Serialize();
+        Catalog.Binds.Release(doc, new Dictionary<string, string>(), keys);
+        if (doc.Serialize() == before)
+        {
+            return false;
+        }
+
+        const string label = "Soltar teclas";
+        var sha = AtomicFile.Sha256(AutoexecPath);
+        using (var tx = _journal.Begin(label, [AutoexecPath], baseline: true))
+        {
+            tx.Step("escribir autoexec.cfg", () => AtomicFile.WriteAllBytes(AutoexecPath, doc.ToBytes()));
+            tx.Commit();
+        }
+
+        AcceptOwnWrite(sha);
+        _log.Info("autoexec", label);
+        return true;
+    }
+
+    /// <summary>
     /// Leaves the player without an autoexec: the file goes, or only what other parts of EITOX manage in it stays (the spray).
     /// Like every change, it takes a copy first.
     /// </summary>

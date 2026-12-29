@@ -9,6 +9,7 @@ public class GlowEffectsTests
 {
     private const string Rainbow = "arcoiris normal FF0000 00FF00 0000FF";
     private static readonly GlowsModule Glows = new();
+    private static readonly int[] SaidFps = [30, 60, 120, 300];
 
     private static AutoexecDocument Apply(string text, params (string Key, string Value)[] desired)
     {
@@ -188,21 +189,29 @@ public class GlowEffectsTests
     public void ThePreviewUsesTheSameColoursAndPace()
     {
         var blink = GlowEffect.Blink(GlowPace.Fast);
-        Assert.Equal((0xFFFF00, 0, 0xFFFF00), (blink.ColorAt(0xFFFF00, 0), blink.ColorAt(0xFFFF00, 0.2), blink.ColorAt(0xFFFF00, 0.4)));
+        Assert.Equal((0xFFFF00, 0, 0xFFFF00), (blink.ColorAt(0xFFFF00, 0, 300), blink.ColorAt(0xFFFF00, 0.2, 300), blink.ColorAt(0xFFFF00, 0.4, 300)));
         var rainbow = GlowEffect.Rainbow(GlowPace.Slow, [0xFF0000, 0x00FF00]);
-        Assert.Equal((0xFF0000, 0x00FF00, 0xFF0000), (rainbow.ColorAt(0x123456, 0), rainbow.ColorAt(0x123456, 0.8), rainbow.ColorAt(0x123456, 1.6)));
+        Assert.Equal((0xFF0000, 0x00FF00, 0xFF0000), (rainbow.ColorAt(0x123456, 0, 120), rainbow.ColorAt(0x123456, 0.8, 120), rainbow.ColorAt(0x123456, 1.6, 120)));
         Assert.Equal(rainbow, GlowEffect.Parse(rainbow.Text));
     }
 
     [Fact]
     public void NoContourFlashesMoreThanThreeTimesASecond()
     {
-        // Photosensitive epilepsy: at most three flashes in any second (WCAG 2.3.1).
-        foreach (var pace in Enum.GetValues<GlowPace>())
+        // Photosensitive epilepsy: at most three flashes in any second (WCAG 2.3.1). The game may run at its limit, 300 FPS,
+        // whatever the player said: the script is what counts, not only the preview.
+        const int limit = 300;
+        foreach (var (pace, said) in Enum.GetValues<GlowPace>().SelectMany(p => SaidFps.Select(fps => (p, fps))))
         {
             var effect = GlowEffect.Blink(pace);
-            var changes = Enumerable.Range(1, 1000).Count(i => effect.ColorAt(1, i / 1000.0) != effect.ColorAt(1, (i - 1) / 1000.0));
-            Assert.True(changes <= 6, $"{pace}: {changes}");
+            var changes = Enumerable.Range(1, 1000).Count(i => effect.ColorAt(1, i / 1000.0, said) != effect.ColorAt(1, (i - 1) / 1000.0, said));
+            Assert.True(changes <= 6, $"{pace}, {said}: {changes}");
+
+            var console = new GameConsole();
+            console.Run(Apply(string.Empty, ("@luz:survivor", effect.Text), ("@luz_fps", $"{said}")).Serialize());
+            console.Advance(1000);
+            var seen = Watch(console, limit * 10).Count - 1;
+            Assert.True(seen <= 60, $"{pace}, {said}: {seen / 20.0} a second in the game");
         }
     }
 
@@ -226,11 +235,11 @@ public class GlowEffectsTests
             alias eitox_luz_datos "fps 120"
             alias eitox_luz_datos_survivor "parpadeo normal 000000"
             alias eitox_luz_a_ir ""
-            alias eitox_luz_a_pausa "wait 45; eitox_luz_a_ir"
+            alias eitox_luz_a_pausa "wait 56; eitox_luz_a_ir"
             alias eitox_luz_a_fijo "cl_glow_survivor_r 0.3; cl_glow_survivor_g 0.4; cl_glow_survivor_b 1.0"
             alias eitox_luz_a1 "cl_glow_survivor_r 0.3; cl_glow_survivor_g 0.4; cl_glow_survivor_b 1.0; alias eitox_luz_a_ir eitox_luz_a_fijo; eitox_luz_a_pausa; alias eitox_luz_a_ir eitox_luz_a2"
             alias eitox_luz_a2 "cl_glow_survivor_r 0.0; cl_glow_survivor_g 0.0; cl_glow_survivor_b 0.0; alias eitox_luz_a_ir eitox_luz_a_fijo; eitox_luz_a_pausa; alias eitox_luz_a_ir eitox_luz_a1"
-            alias eitox_luz_a_inicio "wait 90; eitox_luz_a1"
+            alias eitox_luz_a_inicio "wait 112; eitox_luz_a1"
             eitox_luz_a_inicio
             // <<< EITOX:glows
 

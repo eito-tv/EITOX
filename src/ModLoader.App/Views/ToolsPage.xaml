@@ -30,11 +30,19 @@
                             <Border x:Name="Bd" Margin="3" Background="{StaticResource Surface}" BorderBrush="{StaticResource Border}" BorderThickness="2" inf:Pixel.Cut="2">
                                 <Grid>
                                     <Border x:Name="Pip" Height="4" VerticalAlignment="Bottom" Background="{StaticResource Accent}" Visibility="Collapsed"/>
-                                    <StackPanel VerticalAlignment="Center" Margin="4,2,4,4">
-                                        <inf:PixelSprite x:Name="Icon" Source="{Binding Sprite}" Pixel="4" Hold="2" Playing="False" HorizontalAlignment="Center" Margin="0,-4,0,-4"/>
-                                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextAlignment="Center" TextWrapping="Wrap" Margin="0,5,0,1"/>
-                                        <TextBlock Text="{Binding StateText}" FontSize="{StaticResource FsXs}" Foreground="{Binding Tone, Converter={StaticResource ToneBrush}}" TextAlignment="Center" TextWrapping="Wrap"/>
-                                    </StackPanel>
+                                    <Grid VerticalAlignment="Center" Margin="4,2,4,4">
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="*"/>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                        </Grid.RowDefinitions>
+                                        <!-- In a low window the drawing gives way, never the text. -->
+                                        <Viewbox StretchDirection="DownOnly" Margin="0,-4,0,-4">
+                                            <inf:PixelSprite x:Name="Icon" Source="{Binding Sprite}" Pixel="4" Hold="2" Playing="False"/>
+                                        </Viewbox>
+                                        <TextBlock Grid.Row="1" Text="{Binding Title}" FontWeight="SemiBold" TextAlignment="Center" TextWrapping="Wrap" Margin="0,5,0,1"/>
+                                        <TextBlock Grid.Row="2" Text="{Binding StateText}" FontSize="{StaticResource FsXs}" Foreground="{Binding Tone, Converter={StaticResource ToneBrush}}" TextAlignment="Center" TextWrapping="Wrap"/>
+                                    </Grid>
                                 </Grid>
                             </Border>
                             <ControlTemplate.Triggers>

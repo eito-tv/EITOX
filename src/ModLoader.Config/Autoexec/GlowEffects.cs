@@ -25,6 +25,14 @@ public enum GlowPace
 public sealed class GlowEffect : IEquatable<GlowEffect>
 {
     public const int MostColors = 8;
+
+    /// <summary>
+    /// The console counts frames, so a game that runs faster than the player said also blinks faster. No colour stays less than
+    /// this: the fastest pace at the 300 FPS the game brings as its limit.
+    /// shortcut: with that limit taken off and more than 335 FPS it can pass three a second; tie it to fps_max if that matters.
+    /// </summary>
+    private const int LeastFrames = 56;
+
     private static readonly (GlowPace Pace, string Word, double Seconds)[] Paces =
     [
         (GlowPace.Slow, "lento", 0.75),
@@ -92,11 +100,14 @@ public sealed class GlowEffect : IEquatable<GlowEffect>
         };
     }
 
+    /// <summary>Frames each colour stays in a game that runs at <paramref name="fps"/>.</summary>
+    public int FramesPerColor(int fps) => Math.Max(LeastFrames, (int)Math.Round(fps * SecondsPerColor));
+
     /// <summary>The colour on screen at a moment, for the preview.</summary>
-    public int ColorAt(int own, double seconds)
+    public int ColorAt(int own, double seconds, int fps)
     {
         var steps = Steps;
-        return steps[(int)(seconds / SecondsPerColor % steps.Count)] ?? own;
+        return steps[(int)(seconds * fps / FramesPerColor(fps) % steps.Count)] ?? own;
     }
 
     public bool Equals(GlowEffect? other) => other is not null && Text == other.Text;
@@ -168,7 +179,7 @@ internal static class GlowScript
         foreach (var chain in moving.GroupBy(c => (effects[c.Id].Pace, effects[c.Id].Steps.Count)))
         {
             var targets = chain.SelectMany(c => Targets(c, effects[c.Id], value)).ToList();
-            WriteChain(lines, Name + letter++, targets, chain.Key.Count, Math.Max(1, (int)Math.Round(fps * effects[chain.First().Id].SecondsPerColor)));
+            WriteChain(lines, Name + letter++, targets, chain.Key.Count, effects[chain.First().Id].FramesPerColor(fps));
         }
 
         return lines;

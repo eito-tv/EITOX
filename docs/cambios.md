@@ -15,6 +15,15 @@ Aquí quedan las dos últimas semanas. Las entradas anteriores están, sin cambi
 
 ---
 
+## 2026-12-28 — Arreglos de la revisión del PR 94
+Claude Code (Opus 5.6) para Juan · fix/revision-94 (sobre feat/refugio-animado)
+- «Frases»: la tecla quitada deja de soltarse en cada arranque en cuanto el juego la olvida. Se limpia al abrir EITOX, al pulsar «Jugar» y al cerrarse el juego con EITOX abierto.
+- Contornos: ningún color dura menos de 56 imágenes, así el parpadeo no pasa de 3 por segundo ni a 300 FPS, diga lo que diga el jugador. Con pocos FPS va más lento, y la vista previa lo enseña igual.
+- «Menú del juego»: si un cambio falla, el juego y la copia de EITOX quedan iguales; antes podía volver sola la canción anterior.
+- «Apagar el mod» ya no quita los títulos del Workshop de la lista. Instalador y guía de la beta: «Volver atrás» en lugar de «Copias y papelera». Créditos de `Escenas` y `Contornos`. A 1024×600 caben el menú entero y «No disponible».
+- Validación: `dotnet test` 804/804 y capturas a 1536×816 y 1024×600, con datos y juego de prueba.
+- Pendiente: verlo en el juego real. Si se juega siempre desde Steam sin abrir EITOX, la tecla se sigue soltando hasta la próxima vez que se abra. DU7 y DU32 siguen por decidir.
+
 ## 2026-12-28 — The Parish de entrada, fondo a elegir y «Pray for Death» en bucle
 Claude Code (Opus 5.6) para Eito · feat/refugio-animado (PR 94, en borrador) · varios commits
 - Inicio abre siempre con The Parish y sigue en orden fijo (DU33). En «Ajustes › Pantalla» se elige con qué fondo abre, cada cuánto cambia o si se queda uno; «Como viene» lo deja como al principio.

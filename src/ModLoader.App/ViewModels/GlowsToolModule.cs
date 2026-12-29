@@ -150,7 +150,7 @@ public sealed partial class GlowsToolModule : AutoexecToolModule
         FpsAnswer = new EasyQuestion("¿A cuántos FPS te va el juego?",
             [.. UsualFps.Select(fps => new EasyOption($"{fps}", string.Empty, () => Fps == fps, () => Fps = fps))])
         {
-            Help = "El juego cuenta imágenes, no segundos: así el ritmo sale como lo ves aquí.",
+            Help = "El juego cuenta imágenes, no segundos: así el ritmo sale como lo ves aquí. Con pocos FPS va más lento, para no cansar ni dañar la vista.",
             Applies = () => Items.Any(i => i.Moves),
             Value = () => $"{Fps}",
         };
@@ -250,7 +250,7 @@ public sealed partial class GlowsToolModule : AutoexecToolModule
     });
 
     private void ShowStage() =>
-        _stage.Show([.. VisibleItems.Select(item => new GlowActor(item.Def.Id, t => (item.Effect?.ColorAt(item.Rgb, t) ?? item.Rgb, Strength(item, t))))], VisibleItems.ToList().IndexOf(Selected));
+        _stage.Show([.. VisibleItems.Select(item => new GlowActor(item.Def.Id, t => (item.Effect?.ColorAt(item.Rgb, t, Fps) ?? item.Rgb, Strength(item, t))))], VisibleItems.ToList().IndexOf(Selected));
 
     /// <summary>The beat of the game for those who bleed (approximate rhythm).</summary>
     private double Strength(GlowItem item, double t) => item.Def.Id != "health_crit" || !PulseEnabled.IsOn ? 1

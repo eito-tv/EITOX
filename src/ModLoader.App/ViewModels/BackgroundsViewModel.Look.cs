@@ -173,7 +173,7 @@ public sealed partial class BackgroundsViewModel
         }
 
         await Task.Run(() => engine.SetEnabled(rivals, enabled: false));
-        await State.ScanLibraryAsync();
+        await State.ReloadLibraryAsync();
         Status = "✓ Listo: ahora manda lo tuyo.";
     });
 
