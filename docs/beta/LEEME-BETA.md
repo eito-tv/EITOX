@@ -1,4 +1,4 @@
-EITOX 0.6.0 — Guía rápida
+EITOX 0.7.0 — Guía rápida
 =========================
 
 EITOX es una suite de herramientas para Left 4 Dead 2: mods para Versus, sprays y configuración del juego.
@@ -18,7 +18,8 @@ Por dónde empezar
 1. Sprays: crea un spray con una imagen (arrastrar, pegar o hacer clic), prueba «Quitar fondo», texto y marco;
    pulsa «Guardar y usar» y ya es tu spray al abrir el juego. La primera vez que uses «Quitar fondo», EITOX te pedirá
    descargar un modelo de IA de 176 MB (una sola vez; tus imágenes nunca salen de tu PC).
-2. Mis mods: marca los que quieras y pulsa «Poner en el juego». Los que sirven en Versus lo dicen.
+2. Mis mods: pulsa «Añadir mods» para bajarlos del Workshop de Steam, o arrastra un archivo .vpk o .zip. Marca los que
+   quieras y pulsa «Poner en el juego». Los que sirven en Versus lo dicen.
 3. Personalizar: cambia la mira, los contornos o las teclas y pulsa «Guardar y usar».
 4. Reparar: pulsa «Revisar ahora» para saber si tu juego tiene algún problema.
 5. Música y sonidos: salen de tu propio juego. Se apagan abajo a la izquierda y el volumen está en «Ajustes» → «Sonido».

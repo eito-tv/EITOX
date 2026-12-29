@@ -1,15 +1,15 @@
 ﻿; EITOX installer (Inno Setup 6.7 or later). Built by build.ps1, which publishes the app first and passes the version from
-; Directory.Build.props (/DAppVersion=0.6.0 /DFileVersion=0.6.0.4).
+; Directory.Build.props (/DAppVersion=0.7.0 /DFileVersion=0.7.0.1).
 ; Per-user install by default (no administrator), with an option to install for all users. Updates go where EITOX already is:
 ; Inno Setup only remembers that with the question at the start («dialog»), which is asked once, on a new install.
 ; The window is ours: escena.iss (the safe room that moves) and ventana.iss (panel, buttons and what each moment says).
 ; Inno Setup still does the work underneath: files, registry, uninstaller, silent updates.
 
 #ifndef AppVersion
-  #define AppVersion "0.6.0"
+  #define AppVersion "0.7.0"
 #endif
 #ifndef FileVersion
-  #define FileVersion "0.6.0.4"
+  #define FileVersion "0.7.0.1"
 #endif
 ; What identifies an installation. scripts/pruebas/instalador.py changes all of it to rehearse without touching the real EITOX.
 #ifndef AppName
