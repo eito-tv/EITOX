@@ -3,13 +3,14 @@ namespace ModLoader.App.Infrastructure.Scenes;
 /// <summary>
 /// A place of a campaign that never stops: three layers of art (cielo, fondo, frente) and what happens between them.
 /// The picture depends only on the time, so any moment can be drawn again (screenshots, tests).
-/// To add one: its three PNG in Assets/Escenas/&lt;id&gt;, a class here and a line in <see cref="LivingScenes"/>. Its wall in the
+/// Those with a sky also bring its clouds (nubes), which go by with the <see cref="Wind"/>.
+/// To add one: its PNG in Assets/Escenas/&lt;id&gt;, a class here and a line in <see cref="LivingScenes"/>. Its wall in the
 /// side menu (<see cref="Side"/>) can come later.
 /// </summary>
 public abstract class LivingScene
 {
     private readonly Lock _loading = new();
-    private SceneLayer? _sky, _back, _front;
+    private SceneLayer? _sky, _clouds, _back, _front;
     private int _users;
 
     /// <summary>Folder of its art, and what the settings remember.</summary>
@@ -22,6 +23,9 @@ public abstract class LivingScene
 
     /// <summary>The side menu while this is the place; null leaves it plain.</summary>
     public virtual SideDecor? Side => null;
+
+    /// <summary>How fast the clouds go by, in art pixels a second; 0 when the place has none.</summary>
+    protected virtual double Wind => 0;
 
     public bool IsReady => _front is not null;
 
@@ -39,6 +43,7 @@ public abstract class LivingScene
             }
 
             _sky = SceneArt.Layer(Id, "cielo");
+            _clouds = Wind == 0 ? null : SceneArt.Layer(Id, "nubes");
             _back = SceneArt.Layer(Id, "fondo");
             LoadMore();
             _front = SceneArt.Layer(Id, "frente");
@@ -52,7 +57,7 @@ public abstract class LivingScene
         {
             if (--_users == 0)
             {
-                _sky = _back = _front = null;
+                _sky = _clouds = _back = _front = null;
             }
         }
     }
@@ -66,6 +71,12 @@ public abstract class LivingScene
         }
 
         _sky.Pixels.CopyTo(art.Pixels, 0);
+        Sky(art, t);
+        if (_clouds is not null)
+        {
+            art.Draw(_clouds, (int)Life.Loop(t * Wind, PixelCanvas.Width));
+        }
+
         Far(art, t);
         art.Draw(_back);
         Middle(art, t);
@@ -75,6 +86,11 @@ public abstract class LivingScene
 
     /// <summary>Its own pictures.</summary>
     protected virtual void LoadMore()
+    {
+    }
+
+    /// <summary>Behind the clouds.</summary>
+    protected virtual void Sky(PixelCanvas art, double t)
     {
     }
 
@@ -126,13 +142,13 @@ public abstract class LivingScene
         });
 }
 
-/// <summary>Every scene, in the order they go by (DU33): Eito's favourites first, and never two in a row with the same song.</summary>
+/// <summary>Every scene, in the order they go by (DU36), and never two in a row with the same song.</summary>
 public static class LivingScenes
 {
     public static IReadOnlyList<LivingScene> All { get; } =
     [
-        new ParishScene(), new DarkCarnivalScene(), new DeadCenterScene(), new SwampFeverScene(), new NoMercyScene(),
-        new DeadAirScene(), new HardRainScene(), new BloodHarvestScene(), new LastStandScene(), new SubwayScene(),
+        new NoMercyScene(), new ParishScene(), new DarkCarnivalScene(), new DeadCenterScene(), new SwampFeverScene(),
+        new BloodHarvestScene(), new HardRainScene(), new LastStandScene(), new SubwayScene(), new DeadAirScene(),
     ];
 
     /// <summary>The scene with that id; the first one when it is unknown (a scene that no longer exists).</summary>

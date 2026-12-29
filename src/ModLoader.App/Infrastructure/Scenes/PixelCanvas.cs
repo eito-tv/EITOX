@@ -205,10 +205,23 @@ public sealed class PixelCanvas
         }
     }
 
-    public void Draw(SceneSprite sprite, int frame, double x, double y, bool flip = false)
+    /// <summary>The layer moved to the right, going round: what leaves by one side comes in by the other.</summary>
+    public void Draw(SceneLayer layer, int shift)
+    {
+        foreach (var (start, length) in layer.Runs)
+        {
+            int row = start / Width * Width, x = start - row + shift;
+            var fits = Math.Clamp(Width - x, 0, length); // before the right edge
+            layer.Pixels.AsSpan(start, fits).CopyTo(Pixels.AsSpan(row + Math.Min(x, Width - 1)));
+            layer.Pixels.AsSpan(start + fits, length - fits).CopyTo(Pixels.AsSpan(row + Math.Max(0, x - Width)));
+        }
+    }
+
+    /// <param name="rows">Only its first rows: the rest is under the water.</param>
+    public void Draw(SceneSprite sprite, int frame, double x, double y, bool flip = false, int rows = int.MaxValue)
     {
         int left = (int)Math.Floor(x), top = (int)Math.Floor(y), cell = PixelArt.Wrap(frame, sprite.Frames) * sprite.Width;
-        for (var sy = 0; sy < sprite.Height; sy++)
+        for (var sy = 0; sy < Math.Min(rows, sprite.Height); sy++)
         {
             var py = top + sy;
             if ((uint)py >= Height)

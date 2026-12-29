@@ -81,17 +81,73 @@ internal static class Life
     /// <summary>Smoke going up from a point and bending with the wind.</summary>
     public static void Smoke(PixelCanvas art, double t, double x, double y, double height, double wind, uint color, int alpha, double size = 5, int seed = 0)
     {
-        const int Puffs = 18;
+        const int Puffs = 26;
         for (var k = 0; k < Puffs; k++)
         {
-            var a = Loop((t * 0.16) + ((double)k / Puffs) + (Chance(seed + k) * 0.05), 1);
-            var r = (int)(size * (0.5 + (a * 2.1)));
-            var px = x + (wind * a * a) + (Math.Sin((t * 0.9) + (k * 2.4)) * 3 * a) - (r / 2.0);
-            var py = y - (a * height) - (r / 2.0);
-            var strength = (int)(alpha * Math.Min(1, a * 6) * (1 - a));
-            art.Veil(px + 1, py, Math.Max(1, r - 2), 1, color, strength);
-            art.Veil(px, py + 1, r, Math.Max(1, r - 2), color, strength);
-            art.Veil(px + 1, py + r - 1, Math.Max(1, r - 2), 1, color, strength);
+            var a = Loop((t * 0.13) + ((double)k / Puffs) + (Chance(seed + k) * 0.05), 1);
+            var r = size * (0.35 + (a * 1.05)) * (0.8 + (Chance(seed + k + 60) * 0.4));
+            var px = x + (wind * a * a) + (Math.Sin((t * 0.8) + (k * 2.4)) * size * 0.7 * a);
+            var py = y - (a * height);
+            Puff(art, px, py, r, color, (int)(alpha * 0.8 * Math.Min(1, a * 6) * (1 - a)));
+        }
+    }
+
+    /// <summary>A round bit of smoke, with less of it on the side of the light.</summary>
+    public static void Puff(PixelCanvas art, double cx, double cy, double r, uint color, int alpha)
+    {
+        for (var row = -(int)r; row <= r; row++)
+        {
+            var half = (int)Math.Sqrt((r * r) - (row * row));
+            art.Veil(cx - half, cy + row, (half * 2) + 1, 1, color, alpha);
+            if (row > -r / 3 && half > 2)
+            {
+                art.Veil(cx - half + 2, cy + row, (half * 2) - 1, 1, color, alpha / 3);
+            }
+        }
+    }
+
+    /// <summary>An explosion <paramref name="e"/> seconds old: balls of fire that swell, darken and go up as smoke for five seconds.</summary>
+    public static void Explosion(PixelCanvas art, double e, double x, double y, double size, uint smoke, int seed)
+    {
+        if (e is <= 0 or > 5)
+        {
+            return;
+        }
+
+        if (e < 0.9)
+        {
+            art.Glow(x, y, size * 2.3, 0xFFC45C, (int)(210 * (1 - (e / 0.9))));
+        }
+
+        for (var k = 0; k < 24; k++)
+        {
+            var age = e - (Chance(seed + k) * 0.3);
+            if (age <= 0)
+            {
+                continue;
+            }
+
+            double a = Chance(seed + k + 30) * Math.PI * 2, swell = 1 - Math.Exp(-age * 5);
+            var far = size * (0.15 + (0.75 * Chance(seed + k + 60))) * swell;
+            var r = size * (0.16 + (0.2 * Chance(seed + k + 90))) * swell * (1 + (age * 0.22));
+            double px = x + (Math.Cos(a) * far) + (age * age * 1.6), py = y - (Math.Abs(Math.Sin(a)) * far) - (age * size * 0.2);
+            var heat = age + (Chance(seed + k + 120) * 0.35);
+            if (heat > 1.25)
+            {
+                Puff(art, px, py, r, smoke, (int)(150 * Math.Min(1, (5 - e) / 3)));
+                continue;
+            }
+
+            var (rim, core) = heat < 0.2 ? (0xFFF0B0u, White) : heat < 0.5 ? (0xFFB43Au, 0xFFF0B0u) : heat < 0.85 ? (0xE2603Fu, 0xFFB43Au) : (0x7A343Cu, 0xD9553Du);
+            art.Disc(px, py, r, rim);
+            art.Disc(px - (r * 0.15), py + (r * 0.2), r * 0.6, core);
+        }
+
+        for (var k = 0; k < 22 && e < 2.2; k++)                 // burning bits
+        {
+            var a = Math.PI * (0.1 + (0.8 * Chance(seed + k + 150)));
+            var v = size * (0.9 + (Chance(seed + k + 180) * 1.5));
+            art.Box(x + (Math.Cos(a) * v * e), y - (Math.Sin(a) * v * e) + (e * e * size * 0.9), e < 0.7 ? 2 : 1, e < 0.7 ? 2 : 1, k % 3 == 0 ? 0xFFF0B0u : 0xFF8A3Du);
         }
     }
 
