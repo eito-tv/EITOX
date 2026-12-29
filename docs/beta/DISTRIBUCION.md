@@ -12,6 +12,24 @@
 `THIRD-PARTY-NOTICES.txt`, `CREDITOS.txt`, `LEEME.txt` y la carpeta `licencias`. No instala el modelo de IA
 (`isnetis.onnx`, 176 MB): EITOX lo descarga la primera vez que se usa «Eliminar fondo», con permiso del usuario.
 
+## Publicar para que EITOX se actualice solo
+La edición Beta instalada busca al abrirse la última release publicada en GitHub y ofrece «Actualizar ahora». Diseño y
+motivos: [actualizaciones.md](../planes/actualizaciones.md).
+
+**Una sola vez**, quien vaya a publicar crea las claves con `powershell -ExecutionPolicy Bypass -File publicar.ps1 -CrearClave`:
+- La privada queda en `%USERPROFILE%\.eitox\firma`. Guarda una copia en un gestor de contraseñas y nunca la subas a git ni a
+  GitHub. Si se pierde, las versiones instaladas no aceptan más actualizaciones.
+- La pública se escribe en `src/ModLoader.Services/clave-publica.txt` y sí va a git. Mientras esté vacía, EITOX no busca
+  actualizaciones.
+
+**En cada versión**, con la versión subida, su entrada en `CHANGELOG.md` y todo en `main`:
+1. `powershell -ExecutionPolicy Bypass -File publicar.ps1`: prueba, compila, firma y crea la release **en borrador**.
+2. Descarga el instalador del borrador y pruébalo.
+3. En GitHub, «Publish release» con «Set as a pre-release» **desmarcado**, también en las betas: GitHub no ofrece las
+   «pre-release» como última versión. Desde ese momento la reciben todos.
+
+Si una versión sale mal, no basta con borrar la release: quien ya actualizó se queda en ella. Publica otra con un número mayor.
+
 ## Firma digital y SmartScreen
 El instalador y los ejecutables **no están firmados**. Windows SmartScreen puede mostrar «Windows protegió su PC» la
 primera vez: es el aviso normal para programas sin firma o con poca reputación, no un fallo. Los testers deben

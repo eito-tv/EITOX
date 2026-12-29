@@ -23,6 +23,12 @@ aplicación, en la carpeta `licencias`.
 - Uso: convertir la canción y los sonidos que elige el jugador al formato del menú del juego, con los códecs de Windows.
 - Archivo: `licencias/NAudio-LICENSE.txt`.
 
+### NetSparkle 3.1.0 y Chaos.NaCl 0.9.4
+- Paquetes `NetSparkleUpdater.SparkleUpdater` y `NetSparkleUpdater.Chaos.NaCl` — https://github.com/NetSparkleUpdater/NetSparkle
+- Licencia: MIT. Copyright (c) Deadpikle y colaboradores. Chaos.NaCl incluye partes de Bouncy Castle (MIT) y de dominio público.
+- Uso: buscar versiones nuevas de EITOX en GitHub, descargarlas y comprobar su firma.
+- Archivos: `licencias/NetSparkle-LICENSE.txt`, `licencias/Chaos.NaCl-LICENSE.txt`.
+
 ### System.IO.Hashing 10.0.16
 - Paquete de Microsoft del repositorio de .NET — https://github.com/dotnet/dotnet
 - Licencia: MIT. Copyright (c) .NET Foundation and Contributors.

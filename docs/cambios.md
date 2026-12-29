@@ -15,6 +15,16 @@ Aquí quedan las dos últimas semanas. Las entradas anteriores están, sin cambi
 
 ---
 
+## 2026-12-28 — Actualizaciones desde la aplicación
+Claude Code (Opus 5.6) para Juan · feat/actualizaciones
+- Al abrirse, EITOX mira la última release de GitHub y ofrece «Actualizar ahora», «Ver novedades» o «Más tarde». Descarga, comprueba la firma, instala y se vuelve a abrir. NetSparkle 3.1.0 sobre el instalador actual; motivos y opciones descartadas en [docs/planes/actualizaciones.md](planes/actualizaciones.md).
+- `publicar.ps1`: prueba, compila, firma y deja la release en borrador. Nadie la recibe hasta pulsar «Publish release».
+- Instalador: desinstalar en silencio ya no borra los datos del jugador.
+- Anuncio de Discord y guía rápida de la 0.6.0.
+- Validación: `dotnet test` 818/818. Con dos versiones de ensayo instaladas (otra identidad, clave de prueba y servidor local): actualizar, cancelar, «Más tarde» y un instalador alterado, que se rechaza.
+- La clave de firma está creada: la pública, en `src/ModLoader.Services/clave-publica.txt`; la privada, solo en el PC de Juan. Publica quien la tenga.
+- Pendiente: probar la descarga desde GitHub y la instalación «para todos los usuarios».
+
 ## 2026-12-28 — Versión 0.6.0, la primera oficial
 Claude Code (Opus 5.6) para Juan · chore/version-0.6.0 (sobre feat/refugio-animado)
 - Versión 0.6.0 (`FileVersion` 0.6.0.4) y novedades en `CHANGELOG.md`, con el formato que espera el script de publicación. Fuera «beta» de lo que ve el jugador: bienvenida, «Opinar», instalador, licencia, guía rápida, créditos y portada.

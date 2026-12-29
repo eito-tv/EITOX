@@ -2,7 +2,7 @@
 
 Una entrada por versión, la más nueva arriba. La bitácora de cada sesión de trabajo está en `docs/cambios.md`. Solo se incluyen versiones que existen en git o como ejecutables verificados.
 
-## v0.6.0 (sin publicar)
+## v0.6.0 (diciembre de 2026)
 
 La primera versión oficial de EITOX.
 
@@ -15,6 +15,7 @@ La primera versión oficial de EITOX.
 - **Sprays:** «Guardar y usar» guarda el spray y lo deja puesto. Sin nombre, le pone uno libre. Puedes tapar tus sprays en pantalla.
 - **Reparar** reúne el diagnóstico, las copias y la papelera. Elige qué te pasa si no sabes por dónde empezar, o vuelve a un momento anterior.
 - **Jugar** cierra EITOX al abrir el juego (se cambia en «Ajustes») y puede saltar la intro sin tocar tus opciones de Steam.
+- **Se actualiza desde la propia aplicación:** al abrir EITOX te avisa si hay una versión nueva, y con un clic se descarga, se instala y se vuelve a abrir. Tú decides cuándo.
 - **Califica nuestra app:** cómo dejar una estrella en GitHub y cuántas lleva.
 - Nombres más claros en toda la aplicación: «Mis mods», «Menú del juego», «Personalizar», «Reparar», «Opinar» y «Ajustes».
 

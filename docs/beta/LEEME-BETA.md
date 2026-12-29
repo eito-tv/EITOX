@@ -38,6 +38,11 @@ Dónde guarda EITOX sus datos
 %LOCALAPPDATA%\EITOX (ajustes, copias de seguridad, registros y el modelo de IA si lo descargas).
 Si usaste una versión anterior llamada «ModLoader», sus datos se trasladan aquí automáticamente la primera vez.
 
+Actualizaciones
+---------------
+Al abrirse, EITOX mira en GitHub si hay una versión nueva y te pregunta si quieres instalarla. No instala nada sin tu
+permiso, y tus mods y ajustes se quedan como están.
+
 Al desinstalar
 --------------
 El desinstalador pregunta si quieres borrar también tus datos de EITOX. Si los borras, se pierden las copias de

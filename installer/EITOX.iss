@@ -137,7 +137,7 @@ end;
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin
   if CurUninstallStep = usUninstall then
-    DeleteUserData := SuppressibleMsgBox(CustomMessage('DeleteData'), mbConfirmation, MB_YESNO, IDYES) = IDYES;
+    DeleteUserData := SuppressibleMsgBox(CustomMessage('DeleteData'), mbConfirmation, MB_YESNO, IDNO) = IDYES; { a silent uninstall never deletes the data }
   if (CurUninstallStep = usPostUninstall) and DeleteUserData then
   begin
     DelTree(ExpandConstant('{localappdata}\EITOX'), True, True, True);
