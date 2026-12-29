@@ -24,7 +24,7 @@ Es una **beta**: puede tener errores. Antes de tocar archivos del juego EITOX gu
 originales» lo dejas como estaba. Si algo falla, no se entiende o se te ocurre una mejora, usa el botón **Feedback**
 de la app y mándamelo.
 
-El código es privado por ahora; lo haré público cuando el programa esté terminado.
+El código ya se puede ver en GitHub, en eito-tv/EITOX.
 
 El proyecto se ha hecho sin inversión económica. Si te gusta y quieres apoyar su desarrollo (por ejemplo, con el coste
 de los modelos de IA), puedes escribirme.

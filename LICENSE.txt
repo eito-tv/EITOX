@@ -10,7 +10,6 @@ versión está en fase beta: puede contener errores y cambiar entre versiones.
 Puedes instalar y usar EITOX gratuitamente en tu propio equipo, para uso personal y para probar la beta.
 No está permitido vender EITOX, ni redistribuir o publicar versiones modificadas sin permiso de Eito. Si quieres
 compartirlo, comparte el instalador original o el enlace que se haya dado para la beta.
-El código fuente de EITOX es privado durante el desarrollo.
 
 3. Feedback
 Puedes enviar reportes de errores, dudas, sugerencias e ideas de funciones. Se usarán para mejorar EITOX.
