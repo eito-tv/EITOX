@@ -39,7 +39,7 @@ if ($Sign) {
 
 $iscc = @("$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe", 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe', 'C:\Program Files\Inno Setup 6\ISCC.exe') |
     Where-Object { Test-Path $_ } | Select-Object -First 1
-if (-not $iscc) { throw 'ISCC.exe (Inno Setup 6.5 or later) not found.' }
+if (-not $iscc) { throw 'ISCC.exe (Inno Setup 6.7 or later) not found.' }
 
 # The installer takes its version from Directory.Build.props, the single place where it is set.
 $props = [xml](Get-Content "$root\Directory.Build.props")

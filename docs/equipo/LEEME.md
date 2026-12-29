@@ -16,7 +16,7 @@ src/ModLoader.Backup       Transacciones con diario y respaldos
 src/ModLoader.Core         Rutas, escritura atómica, KeyValues, addonlist
 src/…                      Config, Sprays, Diagnostics, Steam, Logging
 tests/ModLoader.Tests      xUnit
-installer/EITOX.iss        Inno Setup
+installer/                 Inno Setup con ventana propia (EITOX.iss, ventana.iss, escena.iss)
 build.ps1                  Pruebas + publicación + instalador → build/
 ```
 Las capas y su porqué: [docs/adr/0002-interfaz-empaquetado-y-capas.md](../adr/0002-interfaz-empaquetado-y-capas.md).

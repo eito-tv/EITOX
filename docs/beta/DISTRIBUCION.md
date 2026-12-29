@@ -4,12 +4,22 @@
 `powershell -ExecutionPolicy Bypass -File build.ps1` (pruebas → publicación Beta → instalador).
 - Resultado: `build\installer\EITOX-Setup-0.6.0-beta.1.exe` (x64, Windows 10 1809+).
 - `-Edition Full` genera la versión completa (la del desarrollador) con el mismo código.
-- Requiere Inno Setup 6.5 o posterior (probado con 6.7) en `%LOCALAPPDATA%\Programs\Inno Setup 6`.
+- Requiere Inno Setup 6.7 o posterior de la serie 6 (probado con 6.7.3) en `%LOCALAPPDATA%\Programs\Inno Setup 6`.
 - La versión sale de `Directory.Build.props` (`Version` y `FileVersion`): es el único sitio donde se cambia.
+
+## Probar el instalador
+`python scripts/pruebas/instalador.py [carpeta de capturas]` (requiere Pillow): compila `installer/EITOX.iss` con otra identidad y un programa
+de mentira, y prueba instalar, repetir, actualizar, reparar, no ir hacia atrás y quitar. No toca el EITOX instalado ni sus
+datos, no enseña ventanas y no deja nada. Tarda medio minuto.
+
+- `installer/EITOX.iss`: qué se instala y todos los textos (español e inglés).
+- `installer/ventana.iss`: el panel, los botones y qué se dice en cada momento.
+- `installer/escena.iss`: la puerta animada. Sus dibujos salen de la aplicación; si cambia el refugio, se regeneran con
+  `dotnet run scripts/arte/puerta-instalador.cs -- <carpeta>` y `python scripts/arte/instalador.py <carpeta>`.
 
 ## Qué instala
 `EITOX.exe` (aplicación, .NET incluido), `eitox-cli.exe` (consola, uso avanzado), `LICENSE.txt`,
-`THIRD-PARTY-NOTICES.txt`, `CREDITOS.txt`, `LEEME.txt` y la carpeta `licencias`. No instala el modelo de IA
+`THIRD-PARTY-NOTICES.txt`, `CREDITOS.txt`, `LEEME.txt` y las carpetas `licencias` y `desinstalar` (los dibujos y las letras del desinstalador). No instala el modelo de IA
 (`isnetis.onnx`, 176 MB): EITOX lo descarga la primera vez que se usa «Eliminar fondo», con permiso del usuario.
 
 ## Publicar para que EITOX se actualice solo
