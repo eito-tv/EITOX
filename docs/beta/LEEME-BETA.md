@@ -1,8 +1,8 @@
-EITOX 0.6.0-beta.3 — Guía rápida para probar la beta
-=====================================================
+EITOX 0.6.0 — Guía rápida
+=========================
 
 EITOX es una suite de herramientas para Left 4 Dead 2: mods para Versus, sprays y configuración del juego.
-Esta versión está en pruebas y puede contener errores. Gracias por probarla.
+Gracias por usarla.
 
 Antes de empezar
 ----------------
@@ -10,11 +10,11 @@ Antes de empezar
 - Left 4 Dead 2 instalado (Steam lo encuentra solo). Si no aparece, en «Ajustes» → «Juego» → «Elegir carpeta…» elige
   la que contiene «left4dead2».
 - Windows puede mostrar «Windows protegió su PC» (SmartScreen) porque el instalador todavía no está firmado
-  digitalmente. Si lo descargaste del enlace oficial de la beta, pulsa «Más información» → «Ejecutar de todas formas».
+  digitalmente. Si lo descargaste del enlace oficial, pulsa «Más información» → «Ejecutar de todas formas».
 - Cierra Left 4 Dead 2 antes de instalar mods o restaurar archivos.
 
-Qué probar
-----------
+Por dónde empezar
+-----------------
 1. Sprays: crea un spray con una imagen (arrastrar, pegar o hacer clic), prueba «Quitar fondo», texto y marco;
    pulsa «Guardar y usar» y ya es tu spray al abrir el juego. La primera vez que uses «Quitar fondo», EITOX te pedirá
    descargar un modelo de IA de 176 MB (una sola vez; tus imágenes nunca salen de tu PC).
@@ -31,7 +31,7 @@ Si algo sale mal
 Enviar feedback
 ---------------
 Abre «Opinar» (el botón de la radio, abajo a la izquierda), elige qué quieres contar, escríbelo y pulsa «Copiar». Pégalo
-en el canal de la beta en Discord o envíaselo a Eito. Si algo falló, manda también lo que hay en «Abrir historial».
+en el Discord de Eito. Si algo falló, manda también lo que hay en «Abrir historial».
 
 Dónde guarda EITOX sus datos
 ----------------------------

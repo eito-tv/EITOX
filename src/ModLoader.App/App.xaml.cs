@@ -137,7 +137,7 @@ public partial class App : Application
         base.OnExit(e);
     }
 
-    /// <summary>Once per beta version: what a beta is and where to report, in a calm tone.</summary>
+    /// <summary>Once per version: the way back and where to report, in a calm tone.</summary>
     private void ShowBetaWelcome()
     {
         var settings = _context!.Settings;
@@ -147,7 +147,7 @@ public partial class App : Application
         }
 
         Views.EitoxDialog.Show(MainWindow, Views.DialogKind.Info, $"Bienvenido a {AppEdition.DisplayName}",
-            "Gracias por probar EITOX. Esta versión está en pruebas y puede fallar.\n\n" +
+            "Gracias por usar EITOX.\n\n" +
             "Antes de cada cambio, EITOX guarda una copia. En «Reparar» puedes volver atrás.\n\n" +
             "Si algo falla, no se entiende o tienes una idea, cuéntalo en «Opinar» (abajo a la izquierda).",
             "Empezar", cancel: null);

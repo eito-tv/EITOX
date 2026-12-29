@@ -12,7 +12,7 @@ body:
     attributes:
       label: Versión de EITOX
       description: Está abajo a la izquierda en la aplicación.
-      placeholder: 0.6.0-beta.3
+      placeholder: 0.6.0
     validations:
       required: true
   - type: textarea

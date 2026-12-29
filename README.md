@@ -16,9 +16,9 @@
   <a href="https://discord.gg/ReUtMYvgrx">Discord</a>
 </p>
 
-> **EITOX está en beta y todavía no hay descarga pública.** Las capturas son de la próxima versión, que ya se está
-> probando. Cuando salga, el instalador estará en [Releases](https://github.com/eito-tv/EITOX/releases). Si quieres
-> enterarte, deja tu estrella o entra al [Discord](https://discord.gg/ReUtMYvgrx).
+> **Descarga:** el instalador está en [Releases](https://github.com/eito-tv/EITOX/releases), para Windows 10 u 11. Si no ves
+> ninguno, la 0.6.0 está a punto de salir: deja tu estrella o entra al [Discord](https://discord.gg/ReUtMYvgrx) para
+> enterarte.
 
 ## Así se ve
 
