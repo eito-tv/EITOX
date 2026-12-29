@@ -237,7 +237,7 @@
                     <inf:PixelSprite Source="objetos/caja" Rest="40" HorizontalAlignment="Center"/>
                     <TextBlock Text="{Binding EmptyText}" FontSize="{StaticResource FsM}" TextWrapping="Wrap" TextAlignment="Center" Margin="0,16,0,16"/>
                     <Button Style="{StaticResource PrimaryLarge}" Command="{Binding CreateCommand}" HorizontalAlignment="Center" Margin="0" Visibility="{Binding HasPackages, Converter={StaticResource Vis}, ConverterParameter=invert}">
-                        <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE710;" Style="{StaticResource Icon}" Margin="0,0,10,0"/><TextBlock Text="Crear un paquete"/></StackPanel>
+                        <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE710;" Style="{StaticResource Icon}" Margin="0,0,10,0"/><TextBlock Text="{Binding CreateLabel}"/></StackPanel>
                     </Button>
                 </StackPanel>
             </Grid>

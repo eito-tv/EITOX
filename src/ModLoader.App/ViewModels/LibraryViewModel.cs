@@ -10,6 +10,7 @@ using ModLoader.Library;
 using ModLoader.Logging;
 using ModLoader.Modpacks;
 using ModLoader.Services;
+using ModLoader.Services.Mods;
 using ModLoader.Services.Sounds;
 using ModLoader.Vpk;
 
@@ -291,9 +292,12 @@ public sealed class CompatFilterOption(CompatFilter value, string label, Tone? t
 
 public sealed partial class LibraryViewModel : PageViewModel
 {
-    public LibraryViewModel(AppState state)
+    private readonly Func<Task> _findGame;
+
+    public LibraryViewModel(AppState state, Func<Task> findGame)
         : base(state)
     {
+        _findGame = findGame;
         // The view and the order from last time (a hand-edited value out of range keeps the default).
         var saved = state.Context.Settings;
         _isGridView = saved.LibraryGrid;
@@ -313,6 +317,11 @@ public sealed partial class LibraryViewModel : PageViewModel
             else if (e.PropertyName == nameof(AppState.Reading))
             {
                 OnPropertyChanged(nameof(IsFirstReading));
+                OnPropertyChanged(nameof(IsStart));
+            }
+            else if (e.PropertyName == nameof(AppState.WaitingMods))
+            {
+                OnPropertyChanged(nameof(WaitingText));
             }
         };
         CategoryFilters =
@@ -367,6 +376,20 @@ public sealed partial class LibraryViewModel : PageViewModel
 
     /// <summary>There is nothing to show yet because the mods are being read.</summary>
     public bool IsFirstReading => Items.Count == 0 && State.Reading is not null;
+
+    /// <summary>No mods at all: the page only says how to get the first ones.</summary>
+    public bool IsStart => TotalCount == 0 && State.GameFound && State.Reading is null;
+
+    /// <summary>There are mods, but the search or the filters hide them all.</summary>
+    public bool IsNoMatch => TotalCount > 0 && Items.Count == 0;
+
+    public string WaitingText => State.WaitingMods switch
+    {
+        0 => string.Empty,
+        1 => "1 mod de Steam está por llegar. Abre el juego y espera un momento en su menú: ahí se descarga.",
+        var n => $"{n} mods de Steam están por llegar. Abre el juego y espera un momento en su menú: ahí se descargan.",
+    };
+
     public IReadOnlyList<CategoryFilter> CategoryFilters { get; }
     public IReadOnlyList<CompatFilterOption> CompatFilters { get; }
     public IReadOnlyList<OriginFilter> OriginFilters { get; }
@@ -377,7 +400,7 @@ public sealed partial class LibraryViewModel : PageViewModel
     public string OriginSummary => SummaryOf(OriginFilters);
 
     /// <summary>Same order as <see cref="LibrarySort"/>.</summary>
-    public IReadOnlyList<string> Sorts { get; } = ["Título", "Fecha", "Tamaño", "Categoría"];
+    public IReadOnlyList<string> Sorts { get; } = ["Por título", "Por fecha", "Por tamaño", "Por categoría"];
 
     [ObservableProperty]
     private string _query = string.Empty;
@@ -437,6 +460,7 @@ public sealed partial class LibraryViewModel : PageViewModel
     private string _unsupportedText = string.Empty;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsStart))]
     private int _totalCount;
 
     [ObservableProperty]
@@ -463,8 +487,11 @@ public sealed partial class LibraryViewModel : PageViewModel
 
     /// <summary>Size of the ticked mods for the weight bar, out of the 4 GB maximum: orange past 2 GB (a warning), red past 4 GB.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CapacityPercent), nameof(CapacityPercentText), nameof(Capacity), nameof(CapacityWarning))]
+    [NotifyPropertyChangedFor(nameof(ShowsWeight), nameof(CapacityPercent), nameof(CapacityPercentText), nameof(Capacity), nameof(CapacityWarning))]
     private long _selectedBytes;
+
+    /// <summary>Most players never get near the limit: the bar comes out past 1 GB, a quarter of it.</summary>
+    public bool ShowsWeight => SelectedBytes >= VersusPlan.MaxPackageBytes / 4;
 
     public double CapacityPercent => Math.Min(100, SelectedBytes * 100d / VersusPlan.MaxPackageBytes);
     public string CapacityPercentText => $"{SelectedBytes * 100d / VersusPlan.MaxPackageBytes:0}%";
@@ -559,6 +586,9 @@ public sealed partial class LibraryViewModel : PageViewModel
 
     /// <summary>Ticked mods survive filtering and searching; they are cleared once the package is built.</summary>
     private readonly HashSet<string> _checked = new(StringComparer.Ordinal);
+
+    /// <summary>What was in the game the last time the mods were read.</summary>
+    private HashSet<string> _inGame = [];
 
     /// <summary>Mod id → titles of the packaged/active mods it shares different files with. Recomputed after each scan.</summary>
     private Dictionary<string, string> _conflicts = [];
@@ -721,9 +751,11 @@ public sealed partial class LibraryViewModel : PageViewModel
         PackagedCount = mods.Count(m => m.Mounted);
         ConflictCount = _conflicts.Count;
         EmptyText = Items.Count > 0 ? string.Empty
-            : !State.GameFound ? "No encontramos Left 4 Dead 2. Dinos dónde está en «Ajustes»."
-            : mods.Count == 0 ? "Aún no tienes mods. Suscríbete a los que te gusten en el Workshop de Steam y aparecerán aquí."
-            : "Ningún mod coincide. Prueba con otra búsqueda o quita los filtros.";
+            : !State.GameFound ? "No encontramos Left 4 Dead 2 en esta PC."
+            : mods.Count == 0 ? string.Empty // the first steps are there instead (IsStart)
+            : "Ningún mod coincide con lo que buscas.";
+        OnPropertyChanged(nameof(IsStart));
+        OnPropertyChanged(nameof(IsNoMatch));
         UpdatePackage();
         UpdateSelection();
     }
@@ -773,8 +805,10 @@ public sealed partial class LibraryViewModel : PageViewModel
     private async Task OnLibraryReloadedAsync()
     {
         var before = _checked.ToHashSet(StringComparer.Ordinal);
-        _checked.IntersectWith(State.Mods.Where(ModPresentation.CanPackage).Select(m => m.Id));
-        _checked.UnionWith(State.Mods.Where(m => m.Mounted && ModPresentation.CanPackage(m)).Select(m => m.Id));
+        var ticks = PackageGuide.Ticks(before, _inGame, State.Mods);
+        _checked.Clear();
+        _checked.UnionWith(ticks);
+        _inGame = State.Mods.Where(m => m.Mounted).Select(m => m.Id).ToHashSet(StringComparer.Ordinal);
         if (!_checked.SetEquals(before))
         {
             _chosenPriority = null;
@@ -845,14 +879,14 @@ public sealed partial class LibraryViewModel : PageViewModel
 
     /// <summary>Takes the highlighted mod out of the package and gives it back the loading it had before (separately, or off).</summary>
     [RelayCommand]
-    private Task Release() => RunAsync("Sacándolo del paquete", async () =>
+    private Task Release() => RunAsync("Quitándolo del juego", async () =>
     {
         if (Selected?.Mod is not { Mounted: true } mod)
         {
             return;
         }
 
-        await BuildPackageAsync([], [], [mod], "Sacando del paquete");
+        await BuildPackageAsync([], [], [mod], "Quitándolo del juego");
     });
 
     /// <summary>
@@ -990,10 +1024,20 @@ public sealed partial class LibraryViewModel : PageViewModel
     /// <summary>«Guía»: the three steps of the page in plain words.</summary>
     [RelayCommand]
     private void ShowGuide() => Dialogs.Info("Cómo poner mods",
+        "¿Aún no tienes? Pulsa «Añadir mods».\n\n" +
         "1. Marca los mods que quieras. «Marcar todos» elige solo los que sirven en cualquier partida.\n\n" +
         "2. Si dos cambian lo mismo, en «Ver choques» eliges cuál se ve.\n\n" +
         "3. Pulsa «Poner en el juego», mira el resumen y acepta. ¡A jugar!\n\n" +
         "Para quitar uno, desmárcalo y guarda los cambios. Nunca se borra nada.");
+
+    /// <summary>Everything that hides mods goes away at once.</summary>
+    [RelayCommand]
+    private void ClearFilters()
+    {
+        Query = string.Empty;
+        FavoritesOnly = EnabledOnly = SelectedOnly = false;
+        ShowCompat(CompatFilter.All);
+    }
 
     [RelayCommand]
     private void ShowCompat(CompatFilter filter)
@@ -1018,32 +1062,70 @@ public sealed partial class LibraryViewModel : PageViewModel
     }
 
     [RelayCommand]
-    private Task Install() => RunAsync("Añadiendo el mod", async () =>
+    private void BrowseWorkshop() => Guard(ExternalApps.OpenWorkshop);
+
+    [RelayCommand]
+    private Task FindGame() => _findGame();
+
+    [RelayCommand]
+    private Task Install() =>
+        Dialogs.OpenFiles("Mods de Left 4 Dead 2 (*.vpk, *.zip)|*.vpk;*.zip") is { Count: > 0 } files ? AddFiles(files) : Task.CompletedTask;
+
+    /// <summary>Files, ZIPs or folders, chosen or dropped on the page. What cannot go in is told at the end, all together.</summary>
+    [RelayCommand]
+    private Task AddFiles(IReadOnlyList<string> paths) => RunAsync("Añadiendo tus mods", async () =>
     {
-        var file = Dialogs.OpenFile("Mod de Left 4 Dead 2 (*.vpk)|*.vpk");
-        if (file is null)
-        {
-            return;
-        }
-
         var engine = Context.RequireGame().Engine;
-        var plan = await Task.Run(() => engine.PlanInstall(file, null, State.Mods.Where(m => m.EnabledInAddonList == true)));
-        if (!plan.CanApply)
+        if (State.GameRunning)
         {
-            Dialogs.ShowError("No se puede añadir", string.Join(Environment.NewLine, plan.BlockingReasons()));
+            Status = "Cierra el juego para poder añadir mods.";
             return;
         }
 
-        if (plan.Conflicts.Count > 0 && !Dialogs.Confirm("Choca con otro mod",
-                $"Cambia {Count(plan.Conflicts.Count, "cosa", "cosas")} que ya cambian otros mods puestos, por ejemplo:{Environment.NewLine}" +
-                string.Join(Environment.NewLine, plan.Conflicts.Take(6).Select(c => $"• {c.InternalPath}")) + $"{Environment.NewLine}{Environment.NewLine}¿Añadirlo de todos modos?"))
+        using var files = await Task.Run(() => ModFiles.Open(paths, Path.Combine(Context.Paths.Cache, $"entrada-{Guid.NewGuid():N}")));
+        var problems = files.Problems.ToList();
+        var loose = State.Mods.Where(m => m.EnabledInAddonList == true).ToList();
+        var added = 0;
+        foreach (var file in files.Vpks)
         {
-            return;
+            try
+            {
+                var plan = await Task.Run(() => engine.PlanInstall(file, null, loose));
+                if (ModPresentation.WhyNot(plan) is { } why)
+                {
+                    problems.Add(why);
+                }
+                else if (plan.Conflicts.Count == 0 || ConfirmClash(plan, loose))
+                {
+                    await Task.Run(() => engine.Install(plan));
+                    added++;
+                }
+            }
+            catch (ModLoaderException ex)
+            {
+                Context.Log.Error("library", $"No se pudo añadir {Path.GetFileName(file)}", ex);
+                problems.Add($"«{Path.GetFileName(file)}»: {ex.Message}");
+            }
         }
 
-        await Task.Run(() => engine.Install(plan));
-        await State.ReloadLibraryAsync();
+        if (added > 0)
+        {
+            await State.ReloadLibraryAsync();
+            Status = added == 1 ? "✓ Mod añadido y puesto. Se ve al abrir el juego." : $"✓ {added} mods añadidos y puestos. Se ven al abrir el juego.";
+        }
+
+        if (problems.Count > 0)
+        {
+            Dialogs.ShowError(added == 0 ? "No se pudo añadir" : "Algunos no se pudieron añadir",
+                string.Join(Environment.NewLine + Environment.NewLine, problems.Take(6)) + (problems.Count > 6 ? $"{Environment.NewLine}{Environment.NewLine}Y {problems.Count - 6} más." : string.Empty));
+        }
     });
+
+    private bool ConfirmClash(InstallPlan plan, IReadOnlyList<ModRecord> loose)
+    {
+        var others = loose.Where(m => plan.Conflicts.Any(c => c.ModIds.Contains(m.Id))).Select(m => $"«{m.DisplayTitle}»").Take(3).ToList();
+        return Dialogs.Confirm("Choca con otro mod", $"«{Path.GetFileName(plan.SourcePath)}» cambia lo mismo que {ModPresentation.JoinEs(others)}: solo se verá uno.\n\n¿Añadirlo de todos modos?");
+    }
 
     [RelayCommand]
     private Task DownloadWorkshopPrompt()

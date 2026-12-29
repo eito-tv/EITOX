@@ -16,7 +16,16 @@ public sealed record CrosshairLook(byte Red, byte Green, byte Blue, byte Alpha, 
 /// <summary>Things worth fixing before opening the game. Each one has a page that solves it.</summary>
 public enum LoadoutWarning
 {
-    /// <summary>The package is only half in the game (its folder or its line in gameinfo.txt is missing).</summary>
+    /// <summary>gameinfo.txt is damaged: the game may not even open.</summary>
+    GameDamaged,
+
+    /// <summary>EITOX's own notes are damaged: until they are made again it does not know its package nor lets anything change.</summary>
+    NotesDamaged,
+
+    /// <summary>The package is there but gameinfo.txt no longer names it: Steam updated or verified the game. One press puts it right.</summary>
+    ModsNotUsed,
+
+    /// <summary>The game looks for a package that is not there, or something took its marks off.</summary>
     PackageBroken,
 
     /// <summary>Steam put its own menu background back over the player's one.</summary>
@@ -48,6 +57,9 @@ public sealed record Loadout(
 /// <summary>Reads the <see cref="Loadout"/> from disk. Nothing is written, and a file that cannot be read leaves its slot empty.</summary>
 public static class LoadoutReader
 {
+    /// <summary>How the sprays that come with the game are called: the player has not made one yet.</summary>
+    private const string SprayOfTheGame = "spray_stencil_";
+
     public static Loadout Read(ModLoaderContext context, IReadOnlyList<ModRecord> mods)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -72,7 +84,20 @@ public static class LoadoutReader
 
         var warnings = new List<LoadoutWarning>();
         var mount = Try(game.Engine.GetMountState);
-        if (mount is not null && (mount.IsInconsistent || mount.MarksLost))
+        if (mount is null)
+        {
+            warnings.Add(LoadoutWarning.GameDamaged);
+        }
+
+        if (game.Engine.DamagedRecords.Count > 0)
+        {
+            warnings.Add(LoadoutWarning.NotesDamaged);
+        }
+        else if (mount is { FolderPresent: true, LinePresent: false })
+        {
+            warnings.Add(LoadoutWarning.ModsNotUsed);
+        }
+        else if (mount is not null && (mount.IsInconsistent || mount.MarksLost))
         {
             warnings.Add(LoadoutWarning.PackageBroken);
         }
@@ -89,7 +114,7 @@ public static class LoadoutReader
         }
 
         var packaged = mods.Where(m => m.Mounted).ToList();
-        var sprayName = game.SpraySelection.Current();
+        var sprayName = game.SpraySelection.Current() is { } inUse && !inUse.StartsWith(SprayOfTheGame, StringComparison.OrdinalIgnoreCase) ? inUse : null;
         var spray = sprayName is null ? null : Try(game.Sprays.ListLibrary)?.FirstOrDefault(s => string.Equals(s.Name, sprayName, StringComparison.OrdinalIgnoreCase));
         var autoexec = Try(game.Autoexec.Read);
         return new Loadout(

@@ -15,6 +15,21 @@ Aquí quedan las dos últimas semanas. Las entradas anteriores están, sin cambi
 
 ---
 
+## 2026-12-29 — Repaso general, con ojos de quien nunca ha puesto un mod
+Claude Code (Opus 5.6) para Eito · feat/repaso-novatos
+- **Mis mods:** botón «Añadir mods» (Workshop de Steam, o uno o varios .vpk y .zip; también arrastrándolos). Sin mods, una pantalla con los tres pasos. Al volver a EITOX aparecen solos los que Steam haya descargado, y se avisa de los que faltan por bajar. Búsqueda vacía con salida.
+- **Inicio:** botón «EITOX en GitHub», bienvenida mientras queden primeros pasos y avisos nuevos, cada uno con su arreglo: el juego dejó de usar tus mods (Steam lo actualizó), un archivo del juego está dañado y EITOX perdió sus notas.
+- **Sprays:** textos más claros, nombres completos en la lista y nada que estorbe antes de poner la imagen.
+- Errores corregidos, todos encontrados usando el programa:
+  - «Volver aquí» dejaba el paquete a medias: las copias no lo guardan. Ahora anotan qué mods había (`BackupSet.Package`) y se combinan otra vez; con una copia antigua, el juego queda entero y sin mods, y se dice.
+  - Al usar otro paquete, «Mis mods» seguía con las marcas del anterior y, al guardar, lo volvía a meter (`PackageGuide.Ticks`). Un mod propio metido desde «Paquetes» salía sin marcar y se perdía igual.
+  - Con el juego en otro disco, o EITOX reinstalado sin sus datos, decía «Sin mods puestos» con el paquete dentro. Basta la marca del paquete (`MountState` ya no mira `FolderOwned`).
+  - Tras una actualización de Steam había que quitar y poner los mods; ahora es un clic (`RepairMountMarks`).
+  - Con `L4D2_DIR` mal puesto, una prueba podía acabar en el juego real (`GameLocator`).
+  - Los sprays que trae el juego contaban como tuyos en Inicio. Los botones con icono no tenían nombre para los lectores de pantalla.
+- Validación: `build.ps1` con 855/855 pruebas e instalador creado. Recorrido clic por clic en un entorno de pruebas (primer uso, añadir, poner, paquetes, sprays, quitar todo, volver atrás, cerrar y abrir) y con datos dañados, una operación cortada, `gameinfo.txt` vacío o restaurado por Steam y el juego abierto. En una copia del juego real: 67 mods con sus choques resueltos por EITOX (1,2 GB); Left 4 Dead 2 lee el paquete, el spray y la mira, y carga una partida con los mods a la vista. La instalación real, comparada antes y después, sin cambios.
+- Pendiente: ver el spray pintado en una pared y la página del Workshop abierta desde el botón (Steam recibe la orden; no se fotografió).
+
 ## 2026-12-29 — Los diez fondos de Inicio, rehechos y con zombis
 Claude Code (Opus 5.6) para Eito · feat/fondos-vivos
 - Orden nuevo, que empieza en No Mercy, y opción «Cada 30 segundos», que es la de fábrica (DU36). El ajuste pasa de minutos a segundos (`SceneSeconds`); el de la 0.6.0 se convierte al leerlo.

@@ -8,9 +8,15 @@ namespace ModLoader.Backup;
 
 public sealed record BackupEntry(string OriginalPath, bool Existed, string? Sha256, string? StoredName);
 
+/// <summary>The mods that were in the game, and those that had been switched off in addonlist.txt because the package already carried them.</summary>
+public sealed record PackageNote(IReadOnlyList<string> ModIds, IReadOnlyList<string> SwitchedOff);
+
 public sealed record BackupSet(string Id, string Label, DateTimeOffset CreatedAt, bool IsBaseline, List<BackupEntry> Entries)
 {
     internal const string Before = "Antes de: ";
+
+    /// <summary>What was in the game then. The package is too big to be copied: with this it is made again. Null when it was not noted.</summary>
+    public PackageNote? Package { get; init; }
 
     /// <summary>The change this copy was made before: «Poner mods en el juego».</summary>
     [JsonIgnore]
@@ -53,7 +59,7 @@ public sealed class BackupStore
         _trash = trash;
     }
 
-    public BackupSet Snapshot(string label, IEnumerable<string> files, bool isBaseline = false)
+    public BackupSet Snapshot(string label, IEnumerable<string> files, bool isBaseline = false, PackageNote? package = null)
     {
         ArgumentNullException.ThrowIfNull(files);
         var id = $"{DateTimeOffset.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture)}-{Guid.NewGuid().ToString("N")[..8]}";
@@ -81,7 +87,7 @@ public sealed class BackupStore
             }
         }
 
-        var set = new BackupSet(id, label, DateTimeOffset.Now, isBaseline, entries);
+        var set = new BackupSet(id, label, DateTimeOffset.Now, isBaseline, entries) { Package = package };
         AtomicFile.WriteAllText(Path.Combine(dir, "manifest.json"), JsonSerializer.Serialize(set, Json));
         _log.Info("backup", $"Respaldo '{label}' creado ({entries.Count} archivo(s)).", new Dictionary<string, string> { ["id"] = id });
         return set;

@@ -9,6 +9,7 @@ using ModLoader.Core;
 using ModLoader.Library;
 using ModLoader.Logging;
 using ModLoader.Services;
+using ModLoader.Services.Mods;
 using ModLoader.Services.Sounds;
 
 namespace ModLoader.App.ViewModels;
@@ -120,6 +121,7 @@ public sealed partial class AppState : ObservableObject
         if (!value)
         {
             _ = FreeKeysAsync(); // the game has just written what its keys do
+            _ = LookForModsAsync(); // and has downloaded the new subscriptions
         }
     }
 
@@ -294,6 +296,78 @@ public sealed partial class AppState : ObservableObject
         await CompleteLibraryAsync();
     }
 
+    /// <summary>The folders of the mods as they were at the last scan; null until there has been one.</summary>
+    private string? _addonsMark;
+
+    private bool _isLooking;
+
+    /// <summary>Mods just subscribed to in Steam that are not here yet: the game downloads them the next time it opens.</summary>
+    [ObservableProperty]
+    private int _waitingMods;
+
+    /// <summary>
+    /// The player comes back to EITOX or closes the game: whatever came or went in the meantime is read without being asked.
+    /// When nothing changed it is only a look at two folders.
+    /// </summary>
+    public async Task LookForModsAsync()
+    {
+        if (_isLooking || _addonsMark is null || !IsIdle || GameRunning || Context.GameServices?.Game is not { } game)
+        {
+            return;
+        }
+
+        _isLooking = true;
+        try
+        {
+            var (mark, waiting) = await Task.Run(() => LookOutside(game));
+            WaitingMods = waiting;
+            if (mark is null || mark == _addonsMark || !IsIdle)
+            {
+                return;
+            }
+
+            var before = Mods.Select(m => m.FullPath).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            RunningOperations++;
+            try
+            {
+                await ScanLibraryAsync();
+            }
+            finally
+            {
+                RunningOperations--;
+            }
+
+            if (Mods.Count(m => !before.Contains(m.FullPath)) is > 0 and var fresh)
+            {
+                Notify(fresh == 1 ? "Hay 1 mod nuevo en «Mis mods»." : $"Hay {fresh} mods nuevos en «Mis mods».", ToastKind.Success);
+            }
+
+            await CompleteLibraryAsync();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ModLoaderException)
+        {
+            // Nobody asked for this: it is tried again the next time the player comes back.
+            Context.Log.Warn("library", $"No se pudo mirar si hay mods nuevos: {ex.Message}");
+        }
+        finally
+        {
+            _isLooking = false;
+        }
+    }
+
+    private (string? Mark, int Waiting) LookOutside(GameInstallation game)
+    {
+        try
+        {
+            return (AddonsFolder.Mark(game), AddonsFolder.Waiting(Context.Steam.FindSteamRoot(), game, DateTimeOffset.Now).Count);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ModLoaderException)
+        {
+            Context.Log.Warn("library", $"No se pudo mirar la carpeta de mods: {ex.Message}");
+            return (null, 0);
+        }
+    }
+
     /// <summary>What is on the disk: files, contents and what is in the game.</summary>
     public async Task ScanLibraryAsync()
     {
@@ -302,6 +376,7 @@ public sealed partial class AppState : ObservableObject
         GameStatus = game is null ? "Juego no encontrado" : $"Left 4 Dead 2 · {game.Source switch { GameSource.Custom => "ruta personalizada", GameSource.Environment => "L4D2_DIR", _ => "Steam" }}";
         GameSourceText = game is null ? "Indica su carpeta en «Ajustes»"
             : (game.Source switch { GameSource.Custom => "Carpeta elegida", GameSource.Environment => "L4D2_DIR", _ => "Steam" }) + (game.BuildId is { } b ? $" · build {b}" : string.Empty);
+        (_addonsMark, WaitingMods) = game is null ? (null, 0) : await Task.Run(() => LookOutside(game));
         var local = game is null ? [] : await Context.ScanLibraryAsync(new Progress<ScanProgress>(p => Reading = p));
         Reading = null;
         Publish(local);
@@ -524,9 +599,9 @@ public sealed partial class MainViewModel : ObservableObject
     public MainViewModel(AppState state)
     {
         State = state;
-        Library = new LibraryViewModel(state);
-        Packages = new PackagesViewModel(state);
         Game = new GameViewModel(state);
+        Library = new LibraryViewModel(state, () => Game.ChangePathCommand.ExecuteAsync(null));
+        Packages = new PackagesViewModel(state, () => Current = Library);
         var scenes = new SceneChoice(state);
         Tools = new ToolsViewModel(state, scenes);
         Sprays = new SprayCreatorViewModel(state);

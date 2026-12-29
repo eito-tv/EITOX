@@ -2,7 +2,10 @@ using ModLoader.Core;
 
 namespace ModLoader.Steam;
 
-/// <summary>Locates Left 4 Dead 2: custom path → L4D2_DIR → Steam libraries (appmanifest_550.acf).</summary>
+/// <summary>
+/// Locates Left 4 Dead 2: custom path → L4D2_DIR → Steam libraries (appmanifest_550.acf). L4D2_DIR is for tests on a copy: when
+/// it is set and is not a game there is no game, or a badly written path would end up changing the real one.
+/// </summary>
 public sealed class GameLocator(SteamLocator steam, Func<string, string?>? environment = null)
 {
     private readonly Func<string, string?> _env = environment ?? Environment.GetEnvironmentVariable;
@@ -15,9 +18,10 @@ public sealed class GameLocator(SteamLocator steam, Func<string, string?>? envir
         }
 
         var envRoot = _env("L4D2_DIR");
-        if (GameInstallation.IsValidRoot(envRoot))
+        if (!string.IsNullOrWhiteSpace(envRoot))
         {
-            return new GameInstallation(Path.GetFullPath(envRoot!), GameSource.Environment, IsSteamInstall(envRoot!)) { BuildId = ManifestFor(envRoot!)?.BuildId };
+            return !GameInstallation.IsValidRoot(envRoot) ? null
+                : new GameInstallation(Path.GetFullPath(envRoot), GameSource.Environment, IsSteamInstall(envRoot)) { BuildId = ManifestFor(envRoot)?.BuildId };
         }
 
         var all = LocateAllInSteam();

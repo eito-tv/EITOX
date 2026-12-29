@@ -229,7 +229,7 @@
         </Grid.RowDefinitions>
 
         <!-- ===== Header ===== -->
-        <inf:SectionHeader Title="Sprays" Text="Convierte cualquier imagen en tu spray." Scene="sprays" Tall="64" Margin="0,0,0,12"/>
+        <inf:SectionHeader Title="Sprays" Text="Pinta tu imagen en las paredes del juego con la T." Scene="sprays" Tall="64" Margin="0,0,0,12"/>
 
         <Grid Grid.Row="1">
             <Grid.ColumnDefinitions>
@@ -309,14 +309,14 @@
                         </DockPanel>
 
                         <Button DockPanel.Dock="Bottom" Margin="0,6,0,0" Padding="14,8" Style="{StaticResource ToolButton}" HorizontalContentAlignment="Center"
-                                Command="{Binding ShowEquippedCommand}" AutomationProperties.Name="Ver el que uso"
+                                Visibility="{Binding LibraryCount, Converter={StaticResource Vis}}" Command="{Binding ShowEquippedCommand}" AutomationProperties.Name="Ver el que uso"
                                 ToolTip="Muestra el spray que llevas ahora">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="&#xE7B3;" Style="{StaticResource Icon}" Margin="0,0,8,0"/>
                                 <TextBlock Text="Ver el que uso"/>
                             </StackPanel>
                         </Button>
-                        <Button DockPanel.Dock="Bottom" Margin="0,10,0,0" Padding="14,10" Command="{Binding EquipCommand}" Style="{StaticResource Primary}"
+                        <Button DockPanel.Dock="Bottom" Margin="0,10,0,0" Padding="14,10" Command="{Binding EquipCommand}" Style="{StaticResource Primary}" Visibility="{Binding LibraryCount, Converter={StaticResource Vis}}"
                                 HorizontalContentAlignment="Center" AutomationProperties.Name="Usar en el juego"
                                 ToolTip="Lleva este spray al juego">
                             <StackPanel Orientation="Horizontal">
@@ -337,7 +337,6 @@
                                             <ColumnDefinition Width="44"/>
                                             <ColumnDefinition Width="*"/>
                                             <ColumnDefinition Width="Auto"/>
-                                            <ColumnDefinition Width="Auto"/>
                                         </Grid.ColumnDefinitions>
                                         <Border Width="40" Height="40" Background="{StaticResource Checker}" ClipToBounds="True">
                                             <Grid>
@@ -352,7 +351,7 @@
                                             </Grid>
                                         </Border>
                                         <StackPanel Grid.Column="1" Margin="10,0,6,0" VerticalAlignment="Center">
-                                            <TextBlock Text="{Binding FileName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding File.Path}"/>
+                                            <TextBlock Text="{Binding FileName}" FontWeight="SemiBold" TextWrapping="Wrap" MaxHeight="40" TextTrimming="CharacterEllipsis" ToolTip="{Binding File.Path}"/>
                                             <TextBlock Text="{Binding Details}" FontSize="{StaticResource FsXs}" TextTrimming="CharacterEllipsis">
                                                 <TextBlock.Style>
                                                     <Style TargetType="TextBlock">
@@ -366,9 +365,8 @@
                                                     </Style>
                                                 </TextBlock.Style>
                                             </TextBlock>
-                                        </StackPanel>
-                                        <!-- The spray the game uses now -->
-                                        <Border Grid.Column="2" Padding="7,2" Margin="0,0,4,0" VerticalAlignment="Center"
+                                        <!-- The spray the game uses now: under its name, that needs all the width -->
+                                        <Border Padding="7,2" Margin="0,4,0,0" HorizontalAlignment="Left"
                                                 Background="{StaticResource OkSoft}" BorderBrush="{StaticResource Ok}" BorderThickness="2" inf:Pixel.Cut="2"
                                                 Visibility="{Binding IsEquipped, Converter={StaticResource BoolVis}}"
                                                 AutomationProperties.Name="En uso" ToolTip="Es tu spray en el juego ahora mismo">
@@ -377,7 +375,8 @@
                                                 <TextBlock Text="En uso" FontSize="{StaticResource FsXs}" Foreground="{StaticResource Ok}"/>
                                             </StackPanel>
                                         </Border>
-                                        <Button Grid.Column="3" Style="{StaticResource Ghost}" Margin="0" VerticalAlignment="Center"
+                                        </StackPanel>
+                                        <Button Grid.Column="2" Style="{StaticResource Ghost}" Margin="0" VerticalAlignment="Center"
                                                 Command="{Binding DataContext.DeleteCommand, ElementName=Root}" CommandParameter="{Binding}"
                                                 ToolTip="Mover a la papelera" AutomationProperties.Name="{Binding FileName, StringFormat=Quitar {0}}">
                                             <TextBlock Text="&#xE74D;" Style="{StaticResource Icon}"/>
@@ -1160,7 +1159,8 @@
                             </StackPanel>
 
                         <!-- Weight against the 510 KB limit and quality, in plain words; the technical details are folded below -->
-                        <Border Padding="12,10" Background="{StaticResource Surface2}" BorderBrush="{StaticResource Border}" BorderThickness="2" inf:Pixel.Cut="2">
+                        <Border Padding="12,10" Background="{StaticResource Surface2}" BorderBrush="{StaticResource Border}" BorderThickness="2" inf:Pixel.Cut="2"
+                                Visibility="{Binding AnyImage, Converter={StaticResource BoolVis}}">
                             <StackPanel>
                                 <TextBlock Text="Peso" FontWeight="SemiBold"/>
                                 <Grid Margin="0,8,0,4">

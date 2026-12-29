@@ -1,3 +1,4 @@
+using ModLoader.Install;
 using ModLoader.Library;
 using ModLoader.Vpk;
 
@@ -106,7 +107,7 @@ public static class ModPresentation
     {
         CompatStatus.Compatible => "Sirve en Versus",
         CompatStatus.CompatibleWithWarnings => "Sirve, con un aviso",
-        CompatStatus.Unknown => "No lo sabemos",
+        CompatStatus.Unknown => "Sin probar en Versus",
         CompatStatus.NotAnalyzed => "Sin revisar",
         CompatStatus.CampaignOnly => "Solo campaña",
         CompatStatus.Incompatible => "No sirve en Versus",
@@ -118,7 +119,7 @@ public static class ModPresentation
     {
         CompatStatus.Compatible => "Versus ✓",
         CompatStatus.CompatibleWithWarnings => "Con aviso",
-        CompatStatus.Unknown => "No lo sabemos",
+        CompatStatus.Unknown => "Sin probar en Versus",
         CompatStatus.NotAnalyzed => "Sin revisar",
         CompatStatus.CampaignOnly => "Solo campaña",
         CompatStatus.Incompatible => "No sirve",
@@ -151,12 +152,24 @@ public static class ModPresentation
 
     /// <summary>
     /// Can be added to the package from the library: works in Versus (so never a map) and comes from the Workshop. Local VPKs
-    /// (put in addons by hand) keep loading from there and are locked here.
+    /// (put in addons by hand) keep loading from there and are locked here, unless a package from «Paquetes» already took them.
     /// </summary>
     public static bool CanPackage(ModRecord mod)
     {
         ArgumentNullException.ThrowIfNull(mod);
-        return mod.VersusCompatible && mod.Source != ModSource.Local;
+        return mod.VersusCompatible && (mod.Source != ModSource.Local || mod.Mounted);
+    }
+
+    /// <summary>Why a file cannot be added, and what to do about it; null when it can.</summary>
+    public static string? WhyNot(InstallPlan plan)
+    {
+        ArgumentNullException.ThrowIfNull(plan);
+        var name = $"«{Path.GetFileName(plan.SourcePath)}»";
+        return !plan.Validation.IsValid ? $"{name} está dañado. Descárgalo otra vez."
+            : plan.IdenticalToExisting ? $"{name} ya lo tienes."
+            : plan.TargetExists ? $"{name}: ya tienes otro mod con el mismo nombre de archivo. Bórralo primero o cambia el nombre de este."
+            : !plan.HasSpace ? $"{name} no cabe: libera espacio en el disco del juego."
+            : null;
     }
 
     /// <summary>Why the mod is locked in the library, in casual words (null when it can be added to the package).</summary>

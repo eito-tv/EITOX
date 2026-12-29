@@ -34,7 +34,8 @@ tú eliges cuál sale y cada cuánto cambia.
   <tr>
     <td width="50%" valign="top">
       <h3><img src="docs/portada/mods.gif" width="32" alt=""> Mis mods</h3>
-      Los del Workshop y los tuyos, juntos. Marcas los que quieres y ves cuáles chocan o no sirven en Versus.
+      Añádelos desde el Workshop o arrastra un .vpk o un .zip. Marcas los que quieres y ves cuáles chocan o no sirven en
+      Versus. EITOX crea el paquete por ti: no necesitas las Authoring Tools.
       <br><br><img src="docs/screenshots/mis-mods.png" alt="Biblioteca de mods en cuadrícula, con los marcados en cian">
     </td>
     <td width="50%" valign="top">

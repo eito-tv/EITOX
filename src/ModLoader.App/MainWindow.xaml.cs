@@ -21,6 +21,7 @@ public partial class MainWindow : Window
         SizeChanged += (_, _) => UpdateCompact();
         DataContextChanged += (_, _) => WatchDoor();
         StateChanged += (_, _) => UpdateClock();
+        Activated += (_, _) => _ = (DataContext as MainViewModel)?.State.LookForModsAsync();
         Infrastructure.UiPrefs.Current.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(Infrastructure.UiPrefs.Scale))

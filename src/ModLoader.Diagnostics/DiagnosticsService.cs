@@ -185,10 +185,10 @@ public sealed partial class DiagnosticsService(
             issues.Add(new DiagnosticIssue("mount:line-without-folder", Severity.Error, "El juego busca tus mods y no los encuentra",
                 $"Falta la carpeta «{InstallEngine.MountFolderName}». Arréglalo y pon tus mods otra vez.", "Arreglar", engine.Unmount, RequiresConfirmation: false));
         }
-        else if (!state.LinePresent && state.FolderPresent && state.FolderOwned)
+        else if (!state.LinePresent && state.FolderPresent)
         {
             issues.Add(new DiagnosticIssue("mount:folder-without-line", Severity.Warning, "Tus mods están, pero el juego no los usa",
-                $"Suele pasar cuando Steam actualiza o verifica el juego. Quítalos y ponlos otra vez en «Mis mods».", "Quitarlos", engine.Unmount, RequiresConfirmation: false));
+                "Suele pasar cuando Steam actualiza o verifica el juego.", "Usarlos otra vez", engine.RepairMountMarks, RequiresConfirmation: false));
         }
 
         if (state.MarksLost)
