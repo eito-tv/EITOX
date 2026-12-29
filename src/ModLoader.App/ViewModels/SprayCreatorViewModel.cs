@@ -198,11 +198,11 @@ public sealed record FrameChoice(FrameStyle Style, BitmapSource Thumb);
 
 /// <summary>
 /// Unsaved work set aside when the user opens another spray: everything needed to bring it back exactly as it was.
-/// Kept in memory only (gone when EITOX closes).
+/// Kept in memory only (gone when EITOX closes). <c>Version</c> is the build version of the canvas when it was set aside.
 /// </summary>
 public sealed record SprayDraft(
     string Key, string Name, string? EditingName, SprayMode Mode, object State,
-    IReadOnlyList<RgbaImage> Gif, IReadOnlyList<BitmapSource> GifThumbs, int GifFramesInFile, BitmapSource? Thumbnail);
+    IReadOnlyList<RgbaImage> Gif, IReadOnlyList<BitmapSource> GifThumbs, int GifFramesInFile, BitmapSource? Thumbnail, int Version);
 
 /// <summary>
 /// «Creador de Sprays». Three kinds: «Estático» (one canvas), «GIF / Animado» (up to 10 canvases played at the game's
@@ -1174,7 +1174,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         var key = EditingName ?? _draftKey;
         var thumb = Slots.FirstOrDefault(s => s.HasImage)?.Thumbnail;
         _drafts[key] = new SprayDraft(key, SprayName, EditingName, Mode, SaveState(),
-            _gif, [.. Timeline.Select(t => t.Thumb)], _gifFramesInFile, thumb);
+            _gif, [.. Timeline.Select(t => t.Thumb)], _gifFramesInFile, thumb, _buildVersion);
         UpdateDraftEntries();
         Status = "Lo que no guardaste quedó como borrador en «Mis sprays».";
     }
@@ -3290,13 +3290,15 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
             }
         });
 
-        _drafts.Remove(canvas);
-        if (renamedFrom is not null)
+        // A draft set aside with changes made during the save is not in the file: it stays.
+        foreach (var key in new[] { canvas, renamedFrom, spray.Name })
         {
-            _drafts.Remove(renamedFrom);
+            if (key is not null && _drafts.TryGetValue(key, out var draft) && draft.Version <= version)
+            {
+                _drafts.Remove(key);
+            }
         }
 
-        _drafts.Remove(spray.Name);
         if (canvas == _draftKey)
         {
             var edited = version != _buildVersion;
