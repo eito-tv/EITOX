@@ -1,4 +1,4 @@
-# Créditos — EITOX 0.6.0-beta.3
+# Créditos — EITOX 0.6.0
 
 ## Creador y autor original
 **Eito** — idea, dirección del proyecto, diseño, desarrollo, integración y pruebas.
@@ -34,6 +34,6 @@ la dirección del proyecto se hicieron dentro del proyecto, por su creador.
 se descarga aparte). Detalle en `THIRD-PARTY-NOTICES`.
 
 ## Comunidad
-Gracias a quienes prueban la beta y envían sus reportes e ideas.
+Gracias a quienes prueban EITOX y envían sus reportes e ideas.
 
 EITOX es un proyecto independiente: no es un producto oficial de Valve ni de Turtle Rock Studios.

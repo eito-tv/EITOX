@@ -6,9 +6,9 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <AnalysisLevel>latest-recommended</AnalysisLevel>
     <!-- The only place the version is written: the app, the CLI, the installer (build.ps1) and the file properties read it. -->
-    <Version>0.6.0-beta.3</Version>
+    <Version>0.6.0</Version>
     <!-- Numeric form for Windows file properties (a prerelease suffix is not allowed there). -->
-    <FileVersion>0.6.0.3</FileVersion>
+    <FileVersion>0.6.0.4</FileVersion>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <!-- Published executables (a runtime identifier is set) are precompiled (ReadyToRun), so EITOX does not JIT-compile
          itself at every launch. Builds and tests stay as they were. -->

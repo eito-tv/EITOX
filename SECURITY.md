@@ -19,4 +19,4 @@ Cuenta, si puedes:
 El aviso de Windows al instalar («Windows protegió su PC») es conocido: el instalador todavía no está firmado.
 
 ## Versiones
-EITOX está en beta. Los arreglos salen en la versión siguiente; las anteriores no se corrigen.
+Los arreglos salen en la versión siguiente; las anteriores no se corrigen.

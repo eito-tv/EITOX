@@ -1,13 +1,13 @@
 ﻿; EITOX installer (Inno Setup 6.5 or later; built and tested with 6.7). Built by build.ps1, which publishes the app first
-; and passes the version from Directory.Build.props (/DAppVersion=0.6.0-beta.3 /DFileVersion=0.6.0.3).
+; and passes the version from Directory.Build.props (/DAppVersion=0.6.0 /DFileVersion=0.6.0.4).
 ; Per-user install by default (no administrator), with an option to install for all users.
 
 #define AppName "EITOX"
 #ifndef AppVersion
-  #define AppVersion "0.6.0-beta.3"
+  #define AppVersion "0.6.0"
 #endif
 #ifndef FileVersion
-  #define FileVersion "0.6.0.3"
+  #define FileVersion "0.6.0.4"
 #endif
 #define AppPublisher "Eito"
 #define PublishDir "..\build\publish\EITOX"
@@ -23,7 +23,7 @@ AppVersion={#AppVersion}
 AppVerName={#AppName} {#AppVersion}
 AppPublisher={#AppPublisher}
 AppCopyright=Copyright (c) 2026 Eito
-AppComments=Gaming Suite para Left 4 Dead 2 (beta). Proyecto independiente, no oficial de Valve.
+AppComments=Gaming Suite para Left 4 Dead 2. Proyecto independiente, no oficial de Valve.
 VersionInfoVersion={#FileVersion}
 VersionInfoProductName={#AppName}
 VersionInfoProductTextVersion={#AppVersion}
@@ -67,14 +67,14 @@ Name: "es"; MessagesFile: "compiler:Languages\Spanish.isl"
 Name: "en"; MessagesFile: "compiler:Default.isl"
 
 [CustomMessages]
-es.BetaWelcome=Vas a instalar EITOX {#AppVersion}, una suite de herramientas para Left 4 Dead 2.%n%nEs una versión beta: puede contener errores. Desde la propia aplicación puedes enviar tus reportes e ideas con el botón «Opinar».%n%nNo hace falta tener el juego configurado para instalarla.
-en.BetaWelcome=You are about to install EITOX {#AppVersion}, a tool suite for Left 4 Dead 2.%n%nThis is a beta and may contain bugs. Use the «Opinar» button inside the app to send reports and ideas.
+es.BetaWelcome=Vas a instalar EITOX {#AppVersion}, una suite de herramientas para Left 4 Dead 2.%n%nSi algo falla o tienes una idea, cuéntalo desde la propia aplicación con el botón «Opinar».%n%nNo hace falta tener el juego configurado para instalarla.
+en.BetaWelcome=You are about to install EITOX {#AppVersion}, a tool suite for Left 4 Dead 2.%n%nUse the «Opinar» button inside the app to send reports and ideas.
 es.DeleteData=¿Quieres borrar también tus datos de EITOX?%n%nIncluye ajustes, paquetes de mods guardados, registros, el modelo de IA descargado y las copias de seguridad de los archivos del juego.%n%nSi los borras, ya no podrás volver atrás. Si quieres dejar el juego como estaba, pulsa «No», abre EITOX y usa «Reparar» → «Volver atrás» → «Empezar de cero…» antes de desinstalar.%n%n«Sí» = borrar todo.   «No» = conservar los datos.
 en.DeleteData=Also delete your EITOX data?%n%nThis includes settings, saved mod packages, logs, the downloaded AI model and the backups of the game files. Without them the game can no longer be put back as it was.
 es.LegacyFailed=Hay una versión anterior instalada con el nombre «ModLoader» que no se pudo quitar automáticamente. Puedes desinstalarla después desde Configuración de Windows → Aplicaciones; tus datos se conservan.
 en.LegacyFailed=An earlier version installed as «ModLoader» could not be removed automatically. You can uninstall it later from Windows Settings → Apps; your data is kept.
-es.OpenGuide=Ver la guía rápida de la beta
-en.OpenGuide=Open the beta quick guide
+es.OpenGuide=Ver la guía rápida
+en.OpenGuide=Open the quick guide
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"

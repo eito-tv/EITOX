@@ -515,7 +515,7 @@
                 </Grid.RowDefinitions>
                 <inf:SectionHeader Title="Opinar" Text="Cuéntanos qué falla o qué te gustaría tener." Scene="opinar" Margin="0"/>
 
-                <!-- Beta notice: honest and calm -->
+                <!-- The version and the way back -->
                 <Border Grid.Row="1" Style="{StaticResource Card}" Margin="0,12,0,0">
                     <DockPanel>
                         <Border DockPanel.Dock="Left" Padding="8,3" Background="{StaticResource Surface2}" BorderBrush="{StaticResource ControlBorder}" BorderThickness="2" inf:Pixel.Cut="2"
@@ -523,7 +523,7 @@
                             <TextBlock Text="{Binding VersionText}" FontWeight="SemiBold"/>
                         </Border>
                         <TextBlock TextWrapping="Wrap" Foreground="{StaticResource Text}"
-                                   Text="Esta versión está en pruebas y puede fallar. Si algo sale mal, entra en «Reparar»: ahí puedes volver atrás."/>
+                                   Text="Si algo sale mal, entra en «Reparar»: ahí puedes volver atrás."/>
                     </DockPanel>
                 </Border>
 
