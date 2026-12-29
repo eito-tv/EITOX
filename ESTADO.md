@@ -3,6 +3,7 @@
 *Actualizado: 2026-12-29*
 
 ## Última sesión
+- **2026-12-29 · El instalador, a la vista en la portada** (rama `docs/portada-instalador`): botón «Descargar», sección «Instalar» en tres pasos, separadores y pie en pixel art (`scripts/arte/adornos.py`), y enlace a la página de EITOX que Eito publicó en su sitio. Solo documentación. Siguiente paso, de Juan: publicar la 0.7.0; mientras, el botón baja la 0.6.0. Detalle en [docs/cambios.md](docs/cambios.md).
 - **2026-12-29 · Versión 0.7.0 preparada** (DU38, rama `chore/version-0.7.0`): número, novedades, guía, anuncio de Discord y capturas. Probado el paso de la 0.6.0 a la 0.7.0 con 43 mods puestos. Siguiente paso, de Juan: con esto en `main`, `publicar.ps1`, probar el borrador y «Publish release» ([pasos](docs/beta/DISTRIBUCION.md)). Detalle en [docs/cambios.md](docs/cambios.md).
 - **2026-12-29 · Repaso general para quien nunca ha puesto un mod** (DU37, rama `feat/repaso-novatos`): «Añadir mods», primeros pasos, botón a GitHub en Inicio y cinco errores corregidos, el mayor en «Volver aquí». Probado clic por clic y en una copia del juego real con 67 mods. Llega con la 0.7.0. Detalle en [docs/cambios.md](docs/cambios.md).
 - **2026-12-29 · Los diez fondos de Inicio, rehechos y con zombis** (DU36, rama `feat/fondos-vivos`): orden nuevo, cambio cada 30 segundos de fábrica, siluetas de infectados comunes y errores de dibujo corregidos. Llega con la 0.7.0. Detalle en [docs/cambios.md](docs/cambios.md).
