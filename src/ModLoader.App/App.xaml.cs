@@ -128,6 +128,7 @@ public partial class App : Application
 
         // After the first scan, so the app is already visible behind the note.
         ShowBetaWelcome();
+        await UpdateOffer.RunAsync(window, main.State);
     }
 
     protected override void OnExit(ExitEventArgs e)
