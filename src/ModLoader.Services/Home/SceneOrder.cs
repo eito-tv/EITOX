@@ -16,7 +16,7 @@ public static class SceneOrder
             return kept;
         }
 
-        return settings.SceneMinutesOrDefault() == 0 && settings.LastScene is { } last && places.Contains(last)
+        return settings.SceneSecondsOrDefault() == 0 && settings.LastScene is { } last && places.Contains(last)
             ? Step(settings, places, last, 1)
             : InOrder(settings, places)[0];
     }

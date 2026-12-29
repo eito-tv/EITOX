@@ -42,8 +42,8 @@ public class SceneOrderTests
     [Fact]
     public void AnotherEachTimeItOpensIsTheOneAfterTheLast()
     {
-        Assert.Equal("carnival", SceneOrder.Opening(new AppSettings { SceneMinutes = 0, LastScene = "deadcenter" }, Places));
-        Assert.Equal("parish", SceneOrder.Opening(new AppSettings { SceneMinutes = 0 }, Places));
+        Assert.Equal("carnival", SceneOrder.Opening(new AppSettings { SceneSeconds = 0, LastScene = "deadcenter" }, Places));
+        Assert.Equal("parish", SceneOrder.Opening(new AppSettings { SceneSeconds = 0 }, Places));
     }
 
     [Theory]
@@ -53,7 +53,7 @@ public class SceneOrderTests
     {
         Assert.Equal("parish", SceneOrder.Opening(new AppSettings { HomeScene = unknown }, Places));
         Assert.Equal("parish", SceneOrder.Opening(new AppSettings { FirstScene = unknown }, Places));
-        Assert.Equal("parish", SceneOrder.Opening(new AppSettings { SceneMinutes = 0, LastScene = unknown }, Places));
+        Assert.Equal("parish", SceneOrder.Opening(new AppSettings { SceneSeconds = 0, LastScene = unknown }, Places));
     }
 
     [Fact]
