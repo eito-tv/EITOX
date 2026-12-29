@@ -15,6 +15,12 @@ Aquí quedan las dos últimas semanas. Las entradas anteriores están, sin cambi
 
 ---
 
+## 2026-12-28 — Portada con la 0.6.0 ya publicada
+Claude Code (Opus 5.6) para Eito · docs/portada-0.6.0
+- Capturas y animaciones hechas de nuevo con la 0.6.0, en la misma edición que se descarga.
+- La portada lleva a la descarga y explica el aviso de Windows. `ESTADO.md` ya no dice que falte publicar.
+- Pendiente: el recorrido de actualizarse desde GitHub entre dos versiones publicadas y la instalación «para todos los usuarios».
+
 ## 2026-12-28 — Actualizaciones desde la aplicación
 Claude Code (Opus 5.6) para Juan · feat/actualizaciones
 - Al abrirse, EITOX mira la última release de GitHub y ofrece «Actualizar ahora», «Ver novedades» o «Más tarde». Descarga, comprueba la firma, instala y se vuelve a abrir. NetSparkle 3.1.0 sobre el instalador actual; motivos y opciones descartadas en [docs/planes/actualizaciones.md](planes/actualizaciones.md).
