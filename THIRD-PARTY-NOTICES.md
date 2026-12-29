@@ -1,4 +1,4 @@
-# Avisos de terceros — EITOX 0.6.0
+# Avisos de terceros — EITOX 0.7.0
 
 EITOX usa los siguientes componentes de terceros. Los textos completos de sus licencias y avisos se instalan junto a la
 aplicación, en la carpeta `licencias`.

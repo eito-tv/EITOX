@@ -15,6 +15,16 @@ Aquí quedan las dos últimas semanas. Las entradas anteriores están, sin cambi
 
 ---
 
+## 2026-12-29 — Versión 0.7.0, lista para firmar y publicar
+Claude Code (Opus 5.6) para Eito · chore/version-0.7.0
+- Versión 0.7.0 (`FileVersion` 0.7.0.1) y sus novedades en `CHANGELOG.md`, que reúnen lo que la gente aún no tiene (#102 a #106). Sin cambios en el código de la aplicación.
+- Anuncio de Discord y guía rápida de la 0.7.0; capturas de la portada con el número nuevo, y la 0.6.0 pasa a «Versiones anteriores».
+- Validación:
+  - `build.ps1`: 855/855 pruebas e instalador de 82,6 MB.
+  - De la 0.6.0 a la 0.7.0, con el guion del instalador publicado debajo y otra identidad: se actualiza en silencio, los datos siguen y queda una sola entrada para quitar. Los 15 casos de `scripts/pruebas/instalador.py`, bien.
+  - Con 43 mods puestos por la 0.6.0 en una copia del juego, la 0.7.0 los reconoce, conserva los ajustes y no cambia ningún archivo del juego al abrirse.
+- Pendiente, en el PC de Juan: `publicar.ps1`, probar el borrador y «Publish release». Sin probar: la descarga y la firma de la actualización desde GitHub (la clave solo está allí) y la instalación «para todos los usuarios».
+
 ## 2026-12-29 — Repaso general, con ojos de quien nunca ha puesto un mod
 Claude Code (Opus 5.6) para Eito · feat/repaso-novatos
 - **Mis mods:** botón «Añadir mods» (Workshop de Steam, o uno o varios .vpk y .zip; también arrastrándolos). Sin mods, una pantalla con los tres pasos. Al volver a EITOX aparecen solos los que Steam haya descargado, y se avisa de los que faltan por bajar. Búsqueda vacía con salida.

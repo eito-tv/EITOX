@@ -2,6 +2,29 @@
 
 Una entrada por versión, la más nueva arriba. La bitácora de cada sesión de trabajo está en `docs/cambios.md`. Solo se incluyen versiones que existen en git o como ejecutables verificados.
 
+## v0.7.0 (diciembre de 2026)
+
+Más fácil para quien nunca ha puesto un mod.
+
+### Novedades
+- **Añadir mods** es un botón de «Mis mods»: abre el Workshop de Steam o mete los archivos .vpk y .zip que ya tengas, también arrastrándolos. Lo que descargues en Steam aparece solo al volver a EITOX.
+- **Primeros pasos:** si aún no tienes mods, EITOX te lleva de la mano en tres pasos.
+- **Inicio avisa y lo arregla:** si Steam actualiza el juego y este deja de usar tus mods, los recuperas con un clic. También te dice si un archivo del juego está dañado y qué hacer.
+- **Instalador nuevo**, con la puerta del refugio animada. Sabe lo que ya tienes: actualiza, repara o te dice que ya está instalado.
+- **Los diez fondos de Inicio, dibujados de nuevo**, con más detalle y con zombis que caminan. Cambian cada 30 segundos; en «Ajustes» eliges otro ritmo o dejas uno fijo.
+- **La puerta del refugio** se parece ahora a la del juego, y «LEFT 4 DEAD 2» está pintado con spray en la pared.
+- **Sigue a Eito:** botón propio en el menú, con más redes. Las de Juan están en «Califica nuestra app», y en Inicio hay un botón a EITOX en GitHub.
+- **Música:** «Pray for Death» suena dos veces al abrir y después siguen las del menú.
+- **Sprays:** textos más claros y nombres completos en la lista.
+
+### Correcciones
+- «Volver aquí», en Reparar, devuelve también los mods que tenías puestos. Las copias hechas con la 0.6.0 no los anotaban: con ellas el juego queda bien, pero sin mods, y EITOX te lo dice.
+- Al cambiar de paquete, «Mis mods» ya no conserva las marcas del anterior ni lo vuelve a meter al guardar.
+- Si mueves el juego a otro disco o reinstalas EITOX, ya no dice «Sin mods puestos» cuando sí los hay.
+- Los sprays que trae el juego ya no cuentan como tuyos.
+- Actualizar EITOX ya no se cancela porque otro programa tenga abierto uno de sus archivos un momento.
+- Los botones con ícono tienen nombre para los lectores de pantalla.
+
 ## v0.6.0 (diciembre de 2026)
 
 La primera versión oficial de EITOX.

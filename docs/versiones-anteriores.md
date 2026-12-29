@@ -2,6 +2,15 @@
 
 Así ha ido cambiando EITOX. Estas fotos son **antiguas**: cómo se ve ahora está en la [portada](../README.md#así-se-ve).
 
+## 0.6.0 (diciembre de 2026)
+
+La primera versión oficial. Los fondos de Inicio tenían menos detalle y no había zombis; «Mis mods» aún no tenía el
+botón «Añadir mods».
+
+| Inicio | Mis mods |
+|---|---|
+| ![Inicio de la 0.6.0 con el fondo de The Parish](screenshots/anteriores/0.6.0-inicio.png) | ![Mis mods de la 0.6.0 en cuadrícula](screenshots/anteriores/0.6.0-mis-mods.png) |
+
 ## Primera piel «El Refugio» (diciembre de 2026, sin publicar)
 
 Letras de píxel y colores más apagados. Todavía sin pixel art en las pantallas, sin sonido y sin fondos.

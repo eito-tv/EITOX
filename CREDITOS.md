@@ -1,4 +1,4 @@
-# Créditos — EITOX 0.6.0
+# Créditos — EITOX 0.7.0
 
 ## Creador y autor original
 **Eito** — idea, dirección del proyecto, diseño, desarrollo, integración y pruebas.
