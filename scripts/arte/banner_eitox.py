@@ -245,21 +245,58 @@ def arrow(d, x0, x1, y, col, w=2):
 
 # ---------------------------------------------------------------- piezas propias del banner
 def safe_door(d, x, base, w=40, h=69):
-    """Puerta de refugio generica: acero gris verdoso, refuerzos, mirilla con barrotes."""
-    d.rectangle((x - 4, base - h - 4, x + w + 4, base), fill=(34, 34, 38, 255))
-    d.rectangle((x, base - h, x + w, base), fill=(72, 82, 76, 255), outline=(18, 20, 20, 255))
-    for fy in (0.28, 0.66):
-        y = base - int(h * (1 - fy))
-        d.rectangle((x + 2, y, x + w - 2, y + 3), fill=(92, 104, 96, 255))
-        d.line((x + 2, y + 4, x + w - 2, y + 4), fill=(40, 46, 42, 255))
-    wy = base - h + 8
-    d.rectangle((x + 10, wy, x + w - 10, wy + 10), fill=(14, 16, 18, 255), outline=(40, 46, 42, 255))
-    for bx in range(x + 14, x + w - 10, 5):
-        d.line((bx, wy, bx, wy + 10), fill=(110, 120, 112, 255))
-    d.rectangle((x + w - 9, base - h // 2 - 2, x + w - 3, base - h // 2 + 1), fill=(150, 156, 150, 255))
-    for ry in range(base - h + 3, base - 2, 9):
-        d.point((x + 2, ry), fill=(120, 130, 122, 255))
-        d.point((x + w - 2, ry), fill=(120, 130, 122, 255))
+    """La puerta de los refugios de Left 4 Dead 2 en pequeno (dibujo propio): la misma de la entrada de la aplicacion
+    (puerta_refugio, en escenarios.py), con su franja de peligro, los barrotes, la tranca, EXIT y los listones."""
+    claro, medio, oscuro, acero = (205, 194, 171, 255), (162, 150, 127, 255), (74, 66, 58, 255), (108, 97, 83, 255)
+    rojo, rojo2, tinta = (178, 60, 43, 255), (143, 47, 37, 255), (38, 32, 38, 255)
+    top, der = base - h, x + w
+
+    def fila(v):
+        return top + round(v * h / 69)
+
+    def liston(x0, y0, x1, y1):
+        d.rectangle((x0, y0, x1, y1), fill=medio)
+        d.line((x0, y0, x1, y0), fill=claro)
+        d.line((x0, y1 + 1, x1, y1 + 1), fill=oscuro)
+
+    d.rectangle((x - 4, top - 4, der + 4, base), fill=(34, 34, 38, 255))
+    d.rectangle((x, top, der, base), fill=acero, outline=(18, 20, 20, 255))
+    for y0, y1 in ((11, 38), (39, 48), (51, 58), (61, 66)):      # planchas rojas, con la pintura gastada por las orillas
+        d.rectangle((x + 6, fila(y0), der - 6, fila(y1)), fill=rojo)
+        for k, y in enumerate(range(fila(y0), fila(y1) + 1)):
+            d.line((x + 6, y, x + 6 + (k * 5) % 4, y), fill=acero)
+            d.line((der - 6 - (k * 3) % 4, y, der - 6, y), fill=acero)
+            if k % 3 == 1:
+                d.line((x + 14 + (k * 7) % 9, y, x + 19 + (k * 7) % 9, y), fill=rojo2)
+    d.rectangle((x + 5, fila(5), der - 5, fila(9)), fill=tinta)  # franja de peligro
+    for y in range(fila(5), fila(9) + 1):
+        for px in range(x + 5, der - 4):
+            if (px + y) % 8 < 4:
+                d.point((px, y), fill=(217, 168, 52, 255))
+    d.rectangle((x + 9, fila(14), der - 9, fila(33)), fill=(14, 16, 18, 255), outline=claro)
+    for bx in range(x + 12, der - 10, 4):
+        d.line((bx, fila(15), bx, fila(32)), fill=medio)
+    d.line((x + 7, fila(23), der - 7, fila(23)), fill=claro)
+    liston(x + 1, top + 1, der - 1, fila(4) - 1)                 # marco
+    for px in (x + 1, der - 4):
+        d.rectangle((px, fila(5), px + 3, base - 1), fill=medio)
+        d.line((px, fila(5), px, base - 1), fill=claro)
+        for ry in range(fila(8), base - 2, 9):
+            d.point((px + 2, ry), fill=(239, 232, 216, 255))
+    for y in (49, 59):
+        liston(x + 2, fila(y), der - 2, fila(y) + 1)
+    liston(x + 1, base - 3, der - 1, base - 1)
+    d.line((der - 13, fila(2), der - 2, fila(10)), fill=oscuro, width=4)      # refuerzo torcido
+    d.line((der - 13, fila(1), der - 2, fila(9)), fill=claro, width=2)
+    liston(x, fila(35), der, fila(36))                                      # la tranca y sus agarres
+    for px in (x + 6, der - 8):
+        d.rectangle((px, fila(33), px + 2, fila(40)), fill=medio, outline=oscuro)
+    cx = x + w // 2                                                          # EXIT
+    d.rectangle((cx - 9, fila(39), cx + 9, fila(39) + 8), fill=(168, 48, 31, 255), outline=(221, 211, 189, 255))
+    for k, letra in enumerate(('111100110100111', '101101010101101', '111010010010111', '111010010010010')):
+        for n, c in enumerate(letra):
+            if c == '1':
+                d.point((cx - 7 + k * 4 + n % 3, fila(39) + 2 + n // 3), fill=(239, 231, 211, 255))
 
 
 def red_lamp(d, x, y):

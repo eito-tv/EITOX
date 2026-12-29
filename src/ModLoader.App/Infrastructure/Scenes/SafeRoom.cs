@@ -1,13 +1,16 @@
 namespace ModLoader.App.Infrastructure.Scenes;
 
 /// <summary>
-/// The safe room from the inside, looking at its red door (art: refugio() in scripts/arte/escenarios.py). Through the bars it
+/// The safe room from the inside, looking at its door, the one of the game drawn by us (art: refugio() in scripts/arte/escenarios.py). Through the bars it
 /// rains; when the door swings, its gap is left see-through, so what is behind this picture shows.
 /// </summary>
 public sealed class SafeRoom
 {
     /// <summary>The gap of the door, the same as PUERTA in the art.</summary>
     public const int DoorLeft = 194, DoorTop = 52, DoorWidth = 93, DoorHeight = 162;
+
+    /// <summary>Where the ground of the street starts, seen through the bars: from the top of the door.</summary>
+    private const int Horizon = 72;
 
     private const uint Red = 0xFF4438, Green = 0x5CFF9A;
     private readonly bool[] _gap = new bool[DoorWidth * DoorHeight];
@@ -64,32 +67,32 @@ public sealed class SafeRoom
 
     private static void Outside(PixelCanvas art, double t)
     {
-        for (var y = 0; y < 70; y++)
+        for (var y = 0; y < Horizon; y++)
         {
-            art.Box(DoorLeft, DoorTop + y, DoorWidth, 1, PixelCanvas.Mix(0x0C1530, 0x2C4A6E, y * 3));
+            art.Box(DoorLeft, DoorTop + y, DoorWidth, 1, PixelCanvas.Mix(0x0C1530, 0x2C4A6E, y * 212 / Horizon));
         }
 
-        art.Box(DoorLeft, DoorTop + 70, DoorWidth, DoorHeight - 70, 0x0C1530);
+        art.Box(DoorLeft, DoorTop + Horizon, DoorWidth, DoorHeight - Horizon, 0x0C1530);
         for (var k = 0; k < 9; k++)                               // a street far away
         {
             var h = 8 + (int)(Life.Chance(k) * 16);
-            art.Box(DoorLeft + 14 + (k * 8), DoorTop + 62 - h, 8, h, 0x101A30);
+            art.Box(DoorLeft + 14 + (k * 8), DoorTop + Horizon - h, 8, h, 0x101A30);
             if (k % 2 == 0)
             {
-                art.Box(DoorLeft + 17 + (k * 8), DoorTop + 66 - h, 1, 2, 0xFFD27A);
+                art.Box(DoorLeft + 17 + (k * 8), DoorTop + Horizon + 4 - h, 1, 2, 0xFFD27A);
             }
         }
 
         var storm = Life.Loop(t + 5, 8);
         if (storm < 0.12 || storm is > 0.2 and < 0.32)
         {
-            art.Veil(DoorLeft, DoorTop, DoorWidth, 64, 0xD9F0FF, 130);
+            art.Veil(DoorLeft, DoorTop, DoorWidth, Horizon, 0xD9F0FF, 130);
         }
 
         for (var k = 0; k < 26; k++)
         {
             var fall = Life.Loop((t * 1.6) + Life.Chance(k), 1);
-            art.Veil(DoorLeft + 14 + (Life.Chance(k + 40) * 70) - (fall * 10), DoorTop + 12 + (fall * 54), 1, 4, 0xA9CBE8, 150);
+            art.Veil(DoorLeft + 14 + (Life.Chance(k + 40) * 70) - (fall * 10), DoorTop + 30 + (fall * 50), 1, 4, 0xA9CBE8, 150);
         }
     }
 
@@ -209,7 +212,7 @@ public sealed class SafeRoom
             {
                 for (var y = from; y < to; y++)
                 {
-                    Put(DoorLeft + (int)wide + x, DoorTop + y, x == 0 ? 0xFFE58C6Cu : 0xFF8D2A2Cu);
+                    Put(DoorLeft + (int)wide + x, DoorTop + y, x == 0 ? 0xFFCDC2ABu : 0xFF5A4F44u);
                 }
             }
         }

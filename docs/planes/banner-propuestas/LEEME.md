@@ -31,4 +31,5 @@ $env:L4D_KIT = "<biblioteca>\06_Sprites8bits\_herramientas\kit_3D"
 python scripts/arte/banner_eitox.py --out docs/planes/banner-propuestas   # las tres propuestas
 python scripts/arte/banner_eitox.py --final                        # el recurso de la app (propuesta C)
 ```
-El resultado es idéntico en cada ejecución (semillas fijas). Requiere Pillow y NumPy.
+Desde el 2026-12-28 la puerta es la del juego, redibujada: `banner-eitox.png` ya la lleva y las imágenes de esta carpeta
+conservan la de entonces. El resultado es idéntico en cada ejecución (semillas fijas). Requiere Pillow y NumPy.

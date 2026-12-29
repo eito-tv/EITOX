@@ -21,7 +21,7 @@ import pathlib
 import random
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 RAIZ = pathlib.Path(__file__).resolve().parents[2]
 SALIDA = RAIZ / 'src/ModLoader.App/Assets/Escenas'
@@ -1378,47 +1378,78 @@ def last_stand():
 
 # ---------- El refugio de la entrada ----------
 
-# Letras a brocha en una caja de 12x20: cada una es una lista de trazos.
-BROCHA = {
-    'L': [[(2, 0), (2, 20), (11, 20)]], 'E': [[(11, 0), (2, 0), (2, 20), (11, 20)], [(2, 10), (9, 9)]],
-    'F': [[(11, 0), (2, 0), (2, 21)], [(2, 9), (9, 9)]], 'T': [[(0, 1), (12, 0)], [(6, 0), (6, 21)]],
-    'D': [[(2, 0), (2, 20), (7, 20), (11, 15), (11, 5), (7, 0), (1, 0)]], 'A': [[(1, 21), (6, 0), (11, 21)], [(3, 13), (9, 13)]],
-    '4': [[(8, 21), (8, 0), (0, 13), (12, 13)]], '2': [[(1, 5), (3, 1), (8, 0), (11, 4), (10, 8), (1, 20), (12, 20)]],
-}
 PUERTA = (194, 52, 286, 213)   # el hueco de la puerta: SafeRoom.cs usa las mismas medidas
 
 
-def brocha(im, x, y, frase, color, semilla, ancho=15, alto=25, grueso=4, cae=.04, goteo=.5):
-    """Una frase pintada a mano en la pared: trazos gruesos, algo secos, que gotean."""
+# Letras de la pared en una caja de 28 de alto: (ancho, contorno, hueco). Dibujadas a mano: gruesas y estrechas, como las del titulo del juego.
+PINTADA = {
+    'L': (13, [(0, 0), (6.5, 0), (6.5, 21.5), (13, 21.5), (13, 28), (0, 28)], []),
+    'E': (13, [(0, 0), (13, 0), (13, 6), (6.5, 6), (6.5, 11), (12, 11), (12, 16.6), (6.5, 16.6), (6.5, 22), (13, 22), (13, 28), (0, 28)], []),
+    'F': (13, [(0, 0), (13, 0), (13, 6), (6.5, 6), (6.5, 11.4), (12, 11.4), (12, 17), (6.5, 17), (6.5, 28), (0, 28)], []),
+    'T': (15, [(0, 0), (15, 0), (15, 6.4), (10.8, 6.4), (10.8, 28), (4.2, 28), (4.2, 6.4), (0, 6.4)], []),
+    'D': (17, [(0, 0), (9, 0), (14, 2), (17, 7), (17, 21), (14, 26), (9, 28), (0, 28)], [(6.3, 6), (8.4, 6), (10.8, 8.6), (10.8, 19.4), (8.4, 22), (6.3, 22)]),
+    'A': (18, [(5.6, 0), (12.4, 0), (18, 28), (11.6, 28), (10.9, 23.4), (7.1, 23.4), (6.4, 28), (0, 28)], [(8.4, 7), (9.6, 7), (10.9, 18), (7.1, 18)]),
+    '4': (19, [(8.6, 0), (15.6, 0), (15.6, 16), (19, 16), (19, 22), (15.6, 22), (15.6, 28), (9.2, 28), (9.2, 22), (0, 22), (0, 16)], [(9.4, 7.4), (9.4, 16), (5, 16)]),
+    '2': (17, [(0, 10), (0, 6), (2.4, 2), (6.4, 0), (10.6, 0), (14.6, 2), (17, 6), (17, 11), (15, 15), (9.6, 21.6), (17, 21.6), (17, 28), (0, 28), (0, 22.4),
+               (9, 12.4), (10.6, 9.6), (10.6, 7.6), (9.4, 6), (7.6, 6), (6.4, 7.6), (6.4, 10)], []),
+}
+
+
+def pintada(im, x, y, frase, color, semilla, escala=1.12, cae=.035, largos=(5, 20)):
+    """Una frase con spray en la pared: letras gruesas y carcomidas, la nube de pintura alrededor y los chorros que escurren."""
     r = random.Random(semilla)
-    d = pincel(im)
-    gasto = ruido(5, 3, semilla, 2)
-    marca = Image.new('L', im.size, 0)
-    m = ImageDraw.Draw(marca)
-    m.fontmode = '1'
-    px = x
+    k = 4                                                              # se dibuja al cuadruple y se decide pixel a pixel
+    grande = Image.new('L', (im.width * k, im.height * k), 0)
+    m = ImageDraw.Draw(grande)
+    px, cajas = x, []
     for letra in frase:
         if letra == ' ':
-            px += ancho // 2 + 2
+            px += 8 * escala
             continue
-        for trazo in BROCHA[letra]:
-            puntos = [(px + a * ancho / 12 + r.uniform(-.5, .5), y + b * alto / 20 - (px - x) * cae + r.uniform(-.5, .5)) for a, b in trazo]
-            m.line(puntos, fill=255, width=grueso, joint='curve')
-            for a, b in puntos:
-                m.ellipse((a - grueso / 2 + .5, b - grueso / 2 + .5, a + grueso / 2 - .5, b + grueso / 2 - .5), fill=255)
-            if r.random() < goteo:
-                a, b = max(puntos, key=lambda q: q[1])
-                largo = r.randint(5, 17)
-                m.line((a, b, a, b + largo), fill=255)
-                m.rectangle((a, b + largo, a + 1, b + largo + 1), fill=255)
-        px += ancho + 4
-    lleno = np.array(marca) > 0
+        ancho, contorno, hueco = PINTADA[letra]
+        sube, gira = r.uniform(-.8, .8) - (px - x) * cae, r.uniform(-.02, .02)
+        for forma, tinta in ((contorno, 255), (hueco, 0)):
+            if forma:
+                m.polygon([((px + a * escala - (b - 14) * gira * escala) * k, (y + sube + b * escala + (a - ancho / 2) * gira * escala) * k) for a, b in forma], fill=tinta)
+        cajas.append((px, px + ancho * escala, y + sube + 28 * escala))
+        px += (ancho + 2.4) * escala
+    suave = np.array(grande.filter(ImageFilter.GaussianBlur(k * .7)).resize(im.size, Image.Resampling.BOX)) / 255
+    lleno = suave + (ruido(3, 3, semilla, 2) - .5) * .5 > .5          # el canto, mordido
+    podrido = (ruido(4, 5, semilla + 3, 2) > .775) | (ruido(12, 1.6, semilla + 5, 2) > .83)
+    lleno &= ~podrido
+    # La nube del spray: mas densa junto a la letra
+    nube = np.array(grande.filter(ImageFilter.GaussianBlur(k * 3)).resize(im.size, Image.Resampling.BOX)) / 255
+    pared = np.array(im.convert('L')).astype(float)
+    pintar(im, ~lleno & (nube > .1) & (nube * .75 > trama() + .06), mezcla(color, '#6d594b', .62))
     pintar(im, lleno, color)
-    borde = lleno & ~np.roll(lleno, 1, 0)
-    pintar(im, borde & (gasto > .34), mezcla(color, '#ffffff', .35))
-    pintar(im, lleno & (gasto > .665), mezcla(color, '#5d4b45', .55))
-    for _ in range(len(frase) * 5):
-        d.point((r.randint(x - 5, px + 4), y + r.randint(-5, alto + 7) - round((px - x) * cae / 2)), fill=(*rgb(mezcla(color, '#5d4b45', .3)), 255))
+    junta = lleno & (pared < 84)                                       # se notan los ladrillos de debajo
+    pintar(im, junta, mezcla(color, '#4a3a36', .3))
+    pintar(im, lleno & (ruido(9, 12, semilla + 7, 3) > .6), mezcla(color, '#5d4b45', .2))
+    pintar(im, lleno & ~np.roll(lleno, 1, 0) & (ruido(6, 3, semilla + 9, 2) > .4), mezcla(color, '#ffffff', .3))
+    # Chorros: nacen en los cantos de abajo, se afinan y acaban en gota
+    d = pincel(im)
+    oscuro = mezcla(color, '#5d2a2a' if color[1:3] > 'c0' and color[3:5] < '80' else '#8a7a66', .3)
+    for izq, der, pie in cajas:
+        sitios = [(c, f) for c in range(round(izq) + 1, round(der) - 1) for f in range(int(pie) - 34, min(im.height - 1, int(pie) + 1))
+                  if lleno[f, c] and not lleno[f + 1:f + 4, c].any()]
+        bajos = [s for s in sitios if s[1] > pie - 5] or sitios
+        usados = []
+        for _ in range(r.choice((2, 3, 3))):
+            libres = [s for s in (bajos if r.random() < .8 else sitios) if all(abs(s[0] - u) > 2 for u in usados)]
+            if not libres:
+                break
+            c, f = r.choice(libres)
+            usados.append(c)
+            largo = r.randint(*largos)
+            caja(d, c, f, c + 1, f + max(2, largo // 3), color)
+            linea(d, c, f, c, f + largo, color)
+            linea(d, c + 1, f + max(2, largo // 3) + 1, c + 1, f + largo // 2, oscuro)
+            caja(d, c, f + largo - 2, c + 1, f + largo, color)
+            d.point((c + 1, f + largo), fill=(*rgb(oscuro), 255))
+    for _ in range(len(frase) * 7):                                    # salpicaduras
+        a, b = r.randint(round(x) - 5, round(px) + 4), r.randint(round(y) - 6, round(y + 28 * escala) + 7)
+        if not lleno[b, a]:
+            d.point((a, b), fill=(*rgb(mezcla(color, '#5d4b45', .3)), 255))
 
 
 def botiquin(d, x, y):
@@ -1508,9 +1539,9 @@ def refugio():
     caja(d, 303, 46, 342, 59, '#12302b')
     caja(d, 304, 47, 341, 47, '#2c6a55')
     texto(im, 306, 47, 'SALIDA', '#7dffb0', alfa=NEON)
-    # Pared derecha: el nombre del juego, a brocha
-    brocha(im, 306, 80, 'LEFT 4', '#efe6d2', 5)
-    brocha(im, 306, 118, 'DEAD 2', '#d63a38', 8)
+    # Pared derecha: el nombre del juego, con spray
+    pintada(im, 307, 65, 'LEFT 4', '#efe6d2', 5, largos=(3, 9))
+    pintada(im, 307, 105, 'DEAD 2', '#cf2f30', 14, largos=(7, 26))
     d = pincel(im)
     # Mesa con municion, botiquin y pastillas
     caja(d, 306, 182, 424, 185, '#a8703f')
@@ -1668,60 +1699,167 @@ def refugio():
 
 
 def puerta_refugio():
-    """La hoja de la puerta roja: ventana con barrotes, la tranca y remaches. Lo vacio de la ventana es transparente."""
+    """La hoja de la puerta, como la de los refugios de Left 4 Dead 2 (dibujo propio): planchas de acero remachadas con la
+    pintura roja gastada, franja de peligro, ventana con barrotes, refuerzos torcidos, el letrero EXIT y la tranca.
+    Lo vacio de la ventana es transparente."""
     w, h = PUERTA[2] - PUERTA[0] + 1, PUERTA[3] - PUERTA[1] + 1
     im = Image.new('RGBA', (w, h), (0, 0, 0, 0))
-    d = pincel(im)
-    caja(d, 0, 0, w - 1, h - 1, '#a83430')
-    m = ruido(26, 34, 17, 4, w, h)
-    arr = np.array(im)
-    t = np.tile(BAYER, (h // 4 + 1, w // 4 + 1))[:h, :w]
-    arr[(m > .6) & (t > .35)] = (*rgb('#8d2a2c'), 255)
-    arr[(m < .37) & (t > .5)] = (*rgb('#c04a3c'), 255)
-    im = Image.fromarray(arr)
-    d = pincel(im)
-    caja(d, 0, 0, w - 1, 1, '#dd6a52')
-    caja(d, 0, 0, 1, h - 1, '#dd6a52')
-    caja(d, w - 2, 0, w - 1, h - 1, '#5e1b24')
-    caja(d, 0, h - 2, w - 1, h - 1, '#5e1b24')
-    for y0, y1 in ((8, 70), (96, 150)):                               # paneles
-        caja(d, 9, y0, w - 10, y1, '#7c2529')
-        caja(d, 11, y0 + 2, w - 12, y1 - 2, '#b23a34')
-        caja(d, 11, y1 - 3, w - 12, y1 - 2, '#d85c48')
-        caja(d, w - 13, y0 + 2, w - 12, y1 - 2, '#d85c48')
-    for k in range(5):                                                 # rayones y abolladuras
-        x0, y0 = 16 + k * 13, 104 + (k * 17) % 36
-        linea(d, x0, y0, x0 + 7, y0 + 5, '#7c2529')
-        linea(d, x0, y0 + 1, x0 + 7, y0 + 6, '#e07a5c')
-    # Ventana con barrotes
-    caja(d, 16, 14, w - 17, 64, '#3a3442')
-    caja(d, 17, 15, w - 18, 15, '#857d93')
-    d.rectangle((20, 18, w - 21, 60), fill=(0, 0, 0, 0))
-    for k in range(5):
-        bx = 27 + k * 9
-        caja(d, bx, 16, bx + 2, 62, '#4b4456')
-        caja(d, bx, 16, bx, 62, '#9a92a8')
-    caja(d, 18, 38, w - 19, 40, '#4b4456')
-    caja(d, 18, 38, w - 19, 38, '#9a92a8')
-    # Tranca y picaporte
-    caja(d, 4, 77, w - 5, 88, '#4a4554')
-    caja(d, 4, 77, w - 5, 78, '#a9a2b6')
-    caja(d, 4, 87, w - 5, 88, '#25212c')
-    for bx in (8, w - 20):
-        caja(d, bx, 74, bx + 11, 91, '#2f2a37')
-        caja(d, bx, 74, bx + 11, 75, '#7d7590')
-        for q in (77, 87):
-            caja(d, bx + 2, q, bx + 3, q + 1, '#b9b2c6')
-            caja(d, bx + 8, q, bx + 9, q + 1, '#b9b2c6')
-    caja(d, w // 2 - 11, 79, w // 2 + 10, 86, '#e2b13a')
-    for k in range(4):
-        poli(d, [(w // 2 - 11 + k * 6, 86), (w // 2 - 8 + k * 6, 79), (w // 2 - 6 + k * 6, 79), (w // 2 - 9 + k * 6, 86)], '#231d26')
-    for bx in (4, w - 6):
-        for q in range(6, h - 6, 24):
-            caja(d, bx, q, bx + 1, q + 1, '#e58c6c')
-            d.point((bx + 1, q + 2), fill=(*rgb('#5e1b24'), 255))
-    return im
+    claro, medio, oscuro, canto = '#cdc2ab', '#a2967f', '#8a7e69', '#332b28'   # chapa clara
+    acero, acero2, acero3 = '#6c6153', '#5a4f44', '#3f362f'                    # chapa de debajo
+    rojo, rojo2, rojo3 = '#b23c2b', '#cb553b', '#8f2f25'
+    y, x = np.mgrid[0:h, 0:w]
+    mugre, vetas = ruido(20, 30, 17, 4, w, h), ruido(16, 3, 23, 3, w, h)
 
+    def zona(mascara, color):
+        arr = np.array(im)
+        arr[mascara] = (*rgb(color), 255)
+        im.paste(Image.fromarray(arr))
+
+    def remache(px, py):
+        d.point((px, py), fill=(*rgb('#efe8d8'), 255))
+        d.point((px, py + 1), fill=(*rgb('#5b5246'), 255))
+
+    def plancha(x0, y0, x1, y1, semilla, orilla=3, borde=True):
+        """Chapa de acero con la pintura roja a brochazos: por las orillas ya no queda."""
+        caja(d, x0, y0, x1, y1, acero)
+        dentro = (x >= x0) & (x <= x1) & (y >= y0) & (y <= y1)
+        zona(dentro & (mugre > .62), acero2)
+        borde_x = np.minimum(x - x0, x1 - x) + (ruido(60, 2, semilla, 2, w, h) - .5) * 14      # brochazos que se acaban
+        borde_y = np.minimum(y - y0, y1 - y) + (ruido(9, 3, semilla + 1, 2, w, h) - .5) * 3
+        pintura = dentro & (borde_x > orilla) & (borde_y > 1.4) & (vetas < .74)
+        zona(pintura, rojo)
+        zona(pintura & (ruido(14, 2, semilla + 2, 2, w, h) > .7), rojo3)
+        zona(pintura & (ruido(12, 2, semilla + 3, 2, w, h) > .72), rojo2)
+        if borde:
+            caja(d, x0, y1, x1, y1, acero3)
+            caja(d, x0, y0, x1, y0, '#8b7f6d')
+
+    def tira(x0, y0, x1, y1, cada=0, desde=3):
+        """Liston de chapa clara: luz arriba y a la izquierda, canto oscuro abajo y a la derecha."""
+        caja(d, x0, y0, x1, y1, medio)
+        dentro = (x >= x0) & (x <= x1) & (y >= y0) & (y <= y1)
+        zona(dentro & (mugre > .6), oscuro)
+        caja(d, x0, y0, x1, y0, claro)
+        caja(d, x0, y0, x0, y1, claro)
+        caja(d, x0, y1, x1, y1, '#6b6153')
+        caja(d, x1, y0, x1, y1, '#6b6153')
+        if cada and x1 - x0 > y1 - y0:
+            for px in range(x0 + desde, x1 - 1, cada):
+                remache(px, (y0 + y1) // 2)
+        elif cada:
+            for py in range(y0 + desde, y1 - 1, cada):
+                remache((x0 + x1) // 2, py)
+
+    def torcida(x0, y0, x1, y1, grueso):
+        """Refuerzo en diagonal, con un remache en cada punta."""
+        largo = math.hypot(x1 - x0, y1 - y0)
+        ux, uy = (x1 - x0) / largo, (y1 - y0) / largo
+        s = (x - x0) * ux + (y - y0) * uy
+        lado = -(x - x0) * uy + (y - y0) * ux
+        dentro = (s >= 0) & (s <= largo) & (np.abs(lado) <= grueso / 2)
+        zona((s >= -1) & (s <= largo + 1) & (np.abs(lado - .6) <= grueso / 2 + 1), canto)
+        zona(dentro, medio)
+        zona(dentro & (mugre > .6), oscuro)
+        zona(dentro & (lado < -grueso / 2 + 1.2), claro)
+        for q in (2, largo - 2):
+            remache(round(x0 + ux * q), round(y0 + uy * q))
+
+    d = pincel(im)
+    caja(d, 0, 0, w - 1, h - 1, acero3)
+    # Franja de peligro, sucia
+    caja(d, 9, 9, 83, 19, '#d9a834')
+    zona((x >= 9) & (x <= 83) & (y >= 9) & (y <= 19) & ((x + y) % 14 < 7), '#262026')
+    zona((x >= 9) & (x <= 83) & (y >= 9) & (y <= 19) & (vetas > .7), '#a8822f')
+    caja(d, 9, 9, 83, 9, '#2f2823')
+    caja(d, 9, 19, 83, 19, '#2f2823')
+    # Planchas: a los lados de la ventana, encima, debajo y las cuatro de abajo
+    plancha(10, 25, 19, 88, 3, 2)
+    plancha(76, 21, 83, 88, 5, 1)
+    plancha(20, 21, 75, 35, 7)
+    plancha(20, 79, 75, 90, 9)
+    plancha(10, 91, 83, 109, 11)
+    plancha(10, 110, 83, 118, 13, 9)
+    plancha(10, 119, 83, 130, 15)
+    plancha(10, 131, 83, 144, 17)
+    plancha(10, 145, 83, 155, 19)
+    for py, desde in ((121, 16), (142, 13), (147, 17)):               # remaches de las planchas
+        for px in range(desde, 82, 13):
+            remache(px, py)
+    for x0, y0, x1, y1 in ((10, 24, 19, 88), (20, 20, 75, 90)):      # la moldura clara de alrededor
+        d.rectangle((x0, y0, x1, y1), outline=(*rgb('#c9c0ac'), 255))
+    for px in range(24, 74, 8):
+        remache(px, 23)
+        remache(px, 87)
+    # Ventana con barrotes; uno se rompio y lo cambiaron por un liston doblado
+    caja(d, 21, 34, 74, 80, '#3b332d')
+    caja(d, 21, 34, 74, 34, claro)
+    caja(d, 21, 80, 74, 80, claro)
+    d.rectangle((23, 36, 72, 78), fill=(0, 0, 0, 0))
+    for bx in (25, 33, 42, 60, 69):
+        caja(d, bx, 35, bx + 3, 79, medio)
+        caja(d, bx, 35, bx, 79, claro)
+        caja(d, bx + 2, 35, bx + 2, 79, oscuro)
+        caja(d, bx + 3, 35, bx + 3, 79, '#4f463c')
+        zona((x >= bx) & (x <= bx + 2) & (y >= 35) & (y <= 79) & (ruido(3, 7, bx, 2, w, h) > .74), '#74664f')
+    tira(12, 55, 78, 57)
+    d.line((12, 58, 78, 58), fill=(*rgb(canto), 255))
+    d.rectangle((23, 58, 24, 58), fill=(0, 0, 0, 0))
+    for py in range(31, 84):                                          # el liston doblado
+        bx = 50 + round(2.4 * math.sin((py - 31) / 17)) + (1 if py > 60 else 0)
+        caja(d, bx - 1, py, bx + 4, py, canto)
+        caja(d, bx, py, bx + 3, py, medio)
+        d.point((bx, py), fill=(*rgb(claro), 255))
+        d.point((bx + 3, py), fill=(*rgb(oscuro), 255))
+    remache(52, 33)
+    remache(52, 81)
+    # Marco de la hoja
+    tira(0, 0, 9, h - 1, 13, 6)
+    tira(83, 0, 92, h - 1, 13, 8)
+    caja(d, 0, 0, w - 1, 8, '#6a5f50')
+    zona((y <= 8) & (mugre > .6), '#5c5145')
+    caja(d, 0, 0, w - 1, 0, '#94876f')
+    caja(d, 0, 8, w - 1, 8, '#2f2823')
+    tira(1, 1, 29, 6, 8, 4)
+    for px in (40, 52):
+        remache(px, 4)
+    tira(0, 156, w - 1, h - 1, 11, 5)
+    # Listones de abajo y grapas del costado
+    tira(3, 106, 89, 111, 14, 5)
+    tira(3, 128, 91, 133, 14, 5)
+    for gy in (43, 53, 69, 114):
+        tira(3, gy, 16, gy + 3)
+        remache(6, gy + 1)
+        remache(13, gy + 1)
+    # Refuerzos torcidos
+    torcida(9, 40, 30, 33, 4)
+    torcida(58, 31, 82, 41, 4)
+    torcida(63, 3, 90, 24, 6)
+    torcida(68, 159, 88, 149, 5)
+    # Letrero EXIT: estarcido, algo torcido
+    letrero = Image.new('RGBA', (29, 13), (*rgb('#ddd3bd'), 255))
+    q = pincel(letrero)
+    caja(q, 1, 1, 27, 11, '#a8301f')
+    lx = 3
+    for letra in ('11111 11000 11000 11110 11000 11000 11111', '11011 11011 01110 00100 01110 11011 11011', '1111 0110 0110 0110 0110 0110 1111',
+                  '111111 001100 001100 001100 001100 001100 001100'):
+        filas = letra.split()
+        for fy, fila in enumerate(filas):
+            for fx, c in enumerate(fila):
+                if c == '1':
+                    q.point((lx + fx, 3 + fy), fill=(*rgb('#efe7d3'), 255))
+        lx += len(filas[0]) + 1
+    for col in range(29):
+        im.alpha_composite(letrero.crop((col, 0, col + 1, 13)), (32 + col, 92 - (col + 5) // 13))
+    # La tranca, con sus dos agarres
+    d = pincel(im)
+    caja(d, 0, 84, w - 1, 90, canto)
+    tira(0, 84, w - 1, 88)
+    for bx in (13, 73):
+        caja(d, bx - 1, 78, bx + 7, 98, canto)
+        tira(bx, 78, bx + 5, 96)
+        remache(bx + 2, 80)
+        remache(bx + 2, 93)
+    return im
 
 
 # ---------- Lo que cruza los escenarios ----------
