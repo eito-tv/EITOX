@@ -15,6 +15,15 @@ Aquí quedan las dos últimas semanas. Las entradas anteriores están, sin cambi
 
 ---
 
+## 2026-12-28 — Las redes en su propio botón y «Pray for Death» dos veces
+Claude Code (Opus 5.6) para Eito · feat/redes-y-musica
+- Botón «Sigue a Eito», largo y con arcoíris, encima de «Listo para jugar». Sale del pie del menú (DU35).
+- Redes de Eito: a las cinco que había se suman Instagram, GitHub, Spotify, Xbox y su página. «Inicio» conserva las cinco primeras, que son las que caben.
+- «Califica nuestra app»: tarjeta «Sigue a Juan», debajo de la de Eito, con GitHub, Instagram y TikTok.
+- «Pray for Death» suena dos veces al abrir y después siguen las del menú, como antes. «Repetir» sigue igual.
+- El adorno del menú (faroles, radar…) necesita ahora unos 45 px más de ventana para salir. Las capturas de la portada pasan a 1280x800.
+- Validación: `build.ps1` con 824/824 pruebas e instalador creado. El orden de la música, con el reproductor real y canciones mudas de prueba: dos vueltas y luego las del menú; con «Repetir», siempre la del refugio. Capturas revisadas a 1280x800, 1600x900 y 1024x600. Sin probar: escucharlo con las canciones del juego y pulsar cada enlace desde la app (los nuevos y los de Juan responden desde fuera).
+
 ## 2026-12-28 — La puerta del refugio, como la del juego
 Claude Code (Opus 5.6) para Eito · fix/barra-instalador
 - Puerta redibujada desde cero para que se reconozca la de Left 4 Dead 2: planchas remachadas con la pintura roja gastada, franja de peligro, ventana con barrotes y un listón doblado, refuerzos torcidos, tranca y letrero EXIT. No lleva texturas de Valve ni de mods.

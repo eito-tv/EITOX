@@ -29,6 +29,8 @@ public class PublicLinkTests
     [InlineData("https://www.twitch.tv/eito_ttv/", "@eito_ttv")]
     [InlineData("https://x.com/Lixy_TTV", "@Lixy_TTV")]
     [InlineData("https://discord.gg/ReUtMYvgrx", "Entra a mi servidor")] // an invitation is not a name
+    [InlineData("https://open.spotify.com/user/mwsxfj27v8s7nly1zycgg9m4a", "Mi música")] // nor is a code
+    [InlineData("https://www.xbox.com/play/user/Eito%20TTV", "Eito TTV")] // its own name there has no @
     [InlineData("https://eito.example", "eito.example")]
     public void AProfileIsShownByItsName(string url, string expected) => Assert.Equal(expected, PublicLink.Handle(url));
 

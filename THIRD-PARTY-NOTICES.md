@@ -44,8 +44,9 @@ aplicación, en la carpeta `licencias`.
 ### Simple Icons 16.41.0 (íconos de redes sociales)
 - https://simpleicons.org — https://github.com/simple-icons/simple-icons
 - Licencia: CC0 1.0 (dominio público). Las marcas siguen siendo de sus dueños: ver «Marcas».
-- Uso: los íconos de YouTube, Twitch, TikTok, X, Discord, GitHub e Instagram junto a los enlaces a los perfiles
-  (`Infrastructure/Branding.cs`, `SocialIcons`).
+- Uso: los íconos de YouTube, Twitch, TikTok, X, Discord, GitHub, Instagram, Spotify y Xbox junto a los enlaces a los
+  perfiles (`Infrastructure/Branding.cs`, `SocialIcons`). El de Xbox es de la versión 12.4.0, también CC0: las siguientes ya
+  no lo traen. El de «Mi página» es un dibujo propio.
 
 ### Rubik y Silkscreen (fuentes)
 - Rubik: Copyright 2015 The Rubik Project Authors (https://github.com/googlefonts/rubik).
@@ -90,5 +91,5 @@ proyecto independiente y no es un producto oficial de Valve ni de Turtle Rock St
 Los sonidos y la música que se oyen en EITOX son del juego: se reproducen desde tu propia instalación de Left 4 Dead 2.
 EITOX no los incluye, no los copia y no los distribuye.
 
-YouTube, Twitch, TikTok, X, Discord, GitHub e Instagram son marcas de sus respectivos dueños. Sus íconos solo se usan
+YouTube, Twitch, TikTok, X, Discord, GitHub, Instagram, Spotify y Xbox son marcas de sus respectivos dueños. Sus íconos solo se usan
 para enlazar a los perfiles del equipo; no implican patrocinio ni relación con EITOX.

@@ -17,6 +17,9 @@ public static class MenuMusic
     /// <summary>«Pray for Death», <c>Event.CheckPointBaseLoop_*</c>: the same in the five campaigns (hallazgos.md, H23).</summary>
     private const string SafeRoom = "music/cpmusic/prayfordeath.wav";
 
+    /// <summary>Times that the welcome sounds before the songs of the menu.</summary>
+    private const int WelcomeTimes = 2;
+
     private static readonly string[] Campaigns = ["Dead Center", "Dark Carnival", "Swamp Fever", "Hard Rain", "The Parish"];
 
     /// <summary>
@@ -38,9 +41,12 @@ public static class MenuMusic
             .DistinctBy(s => s.Id)];
     }
 
-    /// <summary>What the game plays in the safe room where a chapter begins: it receives the player once, when EITOX opens.</summary>
+    /// <summary>What the game plays in the safe room where a chapter begins: it receives the player when EITOX opens.</summary>
     public static GameSong? Welcome(string? gameRoot) =>
         !string.IsNullOrEmpty(gameRoot) && GameSounds.FindFile(gameRoot, SafeRoom) is { } file ? new GameSong(file, "la del refugio al empezar un capítulo") : null;
+
+    /// <summary>The welcome has ended and it has been <paramref name="heard"/> so many times: whether it sounds again.</summary>
+    public static bool WelcomeAgain(int heard, bool always) => always || heard < WelcomeTimes;
 
     /// <summary>The song of a campaign (1-5), for the scene of the home page; null when this game does not have it.</summary>
     public static GameSong? For(IReadOnlyList<GameSong> songs, int number)

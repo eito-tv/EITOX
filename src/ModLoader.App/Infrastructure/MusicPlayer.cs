@@ -11,8 +11,8 @@ using ModLoader.Services.Sounds;
 namespace ModLoader.App.Infrastructure;
 
 /// <summary>
-/// The music of the game behind EITOX, from the moment the window appears. First, once, the one of the safe room
-/// (<see cref="MenuMusic.Welcome"/>), or always if Ajustes says so; when it ends, each scene of the home page brings its own
+/// The music of the game behind EITOX, from the moment the window appears. First, twice, the one of the
+/// safe room (<see cref="MenuMusic.Welcome"/>), or always if Ajustes says so; then each scene of the home page brings its own
 /// (<see cref="Follow"/>): the song of the menu of its campaign (<see cref="MenuMusic"/>). It is softer until the door of the
 /// beginning opens. It goes quiet by itself while the game is open and, unless Ajustes says otherwise, while the player is in
 /// another window; then it goes on from the same place. It never outlives the window. Only from the UI thread.
@@ -36,7 +36,7 @@ public sealed partial class MusicPlayer : ObservableObject
     private AppState? _state;
     private IReadOnlyList<GameSong> _songs = [];
     private GameSong? _current, _next, _welcome;
-    private int _campaign;
+    private int _campaign, _welcomes;
     private double _level, _room = BehindTheDoor;
     private long _lastStep;
     private int _search, _opening;
@@ -180,11 +180,15 @@ public sealed partial class MusicPlayer : ObservableObject
 
     private void Finished()
     {
-        if (IsWelcome(_current) && Repeats)
+        if (IsWelcome(_current) && MenuMusic.WelcomeAgain(++_welcomes, Repeats))
         {
             _player.Position = TimeSpan.Zero; // made by the game to go round: it is not even noticed
             _player.Play();
-            Relay?.Invoke();
+            if (Repeats)
+            {
+                Relay?.Invoke(); // no other song will come: the scene changes with each round
+            }
+
             return;
         }
 

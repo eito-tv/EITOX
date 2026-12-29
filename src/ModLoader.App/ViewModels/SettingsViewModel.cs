@@ -153,7 +153,7 @@ public sealed partial class SettingsViewModel : PageViewModel
         Player.Update();
     }
 
-    /// <summary>«Pray for Death» over and over, instead of once before the songs of the menu.</summary>
+    /// <summary>«Pray for Death» over and over, instead of twice before the songs of the menu.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanSkipSong))]
     private bool _repeatWelcome;

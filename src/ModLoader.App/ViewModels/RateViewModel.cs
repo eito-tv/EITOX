@@ -73,6 +73,9 @@ public sealed partial class RateViewModel(AppState state) : PageViewModel(state)
 
     public IReadOnlyList<SocialLink> Socials => SocialLink.Eitos;
 
+    /// <summary>Juan's, under Eito's: the second of the team.</summary>
+    public IReadOnlyList<SocialLink> JuanSocials => TeamMember.All[1].Links;
+
     [RelayCommand]
     private void OpenSocial(SocialLink link) => Guard(() => Branding.Open(link?.Url));
 

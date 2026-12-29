@@ -61,6 +61,9 @@ public sealed record SocialLink(string Name, string Url)
     /// <summary>The profiles of Eito, for the pages that show them.</summary>
     public static IReadOnlyList<SocialLink> Eitos { get; } = [.. Branding.UsableSocials.Select(s => new SocialLink(s.Name, s.Url))];
 
+    /// <summary>The ones that fit at the foot of «Inicio»; the rest, on his page.</summary>
+    public static IReadOnlyList<SocialLink> Main { get; } = [.. Eitos.Take(5)];
+
     public Geometry? Icon { get; } = SocialIcons.Icon(Name);
     public Brush? Brand { get; } = SocialIcons.Brand(Name);
     public string Handle { get; } = PublicLink.Handle(Url);
@@ -91,7 +94,7 @@ public sealed partial class HomeViewModel : PageViewModel
     public override string Glyph => "\uE80F";
     public override string Sprite => "menu/inicio";
 
-    public IReadOnlyList<SocialLink> Socials => SocialLink.Eitos;
+    public IReadOnlyList<SocialLink> Socials => SocialLink.Main;
 
     /// <summary>The place behind the page, and its song.</summary>
     public SceneChoice Scenes { get; }
