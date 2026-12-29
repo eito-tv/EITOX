@@ -15,6 +15,15 @@ Aquí quedan las dos últimas semanas. Las entradas anteriores están, sin cambi
 
 ---
 
+## 2026-12-28 — The Parish de entrada, fondo a elegir y «Pray for Death» en bucle
+Claude Code (Opus 5.6) para Eito · feat/refugio-animado (PR 94, en borrador) · varios commits
+- Inicio abre siempre con The Parish y sigue en orden fijo (DU33). En «Ajustes › Pantalla» se elige con qué fondo abre, cada cuánto cambia o si se queda uno; «Como viene» lo deja como al principio.
+- «Ajustes › Sonido»: interruptor para repetir «Pray for Death». Apagado, suena una vez y siguen las del menú.
+- Las secciones de Ajustes llevan ícono. «Califica nuestra app» muestra las redes de Eito.
+- Validación: `dotnet test` 800/800. En la app abierta, con datos y juego de prueba: la canción se repite, al apagarlo termina y sigue la del menú; elegir fondo se ve y se guarda al momento.
+- Incluye `main` hasta el PR 95 (no perder el borrador de Sprays al guardar).
+- Pendiente: escuchar si se nota la unión al repetirse la canción.
+
 ## 2026-12-28 — «Menú del juego», «Califica nuestra app» y saltar la intro
 Claude Code (Opus 5.6) para Eito · feat/refugio-animado (PR 94, en borrador) · varios commits
 - «Fondos» pasa a ser «Menú del juego» (DU29): fondo, imagen al abrir, íconos, canción y sonidos. Los huecos vacíos enseñan el original y los pasos. Avisa si un mod suelto cambia lo mismo.

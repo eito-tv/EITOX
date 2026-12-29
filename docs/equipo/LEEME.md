@@ -44,6 +44,7 @@ Rutas dentro de `src/ModLoader.App/` salvo que se diga otra cosa:
 | Sprays | `Views/SprayCreatorPage.xaml`, `ViewModels/SprayCreatorViewModel.cs` |
 | Menú del juego (fondo, al abrir, íconos, música y sonidos) | `Views/BackgroundsPage.xaml`, `ViewModels/BackgroundsViewModel.cs` y `BackgroundsViewModel.Look.cs`, `MenuPartViewModel.cs`, `BackgroundSlotViewModel.cs`, `MenuIconItemViewModel.cs` |
 | Página de Eito | `Views/EitoPage.xaml`, `EitoViewModel` en `ViewModels/HomeViewModel.cs`; los enlaces, en `Infrastructure/Branding.cs` |
+| Fondos de Inicio | orden en `Infrastructure/Scenes/LivingScene.cs` (`LivingScenes`); cuál sigue, en `src/ModLoader.Services/Home/SceneOrder.cs` (con pruebas) |
 | Califica nuestra app | `Views/RatePage.xaml`, `ViewModels/RateViewModel.cs`; la cuenta de estrellas, en `src/ModLoader.Services/ProjectStars.cs` (con pruebas) |
 | Personalizar | `Views/ToolsPage.xaml`, `ViewModels/ToolsViewModel.cs`, `ToolModules.cs` |
 | Reparar | `Views/Pages.xaml`; `ViewModels/RepairViewModel.cs` (las pestañas), `GameViewModel.cs` (Revisión, y Copias y papelera), `Shell.cs` (Historial) |
