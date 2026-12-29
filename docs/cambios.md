@@ -21,8 +21,9 @@ Claude Code (Opus 5.6) para Juan · feat/actualizaciones
 - `publicar.ps1`: prueba, compila, firma y deja la release en borrador. Nadie la recibe hasta pulsar «Publish release».
 - Instalador: desinstalar en silencio ya no borra los datos del jugador.
 - Anuncio de Discord y guía rápida de la 0.6.0.
-- Validación: `dotnet test` 817/817. Con dos versiones de ensayo instaladas (otra identidad, clave de prueba y servidor local): actualizar, cancelar, «Más tarde» y un instalador alterado, que se rechaza.
-- Pendiente: crear la clave (`publicar.ps1 -CrearClave`) y subir la pública antes de publicar; probar la descarga desde GitHub y la instalación «para todos los usuarios».
+- Validación: `dotnet test` 818/818. Con dos versiones de ensayo instaladas (otra identidad, clave de prueba y servidor local): actualizar, cancelar, «Más tarde» y un instalador alterado, que se rechaza.
+- La clave de firma está creada: la pública, en `src/ModLoader.Services/clave-publica.txt`; la privada, solo en el PC de Juan. Publica quien la tenga.
+- Pendiente: probar la descarga desde GitHub y la instalación «para todos los usuarios».
 
 ## 2026-12-28 — Versión 0.6.0, la primera oficial
 Claude Code (Opus 5.6) para Juan · chore/version-0.6.0 (sobre feat/refugio-animado)

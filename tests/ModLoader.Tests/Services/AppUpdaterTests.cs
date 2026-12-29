@@ -145,6 +145,12 @@ public sealed class AppUpdaterTests : IDisposable
         Assert.Equal(expected, AppUpdater.IsOffered(beta, _dir.Path, key));
     }
 
+    [Fact]
+    public void PublicKey_is_in_the_build()
+    {
+        Assert.Equal(32, Convert.FromBase64String(AppUpdater.PublicKey).Length); // without it no version would ever be offered
+    }
+
     private AppUpdater Create(string installed) =>
         new(_root + "appcast.xml", Convert.ToBase64String(_publicKey), installed, new AppDataPaths(_dir.Combine("data")), _log);
 
