@@ -10,15 +10,57 @@
 </p>
 
 <p align="center">
-  <a href="#así-se-ve">Así se ve</a> &nbsp;|&nbsp;
-  <a href="#tu-juego-está-a-salvo">Tu juego está a salvo</a> &nbsp;|&nbsp;
-  <a href="docs/versiones-anteriores.md">Versiones anteriores</a> &nbsp;|&nbsp;
-  <a href="https://discord.gg/ReUtMYvgrx">Discord</a>
+  <a href="https://github.com/eito-tv/EITOX/releases/latest"><img src="docs/portada/boton-descargar.gif" width="312" alt="Descargar EITOX"></a>
 </p>
 
-> **[Descarga EITOX](https://github.com/eito-tv/EITOX/releases/latest)** para Windows 10 u 11: baja el archivo
-> `EITOX-Setup` y ábrelo. Si Windows dice «Windows protegió su PC», es porque el instalador aún no lleva firma de Windows:
-> pulsa «Más información» y «Ejecutar de todas formas». Después, EITOX te avisa cuando hay una versión nueva.
+<p align="center">
+  <a href="https://eito-tv.github.io/eitox/"><img src="docs/portada/boton-pagina.png" width="208" alt="Ver la página de EITOX"></a>
+  &nbsp;
+  <a href="https://discord.gg/ReUtMYvgrx"><img src="docs/portada/boton-discord.png" width="144" alt="Entrar al Discord"></a>
+</p>
+
+<p align="center">
+  Para Windows 10 y 11, con Left 4 Dead 2 en Steam.<br>
+  <a href="#instalar">Instalar</a> &nbsp;|&nbsp;
+  <a href="#así-se-ve">Así se ve</a> &nbsp;|&nbsp;
+  <a href="#tu-juego-está-a-salvo">Tu juego está a salvo</a> &nbsp;|&nbsp;
+  <a href="#quién-lo-hace">Quién lo hace</a> &nbsp;|&nbsp;
+  <a href="docs/versiones-anteriores.md">Versiones anteriores</a>
+</p>
+
+<img src="docs/portada/separador-paquetes.gif" width="100%" alt="">
+
+## Instalar
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>1. Descárgalo</h3>
+      Entra en la <a href="https://github.com/eito-tv/EITOX/releases/latest">última versión</a>, baja hasta «Assets» y pulsa
+      el archivo que empieza por <b>EITOX-Setup</b>. Queda en tu carpeta Descargas.
+      <br><br>
+      Es gratis y no pide cuenta. No hace falta instalar .NET ni las Authoring Tools: solo Windows 10 (1809 o posterior) u 11
+      de 64 bits.
+      <br><br>
+      <a href="https://github.com/eito-tv/EITOX/releases/latest"><img src="docs/portada/boton-descargar.gif" width="260" alt="Descargar EITOX"></a>
+    </td>
+    <td width="50%" valign="top">
+      <h3>2. Pasa el aviso azul</h3>
+      Sale porque el instalador aún no lleva firma de Windows. Pulsa «Más información» y «Ejecutar de todas formas».
+      <br><br><img src="docs/portada/aviso-azul.png" alt="Dibujo del aviso de Windows: primero «Más información» y después «Ejecutar de todas formas»">
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2" valign="top">
+      <h3>3. Pulsa «Instalar»</h3>
+      Si te pregunta para quién es, elige «Solo para mí». Se abre la puerta del refugio y EITOX encuentra tu juego. Cuando haya
+      una versión nueva, te avisa y se actualiza con un clic.
+      <br><br><img src="docs/portada/instalador.gif" width="100%" alt="El instalador de EITOX: a la izquierda el botón Instalar y a la derecha la puerta del refugio, que se abre">
+    </td>
+  </tr>
+</table>
+
+<img src="docs/portada/separador-fondos.gif" width="100%" alt="">
 
 ## Así se ve
 
@@ -96,6 +138,8 @@ tú eliges cuál sale y cada cuánto cambia.
 
 ¿Cómo era antes? Está en [versiones anteriores](docs/versiones-anteriores.md).
 
+<img src="docs/portada/separador-reparar.gif" width="100%" alt="">
+
 ## Tu juego está a salvo
 
 1. Antes de cambiar un archivo del juego, EITOX guarda una copia y comprueba que sea idéntica.
@@ -106,14 +150,20 @@ tú eliges cuál sale y cada cuánto cambia.
    están permitidos, con un aviso de que algunos servidores o ligas pueden no aceptarlos
    ([por qué](docs/adr/0004-vision-de-infectado-y-null-movement.md)).
 
-## <img src="docs/portada/estrella.gif" width="32" alt=""> Quién lo hace
+<img src="docs/portada/separador-ajustes.gif" width="100%" alt="">
+
+## Quién lo hace
 
 EITOX lo crea **Eito** y lo desarrolla junto con **Juan Manuel Velasco Duque**.
 
 - Eito: [YouTube](https://www.youtube.com/@eito_ttv), [Twitch](https://www.twitch.tv/eito_ttv), [TikTok](https://www.tiktok.com/@eito_mvp), [X](https://x.com/Lixy_TTV), [Discord](https://discord.gg/ReUtMYvgrx), [Instagram](https://www.instagram.com/edwin_eito) y todo lo demás en [su página](https://eito-tv.github.io)
 - Juan: [GitHub](https://github.com/JuanVelasco-tsx), [Instagram](https://www.instagram.com/juanvelasco.tsx) y [TikTok](https://www.tiktok.com/@juanvelasco.tsx)
 
+<img src="docs/portada/estrella.gif" width="24" alt=""> ¿Te sirve? Deja una estrella arriba a la derecha: ayuda a que más gente lo encuentre.
+
 ¿Encontraste un fallo o tienes una idea? Escríbela en [Issues](https://github.com/eito-tv/EITOX/issues) o cuéntala en Discord.
+
+<img src="docs/portada/pie.gif" width="100%" alt="Los supervivientes y los infectados de EITOX, en pixel art y con contornos arcoíris, en la feria de Dark Carnival">
 
 EITOX es un proyecto independiente: no es un producto oficial de Valve ni de Turtle Rock Studios, ni está patrocinado por
 ellos, y no incluye ningún archivo del juego. Las miniaturas de mods que salen en las capturas son de sus autores en Steam
