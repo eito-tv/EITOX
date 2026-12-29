@@ -53,17 +53,17 @@
                 <!-- Where to follow him, and the rest of the team, small and below: this page stays Eito's (DU24). Full credits on Feedback. -->
                 <Border Grid.Row="1" Background="{StaticResource OverScene}" BorderBrush="{StaticResource Border}" BorderThickness="2" inf:Pixel.Cut="2" Margin="24,0,24,20" Padding="16,16,16,14" inf:Motion.Arrive="2">
                     <StackPanel>
-                        <DockPanel Margin="5,0,5,14">
+                        <DockPanel Margin="5,0,5,9">
                             <Button DockPanel.Dock="Right" Style="{StaticResource Primary}" Content="Apoyar proyecto" Margin="16,0,0,0" Command="{Binding DonateCommand}" Visibility="{Binding CanDonate, Converter={StaticResource BoolVis}}"/>
                             <TextBlock Text="Sígueme" Style="{StaticResource Title}" VerticalAlignment="Center" Margin="0,0,20,0"/>
                             <TextBlock Text="Herramientas hechas para que cualquier jugador de Left 4 Dead 2 pueda personalizar su juego con seguridad." Style="{StaticResource Dim}" VerticalAlignment="Center"/>
                         </DockPanel>
                         <ItemsControl ItemsSource="{Binding Socials}" ItemTemplate="{StaticResource SocialCard}" Focusable="False">
                             <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate>
+                                <ItemsPanelTemplate><UniformGrid Columns="5"/></ItemsPanelTemplate>
                             </ItemsControl.ItemsPanel>
                         </ItemsControl>
-                        <ItemsControl ItemsSource="{Binding Collaborators}" Margin="5,14,5,0" Focusable="False">
+                        <ItemsControl ItemsSource="{Binding Collaborators}" Margin="5,9,5,0" Focusable="False">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate DataType="{x:Type vm:TeamMember}">
                                     <DockPanel>

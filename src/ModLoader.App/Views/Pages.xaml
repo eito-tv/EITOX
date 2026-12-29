@@ -306,7 +306,7 @@
                                                   Visibility="{Binding Player.HasWelcome, Converter={StaticResource BoolVis}}">
                                         <StackPanel>
                                             <TextBlock Text="Repetir «Pray for Death»"/>
-                                            <TextBlock Text="Suena siempre la del refugio. Apagado: suena una vez y siguen las del menú." Style="{StaticResource Dim}" Margin="0,2,0,0"/>
+                                            <TextBlock Text="Suena siempre la del refugio. Apagado: suena dos veces y siguen las del menú." Style="{StaticResource Dim}" Margin="0,2,0,0"/>
                                         </StackPanel>
                                     </ToggleButton>
                                     <ToggleButton Style="{StaticResource ToggleSwitch}" IsChecked="{Binding MusicInBackground}" AutomationProperties.Name="Que siga sonando aunque minimices EITOX" Margin="0,14,0,0">

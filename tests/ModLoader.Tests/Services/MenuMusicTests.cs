@@ -192,6 +192,14 @@ public sealed class MenuMusicTests : IDisposable
         Assert.Equal(songs[0], GameMusic.Next([songs[0]], songs[0], random));
     }
 
+    [Theory]
+    [InlineData(1, false, true)] // it has just ended for the first time: once more
+    [InlineData(2, false, false)] // and now the songs of the menu
+    [InlineData(2, true, true)]
+    [InlineData(50, true, true)]
+    public void TheWelcomeSoundsTwiceOrAlwaysIfThePlayerWants(int heard, bool always, bool again) =>
+        Assert.Equal(again, MenuMusic.WelcomeAgain(heard, always));
+
     [Fact]
     public void TheWelcomeIsTheMusicOfTheSafeRoomAndNeverOneOfTheRest()
     {

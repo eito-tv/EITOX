@@ -57,5 +57,5 @@ public class SceneOrderTests
     }
 
     [Fact]
-    public void PrayForDeathSoundsOnceUnlessThePlayerWantsItAlways() => Assert.False(new AppSettings().RepeatWelcome);
+    public void PrayForDeathDoesNotRepeatForeverUnlessThePlayerWantsIt() => Assert.False(new AppSettings().RepeatWelcome);
 }

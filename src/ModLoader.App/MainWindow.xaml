@@ -55,6 +55,48 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        <!-- Eito and his networks: long, over the game, with the rainbow of «Jugar» but dark, so «Jugar» stays the first. -->
+        <Style x:Key="EitoItem" TargetType="RadioButton">
+            <Setter Property="Height" Value="40"/>
+            <Setter Property="Margin" Value="0,0,0,6"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Foreground" Value="{StaticResource Text}"/>
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+            <Setter Property="inf:Sfx.Click" Value="Navigate"/>
+            <Setter Property="inf:Sfx.Hover" Value="True"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Grid Background="Transparent">
+                            <inf:RainbowEdge x:Name="Edge" inf:Pixel.Cut="2"/>
+                            <Border x:Name="Bd" Margin="4" Background="{StaticResource Surface2}">
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}"/>
+                            </Border>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource Surface3}"/>
+                                <Setter TargetName="Edge" Property="Running" Value="True"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource Surface3}"/>
+                                <Setter Property="Foreground" Value="{StaticResource Accent}"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Edge" Property="Running" Value="True"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <!-- As tall as one of the small ones: all of them fit in the smallest window. -->
+                <DataTrigger Binding="{Binding DataContext.IsRailNarrow, RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
+                    <Setter Property="Height" Value="36"/>
+                    <Setter Property="Margin" Value="0,0,0,4"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
         <Style x:Key="FootToggle" TargetType="ToggleButton">
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Margin" Value="2"/>
@@ -195,10 +237,6 @@
                                      Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}">
                             <inf:PixelSprite Source="{Binding Sprite}" Pixel="1.5" Playing="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=RadioButton}}"/>
                         </RadioButton>
-                        <RadioButton Style="{StaticResource FootItem}" GroupName="nav" DataContext="{Binding Eito}" Loaded="NavItem_Loaded" ToolTip="Eito, creador de EITOX" AutomationProperties.Name="Eito"
-                                     Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}">
-                            <Image Source="{StaticResource LogoImage}" Width="24" Height="24" RenderOptions.BitmapScalingMode="HighQuality"/>
-                        </RadioButton>
                         <!-- The note while it is quiet; bars that move while it sounds. -->
                         <ToggleButton IsChecked="{Binding Settings.MusicOn}" AutomationProperties.Name="Música">
                             <ToggleButton.Style>
@@ -256,8 +294,18 @@
                                Margin="12,6,12,0" Style="{StaticResource WideText}"/>
                 </StackPanel>
 
-                <!-- The game: how it is and the button to play -->
+                <!-- Eito and his networks, then the game: how it is and the button to play -->
                 <StackPanel DockPanel.Dock="Bottom" Margin="8,6,4,8">
+                    <RadioButton Style="{StaticResource EitoItem}" GroupName="nav" DataContext="{Binding Eito}" Loaded="NavItem_Loaded"
+                                 ToolTip="Eito, creador de EITOX, y todas sus redes" AutomationProperties.Name="Sigue a Eito"
+                                 Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}">
+                        <StackPanel Orientation="Horizontal">
+                            <Image Source="{StaticResource LogoImage}" Width="26" Height="26" RenderOptions.BitmapScalingMode="HighQuality"/>
+                            <TextBlock Text="Sigue a Eito" FontFamily="{StaticResource DisplayFont}" FontSize="{DynamicResource HeadSize}" TextOptions.TextRenderingMode="Aliased"
+                                       VerticalAlignment="Center" Margin="10,0,0,0"
+                                       Visibility="{Binding DataContext.IsRailNarrow, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource Vis}, ConverterParameter=invert}"/>
+                        </StackPanel>
+                    </RadioButton>
                     <Border Background="{StaticResource Surface2}" BorderBrush="{StaticResource Border}" BorderThickness="2" inf:Pixel.Cut="2" Padding="10"
                             ToolTip="{Binding State.GameSourceText}" Style="{StaticResource WideOnly}">
                         <StackPanel>

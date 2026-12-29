@@ -81,7 +81,7 @@ public sealed class AppSettings
     /// <summary>The music goes on with EITOX minimized or behind another window (never with the game open).</summary>
     public bool MusicInBackground { get; set; }
 
-    /// <summary>The music of the safe room (<see cref="Sounds.MenuMusic.Welcome"/>) over and over, instead of once before the others.</summary>
+    /// <summary>The music of the safe room (<see cref="Sounds.MenuMusic.Welcome"/>) over and over, instead of twice before the others.</summary>
     public bool RepeatWelcome { get; set; }
 
     /// <summary>The scene of the home page the player keeps; null lets it change by itself.</summary>
