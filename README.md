@@ -16,9 +16,9 @@
   <a href="https://discord.gg/ReUtMYvgrx">Discord</a>
 </p>
 
-> **Descarga:** el instalador está en [Releases](https://github.com/eito-tv/EITOX/releases), para Windows 10 u 11. Si no ves
-> ninguno, la 0.6.0 está a punto de salir: deja tu estrella o entra al [Discord](https://discord.gg/ReUtMYvgrx) para
-> enterarte.
+> **[Descarga EITOX](https://github.com/eito-tv/EITOX/releases/latest)** para Windows 10 u 11: baja el archivo
+> `EITOX-Setup` y ábrelo. Si Windows dice «Windows protegió su PC», es porque el instalador aún no lleva firma de Windows:
+> pulsa «Más información» y «Ejecutar de todas formas». Después, EITOX te avisa cuando hay una versión nueva.
 
 ## Así se ve
 

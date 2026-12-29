@@ -3,8 +3,9 @@
 *Actualizado: 2026-12-28*
 
 ## Última sesión
-- **2026-12-28 · Actualizaciones desde la aplicación** (rama `feat/actualizaciones`): EITOX avisa de las versiones nuevas de GitHub y se actualiza con un clic; `publicar.ps1` firma y deja la release en borrador. `dotnet test` 818/818 y ensayo real entre dos versiones. La clave privada de firma está en el PC de Juan. Falta publicar la 0.6.0. Detalle en [docs/cambios.md](docs/cambios.md).
-- **2026-12-28 · Versión 0.6.0, la primera oficial** (rama `chore/version-0.6.0`, sobre `feat/refugio-animado`): versión, novedades y textos sin «beta». Eito la probó (lo comunicó Juan). Falta fusionarla después de #94 y publicarla; la etiqueta la crea el script de publicación. Detalle en [docs/cambios.md](docs/cambios.md).
+- **2026-12-28 · Portada con la 0.6.0** (rama `docs/portada-0.6.0`): capturas de la versión publicada, descarga directa y este archivo al día. Detalle en [docs/cambios.md](docs/cambios.md).
+- **2026-12-28 · Actualizaciones desde la aplicación** (rama `feat/actualizaciones`): EITOX avisa de las versiones nuevas de GitHub y se actualiza con un clic; `publicar.ps1` firma y deja la release en borrador. `dotnet test` 818/818 y ensayo real entre dos versiones. La clave privada de firma está en el PC de Juan. Detalle en [docs/cambios.md](docs/cambios.md).
+- **2026-12-28 · Versión 0.6.0, la primera oficial** (rama `chore/version-0.6.0`, sobre `feat/refugio-animado`): versión, novedades y textos sin «beta». Eito la probó (lo comunicó Juan). Publicada en GitHub el 2026-12-28 (etiqueta `v0.6.0`). Detalle en [docs/cambios.md](docs/cambios.md).
 - **2026-12-28 — Repositorio público y portada nueva** (rama `docs/portada`). Capturas de la próxima versión, versiones anteriores aparte y revisión de lo publicado. Unidas en `main` la portada (#98) y la guía para colaborar, con la licencia corregida (#97). En GitHub, `main` solo cambia por PR y están activos el aviso de claves subidas por error y los reportes privados de seguridad. Detalle en [docs/cambios.md](docs/cambios.md).
 - **2026-12-28 · Arreglos de la revisión del PR 94** (rama `fix/revision-94`, sobre `feat/refugio-animado`): teclas de «Frases», parpadeo de los contornos, copia de la canción del menú y cuatro detalles. `dotnet test` 804/804. Falta la revisión de Eito y verlo en el juego real. Detalle en [docs/cambios.md](docs/cambios.md).
 - **2026-12-28 — The Parish de entrada, fondo a elegir y «Pray for Death» en bucle** (rama `feat/refugio-animado`, PR 94 en borrador; DU33). `dotnet test` 800/800. Incluye `main` hasta el PR 95. Siguiente paso: que Eito lo pruebe en el juego real. Detalle en [docs/cambios.md](docs/cambios.md).
@@ -59,16 +60,17 @@ Comprobado el 2026-12-27 en un juego de prueba, con el video ya convertido: sin 
 - Íconos de los modos (#62), addon propio `addons\eitox_menu_iconos.vpk` que la biblioteca no lista: **falta que Eito lo vea en el juego.**
 
 ## Versión
-- En `main`: **0.6.0-beta.3** (beta.2 más créditos, Narrador, redes, barra lateral y Configuración: #76 y #82–#86), con la auditoría, las correcciones, el rendimiento y la concha renovada ya integrados (#49, #48, #47, #50). Respaldo previo a esa tanda: tag `pre-mejoras` (= `4c696ae`). Detalle en [docs/auditorias/auditoria-2026-11-13.md §6](docs/auditorias/auditoria-2026-11-13.md) y [docs/planes/plan-mejoras-2026-11-13.md](docs/planes/plan-mejoras-2026-11-13.md).
-- `dotnet test`: 681/681 (2026-12-27, rama `feat/refugio-animado`).
-- Publicada (instalador entregado a usuarios): **0.6.0-beta.3** (2026-12-21, beta para testers), etiqueta `v0.6.0-beta.3`. Instalador y su SHA-256 en `..\_archive-ModLoader\2026-12-21_release-v0.6.0-beta.3\`. Para volver atrás: 0.6.0-beta.2, en `..\_archive-ModLoader\2026-12-12_release-v0.6.0-beta.2\`.
-- Ramas: en GitHub quedan `main`, `feat/piel-refugio` (#90), `poc/medicion` y `poc/refugio-minimalista` (2026-12-27), más las de los PR que se abran. Las ya fusionadas se guardaron como etiquetas `archivo/<rama>` antes de borrarlas (`git checkout -b <rama> archivo/<rama>` las recupera); `fix/activar-mods-versus` se borró sin etiqueta porque ya está dentro de `main`.
+- En `main` y publicada: **0.6.0** (2026-12-28), la primera oficial, en [Releases](https://github.com/eito-tv/EITOX/releases/latest) con su SHA-256. Las instaladas se actualizan solas desde ahí; cómo publicar, en [docs/beta/DISTRIBUCION.md](docs/beta/DISTRIBUCION.md).
+- Antes: **0.6.0-beta.3** (beta.2 más créditos, Narrador, redes, barra lateral y Configuración: #76 y #82–#86), con la auditoría, las correcciones, el rendimiento y la concha renovada ya integrados (#49, #48, #47, #50). Respaldo previo a esa tanda: tag `pre-mejoras` (= `4c696ae`). Detalle en [docs/auditorias/auditoria-2026-11-13.md §6](docs/auditorias/auditoria-2026-11-13.md) y [docs/planes/plan-mejoras-2026-11-13.md](docs/planes/plan-mejoras-2026-11-13.md).
+- `dotnet test`: 818/818 (2026-12-28, `main`).
+- Beta anterior, entregada a mano: **0.6.0-beta.3** (2026-12-21, beta para testers), etiqueta `v0.6.0-beta.3`. Instalador y su SHA-256 en `..\_archive-ModLoader\2026-12-21_release-v0.6.0-beta.3\`. Para volver atrás: 0.6.0-beta.2, en `..\_archive-ModLoader\2026-12-12_release-v0.6.0-beta.2\`.
+- Ramas: en GitHub queda `main`, más las de los PR que se abran. Las ya fusionadas se guardaron como etiquetas `archivo/<rama>` antes de borrarlas (`git checkout -b <rama> archivo/<rama>` las recupera); `fix/activar-mods-versus` se borró sin etiqueta porque ya está dentro de `main`.
 
 ## Issue #15 — checklist de la v0.6.0
 - **Abiertas:** #13 (F-6, rutas y secretos en el historial), #17 (Sprays: de imagen a spray en 2 clics; hecho en `feat/spray-rapido`, falta verlo en una partida), #18 (constructor de autoexec) y #35 (pruebas manuales antes del release).
 - **Cerradas:** #6 (H-3), #7 (H-1), #8 (H-2), #9 (H-6), #10 (H-7), #11 (N-1, límite del paquete Versus, en #70), #12 (H-14, carpeta de datos), #14 (F-8), #16 (limpieza de la interfaz) y #26.
 
-## Siguiente paso: cerrar la v0.6.0
+## Pendiente de la v0.6.0, ya publicada
 Checklist en el issue #15 (estado arriba).
 
 **Pruebas a mano en el juego real** (#35, [auditoría §6.3](docs/auditorias/auditoria-2026-11-13.md)):
