@@ -23,6 +23,11 @@ Claude Code (Opus 5.6) para Juan · docs/repo-publico
 - Pendiente (Eito): activar los avisos privados de seguridad y la protección de `main`. Por decidir entre los dos: la licencia y si se reescribe el historial.
 
 ---
+## 2026-12-28 — Portada del repositorio, ya público
+Claude Code (Opus 5.6) para Eito · docs/portada
+- Eito hizo público el repositorio. La portada enseña el programa pantalla por pantalla, con el pixel art de EITOX; lo técnico queda plegado al final. Las capturas son de la próxima versión (PR 94) y lo dice.
+- Las fotos viejas pasan a `docs/versiones-anteriores.md`.
+- Revisión de lo publicado: 393 commits, 76 PR, los textos de issues y PR, 352 registros de Actions y las imágenes de `docs`. Sin claves, contraseñas, Steam ID ni rutas con nombre de usuario. Sí se ven los correos de autor de los commits, y en el historial sigue `l4d2-banner.jpg` (#13).
 
 ## 2026-12-27 — Sprays: de la imagen al juego en dos clics (#17)
 Claude Code (Opus 5.6) para Eito · feat/spray-rapido · 3 commits
