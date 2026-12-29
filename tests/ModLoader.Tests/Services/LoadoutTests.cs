@@ -60,6 +60,20 @@ public class LoadoutTests
     }
 
     [Fact]
+    public async Task DamagedNotesOrADamagedGameAreSaidBeforeInvitingToStart()
+    {
+        using var f = new EngineFixture();
+        f.AddInstalled("a.vpk", b => b.AddText("a.txt", "1"));
+        f.Engine.Mount(f.Scan());
+        File.WriteAllText(Path.Combine(f.Paths.Config, "ownership.json"), "{ roto");
+        Assert.Equal([LoadoutWarning.NotesDamaged], (await ReadAsync(f)).Warnings);
+
+        File.Delete(Path.Combine(f.Paths.Config, "ownership.json"));
+        File.WriteAllText(f.Game.GameInfoPath, string.Empty);
+        Assert.Equal([LoadoutWarning.GameDamaged], (await ReadAsync(f)).Warnings);
+    }
+
+    [Fact]
     public void TheEquippedSprayIsTheOneTheGameUses()
     {
         using var f = new EngineFixture();
@@ -69,6 +83,10 @@ public class LoadoutTests
         ctx.RequireGame().SpraySelection.Use("mi_spray");
 
         Assert.Equal("mi_spray", LoadoutReader.Read(ctx, []).SprayName);
+
+        // One of those the game brings: the slot is empty until the player makes theirs.
+        ctx.RequireGame().SpraySelection.Use("spray_stencil_coach_01");
+        Assert.Null(LoadoutReader.Read(ctx, []).SprayName);
     }
 
     [Fact]
@@ -87,7 +105,7 @@ public class LoadoutTests
         var gameInfo = Path.Combine(f.Game.GameDir, "gameinfo.txt");
         File.WriteAllLines(gameInfo, File.ReadAllLines(gameInfo).Where(l => !l.Contains("ModLoader", StringComparison.OrdinalIgnoreCase) && !l.Contains("mods", StringComparison.OrdinalIgnoreCase)));
 
-        Assert.Contains(LoadoutWarning.PackageBroken, (await ReadAsync(f)).Warnings);
+        Assert.Equal([LoadoutWarning.ModsNotUsed], (await ReadAsync(f)).Warnings);
     }
 
     /// <summary>The same answer as «Paquetes», also for the packages of older versions. A package has its own order, not the library's.</summary>

@@ -162,6 +162,9 @@ public class ModPresentationTests
         Assert.True(ModPresentation.CanPackage(workshop));
         Assert.Null(ModPresentation.LockReason(workshop));
         Assert.False(ModPresentation.CanPackage(local));
+
+        // «Paquetes» can take it: once in the game it is seen ticked, and saving does not throw it out.
+        Assert.True(ModPresentation.CanPackage(local with { Mounted = true }));
         Assert.Contains("suelto", ModPresentation.LockReason(local), StringComparison.Ordinal);
     }
 

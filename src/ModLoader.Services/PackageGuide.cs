@@ -39,6 +39,16 @@ public enum CapacityLevel
 /// <summary>Rules the library applies on top of the engine's plan; pure functions so they can be tested without the UI.</summary>
 public static class PackageGuide
 {
+    /// <summary>
+    /// The ticks of the library after the mods are read again: what is in the game now and what the player had ticked to add. A
+    /// tick that was only there because the mod was in the game leaves with it, or another package would drag the last one back in.
+    /// </summary>
+    public static IReadOnlyCollection<string> Ticks(IEnumerable<string> ticked, IReadOnlySet<string> inGameBefore, IEnumerable<ModRecord> mods)
+    {
+        var usable = mods.Where(ModPresentation.CanPackage).ToDictionary(m => m.Id, StringComparer.Ordinal);
+        return [.. ticked.Where(id => usable.ContainsKey(id) && !inGameBefore.Contains(id)).Union(usable.Values.Where(m => m.Mounted).Select(m => m.Id), StringComparer.Ordinal)];
+    }
+
     public const string LimitInfo =
         "Hasta 2 GB todo va bien. Con más, el sonido del juego puede fallar. " +
         "El máximo que aguanta el juego son 4 GB.";

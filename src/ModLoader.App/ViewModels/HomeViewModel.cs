@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using ModLoader.App.Infrastructure;
 using ModLoader.App.Infrastructure.Scenes;
 using ModLoader.Services;
+using ModLoader.Services.Sounds;
 
 namespace ModLoader.App.ViewModels;
 
@@ -109,17 +110,22 @@ public sealed partial class HomeViewModel : PageViewModel
     private void StopWatching() => IsWatching = false;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsReady))]
+    [NotifyPropertyChangedFor(nameof(IsReady), nameof(Greeting), nameof(GreetingText))]
     private IReadOnlyList<HomeAlert> _alerts = [];
 
     /// <summary>Nothing to fix: «Todo listo».</summary>
     public bool IsReady => Alerts.Count == 0;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowSteps))]
+    [NotifyPropertyChangedFor(nameof(ShowSteps), nameof(Greeting), nameof(GreetingText))]
     private IReadOnlyList<HomeStep> _steps = [];
 
     public bool ShowSteps => Steps.Count > 0;
+
+    /// <summary>Until the first mods are in the game nothing is «listo»: the steps below say what comes next.</summary>
+    public string Greeting => ShowSteps ? "¡Bienvenido!" : "Todo listo";
+
+    public string GreetingText => ShowSteps ? "Cambia cómo se ve y suena tu Left 4 Dead 2. Empieza por aquí:" : "Entras a la partida con esto. Toca lo que quieras cambiar.";
 
     [ObservableProperty]
     private string _lastChange = string.Empty;
@@ -177,7 +183,7 @@ public sealed partial class HomeViewModel : PageViewModel
             ? [.. gear.Warnings.Select(ToAlert)]
             : [new("No encuentro Left 4 Dead 2 en esta PC.", "Buscar carpeta", () => _shell.Game.ChangePathCommand.ExecuteAsync(null))];
 
-        Steps = !State.GameFound || gear.ModCount > 0 ? [] :
+        Steps = !State.GameFound || gear.ModCount > 0 || gear.Warnings.Any(w => w is LoadoutWarning.GameDamaged or LoadoutWarning.NotesDamaged or LoadoutWarning.ModsNotUsed) ? [] :
         [
             new("1", "Añade tus mods", "Añadir mods", modCount > 0, modCount == 0, () => _shell.Current = _shell.Library),
             new("2", "Marca los que quieras y ponlos en el juego", "Elegir mods", false, modCount > 0, () => _shell.Current = _shell.Library),
@@ -188,8 +194,19 @@ public sealed partial class HomeViewModel : PageViewModel
         LastChangeWhen = gear.LastChange is { } change ? When(change.CreatedAt.LocalDateTime) : string.Empty;
     }
 
+    private Task UseModsAgainAsync() => RunAsync("Poniendo tus mods", async () =>
+    {
+        await Task.Run(() => Context.RequireGame().Engine.RepairMountMarks());
+        await State.ReloadLibraryAsync();
+        ResultSound = UiSound.Load;
+        Status = "✓ Listo: el juego usa tus mods otra vez.";
+    });
+
     private HomeAlert ToAlert(LoadoutWarning warning) => warning switch
     {
+        LoadoutWarning.GameDamaged => new("Un archivo de Left 4 Dead 2 está dañado.", "Reparar", Go(() => _shell.OpenRepair(RepairTab.Checkup))),
+        LoadoutWarning.NotesDamaged => new("EITOX perdió sus notas. Arréglalo para poner o quitar mods.", "Arreglar", Go(() => _shell.OpenRepair(RepairTab.Checkup))),
+        LoadoutWarning.ModsNotUsed => new("Left 4 Dead 2 dejó de usar tus mods. Pasa cuando Steam lo actualiza.", "Usarlos otra vez", UseModsAgainAsync),
         LoadoutWarning.PackageBroken => new("Tu paquete de mods quedó a medias.", "Reparar", Go(() => _shell.OpenRepair(RepairTab.Checkup))),
         LoadoutWarning.BackgroundInterrupted => new("El cambio de fondo quedó a medias.", "Arreglar", Go(() => _shell.Current = _shell.Backgrounds)),
         _ => new("Steam quitó tu fondo del menú.", "Ponerlo otra vez", Go(() => _shell.Current = _shell.Backgrounds)),
@@ -227,6 +244,9 @@ public sealed partial class HomeViewModel : PageViewModel
 
     [RelayCommand]
     private void OpenSocial(SocialLink link) => Guard(() => Branding.Open(link?.Url));
+
+    /// <summary>EITOX itself: its page on GitHub, with the downloads, the news and the code.</summary>
+    public SocialLink Project { get; } = new("GitHub", ProjectStars.PageUrl);
 
     private static Func<Task> Go(Action navigate) => () =>
     {

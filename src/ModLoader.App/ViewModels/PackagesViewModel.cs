@@ -86,8 +86,19 @@ public sealed class PackageCardViewModel(PackagesViewModel owner, Profile profil
 /// </summary>
 public sealed partial class PackagesViewModel : PageViewModel
 {
-    public PackagesViewModel(AppState state)
-        : base(state) => State.LibraryReloaded += Reload;
+    private readonly Action _goToMods;
+
+    public PackagesViewModel(AppState state, Action goToMods)
+        : base(state)
+    {
+        _goToMods = goToMods;
+        State.LibraryReloaded += Reload;
+    }
+
+    /// <summary>Without mods there is nothing to put in a package: its buttons go to «Mis mods» first.</summary>
+    public bool NeedsMods => State.Mods.Count == 0;
+
+    public string CreateLabel => NeedsMods ? "Primero, añadir mods" : "Crear un paquete";
 
     public override string Title => "Paquetes";
     public override string Sprite => "menu/paquetes";
@@ -156,7 +167,10 @@ public sealed partial class PackagesViewModel : PageViewModel
         HasPackages = all.Count > 0;
         EmptyText = Packages.Count > 0 ? string.Empty
             : all.Count > 0 ? "Ningún paquete se llama así."
+            : NeedsMods ? "Un paquete junta tus mods favoritos para ponerlos y quitarlos con un clic. Todavía no tienes mods."
             : "Junta tus mods favoritos en un paquete, ponle nombre y portada, y cámbialo con un clic.";
+        OnPropertyChanged(nameof(NeedsMods));
+        OnPropertyChanged(nameof(CreateLabel));
     }
 
     private IReadOnlyList<string> SafeMounted()
@@ -174,6 +188,12 @@ public sealed partial class PackagesViewModel : PageViewModel
     [RelayCommand]
     private Task Create() => RunAsync("Creando paquete", () =>
     {
+        if (NeedsMods)
+        {
+            _goToMods();
+            return Task.CompletedTask;
+        }
+
         var name = Dialogs.Prompt("Nuevo paquete", "¿Cómo se llama? Después eliges los mods.", "Por ejemplo: Competitivo, Casual, Halloween…");
         if (name is null)
         {

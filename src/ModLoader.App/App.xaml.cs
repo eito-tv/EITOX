@@ -77,7 +77,8 @@ public partial class App : Application
             return;
         }
 
-        _single = new Mutex(true, AppEdition.MutexName, out var isNew);
+        // A test session has its own data and its own copy of the game: it does not get in the way of the EITOX of the player.
+        _single = new Mutex(true, ScreenshotMode.IsSandbox(_context.GameServices?.Game) ? AppEdition.MutexName + ".Pruebas" : AppEdition.MutexName, out var isNew);
         if (!isNew && Arg(args, "--screenshots") is null)
         {
             Views.EitoxDialog.Show(null, Views.DialogKind.Info, "EITOX ya está abierto", "Busca la ventana de EITOX en la barra de tareas.", "Entendido", cancel: null);
@@ -148,9 +149,9 @@ public partial class App : Application
         }
 
         Views.EitoxDialog.Show(MainWindow, Views.DialogKind.Info, $"Bienvenido a {AppEdition.DisplayName}",
-            "Gracias por usar EITOX.\n\n" +
-            "Antes de cada cambio, EITOX guarda una copia. En «Reparar» puedes volver atrás.\n\n" +
-            "Si algo falla, no se entiende o tienes una idea, cuéntalo en «Opinar» (abajo a la izquierda).",
+            "Cambia cómo se ve y suena tu Left 4 Dead 2 con unos clics.\n\n" +
+            "Prueba sin miedo: antes de cada cambio se guarda una copia, y en «Reparar» puedes volver atrás.\n\n" +
+            "¿Algo falla o tienes una idea? Pulsa la radio de abajo a la izquierda.",
             "Empezar", cancel: null);
         settings.BetaWelcomeVersion = AppEdition.Version;
         try

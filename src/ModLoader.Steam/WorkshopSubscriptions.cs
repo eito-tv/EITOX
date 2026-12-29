@@ -7,31 +7,26 @@ public sealed record WorkshopSubscription(ulong PublishedFileId, DateTimeOffset?
 /// <summary>Reads userdata/&lt;account&gt;/ugc/550_subscriptions.vdf for every local Steam account.</summary>
 public static class WorkshopSubscriptions
 {
+    /// <summary>Those of every account that has been used on this computer.</summary>
     public static IReadOnlyList<WorkshopSubscription> Load(string steamRoot)
     {
-        var userdata = Path.Combine(steamRoot, "userdata");
-        if (!Directory.Exists(userdata))
-        {
-            return [];
-        }
-
         var byId = new Dictionary<ulong, WorkshopSubscription>();
-        foreach (var account in Directory.EnumerateDirectories(userdata))
+        foreach (var sub in Files(steamRoot).SelectMany(f => Parse(File.ReadAllText(f))))
         {
-            var file = Path.Combine(account, "ugc", $"{GameInstallation.AppId}_subscriptions.vdf");
-            if (!File.Exists(file))
-            {
-                continue;
-            }
-
-            foreach (var sub in Parse(File.ReadAllText(file)))
-            {
-                byId[sub.PublishedFileId] = sub;
-            }
+            byId[sub.PublishedFileId] = sub;
         }
 
         return [.. byId.Values];
     }
+
+    /// <summary>Those of the account that changed them last: the one being used.</summary>
+    public static IReadOnlyList<WorkshopSubscription> LoadLatest(string steamRoot) =>
+        Files(steamRoot).MaxBy(File.GetLastWriteTimeUtc) is { } file ? [.. Parse(File.ReadAllText(file))] : [];
+
+    private static IEnumerable<string> Files(string steamRoot) =>
+        Path.Combine(steamRoot, "userdata") is var userdata && Directory.Exists(userdata)
+            ? Directory.EnumerateDirectories(userdata).Select(a => Path.Combine(a, "ugc", $"{GameInstallation.AppId}_subscriptions.vdf")).Where(File.Exists)
+            : [];
 
     public static IEnumerable<WorkshopSubscription> Parse(string vdfText)
     {

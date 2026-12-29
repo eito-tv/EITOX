@@ -157,8 +157,8 @@
                             inf:Motion.Arrive="0">
                         <StackPanel>
                             <StackPanel Visibility="{Binding IsReady, Converter={StaticResource BoolVis}}">
-                                <TextBlock Text="Todo listo" Style="{StaticResource Title}"/>
-                                <TextBlock Text="Entras a la partida con esto. Toca lo que quieras cambiar." FontSize="{StaticResource FsM}" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                                <TextBlock Text="{Binding Greeting}" Style="{StaticResource Title}"/>
+                                <TextBlock Text="{Binding GreetingText}" FontSize="{StaticResource FsM}" TextWrapping="Wrap" Margin="0,6,0,0"/>
                             </StackPanel>
                             <TextBlock Text="Antes de jugar" Style="{StaticResource Title}" Margin="0,0,0,10" Visibility="{Binding Alerts.Count, Converter={StaticResource Vis}}"/>
                             <ItemsControl ItemsSource="{Binding Alerts}" Focusable="False">
@@ -256,6 +256,15 @@
                     </ToggleButton>
                 </StackPanel>
             </Border>
+
+            <!-- EITOX on GitHub: always at hand, under the place. -->
+            <Button HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,78,24,0" Padding="12,7" Command="{Binding OpenSocialCommand}" CommandParameter="{Binding Project}"
+                    AutomationProperties.Name="EITOX en GitHub" ToolTip="La página de EITOX: descargas, novedades y código" inf:Motion.Gone="{Binding IsWatching}">
+                <StackPanel Orientation="Horizontal">
+                    <Path Data="{Binding Project.Icon}" Fill="{Binding Project.Brand}" Width="16" Height="16" Stretch="Uniform" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                    <TextBlock Text="EITOX en GitHub" VerticalAlignment="Center"/>
+                </StackPanel>
+            </Button>
         </Grid>
         <DataTemplate.Triggers>
             <!-- A click outside closes the list, also on its own button: without this it would open again at once. -->

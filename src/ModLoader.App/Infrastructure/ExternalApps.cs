@@ -47,6 +47,10 @@ public static class ExternalApps
     public static void OpenWorkshopPage(ulong id) =>
         Open($"steam://url/CommunityFilePage/{id}", "No se pudo abrir la página del Workshop en Steam. Comprueba que Steam esté instalado.");
 
+    /// <summary>The mods of the game in the Steam program, where the player already has their session.</summary>
+    public static void OpenWorkshop() =>
+        Open($"steam://url/SteamWorkshopPage/{GameId}", "No se pudo abrir el Workshop en Steam. Comprueba que Steam esté instalado.");
+
     public static void OpenUrl(Uri url)
     {
         ArgumentNullException.ThrowIfNull(url);
