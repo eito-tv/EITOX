@@ -445,10 +445,15 @@
                     <Border x:Name="Bd" Background="Transparent" BorderThickness="2" BorderBrush="Transparent" inf:Pixel.Cut="2">
                         <Grid>
                             <Border x:Name="Pip" Width="4" HorizontalAlignment="Left" Background="{StaticResource Accent}" Visibility="Collapsed"/>
-                            <ContentPresenter Margin="8,2" TextElement.Foreground="{TemplateBinding Foreground}"/>
+                            <ContentPresenter x:Name="Inside" Margin="8,2" TextElement.Foreground="{TemplateBinding Foreground}"/>
                         </Grid>
                     </Border>
                     <ControlTemplate.Triggers>
+                        <!-- Only icons: closer together, so that all of them fit in the smallest window. -->
+                        <DataTrigger Binding="{Binding DataContext.IsRailNarrow, RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
+                            <Setter TargetName="Inside" Property="Margin" Value="8,0"/>
+                            <Setter Property="Margin" Value="8,0"/>
+                        </DataTrigger>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="Bd" Property="Background" Value="{StaticResource OverScene}"/>
                         </Trigger>

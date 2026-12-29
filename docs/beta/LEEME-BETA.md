@@ -25,7 +25,7 @@ Qué probar
 
 Si algo sale mal
 ----------------
-- «Reparar» → «Copias y papelera» → «Empezar de cero…» deja el juego como estaba antes de EITOX. Tus mods no se borran.
+- «Reparar» → «Volver atrás» → «Empezar de cero…» deja el juego como estaba antes de EITOX. Tus mods no se borran.
 - EITOX guarda una copia de cada archivo del juego antes de cambiarlo.
 
 Enviar feedback
@@ -41,7 +41,7 @@ Si usaste una versión anterior llamada «ModLoader», sus datos se trasladan aq
 Al desinstalar
 --------------
 El desinstalador pregunta si quieres borrar también tus datos de EITOX. Si los borras, se pierden las copias de
-seguridad: si quieres dejar el juego como estaba, usa antes «Reparar» → «Copias y papelera» → «Empezar de cero…».
+seguridad: si quieres dejar el juego como estaba, usa antes «Reparar» → «Volver atrás» → «Empezar de cero…».
 
 Para usuarios avanzados
 -----------------------

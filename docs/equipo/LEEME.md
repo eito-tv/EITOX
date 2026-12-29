@@ -47,7 +47,7 @@ Rutas dentro de `src/ModLoader.App/` salvo que se diga otra cosa:
 | Fondos de Inicio | orden en `Infrastructure/Scenes/LivingScene.cs` (`LivingScenes`); cuál sigue, en `src/ModLoader.Services/Home/SceneOrder.cs` (con pruebas) |
 | Califica nuestra app | `Views/RatePage.xaml`, `ViewModels/RateViewModel.cs`; la cuenta de estrellas, en `src/ModLoader.Services/ProjectStars.cs` (con pruebas) |
 | Personalizar | `Views/ToolsPage.xaml`, `ViewModels/ToolsViewModel.cs`, `ToolModules.cs` |
-| Reparar | `Views/Pages.xaml`; `ViewModels/RepairViewModel.cs` (las pestañas), `GameViewModel.cs` (Revisión, y Copias y papelera), `Shell.cs` (Historial) |
+| Reparar | `Views/Pages.xaml`; `ViewModels/RepairViewModel.cs` (las pestañas), `GameViewModel.cs` (Arreglar y Volver atrás), `Shell.cs` (Historial) |
 | Ajustes, Opinar | `Views/Pages.xaml`; `ViewModels/SettingsViewModel.cs`, `FeedbackViewModel.cs` |
 | Avisos propios y diálogos | `Views/EitoxDialog.xaml`, `Infrastructure/UiServices.cs` (`IDialogService`) |
 | Arrastrar para ordenar, menús desplegables | `Infrastructure/ListReorder.cs`, `Infrastructure/DropDown.cs` |
