@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/eito-tv/EITOX/releases/latest"><img src="docs/portada/boton-descargar.gif" width="312" alt="Descargar EITOX"></a>
+  <a href="https://github.com/eito-tv/EITOX/releases/latest"><img src="docs/portada/boton-descargar.svg" width="312" alt="Descargar EITOX"></a>
 </p>
 
 <p align="center">
@@ -42,7 +42,7 @@
       Es gratis y no pide cuenta. No hace falta instalar .NET ni las Authoring Tools: solo Windows 10 (1809 o posterior) u 11
       de 64 bits.
       <br><br>
-      <a href="https://github.com/eito-tv/EITOX/releases/latest"><img src="docs/portada/boton-descargar.gif" width="260" alt="Descargar EITOX"></a>
+      <a href="https://github.com/eito-tv/EITOX/releases/latest"><img src="docs/portada/boton-descargar.svg" width="260" alt="Descargar EITOX"></a>
     </td>
     <td width="50%" valign="top">
       <h3>2. Pasa el aviso azul</h3>

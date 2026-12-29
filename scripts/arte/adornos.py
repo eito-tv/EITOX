@@ -79,15 +79,25 @@ def boton(nombre, texto, dibujo, principal):
         base.resize((ancho * 4, alto * 4), NEAREST).save(SALIDA / f'{nombre}.png', optimize=True)
         print(f'{nombre}.png: {ancho * 2}x{alto * 2} en la página')
         return
-    cuadros = []
-    for paso in range(0, 64, 2):
-        c = base.copy()
-        for i, p in enumerate(borde):
-            color = tuple(int(ARCO[(i - paso) // 8 % 8][k:k + 2], 16) for k in (1, 3, 5))
-            c.putpixel(p, (0, 0, 0, 0) if p in esquinas else (*color, 255))
-        cuadros.append(c.resize((ancho * 6, alto * 6), NEAREST))
-    cuadros[0].save(SALIDA / f'{nombre}.gif', save_all=True, append_images=cuadros[1:], duration=100, loop=0, disposal=2)
-    print(f'{nombre}.gif: {ancho * 3}x{alto * 3} en la página, {(SALIDA / f"{nombre}.gif").stat().st_size // 1024} KB')
+    # En SVG y no en GIF: GitHub pone un control de reproducir encima de los GIF y tapaba el texto.
+    puntos = {}
+    for y in range(1, alto - 1):
+        x = 1
+        while x < ancho - 1:
+            color, desde = base.getpixel((x, y))[:3], x
+            while x < ancho - 1 and base.getpixel((x, y))[:3] == color:
+                x += 1
+            puntos.setdefault('#%02x%02x%02x' % color, []).append(f'M{desde} {y}h{x - desde}v1h-{x - desde}z')
+    dibujos = ''.join(f'<path fill="{c}" d="{"".join(p)}"/>' for c, p in puntos.items())
+    vuelta = ''.join(f'<use href="#b" stroke="{c}" style="--d:{-8 * k}px"/>' for k, c in enumerate(ARCO))
+    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {ancho} {alto}" width="{ancho * 3}" height="{alto * 3}" shape-rendering="crispEdges" role="img" aria-label="Descargar EITOX">'
+           '<style>use{stroke-dashoffset:var(--d);animation:v 3.2s steps(32) infinite}@keyframes v{to{stroke-dashoffset:calc(var(--d) - 64px)}}'
+           '@media(prefers-reduced-motion:reduce){use{animation:none}}</style>'
+           f'<defs><path id="b" fill="none" stroke-dasharray="8 56" d="M.5 .5H{ancho - .5}V{alto - .5}H.5z"/>'
+           f'<clipPath id="e"><path d="M1 0H{ancho - 1}V1H{ancho}V{alto - 1}H{ancho - 1}V{alto}H1V{alto - 1}H0V1H1z"/></clipPath></defs>'
+           f'<g clip-path="url(#e)">{dibujos}{vuelta}</g></svg>')
+    (SALIDA / f'{nombre}.svg').write_text(svg + '\n', encoding='utf-8', newline='\n')
+    print(f'{nombre}.svg: {ancho * 3}x{alto * 3} en la página, {len(svg) // 1024} KB')
 
 
 def aviso_azul():
