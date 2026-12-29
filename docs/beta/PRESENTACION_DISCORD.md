@@ -1,32 +1,30 @@
-# Borrador — presentación de la beta en Discord
+# Anuncio de la 0.6.0 en Discord
 
-> Borrador para que Eito lo revise y lo adapte con su voz. No contiene enlaces: añade el del instalador y el canal de
-> feedback antes de publicarlo.
+> Texto listo para pegar. Se comparte solo cuando la release esté publicada en GitHub: antes, el enlace no lleva a nada.
 
 ---
 
-**EITOX 0.6.0-beta.1 — beta privada**
+# 🎮 EITOX 0.6.0 ya está aquí
 
-EITOX empezó como una forma de facilitarme algunas tareas de Left 4 Dead 2 y fue creciendo hasta convertirse en una
-suite de herramientas:
+La primera versión oficial de la suite para **Left 4 Dead 2**. Gratis, en español y sin tocar archivos a mano.
 
-- **Mis mods**: elige tus mods y júgalos en Versus con un solo paquete.
-- **Sprays**: crea sprays estáticos, animados o lenticulares, con texto, marcos, fondo y eliminación de fondo.
-- **Herramientas**: mira, glows, binds, LERP y más, sin escribir comandos.
-- **Diagnóstico**: revisa tu instalación y repara lo que encuentre.
+**Qué puedes hacer**
+🧟 **Mis mods**: elige tus mods y juégalos en Versus con un solo paquete
+🎨 **Sprays**: de una imagen o un GIF a tu spray del juego
+🎯 **Personalizar**: mira, contornos, teclas y frases, con vista previa
+🖼️ **Menú del juego**: tu fondo, tu canción, tus íconos y tus sonidos
+🔧 **Reparar**: revisa tu juego y te deja volver atrás
 
-Esta versión la desarrollé en unas 2 semanas. Para acelerar la investigación, la programación, la revisión y la
-resolución de problemas usé herramientas de IA como **ChatGPT**, **Claude** y **DeepSeek**. Las decisiones, la
-integración y las pruebas las hice yo dentro del proyecto. Gracias también a **Juan Manuel Velasco Duque**, que me ayudó a que no se
-rompieran cosas por el camino, revisó la seguridad del código y me dio apoyo técnico.
+**⬇️ Descarga:** <https://github.com/eito-tv/EITOX/releases/latest>
+Baja `EITOX-Setup-0.6.0.exe`. Para Windows 10 u 11 de 64 bits.
 
-Es una **beta**: puede tener errores. Antes de tocar archivos del juego EITOX guarda una copia, y con «Restaurar
-originales» lo dejas como estaba. Si algo falla, no se entiende o se te ocurre una mejora, usa el botón **Comentarios**
-de la app y mándamelo.
+**Ojo con estas dos cosas**
+• Windows puede decir «Windows protegió su PC», porque el instalador aún no está firmado. Si lo bajaste de ese enlace: «Más información» → «Ejecutar de todas formas».
+• ¿Tienes una beta? Instala esta encima; tus mods y ajustes se quedan. Es la última vez que lo haces a mano: desde ahora EITOX te avisa y se actualiza solo cuando tú digas.
 
-El código ya se puede ver en GitHub, en eito-tv/EITOX.
+Antes de cada cambio EITOX guarda una copia de los archivos del juego. Si algo falla o tienes una idea, usa **Opinar** dentro de la app y pégalo aquí.
 
-El proyecto se ha hecho sin inversión económica. Si te gusta y quieres apoyar su desarrollo (por ejemplo, con el coste
-de los modelos de IA), puedes escribirme.
+⭐ Si te gusta, deja una estrella: <https://github.com/eito-tv/EITOX>
 
-EITOX no es un producto oficial de Valve ni de Turtle Rock Studios.
+Creado por **Eito**, con **Juan Velasco** como codesarrollador.
+-# Proyecto independiente: no es un producto oficial de Valve ni de Turtle Rock Studios.
