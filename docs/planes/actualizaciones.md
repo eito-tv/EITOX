@@ -44,6 +44,7 @@ Developer y las compilaciones sueltas no preguntan nada.
 - `publicar.ps1`, nuevo; el paso a paso, en `docs/beta/DISTRIBUCION.md`.
 - `installer/EITOX.iss`: al desinstalar en silencio con los mensajes suprimidos, la respuesta a «¿borrar también tus datos?»
   era «Sí». Ahora es «No». Actualizar no desinstala, así que no depende de este arreglo.
+- La ventana del instalador (DU34) reconoce la actualización silenciosa: enseña el avance y no pregunta nada.
 - Pruebas: cuándo se ofrece la actualización, y el recorrido real entre dos versiones de prueba.
 
 Dirección consultada: `https://github.com/eito-tv/EITOX/releases/latest/download/appcast.xml`. GitHub no cuenta como

@@ -43,6 +43,8 @@ Actualizaciones
 Al abrirse, EITOX mira en GitHub si hay una versión nueva y te pregunta si quieres instalarla. No instala nada sin tu
 permiso, y tus mods y ajustes se quedan como están.
 
+Si abres el instalador con EITOX ya puesto, te lo dice: no lo instala dos veces. Si faltan archivos, ofrece repararlo.
+
 Al desinstalar
 --------------
 El desinstalador pregunta si quieres borrar también tus datos de EITOX. Si los borras, se pierden las copias de

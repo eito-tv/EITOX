@@ -3,6 +3,7 @@
 *Actualizado: 2026-12-28*
 
 ## Última sesión
+- **2026-12-28 · Instalador nuevo** (DU34, rama `feat/instalador-refugio`): la ventana de instalar, actualizar y quitar EITOX es el refugio animado; detecta lo que ya hay y no deja instalarlo dos veces ni ir hacia atrás. 13 casos ensayados con `scripts/pruebas/instalador.py`. Llega con la próxima versión. Falta probar «para todos los usuarios». Detalle en [docs/cambios.md](docs/cambios.md).
 - **2026-12-28 · Portada con la 0.6.0** (rama `docs/portada-0.6.0`): capturas de la versión publicada, descarga directa y este archivo al día. Detalle en [docs/cambios.md](docs/cambios.md).
 - **2026-12-28 · Actualizaciones desde la aplicación** (rama `feat/actualizaciones`): EITOX avisa de las versiones nuevas de GitHub y se actualiza con un clic; `publicar.ps1` firma y deja la release en borrador. `dotnet test` 818/818 y ensayo real entre dos versiones. La clave privada de firma está en el PC de Juan. Detalle en [docs/cambios.md](docs/cambios.md).
 - **2026-12-28 · Versión 0.6.0, la primera oficial** (rama `chore/version-0.6.0`, sobre `feat/refugio-animado`): versión, novedades y textos sin «beta». Eito la probó (lo comunicó Juan). Publicada en GitHub el 2026-12-28 (etiqueta `v0.6.0`). Detalle en [docs/cambios.md](docs/cambios.md).

@@ -15,6 +15,7 @@ docs/cambios/*.md merge=union
 
 *.png binary
 *.ico binary
+*.bmp binary
 *.jpg binary
 *.vpk binary
 *.exe binary

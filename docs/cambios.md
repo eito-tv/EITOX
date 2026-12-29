@@ -15,6 +15,16 @@ Aquí quedan las dos últimas semanas. Las entradas anteriores están, sin cambi
 
 ---
 
+## 2026-12-28 — El instalador, dentro del refugio
+Claude Code (Opus 5.6) para Eito · feat/instalador-refugio
+- Ventana propia sobre Inno Setup, con el panel, las letras y el botón arcoíris de EITOX y la puerta del refugio a 24 cuadros por segundo: roja y con lluvia mientras se instala, verde y abierta al terminar. Al desinstalar, la puerta se cierra. Motivos en DU34.
+- Sabe lo que hay antes de preguntar. La misma versión completa: «Ya tienes EITOX», sin forma de instalarla otra vez. Una anterior: «Actualizar». Archivos dañados o que faltan: «Reparar». Una más nueva: no deja ir hacia atrás. EITOX abierto: pide cerrarlo y sigue solo. Un segundo instalador a la vez trae al frente el primero.
+- Menos pasos: una sola pantalla con la carpeta, el acceso del Escritorio y la licencia. Al actualizar no se repone un acceso que el jugador borró. Al desinstalar, «Conservar mis datos» es la primera opción y la que marca Intro.
+- La animación respeta lo elegido en EITOX o, si no hay nada, en Windows, y se puede parar.
+- `scripts/arte/puerta-instalador.cs` graba la puerta desde el código de la aplicación y `scripts/arte/instalador.py` la prepara: el instalador no tiene otra versión del dibujo. Fuera las cuatro imágenes de la marca anterior.
+- Validación: `scripts/pruebas/instalador.py` (nuevo) recorre 13 casos con otra identidad, en un escritorio de Windows que no se ve, y no deja nada instalado. También con el instalador publicado de antes debajo, en inglés y a escala del 100 %. Medido con el EITOX.exe completo: la ventana sale en 1,3 s, 24 cuadros por segundo, sin parpadeos, 1,7 % de un núcleo y ninguna pausa de más de 0,1 s mientras copia. `dotnet test` 818/818.
+- Pendiente: la instalación «para todos los usuarios» (pide administrador) y verlo a escala del 150 % o más. Llega a los jugadores con la próxima versión, que publica Juan.
+
 ## 2026-12-28 — Portada con la 0.6.0 ya publicada
 Claude Code (Opus 5.6) para Eito · docs/portada-0.6.0
 - Capturas y animaciones hechas de nuevo con la 0.6.0, en la misma edición que se descarga.
