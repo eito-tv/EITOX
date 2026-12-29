@@ -19,6 +19,7 @@ la dirección del proyecto se hicieron dentro del proyecto, por su creador.
 |---|---|---|
 | Logo EITO (`Assets/eito-rgb.png`, `Assets/eito-white.png`) | Arte de marca de Eito | Propiedad de Eito |
 | Banner de Inicio (`Assets/banner-eitox.png`) | Pixel art original de EITO, generado con `scripts/arte/banner_eitox.py` a partir del kit de escenarios procedurales y de los sprites de infectados comunes de la biblioteca de pixel art de EITO (en silueta). No usa capturas, texturas, logos ni tipografías de Valve. | Propiedad de Eito |
+| Animaciones de la portada (`docs/portada/`) y capturas (`docs/screenshots/`) | Hechas con `scripts/arte/portada.py` a partir de EITOX. Las miniaturas de mods que se ven son de sus autores en Steam Workshop | Propiedad de Eito, salvo esas miniaturas |
 | Pintada «EITOX» del banner | Fuente Press Start 2P de CodeMan38, rasterizada sin modificar | SIL OFL 1.1 (ver `THIRD-PARTY-NOTICES`) |
 | Fuentes de la interfaz | Rubik y Silkscreen, incrustadas sin modificar | SIL OFL 1.1 (ver `THIRD-PARTY-NOTICES`) |
 | Escenas, puerta y objetos de la interfaz (`Assets/Pixel/`) | Pixel art original de EITO, generado con `scripts/arte/refugio.py` a partir de su biblioteca de pixel art. Sin personajes, capturas, texturas ni logos de Valve | Propiedad de Eito |

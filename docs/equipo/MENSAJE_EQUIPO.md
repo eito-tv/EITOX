@@ -6,7 +6,7 @@
 
 **EITOX: cómo trabajamos a partir de ahora**
 
-📍 **Dónde está cada cosa** — repo `eito-tv/EITOX` (privado). Reglas: `docs/equipo/FLUJO_TRABAJO.md`. Tu guía: `docs/equipo/PARA_<tu nombre>_FLUJO.md`. Estado y pendientes: `ESTADO.md`. Decisiones abiertas: `DUDAS.md`. Qué hizo cada uno: `docs/cambios.md`.
+📍 **Dónde está cada cosa** — repo `eito-tv/EITOX` (público). Reglas: `docs/equipo/FLUJO_TRABAJO.md`. Tu guía: `docs/equipo/PARA_<tu nombre>_FLUJO.md`. Estado y pendientes: `ESTADO.md`. Decisiones abiertas: `DUDAS.md`. Qué hizo cada uno: `docs/cambios.md`.
 
 📖 **Leer una vez** — `AGENTS.md` y `docs/equipo/FLUJO_TRABAJO.md`.
 

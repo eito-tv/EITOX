@@ -69,6 +69,19 @@ Claude Code (Opus 5.6) para Eito · feat/refugio-animado (PR en borrador) · 8 c
 - Validación: `dotnet test` 681/681. Cada commit compila. Capturas a 1024x600, 1280x672, 1400x860 y 1536x864. CPU por sección: 1,4–2,5 % de un núcleo. Todo con juegos y datos de prueba.
 - Pendiente: probarlo con Left 4 Dead 2 abierto y con la biblioteca real de Eito; los sonidos están medidos, no escuchados. A 1024x600 las herramientas de Sprays se desplazan («Quitar imagen» queda más abajo) y los botones de zoom tapan una esquina del lienzo. Los avisos cubren unos segundos la esquina inferior derecha.
 - Sigue en borrador: Eito quiere mejorarlo más. No se fusiona hasta que él lo apruebe, con la sesión de jugadores (DU19) y #35.
+## 2026-12-28 — Repositorio público: cómo contribuir y avisar de fallos
+Claude Code (Opus 5.6) para Juan · docs/repo-publico
+- `CONTRIBUTING.md`, `SECURITY.md` y plantilla para reportar fallos. Los textos que decían que el código es privado, al día; en la licencia solo se quita esa frase.
+- Revisión del historial (#13), incluidas las ramas de los PR: gitleaks no encuentra claves, y no hay ID de Steam ni carpetas de usuario. Siguen a la vista los correos de los commits y `l4d2-banner.jpg`, el banner antiguo (DU11).
+- Validación: enlaces internos y formato de la plantilla.
+- Pendiente (Eito): activar los avisos privados de seguridad y la protección de `main`. Por decidir entre los dos: la licencia y si se reescribe el historial.
+
+---
+## 2026-12-28 — Portada del repositorio, ya público
+Claude Code (Opus 5.6) para Eito · docs/portada
+- Eito hizo público el repositorio. La portada enseña el programa pantalla por pantalla, con el pixel art de EITOX; lo técnico queda plegado al final. Las capturas son de la próxima versión (PR 94) y lo dice.
+- Las fotos viejas pasan a `docs/versiones-anteriores.md`.
+- Revisión de lo publicado: 393 commits, 76 PR, los textos de issues y PR, 352 registros de Actions y las imágenes de `docs`. Sin claves, contraseñas, Steam ID ni rutas con nombre de usuario. Sí se ven los correos de autor de los commits, y en el historial sigue `l4d2-banner.jpg` (#13).
 
 ## 2026-12-27 — Sprays: de la imagen al juego en dos clics (#17)
 Claude Code (Opus 5.6) para Eito · feat/spray-rapido · 3 commits

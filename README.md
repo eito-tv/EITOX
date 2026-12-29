@@ -1,8 +1,128 @@
-# EITOX
+<p align="center">
+  <img src="docs/portada/entrada.gif" width="100%" alt="La puerta del refugio se abre y aparece la pantalla de Inicio de EITOX">
+</p>
 
-EITOX (antes «ModLoader») es un gestor de mods para **Left 4 Dead 2** en Windows. Es una implementación independiente, escrita desde cero en C# / .NET 10 (WPF).
+<h1 align="center">EITOX</h1>
 
-## Qué hace
+<p align="center">
+  Pon mods, sprays, mira, contornos y menú propio en <b>Left 4 Dead 2</b> sin tocar ni un archivo a mano.<br>
+  Gratis, para Windows y en español.
+</p>
+
+<p align="center">
+  <a href="#así-se-ve">Así se ve</a> &nbsp;|&nbsp;
+  <a href="#tu-juego-está-a-salvo">Tu juego está a salvo</a> &nbsp;|&nbsp;
+  <a href="docs/versiones-anteriores.md">Versiones anteriores</a> &nbsp;|&nbsp;
+  <a href="https://discord.gg/ReUtMYvgrx">Discord</a>
+</p>
+
+> **EITOX está en beta y todavía no hay descarga pública.** Las capturas son de la próxima versión, que ya se está
+> probando. Cuando salga, el instalador estará en [Releases](https://github.com/eito-tv/EITOX/releases). Si quieres
+> enterarte, deja tu estrella o entra al [Discord](https://discord.gg/ReUtMYvgrx).
+
+## Así se ve
+
+### <img src="docs/portada/inicio.gif" width="32" alt=""> Inicio
+
+Todo lo que llevas a la partida, en una pantalla: mods, spray, mira, comandos y menú. Tocas lo que quieras cambiar y le das
+a Jugar. El fondo es una de diez campañas en pixel art, con movimiento, y tú eliges cuál.
+
+<img src="docs/portada/campanas.gif" width="100%" alt="Inicio de EITOX con los diez fondos: The Parish, Dark Carnival, Dead Center, Swamp Fever, No Mercy, Dead Air, Hard Rain, Blood Harvest, The Last Stand y el metro de No Mercy">
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <h3><img src="docs/portada/mods.gif" width="32" alt=""> Mis mods</h3>
+      Los del Workshop y los tuyos, juntos. Marcas los que quieres y ves cuáles chocan o no sirven en Versus.
+      <br><br><img src="docs/screenshots/mis-mods.png" alt="Biblioteca de mods en cuadrícula, con los marcados en cian">
+    </td>
+    <td width="50%" valign="top">
+      <h3><img src="docs/portada/paquetes.gif" width="32" alt=""> Paquetes</h3>
+      Guarda combinaciones de mods y cambia de una a otra con un clic. Si dos chocan, gana el de arriba.
+      <br><br><img src="docs/screenshots/paquetes.png" alt="Editor de un paquete: a la izquierda lo que lleva y a la derecha tus mods">
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <h3><img src="docs/portada/personalizar.gif" width="32" alt=""> Personalizar: contornos</h3>
+      El color que rodea a tu equipo, a los infectados y a los objetos, hasta en arcoíris. Lo ves antes de guardarlo.
+      <br><br><img src="docs/screenshots/contornos.png" alt="Contornos de colores alrededor de los supervivientes, con su vista previa">
+    </td>
+    <td valign="top">
+      <h3><img src="docs/portada/personalizar.gif" width="32" alt=""> Personalizar: mira</h3>
+      Color, grosor y tamaño, con un disparo de prueba. También ratón, sonido, fluidez y conexión.
+      <br><br><img src="docs/screenshots/mira.png" alt="Editor de la mira con paleta de colores y vista previa">
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <h3><img src="docs/portada/personalizar.gif" width="32" alt=""> Personalizar: frases</h3>
+      Una tecla para avisar «¡Cuidado, Witch!» o «Necesito curarme». EITOX busca una tecla libre.
+      <br><br><img src="docs/screenshots/frases.png" alt="Lista de frases listas para asignar a una tecla">
+    </td>
+    <td valign="top">
+      <h3><img src="docs/portada/sprays.gif" width="32" alt=""> Sprays</h3>
+      Arrastra una foto, un GIF o un video y píntalo en la partida. Le quita el fondo si quieres.
+      <br><br><img src="docs/screenshots/sprays.png" alt="Creador de sprays con el lienzo y la vista sobre una pared">
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <h3><img src="docs/portada/fondos.gif" width="32" alt=""> Menú del juego</h3>
+      Tu fondo, tu imagen al abrir, tus íconos, tu canción y tus sonidos. Todo vuelve a como venía cuando quieras.
+      <br><br><img src="docs/screenshots/menu-del-juego.png" alt="Menú del juego, en la parte de la canción">
+    </td>
+    <td valign="top">
+      <h3><img src="docs/portada/reparar.gif" width="32" alt=""> Reparar</h3>
+      Revisa el juego, te dice qué falla y lo arregla. Elige qué te pasa si no sabes por dónde empezar.
+      <br><br><img src="docs/screenshots/reparar.png" alt="Resultado de la revisión del juego, con lo que está bien y lo que se puede limpiar">
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <h3><img src="docs/portada/reparar.gif" width="32" alt=""> Volver atrás</h3>
+      Una copia antes de cada cambio. Eliges cuándo iba todo bien y vuelves ahí.
+      <br><br><img src="docs/screenshots/volver-atras.png" alt="Lista de momentos a los que se puede volver">
+    </td>
+    <td valign="top">
+      <h3><img src="docs/portada/ajustes.gif" width="32" alt=""> Ajustes</h3>
+      Fondo de Inicio, música y sonidos del propio juego, tamaño de las letras y menos animaciones si te marean.
+      <br><br><img src="docs/screenshots/ajustes.png" alt="Ajustes de pantalla con los diez fondos en miniatura">
+    </td>
+  </tr>
+</table>
+
+¿Cómo era antes? Está en [versiones anteriores](docs/versiones-anteriores.md).
+
+## Tu juego está a salvo
+
+1. Antes de cambiar un archivo del juego, EITOX guarda una copia y comprueba que sea idéntica.
+2. Si algo falla o se va la luz a medio cambio, lo deshace.
+3. Solo modifica lo que él mismo puso. Lo que ya tenías no se toca sin preguntarte.
+4. Nada se borra para siempre sin tu permiso: primero va a su papelera.
+5. No trae trampas. Quitar el filtro naranja al jugar de infectado y soltar bien las teclas de movimiento (null movement)
+   están permitidos, con un aviso de que algunos servidores o ligas pueden no aceptarlos
+   ([por qué](docs/adr/0004-vision-de-infectado-y-null-movement.md)).
+
+## <img src="docs/portada/estrella.gif" width="32" alt=""> Quién lo hace
+
+EITOX lo crea **Eito** y lo desarrolla junto con **Juan Manuel Velasco Duque**.
+
+- Eito: [YouTube](https://www.youtube.com/@eito_ttv), [Twitch](https://www.twitch.tv/eito_ttv), [TikTok](https://www.tiktok.com/@eito_mvp), [X](https://x.com/Lixy_TTV) y [Discord](https://discord.gg/ReUtMYvgrx)
+- Juan: [GitHub](https://github.com/JuanVelasco-tsx), [Instagram](https://www.instagram.com/juanvelasco.tsx) y [TikTok](https://www.tiktok.com/@juanvelasco.tsx)
+
+¿Encontraste un fallo o tienes una idea? Escríbela en [Issues](https://github.com/eito-tv/EITOX/issues) o cuéntala en Discord.
+
+EITOX es un proyecto independiente: no es un producto oficial de Valve ni de Turtle Rock Studios, ni está patrocinado por
+ellos, y no incluye ningún archivo del juego. Las miniaturas de mods que salen en las capturas son de sus autores en Steam
+Workshop. Condiciones de uso en [LICENSE.txt](LICENSE.txt), créditos en [CREDITOS.md](CREDITOS.md).
+
+<details>
+<summary><b>Para desarrolladores</b>: estructura, compilar, línea de comandos y documentación</summary>
+
+EITOX (antes «ModLoader») es una implementación independiente, escrita desde cero en C# / .NET 10 (WPF).
+
+### Funciones en detalle
 - **Biblioteca:** detecta tus addons locales y del Workshop y lee los VPK (metadatos, contenido y validez). Incluye búsqueda sin acentos, categorías, favoritos, vistas previas, conflictos y duplicados.
 - **Instalación segura:** valida cada VPK con CRC, avisa de conflictos, nunca sobrescribe y desinstala a una papelera recuperable.
 - **Paquetes de mods** (antes «Perfiles»): combinaciones con nombre, portada, descripción, orden de prioridad, tamaño, fecha y estado. Se activan, desactivan y cambian con un clic usando el mismo motor Versus; el paquete creado en «Mis mods» se guarda en Paquetes con «Guardarlo» y nunca sobrescribe otro. Exportación `.mlpack` (con portada), dependencias y accesos directos de escritorio.
@@ -16,14 +136,7 @@ EITOX (antes «ModLoader») es un gestor de mods para **Left 4 Dead 2** en Windo
 - **Reparar** (antes «Diagnóstico», «Juego» y «Actividad»): rutas de carga rotas, huérfanos, VPK dañados, permisos, espacio en disco y cierres del juego, cada uno con su reparación reversible; copias para volver atrás, papelera e historial.
 - **Sonido y música:** EITOX usa los sonidos y la música (la del refugio y las del menú) de tu propio Left 4 Dead 2; no incluye ningún archivo de Valve. Se apagan en «Ajustes» y se callan solos mientras juegas.
 
-## Principios de seguridad
-1. Antes de modificar un archivo del juego se crea una copia verificada por SHA-256.
-2. Cada operación es una transacción con diario. Si algo falla o se corta, se revierte.
-3. EITOX solo modifica lo que creó (registro de propiedad). Las líneas ajenas de `gameinfo.txt` no se tocan sin confirmación.
-4. Nada se borra definitivamente sin confirmación.
-5. No incluye funciones que den ventaja sobre otros jugadores. Excepción decidida por el equipo: Visión de infectado y el null movement se permiten, con un aviso de que algunos servidores o ligas pueden no permitirlos ([ADR 0004](docs/adr/0004-vision-de-infectado-y-null-movement.md)).
-
-## Estructura
+### Estructura
 ```
 src/        Código fuente (un proyecto por componente; ver docs/adr/0002)
 tests/      Pruebas unitarias y de integración (xUnit)
@@ -34,13 +147,13 @@ logs/       Registros y capturas de verificación
 build/      Compilaciones, publicación e instalador
 ```
 
-## Después de clonar
+### Después de clonar
 Activa el hook que rechaza commits con coautoría de Claude o Anthropic (regla en `AGENTS.md`, «Commits y autoría»):
 ```
 git config core.hooksPath .githooks
 ```
 
-## Compilar
+### Compilar
 Requisitos: SDK de .NET 10 (la versión exacta está en `global.json`) e Inno Setup 6.
 ```
 powershell -ExecutionPolicy Bypass -File build.ps1
@@ -54,7 +167,7 @@ No deja copias fuera de `build/`. Si quieres una en `Escritorio\EITOX_Builds\EIT
 
 La versión se cambia en un solo sitio: `<Version>` en `Directory.Build.props`. El instalador y el User-Agent la toman de ahí.
 
-## CLI
+### Línea de comandos
 ```
 eitox-cli     detect                 Detecta Steam y L4D2 (solo lectura)
 eitox-cli     library                Lista la biblioteca (solo lectura)
@@ -68,9 +181,11 @@ eitox-cli     versus --deactivate           Quita la ruta de carga Versus
 ```
 La variable `EITOX_DATA` (o la antigua `MODLOADER_DATA`) redirige los datos de EITOX a otra carpeta (útil para pruebas).
 
-## Documentación
+### Documentación
+- [CONTRIBUTING.md](CONTRIBUTING.md): cómo reportar un fallo o proponer un cambio. [SECURITY.md](SECURITY.md): cómo avisar en privado de un problema de seguridad.
 - `AGENTS.md` y `docs/equipo/FLUJO_TRABAJO.md`: cómo trabajamos en equipo (con agentes de IA). Estado en `ESTADO.md`, decisiones en `DUDAS.md`, bitácora en `docs/cambios.md`.
 - `docs/adr/0001-stack-y-decisiones-base.md`: tecnología, modo de carga, Workshop y exclusiones.
 - `docs/adr/0002-interfaz-empaquetado-y-capas.md`: capas, interfaz y empaquetado.
 - `docs/hallazgos.md`: formatos y comportamientos verificados, y desconocidos abiertos.
 - `docs/paridad.md`: qué cubre EITOX respecto al programa analizado.
+</details>

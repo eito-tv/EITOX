@@ -49,4 +49,4 @@ Junto a EITOX se instala «eitox-cli.exe», una herramienta de consola para dete
 activar/desactivar el paquete Versus (eitox-cli detect | diagnose | library | versus). No hace falta usarla.
 
 EITOX es un proyecto independiente: no es un producto oficial de Valve ni de Turtle Rock Studios.
-El código fuente es privado durante el desarrollo; se publicará cuando el proyecto esté terminado.
+El código fuente se puede ver en https://github.com/eito-tv/EITOX.

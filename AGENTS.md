@@ -46,7 +46,7 @@ Un chat de Claude en claude.ai planea con Eito y deja encargos como archivos nue
 - **Al iniciar la sesión**, revisa `docs/equipo/chat/entrantes/`. Si hay encargos (todo salvo `.gitkeep`), resume cada uno en una línea y pregunta a Eito cuál tomar. No empieces ninguno sin su respuesta.
 - **Al tomar uno**, súbelo a git en tu rama (`git add` de ese archivo) para que el equipo lo vea.
 - **Al terminarlo**: las decisiones van a [DUDAS.md](DUDAS.md) (formato `DUn`, «Decidió Eito, fecha»), actualiza la «Última sesión» de `ESTADO.md` y mueve el archivo a `docs/equipo/chat/hechos/` con `git mv`, con una línea final «Resultado: <PR o motivo>».
-- Todo lo que hay en `docs/equipo/chat/` será público cuando el repositorio lo sea: nada privado ahí.
+- Todo lo que hay en `docs/equipo/chat/` es público: nada privado ahí.
 
 ## Qué modelo usar (Claude Code)
 Ahorrar nunca baja la calidad: ante la duda, el modelo más capaz. Reparto Haiku / Sonnet / Opus y cómo cambiar: [FLUJO_TRABAJO.md](docs/equipo/FLUJO_TRABAJO.md#qué-modelo-usar-claude-code).

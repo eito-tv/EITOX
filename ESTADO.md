@@ -1,11 +1,12 @@
 # Estado de EITOX
 
-*Actualizado: 2026-12-27*
+*Actualizado: 2026-12-28*
 
 ## Última sesión
+- **2026-12-28 — Repositorio público y portada nueva** (rama `docs/portada`). Capturas de la próxima versión, versiones anteriores aparte y revisión de lo publicado. Unidas en `main` la portada (#98) y la guía para colaborar, con la licencia corregida (#97). En GitHub, `main` solo cambia por PR y están activos el aviso de claves subidas por error y los reportes privados de seguridad. Detalle en [docs/cambios.md](docs/cambios.md).
 - **2026-12-28 · Arreglos de la revisión del PR 94** (rama `fix/revision-94`, sobre `feat/refugio-animado`): teclas de «Frases», parpadeo de los contornos, copia de la canción del menú y cuatro detalles. `dotnet test` 804/804. Falta la revisión de Eito y verlo en el juego real. Detalle en [docs/cambios.md](docs/cambios.md).
 - **2026-12-28 — The Parish de entrada, fondo a elegir y «Pray for Death» en bucle** (rama `feat/refugio-animado`, PR 94 en borrador; DU33). `dotnet test` 800/800. Incluye `main` hasta el PR 95. Siguiente paso: que Eito lo pruebe en el juego real. Detalle en [docs/cambios.md](docs/cambios.md).
-- **2026-12-28 — «Menú del juego», «Califica nuestra app» y saltar la intro** (rama `feat/refugio-animado`, PR 94 en borrador; DU29 a DU32): canción, sonidos e imagen al abrir propios; Sprays en tres pasos; «Jugar» cierra EITOX. `dotnet test` 793/793. Siguiente paso: que Eito lo pruebe en el juego real. Detalle en [docs/cambios.md](docs/cambios.md). Falta decidir si el repositorio se abre: siendo privado, nadie de fuera puede dar estrellas (DU32).
+- **2026-12-28 — «Menú del juego», «Califica nuestra app» y saltar la intro** (rama `feat/refugio-animado`, PR 94 en borrador; DU29 a DU32): canción, sonidos e imagen al abrir propios; Sprays en tres pasos; «Jugar» cierra EITOX. `dotnet test` 793/793. Siguiente paso: que Eito lo pruebe en el juego real. Detalle en [docs/cambios.md](docs/cambios.md).
 - **2026-12-28 · Segunda vuelta de «El Refugio»** (rama `feat/refugio-animado`, PR 94 en borrador): mapas en Inicio, Personalizar con tres vistas y editor del autoexec, Reparar sencillo. `dotnet test` 760/760. Siguiente paso: que Eito la pruebe y dé el OK para subirla; pendientes en [docs/cambios.md](docs/cambios.md).
 - **2026-12-27 · El Refugio en pixel art, con sonidos y música del juego** (DU28, rama `feat/refugio-animado`, **PR en borrador**). Lleva dentro #90, #92 y #93. Puerta animada, «Tu equipo» en Inicio, escena propia en cada sección, textos cortos y «Reparar» en lugar de «Mantenimiento». Los sonidos y la música se leen del juego de cada jugador: no se incluye nada de Valve. A Eito le gusta y quiere seguir mejorándolo: **no se fusiona** hasta que lo apruebe, con la sesión de jugadores (DU19) y #35. `dotnet test` 681/681. **Sin probar:** el juego real abierto y la biblioteca real de Eito; los sonidos están medidos, no escuchados. Detalle en [docs/cambios.md](docs/cambios.md).
   - Siguiente paso: las mejoras que pida Eito, en esta misma rama, y la revisión de Juan, porque toca archivos suyos.
@@ -83,7 +84,7 @@ Checklist en el issue #15 (estado arriba).
 - Revisión en dos niveles (DU16): abierta, la responde Juan.
 
 **Publicación:**
-- #13 (F-6): rutas personales y secretos en el historial antes de hacer público el repositorio.
+- #13 (F-6): el repositorio es público desde el 2026-12-28. Historial revisado con gitleaks: sin claves, cuentas ni carpetas de usuario. Siguen a la vista los correos de los commits y `l4d2-banner.jpg` (DU11): decidir si se reescribe el historial.
 - Revisión de Juan a #49: P-3, P-4 y P-8 en #68; P-6 y P-7 en #69 (revisión de Juan).
 
 ## Pendientes fuera de la v0.6.0

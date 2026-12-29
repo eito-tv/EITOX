@@ -1,0 +1,53 @@
+name: Reportar un fallo
+description: Algo no funciona como debería
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Este reporte es **público**. Quita de los textos, registros y capturas tu usuario de Windows, tu cuenta de Steam y cualquier dato personal.
+        Si es un problema de seguridad, no sigas aquí: lee [SECURITY.md](https://github.com/eito-tv/EITOX/blob/main/SECURITY.md).
+  - type: input
+    id: version
+    attributes:
+      label: Versión de EITOX
+      description: Está abajo a la izquierda en la aplicación.
+      placeholder: 0.6.0-beta.3
+    validations:
+      required: true
+  - type: textarea
+    id: que-paso
+    attributes:
+      label: ¿Qué pasó y qué esperabas?
+    validations:
+      required: true
+  - type: textarea
+    id: pasos
+    attributes:
+      label: ¿Cómo se repite?
+      placeholder: |
+        1. Abro…
+        2. Pulso…
+        3. Sale…
+    validations:
+      required: true
+  - type: dropdown
+    id: frecuencia
+    attributes:
+      label: ¿Cuándo ocurre?
+      options:
+        - Siempre
+        - A veces
+        - Solo pasó una vez
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Versión de Windows
+      placeholder: Windows 11
+  - type: textarea
+    id: extra
+    attributes:
+      label: Registros, capturas u otros detalles
+      description: Los registros se abren desde «Feedback» → «Abrir registros». Revisa que no lleven datos personales antes de pegarlos.
