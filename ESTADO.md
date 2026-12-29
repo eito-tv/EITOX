@@ -3,6 +3,7 @@
 *Actualizado: 2026-12-27*
 
 ## Última sesión
+- **2026-12-28 — Repositorio público y portada nueva** (rama `docs/portada`). Capturas de la próxima versión, versiones anteriores aparte y revisión de lo publicado. Falta decidir con Juan la protección de `main` y ajustar la licencia, que aún dice que el código es privado. Detalle en [docs/cambios.md](docs/cambios.md).
 - **2026-12-27 · Sprays en dos clics** (#17, rama `feat/spray-rapido`): «Guardar y equipar» guarda el spray y lo deja puesto; sin nombre pone uno libre (DU27). Corregidos los nombres con acentos o reservados y un spray ajeno que iba a la papelera sin preguntar. `dotnet test` 622/622. Falta la revisión de Juan y verlo en una partida. Detalle en [docs/cambios.md](docs/cambios.md).
 - **2026-12-27 · Cabos sueltos** (rama `fix/cabos-sueltos`): la CLI ya no se cae con un archivo abierto por otro programa, `SteamLocator` tolera un registro que no se puede leer, README corregido y ramas fusionadas archivadas (DU25). `dotnet test` 606/606. Detalle en [docs/cambios.md](docs/cambios.md).
 - **2026-12-27 · Una sola copia de EITOX en el equipo de Eito** (fuera de git): `EITOX.exe` en el Escritorio, edición completa de `main` (0.6.0-beta.3, `8b45fd5`), que se renueva con `C:\Proyectos\EITOX\actualizar-escritorio.ps1`. Retiradas a la Papelera las compilaciones e instaladores anteriores y la beta.2 instalada; sin tocar los datos. `dotnet test` 605/605. Detalle en [docs/MOVES_LOG.md](docs/MOVES_LOG.md).
