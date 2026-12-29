@@ -15,6 +15,15 @@ Aquí quedan las dos últimas semanas. Las entradas anteriores están, sin cambi
 
 ---
 
+## 2026-12-29 — Los diez fondos de Inicio, rehechos y con zombis
+Claude Code (Opus 5.6) para Eito · feat/fondos-vivos
+- Orden nuevo, que empieza en No Mercy, y opción «Cada 30 segundos», que es la de fábrica (DU36). El ajuste pasa de minutos a segundos (`SceneSeconds`); el de la 0.6.0 se convierte al leerlo.
+- El cambio de fondo ya no espera a que acabe la canción ni la corta: la siguiente es la del lugar que haya en pantalla.
+- Siluetas de infectados comunes en los diez fondos (`scripts/arte/comunes.py` y `Scenes/Commons.cs`): caminan, se paran, golpean y corren, en seis tamaños. El paso va atado a la distancia para que los pies no resbalen, y entran y salen por donde no se ve.
+- Los diez dibujos, rehechos con más detalle y con nubes que pasan. Errores corregidos: el cable suelto de No Mercy, la casa del faro que volaba, el tren del metro que desaparecía (ahora se va entero), el avión de Dead Air que flotaba, el que cae allí (su estela se borraba de golpe y la explosión no se veía) y la guirnalda de la feria atada a nada.
+- El coche del centro comercial es un fastback azul claro con el 22, como el de Jimmy Gibbs Jr.; dibujo propio, sin archivos del juego.
+- Validación: `build.ps1` con 829/829 pruebas e instalador creado. Con el programa abierto en el entorno de pruebas, el fondo cambia solo cada 30 segundos y en el orden nuevo. Los diez, revisados cuadro a cuadro en varios momentos y en Inicio a 1280x800; No Mercy, además, a 1024x600 y 1600x900. Dibujar un cuadro cuesta entre 0,4 y 2,1 ms. Sin probar: escuchar el relevo de canciones con la música del juego.
+
 ## 2026-12-28 — Las redes en su propio botón y «Pray for Death» dos veces
 Claude Code (Opus 5.6) para Eito · feat/redes-y-musica
 - Botón «Sigue a Eito», largo y con arcoíris, encima de «Listo para jugar». Sale del pie del menú (DU35).

@@ -55,6 +55,10 @@ public static class MenuMusic
         return songs.FirstOrDefault(s => s.Number == number);
     }
 
+    /// <summary>What comes when <paramref name="current"/> ends: the song of the place on screen; if it is the one that has just sounded, another.</summary>
+    public static GameSong? After(IReadOnlyList<GameSong> songs, int number, GameSong? current, Random random) =>
+        For(songs, number) is { } own && own.Id != current?.Id ? own : GameMusic.Next(songs, current, random);
+
     private static string FileOf(int number) => $"music/l4d2/l4d2_c{number}_pc.mp3";
 
     private static Dictionary<int, GameSong> FromMods(string gameRoot, IReadOnlyList<ModRecord> mods)

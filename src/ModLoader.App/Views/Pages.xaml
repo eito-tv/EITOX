@@ -422,7 +422,7 @@
                                 <StackPanel>
                                     <DockPanel>
                                         <Button DockPanel.Dock="Right" Content="Como viene" Command="{Binding Scenes.RestoreCommand}" VerticalAlignment="Center" Margin="16,0,0,0"
-                                                ToolTip="Abre con The Parish y van cambiando cada 3 minutos"
+                                                ToolTip="Abre con No Mercy y van cambiando cada 30 segundos"
                                                 Visibility="{Binding Scenes.IsAsItComes, Converter={StaticResource Vis}, ConverterParameter=invert}"/>
                                         <StackPanel>
                                             <TextBlock Text="Fondo de Inicio" Style="{StaticResource Subtitle}"/>

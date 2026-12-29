@@ -1,4 +1,5 @@
 ﻿using System.Text.Json;
+using System.Text.Json.Serialization;
 using ModLoader.Backgrounds;
 using ModLoader.Backup;
 using ModLoader.Config;
@@ -90,15 +91,34 @@ public sealed class AppSettings
     /// <summary>The scene EITOX opens with when they change by themselves; null, the first of all (<see cref="Home.SceneOrder"/>).</summary>
     public string? FirstScene { get; set; }
 
-    /// <summary>Minutes in each scene of the home page before it goes to another; 0, only another one each time EITOX opens.</summary>
-    public int SceneMinutes { get; set; } = DefaultSceneMinutes;
+    /// <summary>Seconds in each scene of the home page before it goes to another; 0, only another one each time EITOX opens.</summary>
+    public int SceneSeconds { get; set; } = DefaultSceneSeconds;
 
-    private const int DefaultSceneMinutes = 3;
+    private const int DefaultSceneSeconds = 30;
 
     /// <summary>What the home page offers; anything else in the file falls back to the default.</summary>
-    public static readonly IReadOnlyList<int> SceneTimes = [1, 3, 10, 0];
+    public static readonly IReadOnlyList<int> SceneTimes = [30, 60, 180, 600, 0];
 
-    public int SceneMinutesOrDefault() => SceneTimes.Contains(SceneMinutes) ? SceneMinutes : DefaultSceneMinutes;
+    public int SceneSecondsOrDefault() => SceneTimes.Contains(SceneSeconds) ? SceneSeconds : DefaultSceneSeconds;
+
+    /// <summary>What the 0.6.0 wrote instead of <see cref="SceneSeconds"/>. Only read (<see cref="Update"/>).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? SceneMinutes { get; set; }
+
+    /// <summary>
+    /// Brings the settings of an earlier version to this one. Its pace, 3 minutes, was the default, and 1 the fastest:
+    /// both go to the fastest there is now. The other two were chosen, so they stay.
+    /// </summary>
+    internal AppSettings Update()
+    {
+        if (SceneMinutes is { } minutes)
+        {
+            SceneSeconds = minutes is 0 or 10 ? minutes * 60 : DefaultSceneSeconds;
+            SceneMinutes = null;
+        }
+
+        return this;
+    }
 
     /// <summary>The last one shown, for when each time EITOX opens it is the next.</summary>
     public string? LastScene { get; set; }
@@ -157,7 +177,7 @@ public sealed class SettingsStore(AppDataPaths paths, IOperationLog? log = null)
     {
         try
         {
-            return File.Exists(File_) ? JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(File_), Json) ?? new AppSettings() : new AppSettings();
+            return File.Exists(File_) ? JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(File_), Json)?.Update() ?? new AppSettings() : new AppSettings();
         }
         catch (JsonException ex)
         {

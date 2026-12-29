@@ -1,4 +1,5 @@
 using ModLoader.Library;
+using ModLoader.Core;
 using ModLoader.Services;
 using ModLoader.Services.Sounds;
 using ModLoader.Tests.TestSupport;
@@ -220,9 +221,45 @@ public sealed class MenuMusicTests : IDisposable
     [Fact]
     public void ThePlayerChoosesHowOftenTheSceneChanges()
     {
-        Assert.Equal(3, new AppSettings().SceneMinutesOrDefault());
-        Assert.Equal(0, new AppSettings { SceneMinutes = 0 }.SceneMinutesOrDefault());
-        Assert.Equal(3, new AppSettings { SceneMinutes = -7 }.SceneMinutesOrDefault());
+        Assert.Equal(30, new AppSettings().SceneSecondsOrDefault());
+        Assert.Equal(0, new AppSettings { SceneSeconds = 0 }.SceneSecondsOrDefault());
+        Assert.Equal(30, new AppSettings { SceneSeconds = -7 }.SceneSecondsOrDefault());
+    }
+
+    [Theory]
+    [InlineData(3, 30)] // the pace of the house, that nobody chose
+    [InlineData(1, 30)] // the fastest there was is the fastest there is
+    [InlineData(10, 600)]
+    [InlineData(0, 0)] // another one each time EITOX opens
+    public void ThePaceOfAnEarlierVersionIsKept(int minutes, int seconds)
+    {
+        var paths = new AppDataPaths(_tmp.Combine("datos"));
+        Directory.CreateDirectory(paths.Config);
+        var file = Path.Combine(paths.Config, "settings.json");
+        File.WriteAllText(file, $$"""{ "SceneMinutes": {{minutes}}, "HideSprays": true }""");
+        var store = new SettingsStore(paths);
+
+        var settings = store.Load();
+        Assert.Equal(seconds, settings.SceneSecondsOrDefault());
+        Assert.True(settings.HideSprays);
+
+        settings.SceneSeconds = 180; // from here on, what the player says now
+        store.Save(settings);
+        Assert.Equal(180, store.Load().SceneSecondsOrDefault());
+        Assert.DoesNotContain("SceneMinutes", File.ReadAllText(file), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void WhenASongEndsTheOneOfThePlaceOnScreenComesIn()
+    {
+        Original(1);
+        Original(2);
+        var songs = MenuMusic.Songs(Game);
+
+        Assert.Equal(2, MenuMusic.After(songs, 2, MenuMusic.For(songs, 1), new Random(1))!.Number);
+        Assert.Equal(1, MenuMusic.After(songs, 2, MenuMusic.For(songs, 2), new Random(1))!.Number); // it has just sounded: another
+        Assert.Equal(1, MenuMusic.After(songs, 4, MenuMusic.For(songs, 2), new Random(1))!.Number); // the game does not have it
+        Assert.Null(MenuMusic.After([], 2, null, new Random(1)));
     }
 
     [Fact]

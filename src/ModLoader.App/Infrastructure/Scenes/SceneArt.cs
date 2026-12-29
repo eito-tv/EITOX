@@ -20,6 +20,7 @@ public sealed class SceneLayer
 {
     private const uint Dark = 0xFF141226;
     private readonly Dictionary<SceneLight, IReadOnlyList<SceneLamp>> _lamps = [];
+    private readonly bool[] _panes = new bool[PixelCanvas.Width * PixelCanvas.Height];
 
     public SceneLayer(uint[] pixels)
     {
@@ -28,6 +29,11 @@ public sealed class SceneLayer
         foreach (var light in Enum.GetValues<SceneLight>())
         {
             _lamps[light] = FindLamps(pixels, (uint)light);
+        }
+
+        foreach (var pane in _lamps[SceneLight.Window].SelectMany(w => w.Pixels))
+        {
+            _panes[pane] = true;
         }
 
         for (var i = 0; i < pixels.Length; i++)
@@ -61,6 +67,9 @@ public sealed class SceneLayer
     public (int Start, int Length)[] Runs { get; }
 
     public IReadOnlyList<SceneLamp> Lamps(SceneLight light) => _lamps[light];
+
+    /// <summary>Whether that pixel is the glass of a window with light: what moves inside is seen there.</summary>
+    public bool IsPane(int x, int y) => _panes[(y * PixelCanvas.Width) + x];
 
     /// <summary>Groups the marked pixels that are at most two apart: the panes of a window or the bulbs of a letter are one light.</summary>
     private static List<SceneLamp> FindLamps(uint[] pixels, uint mark)
@@ -105,7 +114,12 @@ public sealed class SceneLayer
 }
 
 /// <summary>A small picture with frames, left to right.</summary>
-public sealed record SceneSprite(uint[] Pixels, int Stride, int Width, int Height, int Frames);
+public sealed record SceneSprite(uint[] Pixels, int Stride, int Width, int Height, int Frames)
+{
+    /// <summary>As <see cref="SceneLayer.IsPane"/>, for the windows of something that moves.</summary>
+    public bool IsPane(int frame, int x, int y) => x >= 0 && x < Width && y >= 0 && y < Height
+        && Pixels[(y * Stride) + (frame * Width) + x] >> 24 == (uint)SceneLight.Window;
+}
 
 /// <summary>Reads the pictures of the scenes from the program. Safe off the interface thread.</summary>
 public static class SceneArt

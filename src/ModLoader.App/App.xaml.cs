@@ -367,7 +367,7 @@ public static class ScreenshotMode
         ArgumentNullException.ThrowIfNull(window);
         ArgumentNullException.ThrowIfNull(main);
         Directory.CreateDirectory(dir);
-        // EITOX_SCREENSHOT_SCENES=2,9,15: only the living scenes at those seconds, and what each picture costs.
+        // EITOX_SCREENSHOT_SCENES=2,9,15: only the living scenes at those seconds, and what each picture costs. EITOX_SCREENSHOT_PAGES=no_mercy, only that one.
         if (Environment.GetEnvironmentVariable("EITOX_SCREENSHOT_SCENES") is { Length: > 0 } seconds)
         {
             await ScenesAsync(dir, [.. seconds.Split(',').Select(x => double.Parse(x, System.Globalization.CultureInfo.InvariantCulture))]);
@@ -737,7 +737,8 @@ public static class ScreenshotMode
     private static async Task ScenesAsync(string dir, double[] seconds)
     {
         var costs = new List<string>();
-        foreach (var scene in Infrastructure.Scenes.LivingScenes.All)
+        var only = Environment.GetEnvironmentVariable("EITOX_SCREENSHOT_PAGES")?.Split(',', StringSplitOptions.RemoveEmptyEntries);
+        foreach (var scene in Infrastructure.Scenes.LivingScenes.All.Where(s => only?.Contains(s.Id) != false))
         {
             await Task.Run(() =>
             {
@@ -762,7 +763,7 @@ public static class ScreenshotMode
                         canvas.Pixels, Infrastructure.Scenes.PixelCanvas.Width * 4);
                     var encoder = new PngBitmapEncoder();
                     encoder.Frames.Add(BitmapFrame.Create(picture));
-                    using var file = File.Create(Path.Combine(dir, $"escena-{scene.Id}-{t:00.0}.png"));
+                    using var file = File.Create(Path.Combine(dir, $"escena-{scene.Id}-{t:00.0##}.png"));
                     encoder.Save(file);
                 }
 

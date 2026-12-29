@@ -12,8 +12,8 @@ namespace ModLoader.App.Infrastructure;
 
 /// <summary>
 /// The music of the game behind EITOX, from the moment the window appears. First, twice, the one of the
-/// safe room (<see cref="MenuMusic.Welcome"/>), or always if Ajustes says so; then each scene of the home page brings its own
-/// (<see cref="Follow"/>): the song of the menu of its campaign (<see cref="MenuMusic"/>). It is softer until the door of the
+/// safe room (<see cref="MenuMusic.Welcome"/>), or always if Ajustes says so; then the song of the menu of the campaign on screen
+/// (<see cref="MenuMusic"/>): the scene may change while it sounds, and the next one is that of where it is then. It is softer until the door of the
 /// beginning opens. It goes quiet by itself while the game is open and, unless Ajustes says otherwise, while the player is in
 /// another window; then it goes on from the same place. It never outlives the window. Only from the UI thread.
 /// </summary>
@@ -83,9 +83,6 @@ public sealed partial class MusicPlayer : ObservableObject
     [ObservableProperty]
     private bool _hasWelcome;
 
-    /// <summary>Asked when a song ends: true when the home page goes then to another scene, which brings its own.</summary>
-    public Func<bool>? Relay { get; set; }
-
     private bool Wanted => !_hushed && _state is { GameRunning: false } state && state.Context.Settings is { Music: true } settings && settings.MusicVolumeOrDefault() > 0
         && (_inFront || settings.MusicInBackground);
 
@@ -142,11 +139,14 @@ public sealed partial class MusicPlayer : ObservableObject
         Update();
     }
 
-    /// <summary>The scene of the home page has changed: its music comes in, unless it is the one that sounds or the game does not have it. The welcome is never cut.</summary>
-    public void Follow(int campaign)
+    /// <summary>
+    /// The home page is in another place. When the player took it there (<paramref name="now"/>) its music comes in, unless it is the
+    /// one that sounds or the game does not have it; when it went by itself, the song ends first. The welcome is never cut.
+    /// </summary>
+    public void Follow(int campaign, bool now)
     {
         _campaign = campaign;
-        if (_state is not null && !IsWelcome(_changing ? _next : _current) && MenuMusic.For(_songs, campaign) is { } song && song.Id != (_changing ? _next : _current)?.Id)
+        if (now && _state is not null && !IsWelcome(_changing ? _next : _current) && MenuMusic.For(_songs, campaign) is { } song && song.Id != (_changing ? _next : _current)?.Id)
         {
             Change(song);
         }
@@ -184,24 +184,12 @@ public sealed partial class MusicPlayer : ObservableObject
         {
             _player.Position = TimeSpan.Zero; // made by the game to go round: it is not even noticed
             _player.Play();
-            if (Repeats)
-            {
-                Relay?.Invoke(); // no other song will come: the scene changes with each round
-            }
-
             return;
         }
 
         _opened = false;
-        if (IsWelcome(_current))
-        {
-            _welcomed = true;
-            Change(Beginning());
-        }
-        else if (Relay?.Invoke() != true || !_changing)
-        {
-            Another();
-        }
+        _welcomed = true;
+        Change(MenuMusic.After(_songs, _campaign, _current, Random.Shared));
     }
 
     private GameSong? Beginning() => !_welcomed && _welcome is not null ? _welcome : MenuMusic.For(_songs, _campaign) ?? Next();
