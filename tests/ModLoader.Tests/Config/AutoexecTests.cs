@@ -565,6 +565,42 @@ public class AutoexecServiceTests
     }
 
     [Fact]
+    public void AKeyTheGameHasForgottenIsThePlayersAgainWithoutSavingAnything()
+    {
+        using var f = new AutoexecFixture();
+        var config = Path.Combine(f.Game.CfgDir, "config.cfg");
+        f.Service.ApplyModule("binds", new Dictionary<string, string> { ["bind:n"] = "say hola", ["bind:k"] = "say adios" });
+        File.WriteAllText(config, "bind \"n\" \"say hola\"\nbind \"k\" \"say adios\"\n");
+        f.Service.ApplyModule("binds", new Dictionary<string, string> { ["bind:k"] = "say adios" });
+        Assert.False(f.Service.ForgetFreedKeys()); // the game still has it: it must go on being freed
+        Assert.Contains("unbind \"n\"", File.ReadAllText(f.Game.AutoexecPath), StringComparison.Ordinal);
+
+        File.WriteAllText(config, "bind \"n\" \"+zoom\"\nbind \"k\" \"say adios\"\n");
+        Assert.True(f.Service.ForgetFreedKeys());
+        var after = f.Service.Read();
+        Assert.DoesNotContain("unbind", after.Text, StringComparison.Ordinal);
+        Assert.Equal("say adios", after.Document.GetEffectiveBind("k"));
+        Assert.False(after.ChangedOutsideEitox);
+        Assert.False(f.Service.ForgetFreedKeys());
+    }
+
+    [Fact]
+    public void ForgettingKeysKeepsTheNoticeOfAChangeMadeOutside()
+    {
+        using var f = new AutoexecFixture();
+        var config = Path.Combine(f.Game.CfgDir, "config.cfg");
+        f.Service.ApplyModule("binds", new Dictionary<string, string> { ["bind:n"] = "say hola" });
+        File.WriteAllText(config, "bind \"n\" \"say hola\"\n");
+        f.Service.ApplyModule("binds", new Dictionary<string, string>());
+        File.AppendAllText(f.Game.AutoexecPath, "mi_comando 1\n");
+        File.WriteAllText(config, string.Empty);
+        Assert.True(f.Service.ForgetFreedKeys());
+        var after = f.Service.Read();
+        Assert.Contains("mi_comando 1", after.Text, StringComparison.Ordinal);
+        Assert.True(after.ChangedOutsideEitox);
+    }
+
+    [Fact]
     public void APhraseBackOnItsKeyNoLongerFreesIt()
     {
         using var f = new AutoexecFixture();
