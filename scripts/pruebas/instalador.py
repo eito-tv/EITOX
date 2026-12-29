@@ -12,6 +12,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import winreg
 from concurrent.futures import ThreadPoolExecutor
@@ -21,6 +22,7 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parents[2]
 NOMBRE = 'EITOXPrueba'
 GUID = '0E170A00-0000-4000-8000-00000000E170'
+PESO = 24_000_000
 CLAVE = rf'Software\Microsoft\Windows\CurrentVersion\Uninstall\{{{GUID}}}_is1'
 LOCAL = Path(os.environ['LOCALAPPDATA'])
 APP = LOCAL / 'Programs' / NOMBRE
@@ -153,7 +155,8 @@ def compilar(carpeta, version, completa):
     csc = Path(os.environ['WINDIR']) / 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
     wpf = [f'/r:{csc.parent / "WPF" / d}.dll' for d in ('PresentationFramework', 'PresentationCore', 'WindowsBase')]
     subprocess.run([csc, '/nologo', '/target:winexe', *wpf, '/r:System.Xaml.dll', f'/out:{pub / "EITOX.exe"}', fuente], check=True)
-    shutil.copy(Path(os.environ['WINDIR']) / 'System32/where.exe', pub / 'eitox-cli.exe')
+    # Con bastante peso, o la copia seria tan rapida que no se veria avanzar la barra
+    (pub / 'eitox-cli.exe').write_bytes((Path(os.environ['WINDIR']) / 'System32/where.exe').read_bytes() + os.urandom(PESO))
     iscc = next(p for p in (LOCAL / 'Programs/Inno Setup 6/ISCC.exe', Path('C:/Program Files (x86)/Inno Setup 6/ISCC.exe')) if p.exists())
     subprocess.run([iscc, '/Q', f'/DAppVersion={version}', f'/DFileVersion={completa}', f'/DPublishDir={pub}', f'/DOutputDir={carpeta}', f'/DAppName={NOMBRE}',
                     f'/DAppGuid={GUID}', f'/DLegacyAppGuid={GUID[:-1]}1', rf'/DAppMutexes=Local\{NOMBRE}.SingleInstance', RAIZ / 'installer/EITOX.iss'], check=True)
@@ -179,6 +182,23 @@ def bien(que, verdad=True):
     print(('BIEN  ' if verdad else 'MAL   ') + que, flush=True)
     if not verdad:
         raise SystemExit(1)
+
+
+def callado(e, exe):
+    """Instala o actualiza sin preguntar, como lo hace EITOX. Si no puede, enseña por que."""
+    registro = exe.with_suffix('.log')
+    codigo = espera_fin(e.abrir(exe, '/SILENT', '/SUPPRESSMSGBOXES', '/NORESTART', f'/LOG={registro}'))
+    if codigo and registro.exists():
+        print(f'      codigo {codigo}', *registro.read_text(encoding='utf-8-sig', errors='replace').splitlines()[-14:], sep='\n      ')
+    return codigo
+
+
+def retener(archivo, segundos):
+    """Lo tiene abierto un rato, como un antivirus que lo revisa."""
+    k.CreateFileW.restype = ctypes.c_void_p
+    mano = ctypes.c_void_p(k.CreateFileW(str(archivo), 0x80000000, 1, None, 3, 0, None))
+    assert mano.value != ctypes.c_void_p(-1).value, ctypes.get_last_error()
+    threading.Timer(segundos, k.CloseHandle, (mano,)).start()
 
 
 def dialogo(e, trozo):
@@ -240,7 +260,9 @@ def recorrido(fotos, tmp):
         v.espera('Instalar EITOX')
         v.pulsa('Crear acceso en el escritorio')
         v.pulsa('Instalar')
-        v.espera('Listo')
+        vistos = set()
+        hasta(lambda: vistos.update(t for t in v.textos() if t.endswith(' %')) or 'Listo' in v.textos())
+        bien(f'la barra avanza poco a poco ({len(vistos)} pasos)', len(vistos - {'0 %', '100 %'}) >= 2)
         time.sleep(2)
         foto(v, '3-listo')
         v.pulsa('Cerrar')
@@ -293,19 +315,27 @@ def recorrido(fotos, tmp):
         espera_fin(p)
         bien('repara un archivo dañado', (APP / 'EITOX.exe').read_bytes() == (tmp / '0.6.0/EITOX.exe').read_bytes())
 
-        bien('actualiza en silencio, como lo hace EITOX', espera_fin(e.abrir(siguiente, '/SILENT', '/SUPPRESSMSGBOXES', '/NORESTART')) == 0 and puesta() == '0.7.0')
+        bien('actualiza en silencio, como lo hace EITOX', callado(e, siguiente) == 0 and puesta() == '0.7.0')
 
         quitar(e)
         bien('quitar en silencio conserva los datos', puesta() is None and (DATOS / 'abierto.txt').exists() and not acceso.exists())
 
+        callado(e, nueva)
+        retener(APP / 'EITOX.exe', 3)
+        bien('actualiza en silencio aunque otro programa retenga un archivo un momento', callado(e, siguiente) == 0 and puesta() == '0.7.0')
+        quitar(e)
+
         for van in (False, True):
-            espera_fin(e.abrir(nueva, '/SILENT', '/SUPPRESSMSGBOXES'))
+            callado(e, nueva)
             quitar_a_mano(e, van, foto)
             bien('quitar a mano ' + ('borra los datos si se pide' if van else 'conserva los datos'), puesta() is None and DATOS.exists() != van)
     finally:
-        for h, clase, texto in e.ventanas():
-            if texto == NOMBRE:
-                u.PostMessageW(w.HWND(h), 0x10, 0, 0)
+        for h, clase, texto in e.ventanas():  # solo queda alguna si algo fallo
+            if texto == NOMBRE or clase in ('TWizardForm', 'TTaskDialogForm', 'TUninstallProgressForm'):
+                pid = w.DWORD()
+                u.GetWindowThreadProcessId(w.HWND(h), ctypes.byref(pid))
+                subprocess.run(['taskkill', '/F', '/PID', str(pid.value)], capture_output=True)
+                time.sleep(0.5)
         quitar(e)
         shutil.rmtree(DATOS, ignore_errors=True)
 

@@ -104,9 +104,25 @@ begin
   Result := (Hay <> sNueva) and (PuestaParaTodos <> IsAdminInstallMode);
 end;
 
+{ Nobody has it open: neither EITOX, still closing, nor an antivirus that looks at it }
+function Libre(const Archivo: String): Boolean;
+var
+  Intento: TFileStream;
+begin
+  Result := not FileExists(Archivo);
+  if not Result then
+    try
+      Intento := TFileStream.Create(Archivo, fmOpenReadWrite or fmShareExclusive);
+      Intento.Free;
+      Result := True;
+    except
+    end;
+end;
+
 function InitializeSetup: Boolean;
 var
   Vueltas: Integer;
+  Suyos: String;
 begin
   Hay := MirarQueHay;
   Result := True;
@@ -122,13 +138,16 @@ begin
       Result := False
     else
     begin
+      { With a file in use, Inno Setup answers «Abort» for nobody and undoes the update: it waits a little first }
+      Suyos := AddBackslash(CarpetaPuesta);
       Vueltas := 0;
-      while CheckForMutexes('{#AppMutexes}') and (Vueltas < 60) do
+      while (Vueltas < 60) and (CheckForMutexes('{#AppMutexes}')
+        or ((Hay <> sNueva) and not (Libre(Suyos + 'EITOX.exe') and Libre(Suyos + 'eitox-cli.exe')))) do
       begin
         Sleep(250);
         Vueltas := Vueltas + 1;
       end;
-      Result := Vueltas < 60;
+      Result := not CheckForMutexes('{#AppMutexes}');
     end;
   end
   else if CheckForMutexes('Local\{#AppName}.Setup') then
@@ -781,7 +800,11 @@ end;
 procedure CurInstallProgressChanged(CurProgress, MaxProgress: Integer);
 begin
   if MaxProgress > 0 then
-    Avance := CurProgress / MaxProgress;
+  begin
+    { In two steps: here, one whole number divided by another gives a whole number, and that is 0 until the very end }
+    Avance := CurProgress;
+    Avance := Avance / MaxProgress;
+  end;
   { Copying keeps this thread busy: the timer would skip beats }
   if GetTickCount - UltimoLatido >= 1000 div Fps then
     Latir;

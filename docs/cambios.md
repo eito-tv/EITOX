@@ -15,6 +15,21 @@ Aquí quedan las dos últimas semanas. Las entradas anteriores están, sin cambi
 
 ---
 
+## 2026-12-28 — La puerta del refugio, como la del juego
+Claude Code (Opus 5.6) para Eito · fix/barra-instalador
+- Puerta redibujada desde cero para que se reconozca la de Left 4 Dead 2: planchas remachadas con la pintura roja gastada, franja de peligro, ventana con barrotes y un listón doblado, refuerzos torcidos, tranca y letrero EXIT. No lleva texturas de Valve ni de mods.
+- «LEFT 4 DEAD 2», en la pared, ahora es spray que escurre, con letras gruesas y carcomidas. Son letras propias: la tipografía a la que recuerdan (Future Rot) no tiene una licencia clara.
+- Cambia en todos los sitios donde sale: la entrada, el ícono de «Inicio», el instalador y el desinstalador, `banner-eitox.png` y las capturas y animaciones de la portada. Las propuestas viejas del banner se quedan como estaban.
+- Se dibuja en `scripts/arte/escenarios.py` (`puerta_refugio` y `pintada`), `refugio.py` (ícono) y `banner_eitox.py` (`safe_door`).
+- Validación: `build.ps1` con 818/818 pruebas; los 15 casos de `scripts/pruebas/instalador.py`; vistas una por una las capturas de la aplicación (ventana normal y pequeña), del instalador y de la portada. El banner solo cambia en el rectángulo de la puerta.
+
+## 2026-12-28 — La barra del instalador avanza
+Claude Code (Opus 5.6) para Eito · fix/barra-instalador
+- La barra se quedaba en 0 % durante toda la copia y saltaba a 100 al final: en Inno Setup, un entero dividido entre otro da un entero.
+- `scripts/pruebas/instalador.py` comprueba ahora que avance por el camino; copia algo de más peso para poder verlo. Si un caso falla, ya no deja ventanas abiertas.
+- Actualización silenciosa: si otro programa tenía abierto un archivo de EITOX en ese momento, el instalador deshacía todo y dejaba la versión anterior. Ahora espera hasta 15 segundos a que quede libre.
+- Validación: las dos comprobaciones nuevas fallaban antes de cada arreglo; después, 15 casos bien. La barra, vista con el EITOX.exe completo.
+
 ## 2026-12-28 — El instalador, dentro del refugio
 Claude Code (Opus 5.6) para Eito · feat/instalador-refugio
 - Ventana propia sobre Inno Setup, con el panel, las letras y el botón arcoíris de EITOX y la puerta del refugio a 24 cuadros por segundo: roja y con lluvia mientras se instala, verde y abierta al terminar. Al desinstalar, la puerta se cierra. Motivos en DU34.

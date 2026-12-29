@@ -80,8 +80,8 @@ def mover(im, dx, dy):
 
 
 PUERTA = rejilla("""
-...dddddddddd... ...dRRRRRRRRd... ...dRrrrrrrRd... ...dRkkkkkkRd... ...dRkgkgkgRd... ...dRkgkgkgRd... ...dRkkkkkkRd... ...dRrrrrrrRd...
-...dRRRRRRRRd... ...dRrrrrrrRd... ...dRrrrrwwRd... ...dRrrrrrrRd... ...dRRRRRRRRd... ...dRrrrrrrRd... ..gggggggggggg.. ................""")
+...dddddddddd... ...dykykykykd... ...dgrrrrrrgd... ...dgkgkkgkgd... ...dgkgkkgkgd... ...dggggggggd... ...dgkgkkgkgd... ...dwwwwwwwwd...
+...dgrrrrrrgd... ...dgrwwwwrgd... ...dgrrrrrrgd... ...dggggggggd... ...dgrrRRrrgd... ...dgRrrrrRgd... ..gggggggggggg.. ................""")
 MUNICION = rejilla("""
 ................ ...y...y...y.... ..yey.yey.yey... ..yyy.yyy.yyy... ..yYy.yYy.yYy... ..yYy.yYy.yYy... ..yYy.yYy.yYy... .ddddddddddddd..
 .dgggggggggggd.. .dmmmmmmmmmmmd.. .dmGGGmmmmmmmd.. .dmmmmmmmmmmmd.. .dmmmmmmmmmmmd.. .ddddddddddddd.. ................ ................""")
@@ -176,9 +176,9 @@ def monitor(x):
 def menu():
     chorro = [(11, 1, 'r'), (13, 0, 'r'), (12, 3, 'y'), (14, 2, 'c'), (15, 4, 'r'), (13, 5, 'c'), (15, 1, 'y')]
     return {
-        'inicio': [PUERTA, con(PUERTA, (10, 2, 11, 12, 'l')), con(PUERTA, (8, 2, 11, 13, 'l'), (8, 2, 8, 13, 'R')),
-                   con(PUERTA, (5, 2, 11, 13, 'l'), (5, 2, 5, 13, 'R')), con(PUERTA, (5, 2, 11, 13, 'l'), (5, 2, 5, 13, 'R'), (8, 9, 10, 13, 'y')),
-                   con(PUERTA, (8, 2, 11, 13, 'l'), (8, 2, 8, 13, 'R'))],
+        'inicio': [PUERTA, con(PUERTA, (10, 1, 11, 13, 'l'), (9, 1, 9, 13, 'g')), con(PUERTA, (8, 1, 11, 13, 'l'), (7, 1, 7, 13, 'g')),
+                   con(PUERTA, (6, 1, 11, 13, 'l'), (5, 1, 5, 13, 'g')), con(PUERTA, (6, 1, 11, 13, 'l'), (5, 1, 5, 13, 'g'), (8, 9, 10, 13, 'y')),
+                   con(PUERTA, (8, 1, 11, 13, 'l'), (7, 1, 7, 13, 'g'))],
         'mods': [MUNICION, con(MUNICION, (3, 0, 3, 0, 'y'), (3, 2, 3, 4, 'w')), con(MUNICION, (7, 0, 7, 0, 'y'), (7, 2, 7, 4, 'w')),
                  con(MUNICION, (11, 0, 11, 0, 'y'), (11, 2, 11, 4, 'w')), MUNICION],
         'paquetes': [CAJA] + [abrir_caja(n) for n in (1, 2, 3, 3, 2, 1)],
