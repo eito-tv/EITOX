@@ -44,7 +44,7 @@ $version = $props.Project.PropertyGroup.Version | Where-Object { $_ } | Select-O
 $tag = "v$version"
 if (git ls-remote --tags origin "refs/tags/$tag") { throw "$tag is already published: raise <Version> in Directory.Build.props." }
 $changelog = Get-Content "$root\CHANGELOG.md" -Raw -Encoding UTF8
-$notes = [regex]::Match($changelog, "(?ms)^## $([regex]::Escape($tag))\b[^\n]*\n(.*?)(?=^## |\z)").Groups[1].Value.Trim()
+$notes = [regex]::Match($changelog, "(?ms)^## $([regex]::Escape($tag))(?![\w.-])[^\n]*\n(.*?)(?=^## |\z)").Groups[1].Value.Trim()
 if (-not $notes) { throw "CHANGELOG.md has no entry '## $tag'." }
 
 # ---- Build, sign, check ----

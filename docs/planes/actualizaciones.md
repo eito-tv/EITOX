@@ -1,6 +1,6 @@
 # Actualizaciones desde la aplicación
 
-*2026-12-28. Construido en la rama `feat/actualizaciones`; sin fusionar ni publicar.*
+*2026-12-28. Construido en la rama `feat/actualizaciones`, sobre la 0.6.0.*
 
 ## Para qué
 Que publicar una release en GitHub baste para que los usuarios reciban la versión nueva dentro de EITOX, sin repartir el
@@ -61,7 +61,7 @@ fuera de GitHub, una cuenta robada no basta para distribuir un programa falso.
 
 ## Condiciones y límites
 - El repositorio tiene que ser público (lo es desde el 2026-12-28). Si vuelve a ser privado, EITOX deja de encontrar versiones nuevas.
-- La 0.6.0-beta.3 no sabe actualizarse: la primera versión con este sistema se reparte a mano.
+- La 0.6.0-beta.3 no sabe actualizarse: la 0.6.0, la primera con este sistema, se reparte a mano.
 - Cada actualización descarga el instalador completo (unos 80 MB).
 - La firma Ed25519 no es la firma de Windows: SmartScreen puede seguir avisando al instalar a mano.
 - «Buscar actualizaciones» en Ajustes espera a que se fusione el PR 94, que cambia esa pantalla.
