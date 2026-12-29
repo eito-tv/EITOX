@@ -1,30 +1,28 @@
-# Anuncio de la 0.6.0 en Discord
+# Anuncio de la 0.7.0 en Discord
 
-> Texto listo para pegar. Se comparte solo cuando la release esté publicada en GitHub: antes, el enlace no lleva a nada.
+> Texto listo para pegar. Se comparte solo cuando la 0.7.0 esté publicada en GitHub: antes, el enlace lleva a la 0.6.0.
 
 ---
 
-# 🎮 EITOX 0.6.0 ya está aquí
+# EITOX 0.7.0 ya está aquí
 
-La primera versión oficial de la suite para **Left 4 Dead 2**. Gratis, en español y sin tocar archivos a mano.
+¿Nunca te has animado a ponerle mods a **Left 4 Dead 2**? Esta versión es para ti. Gratis, en español y sin tocar archivos a mano.
 
-**Qué puedes hacer**
-🧟 **Mis mods**: elige tus mods y juégalos en Versus con un solo paquete
-🎨 **Sprays**: de una imagen o un GIF a tu spray del juego
-🎯 **Personalizar**: mira, contornos, teclas y frases, con vista previa
-🖼️ **Menú del juego**: tu fondo, tu canción, tus íconos y tus sonidos
-🔧 **Reparar**: revisa tu juego y te deja volver atrás
+**Lo nuevo**
+• **Añadir mods**: un botón te lleva al Workshop, o arrastra los archivos que ya tengas. Si empiezas de cero, EITOX te guía en tres pasos.
+• **Inicio te avisa**: si una actualización de Steam deja tus mods fuera, los recuperas con un clic.
+• **Volver atrás**: regresas a un momento anterior y tus mods vuelven también.
+• **Diez fondos nuevos**, con más detalle y con zombis que caminan.
+• **Instalador nuevo**, con la puerta del refugio.
 
-**⬇️ Descarga:** <https://github.com/eito-tv/EITOX/releases/latest>
-Baja `EITOX-Setup-0.6.0.exe`. Para Windows 10 u 11 de 64 bits.
+**Si ya tienes la 0.6.0**, ábrela: te avisa y se actualiza con un botón. Tus mods y ajustes se quedan. Si tienes una beta, instala esta encima.
 
-**Ojo con estas dos cosas**
-• Windows puede decir «Windows protegió su PC», porque el instalador aún no está firmado. Si lo bajaste de ese enlace: «Más información» → «Ejecutar de todas formas».
-• ¿Tienes una beta? Instala esta encima; tus mods y ajustes se quedan. Es la última vez que lo haces a mano: desde ahora EITOX te avisa y se actualiza solo cuando tú digas.
+**Si es tu primera vez**, descárgalo aquí: <https://github.com/eito-tv/EITOX/releases/latest>
+Baja `EITOX-Setup-0.7.0.exe`. Para Windows 10 u 11 de 64 bits. Windows puede decir «Windows protegió su PC», porque el instalador aún no está firmado: «Más información» → «Ejecutar de todas formas».
 
 Antes de cada cambio EITOX guarda una copia de los archivos del juego. Si algo falla o tienes una idea, usa **Opinar** dentro de la app y pégalo aquí.
 
-⭐ Si te gusta, deja una estrella: <https://github.com/eito-tv/EITOX>
+Si te gusta, deja una estrella: <https://github.com/eito-tv/EITOX>
 
 Creado por **Eito**, con **Juan Velasco** como codesarrollador.
 -# Proyecto independiente: no es un producto oficial de Valve ni de Turtle Rock Studios.

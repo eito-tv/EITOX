@@ -1,8 +1,8 @@
-# Distribución de EITOX 0.6.0-beta.1
+# Distribución de EITOX
 
 ## Generar el instalador
 `powershell -ExecutionPolicy Bypass -File build.ps1` (pruebas → publicación Beta → instalador).
-- Resultado: `build\installer\EITOX-Setup-0.6.0-beta.1.exe` (x64, Windows 10 1809+).
+- Resultado: `build\installer\EITOX-Setup-<versión>.exe` (x64, Windows 10 1809+).
 - `-Edition Full` genera la versión completa (la del desarrollador) con el mismo código.
 - Requiere Inno Setup 6.7 o posterior de la serie 6 (probado con 6.7.3) en `%LOCALAPPDATA%\Programs\Inno Setup 6`.
 - La versión sale de `Directory.Build.props` (`Version` y `FileVersion`): es el único sitio donde se cambia.
