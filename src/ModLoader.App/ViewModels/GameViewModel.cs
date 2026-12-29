@@ -215,16 +215,20 @@ public sealed partial class GameViewModel(AppState state) : PageViewModel(state)
         ArgumentNullException.ThrowIfNull(moment);
         var set = moment.Set;
         var files = string.Join(", ", set.Entries.Select(e => Path.GetFileName(e.OriginalPath)).Distinct(StringComparer.OrdinalIgnoreCase));
-        if (!Dialogs.Confirm("Volver a este momento", $"Tu juego queda como estaba: {moment.When}. Antes se guarda una copia de cómo está ahora.{Environment.NewLine}{Environment.NewLine}Cambia: {files}.", danger: true))
+        var what = set.Package is not { } package ? $"Cambia: {files}."
+            : package.ModIds.Count switch { 0 => "Entonces no tenías mods puestos.", 1 => "Entonces tenías 1 mod puesto: se pone otra vez.", var n => $"Entonces tenías {n} mods puestos: se ponen otra vez." };
+        if (!Dialogs.Confirm("Volver a este momento", $"Tu juego queda como estaba: {moment.When.TrimEnd('.')}. Antes se guarda una copia de cómo está ahora.{Environment.NewLine}{Environment.NewLine}{what}", danger: true))
         {
             return;
         }
 
-        await Task.Run(() => Context.RequireGame().Engine.RestoreBackup(set, userConfirmed: true));
+        var progress = MountProgressTo("Volviendo a ese momento");
+        var library = State.Mods;
+        var whole = await Task.Run(() => Context.RequireGame().Engine.RestoreBackup(set, userConfirmed: true, library, progress));
         await State.ReloadLibraryAsync();
         await RefreshAsync();
         ResultSound = UiSound.Heal;
-        Status = "✓ Tu juego volvió a ese momento.";
+        Status = whole ? "✓ Tu juego volvió a ese momento." : "Tu juego volvió a ese momento, pero faltan mods. Ponlos otra vez en «Mis mods».";
     });
 
     [RelayCommand(CanExecute = nameof(HasTrashSelected))]
@@ -273,7 +277,7 @@ public sealed partial class DiagnosticsViewModel(AppState state) : PageViewModel
         (HealthArea.Game, "El juego encuentra lo que necesita", "Al juego le falta o le sobra algo"),
         (HealthArea.Package, "Tus mods están en su sitio", "Tus mods no están bien puestos"),
         (HealthArea.Mods, "Ningún mod está dañado", "Un mod puede dar problemas"),
-        (HealthArea.Changes, "Ningún cambio quedó a medias", "Un cambio quedó a medias"),
+        (HealthArea.Changes, "Ningún cambio quedó a medias", "Algo de EITOX quedó mal"),
         (HealthArea.Computer, "Tu PC tiene espacio y permisos", "Tu PC necesita algo"),
         (HealthArea.Crashes, "El juego no se ha cerrado solo", "El juego se cerró solo"),
     ];

@@ -41,12 +41,12 @@ public sealed record InstallPlan(
     }
 }
 
-public sealed record MountState(bool LinePresent, bool FolderPresent, bool FolderOwned, IReadOnlyList<string> ModIds, IReadOnlyList<SearchPathLine> ForeignLines)
+public sealed record MountState(bool LinePresent, bool FolderPresent, IReadOnlyList<string> ModIds, IReadOnlyList<SearchPathLine> ForeignLines)
 {
     /// <summary>The package is ModLoader's, but its marker file or the "// ModLoader" comment was removed from outside.</summary>
     public bool MarksLost { get; init; }
 
-    public bool IsMounted => LinePresent && FolderPresent && FolderOwned;
+    public bool IsMounted => LinePresent && FolderPresent;
     public bool IsInconsistent => LinePresent != FolderPresent;
 }
 
@@ -325,8 +325,12 @@ public sealed class InstallEngine(
         tx.Commit();
     }
 
-    /// <summary>Returns every file of a backup set to its recorded state, inside a reversible transaction.</summary>
-    public void RestoreBackup(BackupSet set, bool userConfirmed)
+    /// <summary>
+    /// Returns every file of a backup set to its recorded state, inside a reversible transaction, and the package with them: the
+    /// copies do not keep it (it can weigh gigabytes), so the one of that moment is made again from <paramref name="library"/>.
+    /// </summary>
+    /// <returns>False when some of the mods of that moment could not come back; the game is left whole without them.</returns>
+    public bool RestoreBackup(BackupSet set, bool userConfirmed, IReadOnlyList<ModRecord>? library = null, IProgress<MountProgress>? progress = null)
     {
         ArgumentNullException.ThrowIfNull(set);
         if (!userConfirmed)
@@ -340,10 +344,60 @@ public sealed class InstallEngine(
         }
 
         EnsureGameClosed();
-        using var tx = Begin($"Volver a la copia «{set.Label}»", set.Entries.Select(e => e.OriginalPath));
-        tx.Step("restaurar archivos", () => backups.Restore(set));
-        tx.Commit();
+        var remake = false;
+        var touchesPackage = set.Entries.Any(e => e.OriginalPath.Equals(game.GameInfoPath, StringComparison.OrdinalIgnoreCase));
+        using (var tx = Begin($"Volver a la copia «{set.Change}»", set.Entries.Select(e => e.OriginalPath)))
+        {
+            // The notes of the package belong to the pak that is there now: they only change when it does.
+            tx.Step("restaurar archivos", () => backups.Restore(set, path => !path.StartsWith(MountDir + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)));
+
+            // Asked with the files already back: the gameinfo.txt that was there may be the damaged one the player runs from.
+            remake = touchesPackage && set.Package is { } then && GetMountState() is var now
+                && (now.IsInconsistent || !now.ModIds.SequenceEqual(then.ModIds, StringComparer.Ordinal));
+            if (remake)
+            {
+                tx.Step("soltar el paquete", () =>
+                {
+                    var editor = GameInfoEditor.Load(game.GameInfoPath);
+                    if (editor.RemoveModLoaderPaths() > 0)
+                    {
+                        AtomicFile.WriteAllText(game.GameInfoPath, editor.Serialize());
+                    }
+
+                    if (set.Package!.SwitchedOff.Count > 0)
+                    {
+                        UpdateAddonList(a =>
+                        {
+                            foreach (var key in set.Package.SwitchedOff)
+                            {
+                                a.Set(key, true);
+                            }
+                        });
+                    }
+                });
+            }
+
+            tx.Commit();
+        }
+
         log.Info("restore", $"Respaldo restaurado: {set.Label} ({set.CreatedAt:g}).");
+        if (remake)
+        {
+            var wanted = set.Package!.ModIds;
+            var mods = wanted.Select(id => library?.FirstOrDefault(m => m.Id == id && m.VersusCompatible)).OfType<ModRecord>().ToList();
+            ApplyVersusPlan(PlanVersus(mods, [], library ?? [], wanted, cleanInstall: true), progress);
+            return GetMountState().ModIds.Count == wanted.Count;
+        }
+
+        if (touchesPackage && GetMountState().IsInconsistent)
+        {
+            // A copy that does not say which mods there were: better a game without mods than one that looks for them in vain.
+            var expected = GetMountState().LinePresent;
+            Unmount();
+            return !expected;
+        }
+
+        return true;
     }
 
     /// <summary>
@@ -562,7 +616,8 @@ public sealed class InstallEngine(
     {
         var editor = GameInfoEditor.Load(game.GameInfoPath);
         // The folder may exist without being ours (left by another tool, empty): only ModLoader's marker, or its own
-        // record of the package it wrote, makes it ours.
+        // record of the package it wrote, makes it ours. The marker is enough by itself: the record names the folder by its
+        // path, and it is lost when the player moves the game to another disk or installs EITOX again without its data.
         var marker = ReadMarker();
         var folder = marker is not null;
         var foreign = editor.Entries.Where(e => e.Owner == SearchPathOwner.Foreign).ToList();
@@ -575,17 +630,26 @@ public sealed class InstallEngine(
         }
 
         var marksLost = folder && (unmarkedLine || !File.Exists(Path.Combine(MountDir, MountMarkerName)));
-        return new MountState(line || unmarkedLine, folder, folder && ownership.IsOwned(MountDir), marker?.ModIds ?? [], foreign) { MarksLost = marksLost };
+        return new MountState(line || unmarkedLine, folder, marker?.ModIds ?? [], foreign) { MarksLost = marksLost };
     }
 
     private static bool IsMountLine(SearchPathLine l) => l.Value.Equals(MountFolderName, StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>Writes back the marker file and the "// ModLoader" comment when something outside ModLoader removed them.</summary>
+    /// <summary>
+    /// Writes back the marker file, the "// ModLoader" comment or the whole line when something outside ModLoader removed them:
+    /// Steam leaves gameinfo.txt as it came each time it updates or verifies the game.
+    /// </summary>
     public void RepairMountMarks()
     {
         var state = GetMountState();
-        if (!state.MarksLost || ReadMarker() is not { } marker)
+        if (!(state.MarksLost || (state.FolderPresent && !state.LinePresent)) || ReadMarker() is not { } marker)
         {
+            return;
+        }
+
+        if (!File.Exists(Path.Combine(MountDir, PakName)))
+        {
+            Unmount(); // the notes of a package that is no longer there
             return;
         }
 
@@ -1026,7 +1090,10 @@ public sealed class InstallEngine(
     /// </summary>
     private Transaction Begin(string name, IEnumerable<string> filesToModify, bool baseline = false)
     {
-        var tx = journal.Begin(name, filesToModify, baseline);
+        List<string> files = [.. filesToModify];
+        var package = !files.Contains(game.GameInfoPath, StringComparer.OrdinalIgnoreCase) ? null
+            : ReadMarker() is { } marker ? new PackageNote(marker.ModIds, marker.DisabledKeys) : new PackageNote([], []);
+        var tx = journal.Begin(name, files, baseline, package);
         try
         {
             EnsureGameClosed();

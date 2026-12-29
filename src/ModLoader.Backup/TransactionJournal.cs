@@ -60,7 +60,7 @@ public sealed class TransactionJournal(AppDataPaths paths, BackupStore backups, 
     private string LockFile => Path.Combine(paths.Journal, ".operation.lock");
 
     /// <param name="baseline">Also keep a pristine first-ever copy of these files (taken under the same lock).</param>
-    public Transaction Begin(string name, IEnumerable<string> filesToModify, bool baseline = false)
+    public Transaction Begin(string name, IEnumerable<string> filesToModify, bool baseline = false, PackageNote? package = null)
     {
         var files = filesToModify.ToList();
         var opLock = OperationLock.Acquire(LockFile, LockTimeout);
@@ -71,7 +71,7 @@ public sealed class TransactionJournal(AppDataPaths paths, BackupStore backups, 
                 backups.EnsureBaseline(files);
             }
 
-            var set = backups.Snapshot(BackupSet.Before + name, files);
+            var set = backups.Snapshot(BackupSet.Before + name, files, package: package);
             var record = new TransactionRecord
             {
                 Id = set.Id,
