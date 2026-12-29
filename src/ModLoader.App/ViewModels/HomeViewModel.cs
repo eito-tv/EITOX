@@ -58,6 +58,9 @@ public sealed record HomeStep(string Number, string Text, string Action, bool Is
 /// <summary>A public profile with its address; profiles without one are not listed (<see cref="Branding.UsableSocials"/>).</summary>
 public sealed record SocialLink(string Name, string Url)
 {
+    /// <summary>The profiles of Eito, for the pages that show them.</summary>
+    public static IReadOnlyList<SocialLink> Eitos { get; } = [.. Branding.UsableSocials.Select(s => new SocialLink(s.Name, s.Url))];
+
     public Geometry? Icon { get; } = SocialIcons.Icon(Name);
     public Brush? Brand { get; } = SocialIcons.Brand(Name);
     public string Handle { get; } = PublicLink.Handle(Url);
@@ -79,7 +82,6 @@ public sealed partial class HomeViewModel : PageViewModel
         : base(state)
     {
         _shell = shell;
-        Socials = [.. Branding.UsableSocials.Select(s => new SocialLink(s.Name, s.Url))];
         Slots = [_mods, _spray, _crosshair, _commands, _menu];
         Scenes = scenes;
         State.LibraryReloaded += async () => await RefreshAsync();
@@ -89,7 +91,7 @@ public sealed partial class HomeViewModel : PageViewModel
     public override string Glyph => "\uE80F";
     public override string Sprite => "menu/inicio";
 
-    public IReadOnlyList<SocialLink> Socials { get; }
+    public IReadOnlyList<SocialLink> Socials => SocialLink.Eitos;
 
     /// <summary>The place behind the page, and its song.</summary>
     public SceneChoice Scenes { get; }
@@ -235,7 +237,7 @@ public sealed partial class EitoViewModel(AppState state, SceneChoice scenes) : 
     public override string Title => "Eito";
     public override string Glyph => "";
 
-    public IReadOnlyList<SocialLink> Socials { get; } = [.. Branding.UsableSocials.Select(s => new SocialLink(s.Name, s.Url))];
+    public IReadOnlyList<SocialLink> Socials => SocialLink.Eitos;
     public bool CanDonate => Branding.CanDonate;
 
     /// <summary>Where to write to him: his Discord. Null hides the button.</summary>

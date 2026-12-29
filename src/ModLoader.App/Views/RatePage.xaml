@@ -26,6 +26,7 @@
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
             <inf:SectionHeader Grid.ColumnSpan="3" Title="Califica nuestra app" Text="Con tu estrella, más jugadores encuentran EITOX. Es gratis." Scene="opinar" Margin="0"/>
 
@@ -94,6 +95,18 @@
                         <TextBlock Text="{Binding CountHint}" Style="{StaticResource Dim}" TextAlignment="Center" TextWrapping="Wrap" Margin="0,4,0,0" AutomationProperties.LiveSetting="Polite"/>
                     </StackPanel>
                 </DockPanel>
+            </Border>
+
+            <!-- And where to find Eito -->
+            <Border Grid.Row="2" Grid.ColumnSpan="3" Style="{StaticResource Card}" Margin="0,12,0,0">
+                <StackPanel>
+                    <TextBlock Text="Sigue a Eito" Style="{StaticResource Subtitle}" Margin="0,0,0,12"/>
+                    <ItemsControl ItemsSource="{Binding Socials}" ItemTemplate="{StaticResource SocialCard}" Margin="-5,0" Focusable="False">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                    </ItemsControl>
+                </StackPanel>
             </Border>
         </Grid>
         </Grid>

@@ -12,7 +12,7 @@ namespace ModLoader.App.Infrastructure;
 
 /// <summary>
 /// The music of the game behind EITOX, from the moment the window appears. First, once, the one of the safe room
-/// (<see cref="MenuMusic.Welcome"/>); when it ends, each scene of the home page brings its own
+/// (<see cref="MenuMusic.Welcome"/>), or always if Ajustes says so; when it ends, each scene of the home page brings its own
 /// (<see cref="Follow"/>): the song of the menu of its campaign (<see cref="MenuMusic"/>). It is softer until the door of the
 /// beginning opens. It goes quiet by itself while the game is open and, unless Ajustes says otherwise, while the player is in
 /// another window; then it goes on from the same place. It never outlives the window. Only from the UI thread.
@@ -78,6 +78,10 @@ public sealed partial class MusicPlayer : ObservableObject
     /// <summary>A mod that is on changes the music of the menu, so the player may want that one.</summary>
     [ObservableProperty]
     private bool _isChangedByMod;
+
+    /// <summary>The game has the music of the safe room, so it can be repeated.</summary>
+    [ObservableProperty]
+    private bool _hasWelcome;
 
     /// <summary>Asked when a song ends: true when the home page goes then to another scene, which brings its own.</summary>
     public Func<bool>? Relay { get; set; }
@@ -155,12 +159,35 @@ public sealed partial class MusicPlayer : ObservableObject
         Change(Next());
     }
 
+    /// <summary>Ajustes: the music of the safe room over and over, from now. When it is no longer wanted it ends, and the others follow.</summary>
+    public void RepeatWelcome()
+    {
+        if (Repeats)
+        {
+            _welcomed = false;
+            if (_state is not null && _welcome is not null && !IsWelcome(_changing ? _next : _current))
+            {
+                Change(_welcome);
+            }
+        }
+    }
+
+    private bool Repeats => _state?.Context.Settings.RepeatWelcome == true;
+
     private bool IsWelcome(GameSong? song) => !_welcomed && song is not null && song.Id == _welcome?.Id;
 
     private GameSong? Next() => GameMusic.Next(_songs, _current, Random.Shared);
 
     private void Finished()
     {
+        if (IsWelcome(_current) && Repeats)
+        {
+            _player.Position = TimeSpan.Zero; // made by the game to go round: it is not even noticed
+            _player.Play();
+            Relay?.Invoke();
+            return;
+        }
+
         _opened = false;
         if (IsWelcome(_current))
         {
@@ -222,7 +249,8 @@ public sealed partial class MusicPlayer : ObservableObject
         }
 
         IsChangedByMod = changed;
-        _welcome = welcome;
+        _welcome = welcome is not null && !_unplayable.Contains(welcome.Id) ? welcome : null;
+        HasWelcome = _welcome is not null;
         _songs = [.. songs.Where(s => !_unplayable.Contains(s.Id))];
         if (_opened && !_changing && _current is not null && (IsWelcome(_current) ? _current : _songs.FirstOrDefault(s => s.Id == _current.Id)) is { } same)
         {
@@ -302,7 +330,11 @@ public sealed partial class MusicPlayer : ObservableObject
             return;
         }
 
-        _welcomed |= IsWelcome(_current);
+        if (IsWelcome(_current))
+        {
+            (_welcomed, _welcome, HasWelcome) = (true, null, false);
+        }
+
         _unplayable.Add(_current.Id);
         _songs = [.. _songs.Where(s => !_unplayable.Contains(s.Id))];
         Change(Beginning());

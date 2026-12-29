@@ -512,7 +512,7 @@ public sealed partial class MainViewModel : ObservableObject
         Eito = new EitoViewModel(state, scenes);
         Feedback = new FeedbackViewModel(state);
         Rate = new RateViewModel(state);
-        Settings = new SettingsViewModel(state, Game);
+        Settings = new SettingsViewModel(state, Game, scenes);
         NavPages = [Home, Library, Packages, Sprays, Backgrounds, Tools, Repair, Rate];
         Pages = [.. NavPages, Settings, Feedback, Eito];
         _current = Home;

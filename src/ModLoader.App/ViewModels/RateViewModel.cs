@@ -71,6 +71,11 @@ public sealed partial class RateViewModel(AppState state) : PageViewModel(state)
         }
     }
 
+    public IReadOnlyList<SocialLink> Socials => SocialLink.Eitos;
+
+    [RelayCommand]
+    private void OpenSocial(SocialLink link) => Guard(() => Branding.Open(link?.Url));
+
     [RelayCommand]
     private void OpenProject()
     {

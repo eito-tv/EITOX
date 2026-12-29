@@ -150,6 +150,29 @@ def tachada(im):
     return con(r, *[(n, n, n + 1, n, 'r') for n in range(1, 14)])
 
 
+MANDO = rejilla("""
+................ ................ ................ ..dddd....dddd.. .dwwwwddddwwwwd. .dwwwwwwwwwwwwd. dwwddwwwwwwwrwwd dwddddwggwwywGwd
+dwwddwwwwwwwcwwd dwwwwwwwwwwwwwwd dwwwwwddddwwwwwd dgwwwd....dwwwgd dggwd......dwggd .dgd........dgd. ..d..........d.. ................""")
+CARPETA = rejilla("""
+................ ................ .YYYYYY......... YyyyyyyY........ YyyyyyyyYYYYYYY. YyyyyyyyyyyyyyyY YllllllllllllllY YlyyyyyyyyyyyyyY
+YlyyyyyyyyyyyyyY YlyyyyyyyyyyyyyY YlyyyyyyyyyyyyyY YlyyyyyyyyyyyyyY YyyyyyyyyyyyyyyY .YYYYYYYYYYYYYY. ................ ................""")
+MONITOR = rejilla("""
+................ dddddddddddddddd dCCCCCCCCCCCCCCd dCCCCCCCCCCCCCCd dCCCCCCCCCCCCCCd dCCCCCCCCCCCCCCd dCCCCCCCCCCCCCCd dCCCCCCCCCCCCCCd
+dCCCCCCCCCCCCCCd dCCCCCCCCCCCCCCd dddddddddddddddd dggggggggggggggd dddddddddddddddd ......dggd...... ....dddddddd.... ................""")
+
+
+def carpeta(sube):
+    """El papel asoma por detras de la tapa."""
+    im = con(CARPETA, (4, 5 - sube, 11, 5, 'w'), *([(5, 5 - sube + 1, 9, 5 - sube + 1, 'g')] if sube > 1 else [])) if sube else CARPETA
+    return im
+
+
+def monitor(x):
+    """Un paisaje con el sol que cruza."""
+    im = con(MONITOR, (1, 7, 14, 9, 'V'), (3, 6, 6, 6, 'V'), (10, 5, 12, 6, 'V'))
+    return con(im, (x, 3, x + 1, 4, 'y'))
+
+
 def menu():
     chorro = [(11, 1, 'r'), (13, 0, 'r'), (12, 3, 'y'), (14, 2, 'c'), (15, 4, 'r'), (13, 5, 'c'), (15, 1, 'y')]
     return {
@@ -173,6 +196,9 @@ def menu():
                    con(RADIO, (8, 11, 9, 11, 'w'), (15, 0, 15, 2, 'c'))],
         'estrella': [ESTRELLA, ESTRELLA, con(ESTRELLA, (13, 1, 13, 3, 'w'), (12, 2, 14, 2, 'w')), con(ESTRELLA, (13, 2, 13, 2, 'w'), (7, 6, 8, 7, 'w')),
                      con(ESTRELLA, (1, 11, 1, 13, 'w'), (0, 12, 2, 12, 'w')), con(ESTRELLA, (1, 12, 1, 12, 'w'))],
+        'juego': [MANDO, con(MANDO, (12, 6, 12, 6, 'w')), con(MANDO, (11, 7, 11, 7, 'w')), con(MANDO, (12, 8, 12, 8, 'w')), con(MANDO, (13, 7, 13, 7, 'w'))],
+        'carpetas': [carpeta(n) for n in (0, 1, 2, 3, 3, 2, 1)],
+        'pantalla': [monitor(x) for x in (2, 4, 6, 8, 11)],
         'musica': [NOTA],
         'musica-suena': [barras(a) for a in BARRAS],
         'musica-no': [tachada(NOTA)],

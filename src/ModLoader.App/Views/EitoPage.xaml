@@ -4,42 +4,6 @@
              xmlns:inf="clr-namespace:ModLoader.App.Infrastructure"
              xmlns:scenes="clr-namespace:ModLoader.App.Infrastructure.Scenes"
              xmlns:vm="clr-namespace:ModLoader.App.ViewModels">
-    <UserControl.Resources>
-        <!-- One pixel yes, one no: a flat colour becomes a fade of the 8-bit days. -->
-        <DrawingBrush x:Key="Dither" TileMode="Tile" ViewportUnits="Absolute" Viewport="0,0,8,8" ViewboxUnits="Absolute" Viewbox="0,0,8,8">
-            <DrawingBrush.Drawing>
-                <GeometryDrawing Brush="Black" Geometry="M0,0 H4 V4 H0 Z M4,4 H8 V8 H4 Z"/>
-            </DrawingBrush.Drawing>
-        </DrawingBrush>
-
-        <!-- One network: its colour hangs from the top like an awning, with its icon below. -->
-        <DataTemplate x:Key="Channel" DataType="{x:Type vm:SocialLink}">
-            <Button x:Name="Card" Style="{StaticResource SceneryButton}" Margin="5,0" ToolTip="{Binding Url}"
-                    Command="{Binding DataContext.OpenSocialCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"
-                    AutomationProperties.Name="{Binding Name}" AutomationProperties.HelpText="{Binding Url}">
-                <Border x:Name="Box" Background="{StaticResource Surface2}" BorderBrush="{StaticResource ControlBorder}" BorderThickness="2" inf:Pixel.Cut="2">
-                    <DockPanel>
-                        <Border DockPanel.Dock="Top" Height="8" Background="{Binding Brand}"/>
-                        <Border x:Name="Fringe" DockPanel.Dock="Top" Height="8" Background="{Binding Brand}" OpacityMask="{StaticResource Dither}" Opacity="0.7"/>
-                        <StackPanel Margin="8,14,8,14">
-                            <Path x:Name="Glyph" Data="{Binding Icon}" Fill="{Binding Brand}" Width="38" Height="38" Stretch="Uniform"/>
-                            <TextBlock Text="{Binding Name}" Style="{StaticResource Subtitle}" HorizontalAlignment="Center" Margin="0,14,0,3"/>
-                            <TextBlock Text="{Binding Handle}" Foreground="{StaticResource TextDim}" FontSize="{StaticResource FsXs}" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                        </StackPanel>
-                    </DockPanel>
-                </Border>
-            </Button>
-            <DataTemplate.Triggers>
-                <Trigger SourceName="Card" Property="IsMouseOver" Value="True">
-                    <Setter TargetName="Box" Property="Background" Value="{StaticResource Surface3}"/>
-                    <Setter TargetName="Box" Property="BorderBrush" Value="{Binding Brand}"/>
-                    <Setter TargetName="Fringe" Property="Opacity" Value="1"/>
-                    <Setter TargetName="Glyph" Property="inf:Motion.Raised" Value="True"/>
-                </Trigger>
-            </DataTemplate.Triggers>
-        </DataTemplate>
-    </UserControl.Resources>
-
     <Grid Background="{StaticResource Bg}">
         <scenes:SceneView Scene="{Binding Scenes.Scene}"/>
         <Border Height="300" VerticalAlignment="Bottom" IsHitTestVisible="False" Background="{StaticResource SceneShade}"/>
@@ -94,7 +58,7 @@
                             <TextBlock Text="Sígueme" Style="{StaticResource Title}" VerticalAlignment="Center" Margin="0,0,20,0"/>
                             <TextBlock Text="Herramientas hechas para que cualquier jugador de Left 4 Dead 2 pueda personalizar su juego con seguridad." Style="{StaticResource Dim}" VerticalAlignment="Center"/>
                         </DockPanel>
-                        <ItemsControl ItemsSource="{Binding Socials}" ItemTemplate="{StaticResource Channel}" Focusable="False">
+                        <ItemsControl ItemsSource="{Binding Socials}" ItemTemplate="{StaticResource SocialCard}" Focusable="False">
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate>
                             </ItemsControl.ItemsPanel>

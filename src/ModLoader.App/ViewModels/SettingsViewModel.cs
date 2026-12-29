@@ -1,10 +1,18 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ModLoader.App.Infrastructure;
+using ModLoader.App.Infrastructure.Scenes;
 using ModLoader.Services;
 using ModLoader.Services.Sounds;
 
 namespace ModLoader.App.ViewModels;
+
+/// <summary>A section of «Ajustes»: its name and its 16×16 drawing.</summary>
+public sealed record SettingsCategory(string Name, string Sprite)
+{
+    /// <summary>What a screen reader says.</summary>
+    public override string ToString() => Name;
+}
 
 /// <summary>
 /// «Ajustes» (DU23): categories on the left and their options on the right, like Steam, Discord or Vortex. Each change
@@ -12,10 +20,11 @@ namespace ModLoader.App.ViewModels;
 /// </summary>
 public sealed partial class SettingsViewModel : PageViewModel
 {
-    public SettingsViewModel(AppState state, GameViewModel game)
+    public SettingsViewModel(AppState state, GameViewModel game, SceneChoice scenes)
         : base(state)
     {
         Game = game;
+        Scenes = scenes;
         var s = state.Context.Settings;
         // A hand-edited settings.json can hold any number: unknown values show the default.
         _afterLaunchIndex = (int)(Enum.IsDefined(s.AfterLaunch) ? s.AfterLaunch : AfterLaunch.Close);
@@ -28,6 +37,7 @@ public sealed partial class SettingsViewModel : PageViewModel
         _musicVolume = s.MusicVolumeOrDefault();
         _modMusic = s.ModMusic;
         _musicInBackground = s.MusicInBackground;
+        _repeatWelcome = s.RepeatWelcome;
     }
 
     public override string Title => "Ajustes";
@@ -36,7 +46,13 @@ public sealed partial class SettingsViewModel : PageViewModel
 
     public GameViewModel Game { get; }
 
-    public IReadOnlyList<string> Categories { get; } = ["General", "Sonido", "Juego", "Carpetas", "Pantalla"];
+    /// <summary>The background of «Inicio»: which one and when it changes.</summary>
+    public SceneChoice Scenes { get; }
+
+    public IReadOnlyList<SettingsCategory> Categories { get; } =
+    [
+        new("General", "menu/ajustes"), new("Sonido", "temas/sonido"), new("Juego", "menu/juego"), new("Carpetas", "menu/carpetas"), new("Pantalla", "menu/pantalla"),
+    ];
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsGeneral), nameof(IsSound), nameof(IsGame), nameof(IsFolders), nameof(IsAccessibility))]
@@ -136,6 +152,21 @@ public sealed partial class SettingsViewModel : PageViewModel
         State.SaveSettings();
         Player.Update();
     }
+
+    /// <summary>«Pray for Death» over and over, instead of once before the songs of the menu.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanSkipSong))]
+    private bool _repeatWelcome;
+
+    partial void OnRepeatWelcomeChanged(bool value)
+    {
+        Context.Settings.RepeatWelcome = value;
+        State.SaveSettings();
+        Player.RepeatWelcome();
+    }
+
+    /// <summary>«Otra canción» makes no sense while one repeats.</summary>
+    public bool CanSkipSong => !RepeatWelcome;
 
     [RelayCommand]
     private void NextSong() => Player.Another();

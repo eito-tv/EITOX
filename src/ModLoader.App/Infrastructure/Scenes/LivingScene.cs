@@ -126,18 +126,17 @@ public abstract class LivingScene
         });
 }
 
-/// <summary>Every scene, in the order the arrows go through them.</summary>
+/// <summary>Every scene, in the order they go by (DU33): Eito's favourites first, and never two in a row with the same song.</summary>
 public static class LivingScenes
 {
     public static IReadOnlyList<LivingScene> All { get; } =
     [
-        new DeadCenterScene(), new DarkCarnivalScene(), new SwampFeverScene(), new HardRainScene(), new ParishScene(),
-        new NoMercyScene(), new SubwayScene(), new DeadAirScene(), new BloodHarvestScene(), new LastStandScene(),
+        new ParishScene(), new DarkCarnivalScene(), new DeadCenterScene(), new SwampFeverScene(), new NoMercyScene(),
+        new DeadAirScene(), new HardRainScene(), new BloodHarvestScene(), new LastStandScene(), new SubwayScene(),
     ];
 
     /// <summary>The scene with that id; the first one when it is unknown (a scene that no longer exists).</summary>
     public static LivingScene Get(string? id) => All.FirstOrDefault(s => s.Id == id) ?? All[0];
 
-    /// <summary>The next (or previous) one.</summary>
-    public static LivingScene Step(LivingScene from, int by) => All[PixelArt.Wrap(All.ToList().IndexOf(from) + by, All.Count)];
+    public static IReadOnlyList<string> Ids { get; } = [.. All.Select(s => s.Id)];
 }

@@ -3,24 +3,25 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ModLoader.App.ViewModels;
 using ModLoader.Services;
+using ModLoader.Services.Home;
 
 namespace ModLoader.App.Infrastructure.Scenes;
 
 /// <summary>When the scene of the home page changes. <paramref name="Minutes"/> as in <see cref="AppSettings.SceneMinutes"/>; null, never.</summary>
-public sealed record ScenePace(string Name, string Summary, int? Minutes);
+public sealed record ScenePace(string Name, string Summary, int? Minutes)
+{
+    /// <summary>What a closed list and a screen reader show.</summary>
+    public override string ToString() => Name;
+}
 
 /// <summary>
-/// The scene behind the home page and its music. The player says when it goes to another one: after some minutes, each time
-/// EITOX opens or never. When its time comes it waits for the music to end, so that nothing is cut. It keeps the scene in
-/// memory, so the home page comes back with its picture.
+/// The scene behind the home page and its music. The player says with which one EITOX opens and when it goes to the next
+/// (<see cref="SceneOrder"/>): after some minutes, each time EITOX opens or never. When its time comes it waits for the music
+/// to end, so that nothing is cut. It keeps the scene in memory, so the home page comes back with its picture.
 /// </summary>
 public sealed partial class SceneChoice : ObservableObject
 {
-    /// <summary>How many of the last scenes do not come back yet.</summary>
-    private const int Remembered = 5;
-
     private readonly AppState _state;
-    private readonly List<LivingScene> _recent = [];
     private readonly DispatcherTimer _time = new(DispatcherPriority.Background);
     private bool _due;
 
@@ -30,9 +31,8 @@ public sealed partial class SceneChoice : ObservableObject
         _state = state;
         var settings = state.Context.Settings;
         _pace = Paces.First(p => settings.HomeScene is not null ? p.Minutes is null : p.Minutes == settings.SceneMinutesOrDefault());
-        _scene = settings.HomeScene is not null ? LivingScenes.Get(settings.HomeScene) : Other(s => s.Id != settings.LastScene);
+        _scene = LivingScenes.Get(SceneOrder.Opening(settings, LivingScenes.Ids));
         settings.LastScene = _scene.Id; // written when the window closes, with its position
-        _recent.Add(_scene);
         Task.Run(_scene.Load);
         MusicPlayer.Current.Follow(_scene.Song);
         MusicPlayer.Current.Relay = () => _due && Rotate();
@@ -59,10 +59,50 @@ public sealed partial class SceneChoice : ObservableObject
     ];
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Chosen), nameof(IsAsItComes))]
     private LivingScene _scene;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Chosen), nameof(ChosenMeans), nameof(IsAsItComes))]
     private ScenePace _pace;
+
+    /// <summary>
+    /// The one marked in Ajustes: the first of all while they change by themselves and, if not, the one on screen. Choosing
+    /// another shows it at once.
+    /// </summary>
+    public LivingScene? Chosen
+    {
+        get => Pace.Minutes is > 0 ? LivingScenes.Get(_state.Context.Settings.FirstScene) : Scene;
+        set
+        {
+            if (value is null || (value == Chosen && value == Scene))
+            {
+                return;
+            }
+
+            if (Pace.Minutes is > 0)
+            {
+                _state.Context.Settings.FirstScene = value == LivingScenes.All[0] ? null : value.Id;
+                _state.SaveSettings();
+            }
+
+            Scene = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(IsAsItComes));
+        }
+    }
+
+    public string ChosenMeans => Pace.Minutes switch
+    {
+        null => "El que elijas se queda siempre.",
+        0 => "Cada vez que abras EITOX sale el siguiente.",
+        _ => "EITOX abre con el que elijas. Luego siguen los demás.",
+    };
+
+    /// <summary>Nothing changed by the player: The Parish first and then the others.</summary>
+    public bool IsAsItComes => Pace == AsItComes && Chosen == LivingScenes.All[0];
+
+    private static ScenePace AsItComes { get; } = Paces.First(p => p.Minutes == new AppSettings().SceneMinutes);
 
     /// <summary>The list of <see cref="Paces"/> is open.</summary>
     [ObservableProperty]
@@ -88,6 +128,7 @@ public sealed partial class SceneChoice : ObservableObject
     {
         Wait();
         Remember();
+        OnPropertyChanged(nameof(Chosen));
         IsChoosing = false;
     }
 
@@ -112,27 +153,24 @@ public sealed partial class SceneChoice : ObservableObject
     }
 
     [RelayCommand]
-    private void Next() => Scene = LivingScenes.Step(Scene, 1);
+    private void Next() => Scene = Step(1);
 
     [RelayCommand]
-    private void Previous() => Scene = LivingScenes.Step(Scene, -1);
+    private void Previous() => Scene = Step(-1);
 
-    /// <summary>Another place, with other music. Always true, for whoever asks in one line.</summary>
-    private bool Rotate()
+    [RelayCommand]
+    private void Restore()
     {
-        Scene = Other(s => s.Song != Scene.Song && !_recent.Contains(s));
-        _recent.Add(Scene);
-        if (_recent.Count > Remembered)
-        {
-            _recent.RemoveAt(0);
-        }
-
-        return true;
+        Pace = AsItComes;
+        Chosen = LivingScenes.All[0];
     }
 
-    private static LivingScene Other(Func<LivingScene, bool> suits)
+    private LivingScene Step(int by) => LivingScenes.Get(SceneOrder.Step(_state.Context.Settings, LivingScenes.Ids, Scene.Id, by));
+
+    /// <summary>The next place, with its music. Always true, for whoever asks in one line.</summary>
+    private bool Rotate()
     {
-        var options = LivingScenes.All.Where(suits).ToList();
-        return options.Count > 0 ? options[Random.Shared.Next(options.Count)] : LivingScenes.All[Random.Shared.Next(LivingScenes.All.Count)];
+        Scene = Step(1);
+        return true;
     }
 }

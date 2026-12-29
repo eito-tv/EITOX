@@ -81,8 +81,14 @@ public sealed class AppSettings
     /// <summary>The music goes on with EITOX minimized or behind another window (never with the game open).</summary>
     public bool MusicInBackground { get; set; }
 
+    /// <summary>The music of the safe room (<see cref="Sounds.MenuMusic.Welcome"/>) over and over, instead of once before the others.</summary>
+    public bool RepeatWelcome { get; set; }
+
     /// <summary>The scene of the home page the player keeps; null lets it change by itself.</summary>
     public string? HomeScene { get; set; }
+
+    /// <summary>The scene EITOX opens with when they change by themselves; null, the first of all (<see cref="Home.SceneOrder"/>).</summary>
+    public string? FirstScene { get; set; }
 
     /// <summary>Minutes in each scene of the home page before it goes to another; 0, only another one each time EITOX opens.</summary>
     public int SceneMinutes { get; set; } = DefaultSceneMinutes;
@@ -94,7 +100,7 @@ public sealed class AppSettings
 
     public int SceneMinutesOrDefault() => SceneTimes.Contains(SceneMinutes) ? SceneMinutes : DefaultSceneMinutes;
 
-    /// <summary>The last one shown, so the next time it is another.</summary>
+    /// <summary>The last one shown, for when each time EITOX opens it is the next.</summary>
     public string? LastScene { get; set; }
 
     /// <summary>The sprays are covered: many players carry pictures that are not for every eye.</summary>

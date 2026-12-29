@@ -499,7 +499,7 @@ public static class ScreenshotMode
             {
                 main.Settings.CategoryIndex = i;
                 await WaitIdleAsync(main);
-                await CaptureAsync(window, Path.Combine(dir, $"settings-{main.Settings.Categories[i]}.png"));
+                await CaptureAsync(window, Path.Combine(dir, $"settings-{main.Settings.Categories[i].Name}.png"));
             }
 
             main.Settings.CategoryIndex = 0;
