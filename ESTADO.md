@@ -3,6 +3,7 @@
 *Actualizado: 2026-12-27*
 
 ## Última sesión
+- **2026-12-28 · Arreglos de la revisión del PR 94** (rama `fix/revision-94`, sobre `feat/refugio-animado`): teclas de «Frases», parpadeo de los contornos, copia de la canción del menú y cuatro detalles. `dotnet test` 804/804. Falta la revisión de Eito y verlo en el juego real. Detalle en [docs/cambios.md](docs/cambios.md).
 - **2026-12-28 — The Parish de entrada, fondo a elegir y «Pray for Death» en bucle** (rama `feat/refugio-animado`, PR 94 en borrador; DU33). `dotnet test` 800/800. Incluye `main` hasta el PR 95. Siguiente paso: que Eito lo pruebe en el juego real. Detalle en [docs/cambios.md](docs/cambios.md).
 - **2026-12-28 — «Menú del juego», «Califica nuestra app» y saltar la intro** (rama `feat/refugio-animado`, PR 94 en borrador; DU29 a DU32): canción, sonidos e imagen al abrir propios; Sprays en tres pasos; «Jugar» cierra EITOX. `dotnet test` 793/793. Siguiente paso: que Eito lo pruebe en el juego real. Detalle en [docs/cambios.md](docs/cambios.md). Falta decidir si el repositorio se abre: siendo privado, nadie de fuera puede dar estrellas (DU32).
 - **2026-12-28 · Segunda vuelta de «El Refugio»** (rama `feat/refugio-animado`, PR 94 en borrador): mapas en Inicio, Personalizar con tres vistas y editor del autoexec, Reparar sencillo. `dotnet test` 760/760. Siguiente paso: que Eito la pruebe y dé el OK para subirla; pendientes en [docs/cambios.md](docs/cambios.md).
