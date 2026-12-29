@@ -15,6 +15,13 @@ Aquí quedan las dos últimas semanas. Las entradas anteriores están, sin cambi
 
 ---
 
+## 2026-12-29 — El instalador, a la vista en la portada
+Claude Code (Opus 5.6) para Eito · docs/portada-instalador
+- Lo pidió Eito. Botón «Descargar» animado debajo de la puerta y sección «Instalar» con los tres pasos: descargar, pasar el aviso azul (dibujo con dónde pulsar) y el instalador abriendo la puerta. Botones a la [página de EITOX](https://eito-tv.github.io/eitox/), que Eito publicó hoy en su sitio, y a Discord.
+- Separadores con las cabeceras de la aplicación y pie con las figuras de «Contornos». Los hace `scripts/arte/adornos.py` con los dibujos que ya había: nada de internet ni de Valve. Son 2,3 MB más de imágenes.
+- Validación: portada vista con el formato de GitHub en oscuro, claro y a lo ancho de un celular; todas las imágenes y enlaces a archivos existen. Sin cambios en el código de la aplicación.
+- Pendiente: el instalador que se ve es el de la 0.7.0 y el botón baja la última publicada, que sigue siendo la 0.6.0 hasta que Juan publique.
+
 ## 2026-12-29 — Versión 0.7.0, lista para firmar y publicar
 Claude Code (Opus 5.6) para Eito · chore/version-0.7.0
 - Versión 0.7.0 (`FileVersion` 0.7.0.1) y sus novedades en `CHANGELOG.md`, que reúnen lo que la gente aún no tiene (#102 a #106). Sin cambios en el código de la aplicación.

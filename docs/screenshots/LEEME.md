@@ -9,5 +9,9 @@ Son las que salen en el [README](../../README.md). Las de versiones viejas está
 2. Una captura de Inicio por fondo (`HomeScene` en los ajustes), con el nombre del fondo.
 3. `python scripts/arte/portada.py`, que las aligera y hace las animaciones de `docs/portada/`.
 
+Los botones, los separadores, el dibujo del aviso azul, el instalador animado y el pie no necesitan capturas: salen de los
+dibujos de la aplicación con `python scripts/arte/adornos.py [foto del instalador]`. La foto es la ventana de instalar sin su
+barra de título (900x540); hay que renovarla cuando cambie la versión que se lee en ella.
+
 **Antes de subirlas**, mirarlas una por una: sin rutas con el nombre de usuario («Reparar › Historial» y «Ajustes › Carpetas»
 las enseñan), sin cuentas ni IDs de Steam y sin sprays personales.
