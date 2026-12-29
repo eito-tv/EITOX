@@ -15,6 +15,14 @@ Aquí quedan las dos últimas semanas. Las entradas anteriores están, sin cambi
 
 ---
 
+## 2026-12-28 — Versión 0.6.0, la primera oficial
+Claude Code (Opus 5.6) para Juan · chore/version-0.6.0 (sobre feat/refugio-animado)
+- Versión 0.6.0 (`FileVersion` 0.6.0.4) y novedades en `CHANGELOG.md`, con el formato que espera el script de publicación. Fuera «beta» de lo que ve el jugador: bienvenida, «Opinar», instalador, licencia, guía rápida, créditos y portada.
+- La edición que se compila se sigue llamando Beta por dentro (`EitoxEdition`): no cambia nada para el jugador y las actualizaciones automáticas dependen de ese nombre.
+- Sin etiqueta a propósito: el script de publicación la crea y se detiene si ya existe.
+- Validación: `build.ps1` completo: `dotnet test` 804/804 e instalador `EITOX-Setup-0.6.0.exe` generado (81 MB); la app y sus propiedades dicen 0.6.0. El instalador no se ha instalado.
+- Pendiente: fusionar #94 y esto en `main`, y publicar. Eito probó la versión (lo comunicó Juan).
+
 ## 2026-12-28 — Arreglos de la revisión del PR 94
 Claude Code (Opus 5.6) para Juan · fix/revision-94 (sobre feat/refugio-animado)
 - «Frases»: la tecla quitada deja de soltarse en cada arranque en cuanto el juego la olvida. Se limpia al abrir EITOX, al pulsar «Jugar» y al cerrarse el juego con EITOX abierto.
