@@ -120,6 +120,16 @@ public class GameLocatorTests
     }
 
     [Fact]
+    public void AFolderOfTestsThatIsNotAGameNeverEndsInTheRealOne()
+    {
+        using var t = new TempDir();
+        var steam = FakeSteam.CreateSteam(t);
+        FakeSteam.CreateGame(steam);
+        var locator = new GameLocator(new SteamLocator(new FakeSteam.FakeRegistry(steam)), k => k == "L4D2_DIR" ? t.Combine("mal escrita") : null);
+        Assert.Null(locator.Locate());
+    }
+
+    [Fact]
     public void ReturnsNullWhenNothingFound()
     {
         using var t = new TempDir();
