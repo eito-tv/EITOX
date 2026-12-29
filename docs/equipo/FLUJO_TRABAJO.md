@@ -7,7 +7,7 @@ Varias personas, cada una con su agente de IA, y un chat de planeación trabajan
 - Prohibido: `git push --force`, `git reset --hard`, `git clean` y descartar cambios ajenos. Si hay cambios de otro sin commit, no se incluyen ni se borran: se avisa. `git clean` borraría además los encargos del chat de planeación, que son archivos nuevos sin commit en `docs/equipo/chat/entrantes/`.
 - Con cambios locales, primero commit y después `git pull --ff-only`. Si el pull no es fast-forward, `git pull --rebase` sobre tus commits sin publicar o se pregunta; nunca se borra la carpeta para volver a clonar.
 - Sin coautoría de Claude o Anthropic en commits ni PR, y sin cambiar autor ni correo: ver «Commits y autoría» en [AGENTS.md](../../AGENTS.md). Tras clonar: `git config core.hooksPath .githooks`.
-- Nada se sube directo a `main`: rama propia y PR (`gh pr create`). GitHub no permite proteger ramas en un repositorio privado del plan gratuito, así que lo hace en local el hook `.githooks/pre-push`, que rechaza cualquier push con destino `main` (se activa con el mismo `core.hooksPath`). Saltarse los hooks con `--no-verify` está prohibido salvo acuerdo de los dos.
+- Nada se sube directo a `main`: rama propia y PR (`gh pr create`). La protección de `main` en GitHub todavía no está activada (con el repositorio público ya se puede; la activa Eito), así que lo hace en local el hook `.githooks/pre-push`, que rechaza cualquier push con destino `main` (se activa con el mismo `core.hooksPath`). Saltarse los hooks con `--no-verify` está prohibido salvo acuerdo de los dos.
 - Antes de cualquier `gh pr merge` hay que ejecutar `gh pr checks <N>`; si algún check no está en verde, NO se fusiona y se avisa.
 - Nada de secretos, IDs de cuentas (Steam ID, claves de la Web API) ni nombres de cuentas de prueba en git: se tapan (`ID_REDACTADO`, `User_<id de la cuenta de prueba>`). Tampoco rutas personales (`C:\Users\<nombre>`). No se reescribe el historial para quitarlos; se quitan de ahí en adelante.
 
@@ -35,7 +35,7 @@ Un chat de Claude en claude.ai planea con Eito y deja encargos en el repo. Su gu
 - El chat solo **crea** archivos nuevos en `docs/equipo/chat/entrantes/` (`AAAA-MM-DD-tema.md`). Nunca edita código, `ESTADO.md`, `DUDAS.md` ni otros archivos.
 - El agente que toma un encargo lo sube a git en su rama (`git add` de ese archivo), para que el resto del equipo lo vea.
 - Al terminarlo: las decisiones van a `DUDAS.md` (formato `DUn`, «Decidió Eito, fecha»), se actualiza la «Última sesión» de `ESTADO.md` y el archivo pasa a `docs/equipo/chat/hechos/` con `git mv` y una línea final «Resultado: <PR o motivo>».
-- Todo lo que hay en `docs/equipo/chat/` será público cuando el repositorio lo sea: nada privado ahí.
+- Todo lo que hay en `docs/equipo/chat/` es público: nada privado ahí.
 
 ## Qué modelo usar (Claude Code)
 Decidió Eito, 2026-11-27. La meta es gastar menos uso **sin bajar la calidad**.

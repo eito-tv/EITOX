@@ -75,7 +75,7 @@ Checklist en el issue #15 (estado arriba).
 - Revisión en dos niveles (DU16): abierta, la responde Juan.
 
 **Publicación:**
-- #13 (F-6): rutas personales y secretos en el historial antes de hacer público el repositorio.
+- #13 (F-6): el repositorio es público desde el 2026-12-28. Historial revisado con gitleaks: sin claves, cuentas ni carpetas de usuario. Siguen a la vista los correos de los commits y `l4d2-banner.jpg` (DU11): decidir si se reescribe el historial.
 - Revisión de Juan a #49: P-3, P-4 y P-8 en #68; P-6 y P-7 en #69 (revisión de Juan).
 
 ## Pendientes fuera de la v0.6.0

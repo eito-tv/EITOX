@@ -15,6 +15,14 @@ Aquí quedan las dos últimas semanas. Las entradas anteriores están, sin cambi
 
 ---
 
+## 2026-12-28 — Repositorio público: cómo contribuir y avisar de fallos
+Claude Code (Opus 5.6) para Juan · docs/repo-publico
+- `CONTRIBUTING.md`, `SECURITY.md` y plantilla para reportar fallos. Los textos que decían que el código es privado, al día; en la licencia solo se quita esa frase.
+- Revisión del historial (#13), incluidas las ramas de los PR: gitleaks no encuentra claves, y no hay ID de Steam ni carpetas de usuario. Siguen a la vista los correos de los commits y `l4d2-banner.jpg`, el banner antiguo (DU11).
+- Validación: enlaces internos y formato de la plantilla.
+- Pendiente (Eito): activar los avisos privados de seguridad y la protección de `main`. Por decidir entre los dos: la licencia y si se reescribe el historial.
+
+---
 ## 2026-12-28 — Portada del repositorio, ya público
 Claude Code (Opus 5.6) para Eito · docs/portada
 - Eito hizo público el repositorio. La portada enseña el programa pantalla por pantalla, con el pixel art de EITOX; lo técnico queda plegado al final. Las capturas son de la próxima versión (PR 94) y lo dice.

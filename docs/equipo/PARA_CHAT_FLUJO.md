@@ -46,5 +46,5 @@ Comprobaciones concretas: qué se prueba, qué se entrega (PR, captura, document
 3. Al terminarlo: las decisiones van a `DUDAS.md` (`DUn`, «Decidió Eito, fecha»), actualiza la «Última sesión» de `ESTADO.md` y mueve el archivo a `chat/hechos/` con una línea final `Resultado: <PR o motivo>`.
 
 ## Público
-Todo lo que hay en `docs/equipo/chat/` será público cuando el repositorio lo sea. Nada privado: ni rutas personales
+Todo lo que hay en `docs/equipo/chat/` es público. Nada privado: ni rutas personales
 (`C:\Users\<nombre>`), ni correos, IDs de Steam, claves, contraseñas o datos de otras personas.

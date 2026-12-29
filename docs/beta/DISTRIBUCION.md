@@ -25,4 +25,4 @@ Para firmar más adelante (certificado de firma de código):
 ## Antes de compartir el enlace
 - Publica el SHA-256 del instalador (lo imprime `build.ps1`) para que se pueda comprobar.
 - Rellena `Branding.FeedbackUrl` (y las redes) cuando exista el canal de feedback público: el botón aparece solo.
-- El código fuente es privado: no enlaces el repositorio.
+- El código fuente es público: puedes enlazar https://github.com/eito-tv/EITOX.
