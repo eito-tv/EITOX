@@ -132,41 +132,59 @@ public sealed class MenuLookService(GameInstallation game, AppDataPaths paths, T
             files.AddRange(part.Files.Select(f => VpkSourceFile.FromBytes(f, contentOf(f))));
         }
 
-        _addon.Write(label, files);
-        // Only once the game has it: a failure above leaves the copy and the addon saying the same.
-        if (contentOf is null)
+        // The copy goes first and comes back if the game does not get it: the next change writes the addon from the copies.
+        var copy = part.Files.GroupBy(f => StoredPath(part, f)).ToDictionary(f => f.Key, f => contentOf?.Invoke(f.First()));
+        copy[NamePath(part)] = name is null ? null : Encoding.UTF8.GetBytes(name);
+        var before = copy.Keys.ToDictionary(p => p, p => File.Exists(p) ? File.ReadAllBytes(p) : null);
+        try
         {
-            Forget(part);
+            Keep(copy);
+            _addon.Write(label, files);
         }
-        else
+        catch
         {
-            Directory.CreateDirectory(StoreDir);
-            foreach (var stored in part.Files.GroupBy(f => StoredPath(part, f)))
-            {
-                AtomicFile.WriteAllBytes(stored.Key, contentOf(stored.First()));
-            }
+            PutBack(before);
+            throw;
+        }
 
-            AtomicFile.WriteAllBytes(NamePath(part), Encoding.UTF8.GetBytes(name!));
+        if (Directory.Exists(StoreDir) && !Directory.EnumerateFileSystemEntries(StoreDir).Any())
+        {
+            Directory.Delete(StoreDir);
         }
 
         log.Info("menu", $"{label}: {files.Count} archivo(s) propios.");
     }
 
-    private void Forget(MenuPart part)
+    /// <summary>Writes each file; the ones without content go away.</summary>
+    private void Keep(Dictionary<string, byte[]?> files)
     {
-        if (!Directory.Exists(StoreDir))
+        Directory.CreateDirectory(StoreDir);
+        foreach (var (path, content) in files)
         {
-            return;
+            if (content is null)
+            {
+                File.Delete(path);
+            }
+            else
+            {
+                AtomicFile.WriteAllBytes(path, content);
+            }
         }
+    }
 
-        foreach (var file in part.Files.Select(f => StoredPath(part, f)).Append(NamePath(part)).Distinct())
+    /// <summary>One by one: a file in use, which is why the change failed, must not keep the others from coming back.</summary>
+    private void PutBack(Dictionary<string, byte[]?> before)
+    {
+        foreach (var file in before.Where(f => f.Value is null ? File.Exists(f.Key) : !File.Exists(f.Key) || !File.ReadAllBytes(f.Key).AsSpan().SequenceEqual(f.Value)))
         {
-            File.Delete(file);
-        }
-
-        if (!Directory.EnumerateFileSystemEntries(StoreDir).Any())
-        {
-            Directory.Delete(StoreDir);
+            try
+            {
+                Keep(new Dictionary<string, byte[]?> { [file.Key] = file.Value });
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                log.Error("menu", $"No se pudo devolver {Path.GetFileName(file.Key)} a como estaba.", ex);
+            }
         }
     }
 

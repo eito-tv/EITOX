@@ -40,6 +40,27 @@ public sealed class MenuLookServiceTests : IDisposable
         return addon.Find(path) is { } entry ? addon.ReadEntry(entry, VpkArchive.MaxImageBytes) : null;
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void WhenAChangeFailsTheGameAndTheCopyStillSayTheSame(bool copyInUse)
+    {
+        Service.Set(MenuLookService.Song, Song, "vieja.mp3");
+        var busy = copyInUse ? Service.FileOf(MenuLookService.Song)! : Service.AddonPath;
+        using (new FileStream(busy, FileMode.Open, FileAccess.Read, FileShare.Read))
+        {
+            Assert.ThrowsAny<Exception>(() => Service.Set(MenuLookService.Song, [7, 7], "nueva.mp3"));
+            Assert.ThrowsAny<Exception>(() => Service.Revert(MenuLookService.Song));
+        }
+
+        Assert.Equal("vieja.mp3", Service.NameOf(MenuLookService.Song));
+        Assert.Equal(Song, File.ReadAllBytes(Service.FileOf(MenuLookService.Song)!));
+        Assert.Equal(Song, InAddon(MenuLookService.Song.Files[0]));
+
+        Service.Set(Accept, Click, "clic.wav");
+        Assert.Equal(Song, InAddon(MenuLookService.Song.Files[0]));
+    }
+
     [Fact]
     public void TheOriginalPicturesAreReadFromTheGame()
     {
