@@ -20,7 +20,7 @@ PANTALLAS = {
     'reparar': '7-Repair', 'volver-atras': 'repair-1', 'ajustes': 'settings-Pantalla',
 }
 PERSONALIZAR = {'contornos': 'tools-glows-Easy', 'mira': 'tools-crosshair-Easy', 'frases': 'tools-binds-Easy'}
-FONDOS = ['the_parish', 'dark_carnival', 'dead_center', 'swamp_fever', 'no_mercy', 'dead_air', 'hard_rain', 'blood_harvest', 'last_stand', 'el_metro']
+FONDOS = ['no_mercy', 'the_parish', 'dark_carnival', 'dead_center', 'swamp_fever', 'blood_harvest', 'hard_rain', 'last_stand', 'el_metro', 'dead_air']
 ICONOS = ['inicio', 'mods', 'paquetes', 'sprays', 'fondos', 'personalizar', 'reparar', 'ajustes', 'estrella']
 
 

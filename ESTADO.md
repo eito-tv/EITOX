@@ -1,8 +1,9 @@
 # Estado de EITOX
 
-*Actualizado: 2026-12-28*
+*Actualizado: 2026-12-29*
 
 ## Última sesión
+- **2026-12-29 · Los diez fondos de Inicio, rehechos y con zombis** (DU36, rama `feat/fondos-vivos`): orden nuevo, cambio cada 30 segundos de fábrica, siluetas de infectados comunes y errores de dibujo corregidos. Llega con la próxima versión. Detalle en [docs/cambios.md](docs/cambios.md).
 - **2026-12-28 · Redes en su propio botón y música** (DU35, rama `feat/redes-y-musica`): «Sigue a Eito» encima de «Listo para jugar», diez redes, las de Juan en «Califica nuestra app» y «Pray for Death» dos veces al abrir. Detalle en [docs/cambios.md](docs/cambios.md).
 - **2026-12-28 · Puerta del refugio como la del juego y pared con spray** (rama `fix/barra-instalador`, junto con dos arreglos del instalador: la barra no avanzaba y la actualización silenciosa se rendía si otro programa retenía un archivo): cambia en la aplicación, el instalador, el banner y la portada. Llega con la próxima versión. Detalle en [docs/cambios.md](docs/cambios.md).
 - **2026-12-28 · Instalador nuevo** (DU34, rama `feat/instalador-refugio`): la ventana de instalar, actualizar y quitar EITOX es el refugio animado; detecta lo que ya hay y no deja instalarlo dos veces ni ir hacia atrás. 13 casos ensayados con `scripts/pruebas/instalador.py`. Llega con la próxima versión. Falta probar «para todos los usuarios». Detalle en [docs/cambios.md](docs/cambios.md).

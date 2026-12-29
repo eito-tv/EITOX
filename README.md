@@ -25,9 +25,10 @@
 ### <img src="docs/portada/inicio.gif" width="32" alt=""> Inicio
 
 Todo lo que llevas a la partida, en una pantalla: mods, spray, mira, comandos y menú. Tocas lo que quieras cambiar y le das
-a Jugar. El fondo es una de diez campañas en pixel art, con movimiento, y tú eliges cuál.
+a Jugar. De fondo pasan diez campañas en pixel art, con sus zombis, y
+tú eliges cuál sale y cada cuánto cambia.
 
-<img src="docs/portada/campanas.gif" width="100%" alt="Inicio de EITOX con los diez fondos: The Parish, Dark Carnival, Dead Center, Swamp Fever, No Mercy, Dead Air, Hard Rain, Blood Harvest, The Last Stand y el metro de No Mercy">
+<img src="docs/portada/campanas.gif" width="100%" alt="Inicio de EITOX con los diez fondos: No Mercy, The Parish, Dark Carnival, Dead Center, Swamp Fever, Blood Harvest, Hard Rain, The Last Stand, el metro de No Mercy y Dead Air">
 
 <table>
   <tr>
