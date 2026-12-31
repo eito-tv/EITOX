@@ -80,9 +80,9 @@ public static class AddonContentExtensions
     {
         ArgumentNullException.ThrowIfNull(entries);
         var c = AddonContent.None;
-        foreach (var e in entries)
+        foreach (var path in WeaponLight.WithoutHelpers(entries.Select(e => e.Path)))
         {
-            c |= Classify(e.Path);
+            c |= Classify(path);
         }
 
         return c;

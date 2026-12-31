@@ -20,7 +20,7 @@ public sealed class FlashlightStoreTests : IDisposable
     {
         Id = FlashlightDesign.NewId(),
         Name = name,
-        Look = new FlashlightLook { Ring = RingKind.Rainbow, Size = 64, Softness = 38, Upright = WeaponGroup.Pistols, LightColor = 0xFFCC88 },
+        Look = new FlashlightLook { Ring = RingKind.Rainbow, Size = 64, Softness = 38, LightColor = 0xFFCC88 },
         Layers = [.. files.Select(f => new DesignLayer { File = f, X = 0.1, Y = 0.2, Width = 0.5, Height = 0.25, Edits = new ImageEdits { Rotation = 1, Contrast = 20 } }), new DesignLayer { Text = "EITO", Color = 0xFF0000, Visible = false }, new DesignLayer { Shape = LightShape.Heart, Color = 0xFF4D6D }],
     };
 

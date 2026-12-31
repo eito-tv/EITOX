@@ -84,16 +84,16 @@ public static class FlashlightPainter
         return new Painted(bright, gameLight > 0 ? LightOf(bright) / gameLight : 1);
     }
 
-    /// <summary>The texture for the game, turned so that it is upright with the weapons the player chose.</summary>
-    public static byte[] Texture(RgbaImage image, WeaponGroup upright)
+    /// <summary>The texture for the game.</summary>
+    public static byte[] Texture(RgbaImage image)
     {
         ArgumentNullException.ThrowIfNull(image);
         // Without compressing, as the game's own: a light fades slowly and compressed it is seen in steps.
-        return VtfFile.Write([upright is WeaponGroup.Rifles ? ImageOps.Rotate(image, 3) : image], VtfFormat.Bgr888, mipmaps: true, VtfOptions.NoLod);
+        return VtfFile.Write([image], VtfFormat.Bgr888, mipmaps: true, VtfOptions.NoLod);
     }
 
-    /// <summary>A texture of the game as the player sees it with those weapons.</summary>
-    public static RgbaImage Upright(RgbaImage texture, WeaponGroup upright) => ImageOps.Rotate(texture, upright is WeaponGroup.Rifles ? 1 : 0);
+    /// <summary>The one of a mod or of the game as it is seen with most weapons, which turn it a quarter to the right: it is drawn for them.</summary>
+    public static RgbaImage Upright(RgbaImage texture) => ImageOps.Rotate(texture, 1);
 
     /// <summary>How it will be seen: on a brick wall, in the dark. The light is as wide as the picture.</summary>
     public static RgbaImage OnWall(RgbaImage light, int width, int height)

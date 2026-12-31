@@ -46,6 +46,9 @@ public enum LoadoutWarning
 
     /// <summary>The player's crosshair went out with the package, and the game's own was off because of it.</summary>
     NoCrosshair,
+
+    /// <summary>Steam changed the weapons of the game, and the ones that go with the flashlight are of before.</summary>
+    WeaponsOld,
 }
 
 /// <summary>
@@ -138,6 +141,11 @@ public static class LoadoutReader
             warnings.Add(LoadoutWarning.NoCrosshair);
         }
 
+        if (packaged.Exists(m => Path.GetFileName(m.FileName).Equals(EitoxAddons.FlashlightFileName, StringComparison.OrdinalIgnoreCase)) && Try(() => (bool?)game.Flashlight.AreWeaponsOld()) == true)
+        {
+            warnings.Add(LoadoutWarning.WeaponsOld);
+        }
+
         var package = packaged.Count == 0 ? null : Try(() => ActivePackage(context, game, mods));
 
         return new Loadout(
@@ -166,23 +174,13 @@ public static class LoadoutReader
     private static FlashlightNow Flashlight(ModLoaderContext context, GameServices game, IReadOnlyList<ModRecord> mods)
     {
         var state = game.Flashlight.Read(mods);
-        static RgbaImage? Up(RgbaImage? texture) => texture is null ? null : FlashlightPainter.Upright(texture, WeaponGroup.Rifles);
         if (state.Shown is not { } shown || shown == state.Game)
         {
-            return new FlashlightNow(null, Up(game.Flashlight.GamePicture()));
+            return new FlashlightNow(null, game.Flashlight.GamePicture() is { } own ? FlashlightPainter.Upright(own) : null);
         }
 
-        foreach (var design in context.Flashlights.List())
-        {
-            if (context.Flashlights.Texture(design) is { } texture && FlashlightService.CrcOf(texture) == shown)
-            {
-                return new FlashlightNow(design.Name, Up(game.Flashlight.PictureOf(texture, design.Name)));
-            }
-        }
-
-        return state.Mods.FirstOrDefault(m => m.Crc == shown) is { } mod
-            ? new FlashlightNow(mod.Mod.DisplayTitle, Up(game.Flashlight.PictureOf(mod)))
-            : new FlashlightNow(state.IsOurs ? "Tu linterna" : "La de tu paquete", null);
+        var design = context.Flashlights.List().FirstOrDefault(d => context.Flashlights.Texture(d) is { } texture && FlashlightService.CrcOf(texture) == shown);
+        return new FlashlightNow(design?.Name ?? state.Mods.FirstOrDefault(m => m.Crc == shown)?.Mod.DisplayTitle ?? (state.IsOurs ? "Tu linterna" : "La de tu paquete"), game.Flashlight.Worn(state));
     }
 
     /// <summary>Null while the player keeps the game's own crosshair. The rest are the game's defaults.</summary>

@@ -60,8 +60,9 @@ public static class ConflictDetector
 
             foreach (var entry in archive.Entries)
             {
-                // The player's crosshair is put into the file of the other mod: both are seen.
-                if (IsBenign(entry.Path) || (entry.Path == HudCrosshair.LayoutPath && EitoxAddons.IsCompanion(mod.Id)))
+                // The player's crosshair is put into the file of the other mod, and the weapons of the other mod win over the ones that
+                // come with the flashlight: nothing is lost.
+                if (IsBenign(entry.Path) || (EitoxAddons.IsCompanion(mod.Id) && (entry.Path == HudCrosshair.LayoutPath || WeaponLight.IsHeld(entry.Path))))
                 {
                     continue;
                 }

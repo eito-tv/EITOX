@@ -10,7 +10,17 @@ public sealed record VpkMergeResult(int FileCount, long TotalBytes, IReadOnlyLis
 /// <param name="FileName">The input, without its folder.</param>
 /// <param name="IsShared">The paths it works on; small files.</param>
 /// <param name="Combine">Its contents (null when it does not bring that file) and the ones of the next input that does, in this order.</param>
-public sealed record VpkBlend(string FileName, Func<string, bool> IsShared, Func<byte[]?, byte[], byte[]> Combine);
+public sealed record VpkBlend(string FileName, Func<string, bool> IsShared, Func<byte[]?, byte[], byte[]> Combine)
+{
+    /// <summary>Also in the files of the inputs over it, and its own never win: they are only for when no other brings them.</summary>
+    public bool IsEverywhere { get; init; }
+
+    /// <summary>It only works when it brings this file.</summary>
+    public string? OnlyWith { get; init; }
+
+    /// <summary>The files over this size are left as they are.</summary>
+    public int Largest { get; init; } = VpkArchive.MaxTextBytes;
+}
 
 /// <summary>
 /// Merges several addon VPKs into one. Priority is explicit: the first input that contains a path wins,
@@ -19,19 +29,19 @@ public sealed record VpkBlend(string FileName, Func<string, bool> IsShared, Func
 public static class VpkMerger
 {
     /// <param name="leftOut">Input VPK path → internal paths of that input that must not reach the merged VPK.</param>
-    public static VpkMergeResult Plan(IReadOnlyList<string> inputsByPriority, IReadOnlyDictionary<string, IReadOnlySet<string>>? leftOut = null, VpkBlend? blend = null) =>
-        Build(inputsByPriority, leftOut, blend, out _);
+    public static VpkMergeResult Plan(IReadOnlyList<string> inputsByPriority, IReadOnlyDictionary<string, IReadOnlySet<string>>? leftOut = null, IReadOnlyList<VpkBlend>? blends = null) =>
+        Build(inputsByPriority, leftOut, blends, out _);
 
     /// <param name="leftOut">Input VPK path → internal paths of that input that must not reach the merged VPK.</param>
     /// <param name="progress">Bytes written so far, out of <see cref="VpkMergeResult.TotalBytes"/>.</param>
-    public static VpkMergeResult Merge(IReadOnlyList<string> inputsByPriority, string outputPath, IReadOnlyDictionary<string, IReadOnlySet<string>>? leftOut = null, IProgress<long>? progress = null, VpkBlend? blend = null)
+    public static VpkMergeResult Merge(IReadOnlyList<string> inputsByPriority, string outputPath, IReadOnlyDictionary<string, IReadOnlySet<string>>? leftOut = null, IProgress<long>? progress = null, IReadOnlyList<VpkBlend>? blends = null)
     {
-        var result = Build(inputsByPriority, leftOut, blend, out var sources);
+        var result = Build(inputsByPriority, leftOut, blends, out var sources);
         VpkWriter.Write(outputPath, sources, progress);
         return result;
     }
 
-    private static VpkMergeResult Build(IReadOnlyList<string> inputs, IReadOnlyDictionary<string, IReadOnlySet<string>>? leftOut, VpkBlend? blend, out List<VpkSourceFile> sources)
+    private static VpkMergeResult Build(IReadOnlyList<string> inputs, IReadOnlyDictionary<string, IReadOnlySet<string>>? leftOut, IReadOnlyList<VpkBlend>? blends, out List<VpkSourceFile> sources)
     {
         ArgumentNullException.ThrowIfNull(inputs);
         if (inputs.Count == 0)
@@ -39,12 +49,15 @@ public static class VpkMerger
             throw new ModLoaderException(ErrorCode.NotFound, "No hay VPK para combinar.");
         }
 
-        var winners = new Dictionary<string, (string Owner, VpkArchive Archive, VpkEntry Entry)>(StringComparer.OrdinalIgnoreCase);
+        var winners = new Dictionary<string, (string Owner, int At, VpkArchive Archive, VpkEntry Entry)>(StringComparer.OrdinalIgnoreCase);
         var losers = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
         var blended = new Dictionary<string, VpkSourceFile>(StringComparer.OrdinalIgnoreCase);
-        var isUnder = false; // the one that blends is already in
-        foreach (var input in inputs)
+        // Each one with its place.
+        var active = (blends ?? []).Select(b => (Blend: b, At: inputs.ToList().FindIndex(i => Path.GetFileName(i).Equals(b.FileName, StringComparison.OrdinalIgnoreCase))))
+            .Where(b => b.At >= 0 && (b.Blend.OnlyWith is not { } needed || VpkArchive.Open(inputs[b.At]).Find(needed) is not null)).ToList();
+        for (var i = 0; i < inputs.Count; i++)
         {
+            var input = inputs[i];
             var archive = VpkArchive.Open(input);
             var owner = Path.GetFileName(input);
             var skip = leftOut?.GetValueOrDefault(input);
@@ -55,12 +68,18 @@ public static class VpkMerger
                     continue;
                 }
 
+                var (blend, at) = active.FirstOrDefault(b => (b.Blend.IsEverywhere || i >= b.At) && b.Blend.IsShared(entry.Path) && entry.TotalLength <= b.Blend.Largest);
                 if (winners.TryGetValue(entry.Path, out var winner))
                 {
-                    if (IsShared(entry) && IsTheBlender(winner.Owner) && winner.Entry.TotalLength <= VpkArchive.MaxTextBytes && !blended.ContainsKey(entry.Path))
+                    if (blend is not null && i != at && winner.At == at && winner.Entry.TotalLength <= blend.Largest && !blended.ContainsKey(entry.Path))
                     {
-                        Blend(winner.Archive.ReadEntry(winner.Entry, VpkArchive.MaxTextBytes), entry, archive);
+                        Blend(blend, winner.Archive.ReadEntry(winner.Entry, blend.Largest), entry, archive);
                         continue;
+                    }
+
+                    if (blend is { IsEverywhere: true } && i == at)
+                    {
+                        continue; // nothing of a mod is lost
                     }
 
                     if (!losers.TryGetValue(entry.Path, out var list))
@@ -72,21 +91,17 @@ public static class VpkMerger
                 }
                 else
                 {
-                    winners[entry.Path] = (owner, archive, entry);
-                    if (IsShared(entry))
+                    winners[entry.Path] = (owner, i, archive, entry);
+                    if (blend is not null && i != at)
                     {
-                        Blend(null, entry, archive);
+                        Blend(blend, null, entry, archive);
                     }
                 }
             }
-
-            isUnder |= IsTheBlender(owner);
         }
 
-        bool IsTheBlender(string owner) => owner.Equals(blend?.FileName, StringComparison.OrdinalIgnoreCase);
-        bool IsShared(VpkEntry entry) => isUnder && blend!.IsShared(entry.Path) && entry.TotalLength <= VpkArchive.MaxTextBytes;
-        void Blend(byte[]? first, VpkEntry entry, VpkArchive archive) =>
-            blended[entry.Path] = VpkSourceFile.FromBytes(entry.Path, blend!.Combine(first, archive.ReadEntry(entry, VpkArchive.MaxTextBytes)));
+        void Blend(VpkBlend blend, byte[]? first, VpkEntry entry, VpkArchive archive) =>
+            blended[entry.Path] = VpkSourceFile.FromBytes(entry.Path, blend.Combine(first, archive.ReadEntry(entry, blend.Largest)));
 
         sources = [.. winners.Values.Select(w => blended.GetValueOrDefault(w.Entry.Path) ?? VpkSourceFile.FromArchive(w.Archive, w.Entry))];
         var collisions = losers

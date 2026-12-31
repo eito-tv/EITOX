@@ -167,7 +167,7 @@ public sealed partial class FlashlightViewModel : OwnPartPage
         {
             if (service!.PictureOf(mod) is { } picture)
             {
-                var seen = FlashlightPainter.Upright(picture, WeaponGroup.Rifles);
+                var seen = FlashlightPainter.Upright(picture);
                 rows.Add(new OwnRow(mod.Mod.DisplayTitle, WhereIs(mod.Mod), Small(seen))
                 {
                     Mod = mod, Picture = seen, Crc = mod.Crc, Heading = rows.All(r => r.Mod is null) ? "De tus mods" : null,
@@ -177,7 +177,7 @@ public sealed partial class FlashlightViewModel : OwnPartPage
 
         if (game is not null)
         {
-            var seen = FlashlightPainter.Upright(game, WeaponGroup.Rifles);
+            var seen = FlashlightPainter.Upright(game);
             rows.Add(new OwnRow("La del juego", "La original", Small(seen)) { Picture = seen, Crc = state?.Game, Heading = "De Left 4 Dead 2" });
         }
 
@@ -377,7 +377,7 @@ public sealed partial class FlashlightViewModel : OwnPartPage
         {
             var pictures = DesignPictures.New(state.Layers.Select(l => (l.Design.File, (RgbaImage?)l.Source)).Append((state.LightFile, state.LightPicture)), _stored);
             var painted = FlashlightEditor.Paint(state, FlashlightPainter.TextureSide, light).Image;
-            var bytes = FlashlightPainter.Texture(painted, state.Look.Upright);
+            var bytes = FlashlightPainter.Texture(painted);
             store.Save(design, pictures, bytes, PictureFiles.ToPng(ImageOps.Fit(painted, 256, 256, FitMode.Stretch)));
             return bytes;
         });

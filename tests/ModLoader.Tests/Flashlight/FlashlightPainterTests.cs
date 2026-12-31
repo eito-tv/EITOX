@@ -189,10 +189,8 @@ public class FlashlightPainterTests
         Assert.False(Paint(FlashlightLook.Copy, GameLight()).IsAlmostDark);
     }
 
-    [Theory]
-    [InlineData(WeaponGroup.Rifles)]
-    [InlineData(WeaponGroup.Pistols)]
-    public void TheTextureIsTurnedForTheWeaponsThePlayerChose(WeaponGroup upright)
+    [Fact]
+    public void TheTextureIsWhatThePlayerSeesAndTheOnesOfTheModsAreTurned()
     {
         // A mark at the top of what the player sees.
         var img = RgbaImage.Solid(FlashlightPainter.TextureSide, FlashlightPainter.TextureSide, 0, 0, 0);
@@ -201,14 +199,14 @@ public class FlashlightPainterTests
             img.Set(236 + (i % 40), 40 + (i / 40), 255, 255, 255, 255);
         }
 
-        var vtf = FlashlightPainter.Texture(img, upright);
+        var vtf = FlashlightPainter.Texture(img);
         var info = VtfFile.ReadInfo(vtf);
         var back = VtfFile.ReadFrames(vtf)[0];
 
         Assert.Equal((FlashlightPainter.TextureSide, FlashlightPainter.TextureSide, 1, VtfFormat.Bgr888), (info.Width, info.Height, info.Frames, info.Format));
         Assert.True(info.MipCount > 1);
-        // The game turns it a quarter to the right with rifles: it is written a quarter to the left.
-        Assert.Equal(255, (upright == WeaponGroup.Rifles ? back.Get(60, 256) : back.Get(256, 60)).G);
-        Assert.Equal(img.Pixels, FlashlightPainter.Upright(back, upright).Pixels);
+        Assert.Equal(img.Pixels, back.Pixels);
+        // The game turns it a quarter to the right with most weapons: what a mod has at the left is at the top.
+        Assert.Equal(255, FlashlightPainter.Upright(ImageOps.Rotate(back, 3)).Get(256, 60).G);
     }
 }

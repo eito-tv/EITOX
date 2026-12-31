@@ -46,8 +46,6 @@ public sealed partial class FlashlightViewModel
             (LightKind.None, "Sin luz", "Solo alumbra tu imagen"), (LightKind.Smooth, "Luz redonda", "Una luz lisa detrás de tu imagen"), (LightKind.Picture, "La del juego", "La luz original, detrás de tu imagen"));
         Rings = Options(l => l.Ring, (l, v) => l with { Ring = v },
             (RingKind.None, "Sin aro", string.Empty), (RingKind.Rainbow, "Arcoíris", string.Empty), (RingKind.Color, "Un color", string.Empty));
-        Uprights = Options(l => l.Upright, (l, v) => l with { Upright = v },
-            (WeaponGroup.Rifles, "Rifles y escopetas", "También subfusil, francotirador militar y Magnum"), (WeaponGroup.Pistols, "Pistola y otras", "También MP5, rifle de caza, AWP, cuerpo a cuerpo y objetos"));
         LightColor = new ColorChoice(0xFFFFFF, Swatch.Black, () => FromPalette(LightColor!, c => _editor.SetLook(l => l with { LightColor = c }, "light-color")));
         RingColor = new ColorChoice(new FlashlightLook().RingColor, Swatch.Black, () => FromPalette(RingColor!, c => _editor.SetLook(l => l with { RingColor = c }, "ring-color")));
         Shapes =
@@ -82,7 +80,7 @@ public sealed partial class FlashlightViewModel
         {
             if (_gamePicture is { } game)
             {
-                _editor.SetLightPicture(FlashlightPainter.Upright(game, WeaponGroup.Rifles));
+                _editor.SetLightPicture(FlashlightPainter.Upright(game));
             }
             else
             {
@@ -111,7 +109,6 @@ public sealed partial class FlashlightViewModel
     public Dial LightLevel { get; private set; } = null!;
     public IReadOnlyList<EasyOption> Lights { get; private set; } = [];
     public IReadOnlyList<EasyOption> Rings { get; private set; } = [];
-    public IReadOnlyList<EasyOption> Uprights { get; private set; } = [];
     public ColorChoice LightColor { get; private set; } = null!;
     public ColorChoice RingColor { get; private set; } = null!;
 
@@ -123,9 +120,6 @@ public sealed partial class FlashlightViewModel
     public bool HasRingColor => _editor.State.Look.Ring is RingKind.Color;
     public bool HasLight => _editor.State.Look.Light is not LightKind.None;
     public bool HasSmoothLight => _editor.State.Look.Light is LightKind.Smooth;
-
-    /// <summary>A drawing has an up and a down; a round light does not.</summary>
-    public bool AsksWeapons => Tools.HasLayers;
 
     /// <summary>Nothing done yet: ways to start, over the canvas.</summary>
     public bool ShowStart => IsEditing && !Tools.HasLayers && _design is null && !_editor.IsDirty && _editor.State.Look.Light is LightKind.Smooth;
@@ -145,7 +139,7 @@ public sealed partial class FlashlightViewModel
             LightLevel.Show(look.LightLevel);
             LightColor.Rgb = look.LightColor;
             RingColor.Rgb = look.RingColor;
-            foreach (var option in Lights.Concat(Rings).Concat(Uprights))
+            foreach (var option in Lights.Concat(Rings))
             {
                 option.Refresh();
             }

@@ -169,11 +169,6 @@
                                     <ContentControl Content="{Binding LightColor}" ContentTemplate="{StaticResource Palette}" Focusable="False" Margin="0,4,0,0"/>
                                 </StackPanel>
 
-                                <StackPanel Visibility="{Binding AsksWeapons, Converter={StaticResource BoolVis}}">
-                                    <TextBlock Text="¿Con qué armas la quieres derecha?" Style="{StaticResource AskLabel}" Margin="0,12,0,2"/>
-                                    <TextBlock Text="El juego gira la luz según el arma: con las otras se verá de lado." Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="0,0,0,8"/>
-                                    <ItemsControl ItemsSource="{Binding Uprights}" Style="{StaticResource Choices}"/>
-                                </StackPanel>
                             </StackPanel>
                         </Grid>
                     </ScrollViewer>

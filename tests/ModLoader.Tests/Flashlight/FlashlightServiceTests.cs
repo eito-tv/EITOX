@@ -24,7 +24,8 @@ public sealed class FlashlightServiceTests : IDisposable
     {
         var steam = FakeSteam.CreateSteam(_dir);
         var root = FakeSteam.CreateGame(steam);
-        AddTexture(new RawVpkBuilder(), Game).Build(Path.Combine(root, "left4dead2", "pak01_dir.vpk"));
+        AddTexture(new RawVpkBuilder(), Game).Add("mdl", "models/v_models", "v_rifle", FakeModel.Weapon(1, "muzzle_flash", "flashlight"))
+            .Add("mdl", "models/v_models", "v_smg", FakeModel.Weapon(2, "flashlight")).Add("mdl", "models/v_models", "v_medkit", FakeModel.Weapon(3)).Build(Path.Combine(root, "left4dead2", "pak01_dir.vpk"));
         File.WriteAllText(Path.Combine(root, "left4dead2", "addonlist.txt"), "\"AddonList\"\n{\n}\n");
         _context = ModLoaderContext.Create(new AppDataPaths(_dir.Combine("app")), new FakeSteam.FakeRegistry(steam), _monitor);
     }
@@ -120,7 +121,7 @@ public sealed class FlashlightServiceTests : IDisposable
         await Put(Mine);
 
         Assert.True(InList("arma.vpk"));
-        Assert.Null(InPackage("models/v_models/v_rifle.mdl"));
+        Assert.False(FlashlightWeapon("v_rifle").SequenceEqual("x"u8)); // the one of the game, not the one of the mod
     }
 
     // ---------- With a package ----------
@@ -238,7 +239,7 @@ public sealed class FlashlightServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task BackToTheOneOfTheModOfThePackageTakesOursOut()
+    public async Task TheOneOfTheModOfThePackageIsAlsoUpright()
     {
         Mod("clean.vpk", Clean);
         await Package("clean.vpk");
@@ -246,9 +247,10 @@ public sealed class FlashlightServiceTests : IDisposable
 
         await Flashlight.UseAsync((await State()).Mods.Single(m => m.Mod.FileName == "clean.vpk"));
 
-        Assert.Equal(Clean, InPackage());
-        Assert.False(File.Exists(MineFile));
-        Assert.Equal(["local/clean.vpk"], Services.Engine.GetMountState().ModIds);
+        var state = await State();
+        Assert.Equal((FlashlightService.CrcOf(Clean), true), (state.Shown!.Value, state.IsOurs));
+        Assert.Equal(2, Services.Engine.GetMountState().ModIds.Count);
+        Assert.Equal(["lashlight"], FakeModel.PointsOf(FlashlightWeapon("v_smg")));
     }
 
     [Fact]
@@ -258,8 +260,86 @@ public sealed class FlashlightServiceTests : IDisposable
 
         await Flashlight.UseAsync((await State()).Mods.Single(m => m.Mod.FileName == "chiikawa.vpk"));
 
-        Assert.Equal(Clean, InPackage());
+        Assert.Equal(FlashlightService.CrcOf(Clean), (await State()).Shown);
         Assert.Equal(["local/" + EitoxAddons.FlashlightFileName], Services.Engine.GetMountState().ModIds);
+    }
+
+    // ---------- Upright with every weapon ----------
+
+    private byte[] FlashlightWeapon(string name) => InPackage($"models/v_models/{name}.mdl")!;
+
+    [Fact]
+    public async Task WithItGoTheWeaponsOfTheGameWithoutTheirLight()
+    {
+        await Put(Mine);
+
+        Assert.Equal(["muzzle_flash", "lashlight"], FakeModel.PointsOf(FlashlightWeapon("v_rifle")));
+        Assert.Equal(["lashlight"], FakeModel.PointsOf(FlashlightWeapon("v_smg")));
+        Assert.Null(InPackage("models/v_models/v_medkit.mdl")); // it has no light: there is nothing to change
+        Assert.False((await Scan()).Single().Info!.Content.HasFlag(AddonContent.Weapon)); // in the library it is still a flashlight
+    }
+
+    [Fact]
+    public async Task TheWeaponsOfTheModsWinAndAreAlsoPutRight()
+    {
+        var weapon = FakeModel.Weapon(55, "flashlight", "muzzle_flash");
+        Mod("arma.vpk", null, more: b => b.Add("mdl", "models/v_models", "v_rifle", weapon).AddText("models/v_models/v_rifle.vvd", "puntos").AddText("models/v_models/v_rifle.dx90.vtx", "tiras"));
+        await Package("arma.vpk");
+
+        await Put(Mine);
+
+        Assert.Equal((55, "lashlight muzzle_flash"), (WeaponLight.BuildOf(FlashlightWeapon("v_rifle")), string.Join(' ', FakeModel.PointsOf(FlashlightWeapon("v_rifle")))));
+        Assert.Equal(2, WeaponLight.BuildOf(FlashlightWeapon("v_smg")));
+        Assert.NotNull(InPackage("models/v_models/v_rifle.vvd")); // the rest of the weapon of the mod is not left out
+        Assert.NotNull(InPackage("models/v_models/v_rifle.dx90.vtx"));
+        Assert.Empty(Services.Engine.PlanVersus([], [], await Scan()).Conflicts);
+
+        await Flashlight.UseGameAsync();
+
+        Assert.Equal(weapon, FlashlightWeapon("v_rifle")); // without our flashlight, as its author made it
+        Assert.Null(InPackage("models/v_models/v_smg.mdl"));
+    }
+
+    [Fact]
+    public async Task AWeaponThatIsPutLaterIsAlsoUpright()
+    {
+        await Put(Mine);
+        Mod("arma.vpk", null, more: b => b.Add("mdl", "models/v_models", "v_smg", FakeModel.Weapon(70, "flashlight")));
+
+        await Package("arma.vpk");
+
+        Assert.Equal((70, "lashlight"), (WeaponLight.BuildOf(FlashlightWeapon("v_smg")), FakeModel.PointsOf(FlashlightWeapon("v_smg")).Single()));
+        Assert.Equal(Mine, InPackage());
+    }
+
+    [Fact]
+    public async Task TheOneOfAModIsTurnedAndStillKnownAsThatOne()
+    {
+        var picture = RgbaImage.Solid(16, 16, 0, 0, 0);
+        picture.Set(0, 8, 255, 255, 255, 255); // at the left: with a rifle, at the top
+        var texture = VtfFile.Write([picture], VtfFormat.Bgr888, true);
+        Mod("chiikawa.vpk", texture);
+
+        await Flashlight.UseAsync((await State()).Mods.Single());
+
+        Assert.Equal(255, Enumerable.Range(0, 16).Max(x => Flashlight.Worn(State().Result)!.Get(x, 0).G));
+        Assert.Equal(FlashlightService.CrcOf(texture), (await State()).Shown);
+        Assert.False((await Flashlight.UseAsync((await State()).Mods.Single())).CreatedPackage); // again: there is nothing to do
+    }
+
+    [Fact]
+    public async Task WhenSteamChangesTheWeaponsItIsKnown()
+    {
+        Assert.False(Flashlight.AreWeaponsOld());
+        await Put(Mine);
+        Assert.False(Flashlight.AreWeaponsOld());
+
+        AddTexture(new RawVpkBuilder(), Game).Add("mdl", "models/v_models", "v_rifle", FakeModel.Weapon(9, "flashlight")).Build(Path.Combine(Services.Game.Root, "left4dead2", "pak01_dir.vpk"));
+
+        Assert.True(Flashlight.AreWeaponsOld());
+        await Put(Mine);
+        Assert.False(Flashlight.AreWeaponsOld());
+        Assert.Equal(9, WeaponLight.BuildOf(FlashlightWeapon("v_rifle")));
     }
 
     // ---------- Saved packages ----------
