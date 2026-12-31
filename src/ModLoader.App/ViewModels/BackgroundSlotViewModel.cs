@@ -12,7 +12,8 @@ namespace ModLoader.App.ViewModels;
 
 /// <summary>
 /// One background in «Menú principal › Fondo»: the chosen picture, video or ready-made .bik, its adjustments and a preview
-/// drawn with the same code that makes the final file (<see cref="BackgroundRenderer"/>).
+/// drawn with the same code that makes the final file (<see cref="BackgroundRenderer"/>). Only a video is adjusted here; a
+/// picture is made in <see cref="MenuArtViewModel"/> (the adjustments of one from before are still respected).
 /// </summary>
 public sealed partial class BackgroundSlotViewModel : ObservableObject
 {
@@ -23,15 +24,15 @@ public sealed partial class BackgroundSlotViewModel : ObservableObject
     private int _renderVersion;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasSource), nameof(IsEmpty), nameof(IsKept), nameof(Caption), nameof(IsPicture), nameof(HasMark), nameof(CanEditFrame), nameof(CanDarkenAndBlur))]
+    [NotifyPropertyChangedFor(nameof(HasSource), nameof(IsEmpty), nameof(IsKept), nameof(Caption), nameof(IsPicture), nameof(HasMark))]
     private string? _sourcePath;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsPicture), nameof(HasMark), nameof(CanEditFrame), nameof(CanDarkenAndBlur))]
+    [NotifyPropertyChangedFor(nameof(IsPicture), nameof(HasMark))]
     private bool _isVideo;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsPicture), nameof(HasMark), nameof(CanEditFrame), nameof(CanDarkenAndBlur))]
+    [NotifyPropertyChangedFor(nameof(IsPicture), nameof(HasMark))]
     private bool _isBink;
 
     [ObservableProperty]
@@ -189,15 +190,15 @@ public sealed partial class BackgroundSlotViewModel : ObservableObject
     public bool HasSource => SourcePath is not null;
 
     /// <summary>What is kept of it; null when it is empty.</summary>
-    public SavedBackground? Saved => SourcePath is { } path ? new SavedBackground(path, Edits, IsVideo ? TrimStart : null, IsVideo ? TrimEnd : null) : null;
+    public SavedBackground? Saved => SourcePath is { } path ? new SavedBackground(path, Edits, IsVideo ? TrimStart : null, IsVideo ? TrimEnd : null, _name) : null;
+
+    /// <summary>What the player calls it: the name of its file or, of one made here, the one it was given.</summary>
+    public string? SourceName => _name ?? Path.GetFileName(SourcePath);
+
+    /// <summary>Of a picture made with <see cref="MenuArtViewModel"/>, whose file is always called the same.</summary>
+    private string? _name;
 
     public bool IsPicture => HasSource && !IsVideo && !IsBink;
-
-    /// <summary>Frame, light and colour: pictures and videos (a ready-made .bik is applied as it is).</summary>
-    public bool CanEditFrame => HasSource && !IsBink;
-
-    /// <summary>RAD has no left-side darkening or blur, so videos only get frame, brightness, saturation and positive contrast.</summary>
-    public bool CanDarkenAndBlur => IsPicture;
 
     public BackgroundEdits Edits => new()
     {
@@ -219,7 +220,7 @@ public sealed partial class BackgroundSlotViewModel : ObservableObject
     public static bool IsSupported(string path) => IsSupportedImage(path) || VideoProbe.IsVideo(path) || IsReadyBink(path);
 
     /// <summary>Opens a picture, video or .bik; throws a ModLoaderException with a readable message when it cannot.</summary>
-    public async Task LoadAsync(string file, BackgroundEdits? edits = null, double? trimStart = null, double? trimEnd = null)
+    public async Task LoadAsync(string file, BackgroundEdits? edits = null, double? trimStart = null, double? trimEnd = null, string? name = null)
     {
         Thumbnails = [];
         if (IsReadyBink(file))
@@ -248,11 +249,12 @@ public sealed partial class BackgroundSlotViewModel : ObservableObject
         var small = image.Width > PreviewWidth * 1.25
             ? ImageOps.Fit(image, (int)(PreviewWidth * 1.25), (int)Math.Round(image.Height * (PreviewWidth * 1.25) / image.Width), FitMode.Stretch)
             : image;
-        SetSource(file, video: false, bink: false, image.Width, image.Height, 0, small, edits);
+        SetSource(file, video: false, bink: false, image.Width, image.Height, 0, small, edits, name);
     }
 
-    private void SetSource(string file, bool video, bool bink, int width, int height, double seconds, RgbaImage? preview, BackgroundEdits? edits)
+    private void SetSource(string file, bool video, bool bink, int width, int height, double seconds, RgbaImage? preview, BackgroundEdits? edits, string? name = null)
     {
+        _name = name;
         _previewSource = preview;
         SourceWidth = width;
         SourceHeight = height;
@@ -263,7 +265,7 @@ public sealed partial class BackgroundSlotViewModel : ObservableObject
         ApplyEdits(edits ?? BackgroundEdits.None);
         if (!bink)
         {
-            Info = Path.GetFileName(file)
+            Info = SourceName
                 + (video ? $" · dura {FormatDuration(seconds)} · sin sonido" : string.Empty)
                 + (width < SmallWidth ? " · es pequeño: puede verse borroso" : string.Empty);
         }
@@ -288,7 +290,7 @@ public sealed partial class BackgroundSlotViewModel : ObservableObject
     /// <summary>Moves the frame by a fraction of the preview (dragging the picture moves it with the pointer).</summary>
     public void PanBy(double dx, double dy)
     {
-        if (!CanEditFrame || SourceWidth == 0)
+        if (!IsVideo || SourceWidth == 0)
         {
             return;
         }
@@ -310,7 +312,7 @@ public sealed partial class BackgroundSlotViewModel : ObservableObject
 
     public void ZoomBy(double factor)
     {
-        if (CanEditFrame)
+        if (IsVideo)
         {
             Zoom = Math.Clamp(Zoom * factor, 1, BackgroundEdits.MaxZoom);
         }

@@ -274,7 +274,7 @@ public sealed partial class SteamLookViewModel : PageViewModel
 
     /// <summary>The one being made; null while the four are shown.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsEditing), nameof(ShowCards), nameof(HasBackdrop), nameof(IsLogo), nameof(EditTitle))]
+    [NotifyPropertyChangedFor(nameof(IsEditing), nameof(ShowCards), nameof(HasBackdrop), nameof(IsLogo), nameof(EditTitle), nameof(EditSize))]
     private SteamCard? _editing;
 
     [ObservableProperty]
@@ -292,6 +292,8 @@ public sealed partial class SteamLookViewModel : PageViewModel
     public bool IsLogo => Editing is { Kind: SteamArtKind.Logo };
     public bool HasBackdrop => IsEditing && !IsLogo;
     public string EditTitle => Editing?.Name ?? string.Empty;
+    public string EditSize => Editing?.Size ?? string.Empty;
+    public string LeaveHint => "A las cuatro imágenes";
 
     /// <summary>Behind the picture, where it does not reach.</summary>
     public ColorChoice Backdrop { get; }
@@ -435,26 +437,8 @@ public sealed partial class SteamLookViewModel : PageViewModel
     private Task PutPlace(LivingScene? scene) => scene is null || _editor is not { } editor || Editing is not { } card ? Task.CompletedTask : RunAsync("Poniendo el dibujo", async () =>
     {
         var (width, height) = SteamArtPainter.SizeOf(card.Kind);
-        var times = (int)Math.Ceiling(Math.Max(width / (double)PixelCanvas.Width, height / (double)PixelCanvas.Height));
-        var art = await ScenePicture.StillAsync(scene);
-        editor.AddPicture(await Task.Run(() => Enlarged(art, times)), isPixelArt: true);
+        editor.AddPicture(await ScenePicture.EnlargedAsync(scene, width, height), isPixelArt: true);
     });
-
-    /// <summary>Each pixel, a square: as it is drawn on the screen.</summary>
-    private static RgbaImage Enlarged(uint[] pixels, int times)
-    {
-        var image = new RgbaImage(PixelCanvas.Width * times, PixelCanvas.Height * times);
-        for (var y = 0; y < image.Height; y++)
-        {
-            for (var x = 0; x < image.Width; x++)
-            {
-                var c = pixels[(y / times * PixelCanvas.Width) + (x / times)];
-                image.Set(x, y, (byte)(c >> 16), (byte)(c >> 8), (byte)c, 255);
-            }
-        }
-
-        return image;
-    }
 
     /// <summary>«Volver»: asks about what is not saved.</summary>
     [RelayCommand]

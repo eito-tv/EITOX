@@ -591,9 +591,30 @@ public static class ScreenshotMode
             main.Backgrounds.Section = main.Backgrounds.Sections[0];
             if (Environment.GetEnvironmentVariable("EITOX_SCREENSHOT_SPRAY") is { Length: > 0 } wallpaper && File.Exists(wallpaper))
             {
+                // The editor: a background with a picture and a text, the opening picture and an icon (nothing goes to the game).
+                var art = main.Backgrounds.Art;
                 await main.Backgrounds.LoadPictureCommand.ExecuteAsync(wallpaper);
-                await WaitIdleAsync(main);
-                await CaptureAsync(window, Path.Combine(dir, "menu-fondo-mio.png"));
+                art.Tools!.AddTextCommand.Execute(null);
+                await Task.Delay(700); // painted aside
+                await CaptureAsync(window, Path.Combine(dir, "menu-editor-fondo.png"));
+                art.Close();
+                main.Backgrounds.Section = main.Backgrounds.Sections[1];
+                await main.Backgrounds.ChoosePartCommand.ExecuteAsync(main.Backgrounds.Opening);
+                await CaptureAsync(window, Path.Combine(dir, "menu-editor-abrir-0.png"));
+                await art.PutPlaceCommand.ExecuteAsync(art.Places[0]);
+                await Task.Delay(700);
+                await CaptureAsync(window, Path.Combine(dir, "menu-editor-abrir-1.png"));
+                art.Close();
+                main.Backgrounds.Section = main.Backgrounds.Sections[2];
+                if (main.Backgrounds.Icons.FirstOrDefault(i => i.HasOriginal) is { } icon)
+                {
+                    await main.Backgrounds.EditIconAsync(icon, wallpaper);
+                    await Task.Delay(700);
+                    await CaptureAsync(window, Path.Combine(dir, "menu-editor-icono.png"));
+                    art.Close();
+                }
+
+                main.Backgrounds.Section = main.Backgrounds.Sections[0];
             }
         }
 

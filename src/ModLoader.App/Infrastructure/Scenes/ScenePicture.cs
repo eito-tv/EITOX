@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
+using ModLoader.Sprays;
 
 namespace ModLoader.App.Infrastructure.Scenes;
 
@@ -35,6 +36,27 @@ public sealed class ScenePicture : Image
         scene.Render(art, Moment); // here and not aside: the page may be drawing it too
         scene.Unload();
         return art.Pixels;
+    }
+
+    /// <summary>A scene as a picture that covers that size. Each pixel, a square: as it is drawn on the screen.</summary>
+    public static async Task<RgbaImage> EnlargedAsync(LivingScene scene, int width, int height)
+    {
+        var times = (int)Math.Ceiling(Math.Max(width / (double)PixelCanvas.Width, height / (double)PixelCanvas.Height));
+        var pixels = await StillAsync(scene);
+        return await Task.Run(() =>
+        {
+            var image = new RgbaImage(PixelCanvas.Width * times, PixelCanvas.Height * times);
+            for (var y = 0; y < image.Height; y++)
+            {
+                for (var x = 0; x < image.Width; x++)
+                {
+                    var c = pixels[(y / times * PixelCanvas.Width) + (x / times)];
+                    image.Set(x, y, (byte)(c >> 16), (byte)(c >> 8), (byte)c, 255);
+                }
+            }
+
+            return image;
+        });
     }
 
     private async void Show()
