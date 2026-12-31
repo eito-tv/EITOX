@@ -109,6 +109,34 @@ public class LoadoutTests
         Assert.Equal([LoadoutWarning.ModsNotUsed], (await ReadAsync(f)).Warnings);
     }
 
+    /// <summary>#38: the files deleted by hand, with the package still in the game. Saying «Sin mods puestos» would not be true.</summary>
+    [Fact]
+    public async Task ModsDeletedByHandWhileInTheGameAreAWarningThatRepairSolves()
+    {
+        using var f = new EngineFixture();
+        var asItCame = File.ReadAllText(f.Game.GameInfoPath);
+        f.AddInstalled("uno.vpk", b => b.AddText("a.txt", "a"));
+        f.AddInstalled("dos.vpk", b => b.AddText("b.txt", "b"));
+        f.Engine.Mount(f.Scan());
+
+        File.Delete(Path.Combine(f.Game.AddonsDir, "uno.vpk"));
+        Assert.Empty((await ReadAsync(f)).Warnings); // one is still there: the library shows the package
+
+        File.Delete(Path.Combine(f.Game.AddonsDir, "dos.vpk"));
+        Assert.Equal([LoadoutWarning.ModsGone], (await ReadAsync(f)).Warnings);
+
+        using var ctx = ModLoaderContext.Create(f.Paths, new FakeSteam.FakeRegistry(null), f.Monitor);
+        ctx.SetCustomGamePath(f.Game.Root);
+        var health = ctx.RequireGame().Diagnostics;
+        var issue = Assert.Single(health.Run([]).Issues, i => i.Id == "mount:mods-gone");
+        Assert.False(issue.IsEasy); // «Revisar y arreglar» promises that the mods stay: this one is asked
+        health.Repair(issue, userConfirmed: true);
+
+        Assert.Equal(asItCame, File.ReadAllText(f.Game.GameInfoPath));
+        Assert.False(f.Engine.GetMountState().FolderPresent);
+        Assert.Empty((await ReadAsync(f)).Warnings);
+    }
+
     /// <summary>The same answer as «Paquetes», also for the packages of older versions. A package has its own order, not the library's.</summary>
     [Theory]
     [InlineData(LoadMode.SearchPath)]

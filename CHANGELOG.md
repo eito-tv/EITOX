@@ -38,6 +38,7 @@ Más fácil para quien nunca ha puesto un mod.
 - Los sprays que trae el juego ya no cuentan como tuyos.
 - Actualizar EITOX ya no se cancela porque otro programa tenga abierto uno de sus archivos un momento.
 - Los dibujos de «Reparar», de Inicio y del menú plegado ya no salen recortados.
+- Si borras a mano los mods que tenías puestos, EITOX ya no dice «Sin mods puestos»: avisa de que el juego aún los usa y los quita con un clic.
 - Los botones con ícono tienen nombre para los lectores de pantalla.
 
 ## v0.6.0 (diciembre de 2026)

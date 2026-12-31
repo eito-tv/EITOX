@@ -210,6 +210,10 @@ public sealed partial class HomeViewModel : PageViewModel
         {
             _mods.Fill(gear.PackageName ?? Lang.T("Tus mods"), $"{Count(gear.ModCount, Lang.T("mod puesto"), Lang.T("mods puestos"))}", false, Lang.T("Cambiar"), () => _shell.Current = _shell.Packages);
         }
+        else if (gear.Warnings.Contains(LoadoutWarning.ModsGone))
+        {
+            _mods.Fill(Lang.T("Mods que borraste"), Lang.T("El juego aún los usa"), true, Lang.T("Reparar"), () => _shell.OpenRepair(RepairTab.Checkup));
+        }
         else
         {
             _mods.Fill(Lang.T("Sin mods puestos"), Lang.T("Elige los que quieras llevar"), true, Lang.T("Elegir mods"), () => _shell.Current = _shell.Library);
@@ -256,7 +260,7 @@ public sealed partial class HomeViewModel : PageViewModel
             ? [.. gear.Warnings.Select(ToAlert)]
             : [new(Lang.T("No encuentro Left 4 Dead 2 en esta PC."), Lang.T("Buscar carpeta"), () => _shell.Game.ChangePathCommand.ExecuteAsync(null))];
 
-        Steps = !State.GameFound || gear.ModCount > 0 || gear.Warnings.Any(w => w is LoadoutWarning.GameDamaged or LoadoutWarning.NotesDamaged or LoadoutWarning.ModsNotUsed) ? [] :
+        Steps = !State.GameFound || gear.ModCount > 0 || gear.Warnings.Any(w => w is LoadoutWarning.GameDamaged or LoadoutWarning.NotesDamaged or LoadoutWarning.ModsNotUsed or LoadoutWarning.ModsGone) ? [] :
         [
             new("1", Lang.T("Añade tus mods"), Lang.T("Añadir mods"), modCount > 0, modCount == 0, () => _shell.Current = _shell.Library),
             new("2", Lang.T("Marca los que quieras y ponlos en el juego"), Lang.T("Elegir mods"), false, modCount > 0, () => _shell.Current = _shell.Library),
@@ -281,6 +285,7 @@ public sealed partial class HomeViewModel : PageViewModel
         LoadoutWarning.NotesDamaged => new(Lang.T("EITOX perdió sus notas. Arréglalo para poner o quitar mods."), Lang.T("Arreglar"), Go(() => _shell.OpenRepair(RepairTab.Checkup))),
         LoadoutWarning.ModsNotUsed => new(Lang.T("Left 4 Dead 2 dejó de usar tus mods. Pasa cuando Steam lo actualiza."), Lang.T("Usarlos otra vez"), UseModsAgainAsync),
         LoadoutWarning.PackageBroken => new(Lang.T("Tu paquete de mods quedó a medias."), Lang.T("Reparar"), Go(() => _shell.OpenRepair(RepairTab.Checkup))),
+        LoadoutWarning.ModsGone => new(Lang.T("El juego usa mods que ya borraste."), Lang.T("Reparar"), Go(() => _shell.OpenRepair(RepairTab.Checkup))),
         LoadoutWarning.BackgroundInterrupted => new(Lang.T("El cambio de fondo quedó a medias."), Lang.T("Arreglar"), Go(() => _shell.Current = _shell.Backgrounds)),
         LoadoutWarning.NoCrosshair => new(Lang.T("Te quedaste sin mira: la tuya salió con tu paquete."), Lang.T("Ponerla otra vez"), Go(() => _shell.Current = _shell.Crosshair)),
         LoadoutWarning.WeaponsOld => new(Lang.T("Steam cambió las armas del juego. Vuelve a poner tu linterna para que se vean bien."), Lang.T("Ir a Linterna"), Go(() => _shell.Current = _shell.Flashlight)),

@@ -46,6 +46,9 @@ public sealed record MountState(bool LinePresent, bool FolderPresent, IReadOnlyL
     /// <summary>The package is ModLoader's, but its marker file or the "// ModLoader" comment was removed from outside.</summary>
     public bool MarksLost { get; init; }
 
+    /// <summary>The game uses the package, but the files of every mod in it were deleted from the PC: the library cannot show them (#38).</summary>
+    public bool ModsGone { get; init; }
+
     public bool IsMounted => LinePresent && FolderPresent;
     public bool IsInconsistent => LinePresent != FolderPresent;
 }
@@ -630,8 +633,17 @@ public sealed class InstallEngine(
         }
 
         var marksLost = folder && (unmarkedLine || !File.Exists(Path.Combine(MountDir, MountMarkerName)));
-        return new MountState(line || unmarkedLine, folder, marker?.ModIds ?? [], foreign) { MarksLost = marksLost };
+        var state = new MountState(line || unmarkedLine, folder, marker?.ModIds ?? [], foreign) { MarksLost = marksLost };
+        return state with { ModsGone = state.IsMounted && state.ModIds.Count > 0 && !state.ModIds.Any(HasFile) };
     }
+
+    /// <summary>Whether the file of a mod is still on the disk, from its id («workshop/123.vpk», «local/x.vpk»). An id of another kind counts as there.</summary>
+    private bool HasFile(string id) => id.Split('/') switch
+    {
+        ["workshop", var file] => File.Exists(Path.Combine(game.WorkshopDir, file)),
+        ["local", var file] => File.Exists(Path.Combine(game.AddonsDir, file)),
+        _ => true,
+    };
 
     private static bool IsMountLine(SearchPathLine l) => l.Value.Equals(MountFolderName, StringComparison.OrdinalIgnoreCase);
 

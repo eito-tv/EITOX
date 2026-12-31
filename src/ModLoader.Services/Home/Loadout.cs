@@ -38,6 +38,9 @@ public enum LoadoutWarning
     /// <summary>The game looks for a package that is not there, or something took its marks off.</summary>
     PackageBroken,
 
+    /// <summary>The game still uses the package, but the player deleted every mod in it.</summary>
+    ModsGone,
+
     /// <summary>Steam put its own menu background back over the player's one.</summary>
     BackgroundReplaced,
 
@@ -118,6 +121,10 @@ public static class LoadoutReader
         else if (mount is not null && (mount.IsInconsistent || mount.MarksLost))
         {
             warnings.Add(LoadoutWarning.PackageBroken);
+        }
+        else if (mount is { ModsGone: true })
+        {
+            warnings.Add(LoadoutWarning.ModsGone);
         }
 
         var background = Try(game.Backgrounds.GetStatus);

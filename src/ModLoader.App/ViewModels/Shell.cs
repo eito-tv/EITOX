@@ -493,13 +493,26 @@ public sealed partial class AppState : ObservableObject
         }
     }
 
+    /// <summary>The game uses a package of mods that are no longer on the PC: «Sin mods puestos» would not be true.</summary>
+    private bool UsesDeletedMods()
+    {
+        try
+        {
+            return Context.GameServices?.Engine.GetMountState().ModsGone == true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ModLoaderException)
+        {
+            return false; // Inicio already says that the file of the game is damaged
+        }
+    }
+
     private void Publish(IReadOnlyList<ModRecord> mods)
     {
         Mods = mods;
         var packaged = mods.Where(m => m.Mounted).ToList();
         HasPackage = packaged.Count > 0;
         PackageSummary = !GameFound ? string.Empty
-            : packaged.Count == 0 ? Lang.T("Sin mods puestos")
+            : packaged.Count == 0 ? UsesDeletedMods() ? Lang.T("Quedan mods que borraste") : Lang.T("Sin mods puestos")
             : $"{packaged.Count} {(packaged.Count == 1 ? Lang.T("mod puesto") : Lang.T("mods puestos"))} · {ModItemViewModel.FormatSize(packaged.Sum(m => m.SizeBytes))}";
         RefreshGameState();
         LibraryReloaded?.Invoke();
