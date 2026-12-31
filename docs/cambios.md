@@ -15,6 +15,16 @@ Aquí quedan las dos últimas semanas. Las entradas anteriores están, sin cambi
 
 ---
 
+## 2026-12-31 — Prueba final como si fuera el PC de cualquiera
+Claude Code (Opus 5.6) para Eito · fix/cierre-0.7.0
+- **Mods borrados a mano estando puestos (#38):** Inicio decía «Sin mods puestos» y el juego seguía cargando el paquete. Ahora `MountState.ModsGone` mira si queda en el disco algún archivo de los que lleva; Inicio avisa y Reparar los quita, preguntando antes. Si queda uno, no avisa.
+- **«Quitar fondo» en un Windows recién instalado:** `onnxruntime.dll` necesita Visual C++ (`MSVCP140.dll` y compañía) y no lo trae. Se bajaban 176 MB y luego salía «Algo ha fallado», porque el error llega como `TypeInitializationException`. Ahora se comprueba antes de descargar y se lleva a la página de Microsoft; mientras, se quita por colores.
+- **Carpeta del juego sin permiso (antivirus, otro usuario):** el cambio empezaba, fallaba y tampoco se podía deshacer, con un mensaje en inglés. `TransactionJournal.Begin` prueba a escribir antes de empezar y lo dice claro.
+- Licencia, guías e instalador nombran los botones de Reparar como se llaman ahora; en el historial, «Empezar de cero» sale como «Volver al juego original». El README dice que también está en inglés.
+- Validación: `build.ps1` completo (Beta, `dotnet test` 1127/1127) y `scripts/pruebas/instalador.py`, 42 comprobaciones sin fallos en los dos idiomas. Con un juego de mentira: sin Steam ni juego, ruta con acentos y japonés, archivos de solo lectura, carpeta sin permiso, sin internet, mods borrados, y datos hechos con la 0.6.0 abiertos con la 0.7.0; en todos, `gameinfo.txt` acaba igual que al principio. Las pruebas pasan también con Windows en turco, alemán y árabe.
+- Velocidad: la ventana sale en 1.6 s y EITOX usa unos 140 MB (0.6.0: de 1.0 a 1.5 s y 115 MB). No se tocó nada: no compensa el riesgo.
+- Pendiente: el aviso de Visual C++ no se ha visto en un Windows que no lo tenga (el fallo se reprodujo quitando la pieza); instalar «para todos los usuarios», el juego real y un servidor oficial.
+
 ## 2026-12-31 — Dibujos que salían recortados
 Claude Code (Opus 5.6) para Eito · fix/dibujos-reparar
 - **Reparar:** el botiquín y el disco estaban en un hueco de 88 de ancho y miden 124 y 146; los cuatro de «O dime qué te pasa», en uno de 72 de alto y miden de 112 a 156. Los primeros ocupan ya lo suyo y los segundos van a un píxel por punto.
