@@ -1,3 +1,4 @@
+using ModLoader.Core;
 using ModLoader.Install;
 using ModLoader.Library;
 
@@ -49,9 +50,9 @@ public static class PackageGuide
         return [.. ticked.Where(id => usable.ContainsKey(id) && !inGameBefore.Contains(id)).Union(usable.Values.Where(m => m.Mounted).Select(m => m.Id), StringComparer.Ordinal)];
     }
 
-    public const string LimitInfo =
+    public static string LimitInfo => Lang.T(
         "Hasta 2 GB todo va bien. Con más, el sonido del juego puede fallar. " +
-        "El máximo que aguanta el juego son 4 GB.";
+        "El máximo que aguanta el juego son 4 GB.");
 
     public static CapacityLevel Capacity(long bytes) =>
         bytes > VersusPlan.MaxPackageBytes ? CapacityLevel.TooLarge
@@ -59,7 +60,7 @@ public static class PackageGuide
         : CapacityLevel.Ok;
 
     /// <summary>Text for the capacity bar (null when the size is fine).</summary>
-    public static string? CapacityWarning(long bytes) => VersusPlan.SizeWarning(bytes);
+    public static string? CapacityWarning(long bytes) => Lang.Show(VersusPlan.SizeWarning(bytes));
 
     /// <summary>
     /// Plain compatible mods are ticked straight away. Mods with warnings, conflicts or an unknown result are only ticked after
@@ -101,14 +102,14 @@ public static class PackageGuide
         ArgumentNullException.ThrowIfNull(identical);
         var byId = mods.ToDictionary(m => m.Id);
         var notes = new Dictionary<string, string>(StringComparer.Ordinal);
-        string Where(ModRecord m) => m.Source == ModSource.Workshop ? "Workshop" : $"carpeta addons ({m.FileName})";
+        string Where(ModRecord m) => m.Source == ModSource.Workshop ? "Workshop" : Lang.F($"carpeta addons ({m.FileName})");
 
         foreach (var g in identical)
         {
             foreach (var id in g.ModIds.Where(byId.ContainsKey))
             {
                 var others = g.ModIds.Where(o => o != id && byId.ContainsKey(o)).Select(o => Where(byId[o]));
-                notes[id] = $"Lo tienes dos veces (la otra copia: {string.Join(", ", others)}). Solo se usa una.";
+                notes[id] = Lang.F($"Lo tienes dos veces (la otra copia: {string.Join(", ", others)}). Solo se usa una.");
             }
         }
 
@@ -117,7 +118,7 @@ public static class PackageGuide
             foreach (var m in g.Where(m => !notes.ContainsKey(m.Id)))
             {
                 var others = g.Where(o => o.Id != m.Id).Select(Where);
-                notes[m.Id] = $"Tienes otra versión con el mismo número de Workshop ({string.Join(", ", others)}), quizá más vieja. Usa solo una.";
+                notes[m.Id] = Lang.F($"Tienes otra versión con el mismo número de Workshop ({string.Join(", ", others)}), quizá más vieja. Usa solo una.");
             }
         }
 
@@ -146,8 +147,8 @@ public static class PackageGuide
             .Select(id => plan.Disable.Concat(plan.Released).Concat(plan.Excluded.Select(e => e.Mod)).FirstOrDefault(m => m.Id == id))
             .OfType<ModRecord>()
             .Select(m => new SummaryItem(Tone.Info, m.DisplayTitle, plan.Released.Any(r => r.Id == m.Id)
-                ? "Sale del paquete y vuelve a ir suelto."
-                : "Sale del paquete."))
+                ? Lang.T("Sale del paquete y vuelve a ir suelto.")
+                : Lang.T("Sale del paquete.")))
             .ToList();
 
         var warnings = plan.Included
@@ -155,35 +156,35 @@ public static class PackageGuide
             .ToList();
         if (plan.IsLarge)
         {
-            warnings.Insert(0, new SummaryItem(Tone.Warn, $"Paquete de {plan.TotalBytes / 1024d / 1024 / 1024:0.00} GB", VersusPlan.SizeWarning(plan.TotalBytes)!));
+            warnings.Insert(0, new SummaryItem(Tone.Warn, Lang.F($"Paquete de {plan.TotalBytes / 1024d / 1024 / 1024:0.00} GB"), Lang.Show(VersusPlan.SizeWarning(plan.TotalBytes)!)));
         }
 
         var conflicts = plan.Conflicts
             .Select(c => new SummaryItem(Tone.Warn, string.Join(" ↔ ", c.Mods.Select(m => m.DisplayTitle)),
-                $"Cambian lo mismo ({c.Files.Count} archivo(s) distintos): se verá «{c.Winner.DisplayTitle}»."))
+                Lang.F($"Cambian lo mismo ({c.Files.Count} archivo(s) distintos): se verá «{c.Winner.DisplayTitle}».")))
             .Concat(plan.ModelMixes.Select(x => new SummaryItem(Tone.Warn, Path.GetFileName(x.Model),
-                $"Piezas mezcladas de {string.Join(" y ", x.ModIds.Select(id => Title(plan, id)))}. Si se ve mal, cambia el orden en «Ver choques».")))
+                Lang.F($"Piezas mezcladas de {string.Join(Lang.T(" y "), x.ModIds.Select(id => Title(plan, id)))}. Si se ve mal, cambia el orden en «Ver choques»."))))
             .Concat(plan.Leftovers.Select(kv => new SummaryItem(Tone.Info, Title(plan, kv.Key),
-                $"Se apartan {kv.Value.Count} archivo(s) suyos que no se verían, para que no se mezclen con el que elegiste.")))
+                Lang.F($"Se apartan {kv.Value.Count} archivo(s) suyos que no se verían, para que no se mezclen con el que elegiste."))))
             .ToList();
         if (plan.IdenticalFiles.Count > 0)
         {
-            conflicts.Add(new(Tone.Info, $"{plan.IdenticalFiles.Count} archivo(s) idénticos", "Varios mods traen lo mismo: no pasa nada."));
+            conflicts.Add(new(Tone.Info, Lang.F($"{plan.IdenticalFiles.Count} archivo(s) idénticos"), Lang.T("Varios mods traen lo mismo: no pasa nada.")));
         }
 
         var excluded = plan.Excluded
-            .Select(e => new SummaryItem(e.Mod.VersusCompatible ? Tone.Info : Tone.Bad, e.Mod.DisplayTitle, e.Reason))
+            .Select(e => new SummaryItem(e.Mod.VersusCompatible ? Tone.Info : Tone.Bad, e.Mod.DisplayTitle, Lang.Show(e.Reason)))
             .ToList();
 
         var local = plan.TakenOverFromAddons
             .Select(m => new SummaryItem(Tone.Info, m.DisplayTitle,
-                "Ahora irá en el paquete, para que no se use dos veces. El archivo no se mueve."))
+                Lang.T("Ahora irá en el paquete, para que no se use dos veces. El archivo no se mueve.")))
             .ToList();
 
         var blocker = plan.TooLarge
-            ? $"Pesaría {plan.TotalBytes / 1024d / 1024 / 1024:0.00} GB. {VersusPlan.SizeWarning(plan.TotalBytes)}"
+            ? Lang.F($"Pesaría {plan.TotalBytes / 1024d / 1024 / 1024:0.00} GB. {Lang.Show(VersusPlan.SizeWarning(plan.TotalBytes))}")
             : plan.Included.FirstOrDefault(m => !m.VersusCompatible) is { } bad
-                ? $"«{bad.DisplayTitle}» no se puede usar en Versus: {bad.VersusBlockReason}"
+                ? Lang.F($"«{bad.DisplayTitle}» no se puede usar en Versus: {Lang.Show(bad.VersusBlockReason)}")
                 : null;
 
         return new PackageSummary(plan.Included.Count, plan.TotalBytes, added, removed, warnings, conflicts, excluded, local, blocker);

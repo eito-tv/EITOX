@@ -63,7 +63,7 @@ public sealed partial class BackgroundsViewModel : PageViewModel
     [RelayCommand]
     private void TakeMarkOff() => State.ShowMark = false;
 
-    public override string Title => "Menú del juego";
+    public override string Title => Lang.T("Menú del juego");
     public override string Sprite => "menu/fondos";
     public override string Glyph => ""; // TV monitor (Segoe Fluent / MDL2)
     public override SectionLook Look => SectionLooks.Menu;
@@ -72,11 +72,11 @@ public sealed partial class BackgroundsViewModel : PageViewModel
 
     public IReadOnlyList<MenuSection> Sections { get; } =
     [
-        new(BackgroundId, "Fondo", "Lo que se ve detrás del menú", "menu/fondos", SectionLooks.Menu),
-        new(OpeningId, "Al abrir", "La imagen mientras carga el juego", "menu/abrir", SectionLooks.MenuOpening),
-        new(IconsId, "Íconos", "Los cuadros de cada modo", "menu/iconos", SectionLooks.MenuIcons),
-        new(SongId, "Música", "La canción del menú", "menu/musica", SectionLooks.MenuSong),
-        new(SoundsId, "Sonidos", "Lo que suena al moverte y elegir", "temas/sonido", SectionLooks.MenuSounds),
+        new(BackgroundId, Lang.T("Fondo"), Lang.T("Lo que se ve detrás del menú"), "menu/fondos", SectionLooks.Menu),
+        new(OpeningId, Lang.T("Al abrir"), Lang.T("La imagen mientras carga el juego"), "menu/abrir", SectionLooks.MenuOpening),
+        new(IconsId, Lang.T("Íconos"), Lang.T("Los cuadros de cada modo"), "menu/iconos", SectionLooks.MenuIcons),
+        new(SongId, Lang.T("Música"), Lang.T("La canción del menú"), "menu/musica", SectionLooks.MenuSong),
+        new(SoundsId, Lang.T("Sonidos"), Lang.T("Lo que suena al moverte y elegir"), "temas/sonido", SectionLooks.MenuSounds),
     ];
 
     [ObservableProperty]
@@ -93,19 +93,19 @@ public sealed partial class BackgroundsViewModel : PageViewModel
     public string HeadTitle => Section.Id switch
     {
         BackgroundId => StateTitle,
-        OpeningId => "Lo que ves mientras abre el juego",
-        IconsId => "Los cuadros para elegir partida",
-        SongId => "La canción del menú",
-        _ => "Lo que suena en el menú",
+        OpeningId => Lang.T("Lo que ves mientras abre el juego"),
+        IconsId => Lang.T("Los cuadros para elegir partida"),
+        SongId => Lang.T("La canción del menú"),
+        _ => Lang.T("Lo que suena en el menú"),
     };
 
     public string HeadText => Section.Id switch
     {
         BackgroundId => StateText,
-        OpeningId => "Sale justo antes del menú. Pon la imagen que quieras: EITOX la acomoda.",
+        OpeningId => Lang.T("Sale justo antes del menú. Pon la imagen que quieras: EITOX la acomoda."),
         IconsId => IconsStateText,
-        SongId => "Suena cada vez que estás en el menú, en lugar de las del juego.",
-        _ => "Elige un sonido corto para cada momento. EITOX lo deja al volumen correcto.",
+        SongId => Lang.T("Suena cada vez que estás en el menú, en lugar de las del juego."),
+        _ => Lang.T("Elige un sonido corto para cada momento. EITOX lo deja al volumen correcto."),
     };
 
     public bool HeadWarns => IsBackgroundTab && StateTone is Tone.Warn or Tone.Bad;
@@ -131,7 +131,7 @@ public sealed partial class BackgroundsViewModel : PageViewModel
     {
         if (Context.GameServices?.MenuIcons is not { } service)
         {
-            IconsStateText = "No encontramos Left 4 Dead 2. Dinos dónde está en «Ajustes».";
+            IconsStateText = Lang.T("No encontramos Left 4 Dead 2. Dinos dónde está en «Ajustes».");
             return;
         }
 
@@ -145,10 +145,10 @@ public sealed partial class BackgroundsViewModel : PageViewModel
         HasCustomIcons = Icons.Any(i => i.HasReplacement);
         Mark(IconsId, HasCustomIcons);
         IconsStateText = !HasCustomIcons
-            ? "Son los del juego. Cambia el que quieras por una imagen tuya."
+            ? Lang.T("Son los del juego. Cambia el que quieras por una imagen tuya.")
             : active
-                ? $"Ya usas {LibraryViewModel.Count(Icons.Count(i => i.HasReplacement), "ícono tuyo", "íconos tuyos")}."
-                : "Tus íconos están guardados, pero el juego no los usa ahora. Cambia uno para volver a ponerlos.";
+                ? Lang.F($"Ya usas {LibraryViewModel.Count(Icons.Count(i => i.HasReplacement), Lang.T("ícono tuyo"), Lang.T("íconos tuyos"))}.")
+                : Lang.T("Tus íconos están guardados, pero el juego no los usa ahora. Cambia uno para volver a ponerlos.");
     }
 
     [RelayCommand]
@@ -166,21 +166,21 @@ public sealed partial class BackgroundsViewModel : PageViewModel
         var service = Context.RequireGame().MenuIcons;
         await Task.Run(() => service.Revert(item.Icon));
         await LoadIconsAsync();
-        Status = $"✓ «{item.Name}» vuelve a tener el ícono del juego.";
+        Status = Lang.F($"✓ «{item.Name}» vuelve a tener el ícono del juego.");
     });
 
     [RelayCommand(CanExecute = nameof(HasCustomIcons))]
     private Task RevertAllIcons() => RunAsync("Volviendo a los íconos originales", async () =>
     {
         var service = Context.RequireGame().MenuIcons;
-        if (!Dialogs.Confirm("Volver a los del juego", "Todos los íconos vuelven a ser los originales. Tus imágenes no se borran.", confirmText: "Volver a los del juego"))
+        if (!Dialogs.Confirm(Lang.T("Volver a los del juego"), Lang.T("Todos los íconos vuelven a ser los originales. Tus imágenes no se borran."), confirmText: Lang.T("Volver a los del juego")))
         {
             return;
         }
 
         await Task.Run(service.RevertAll);
         await LoadIconsAsync();
-        Status = "✓ El menú vuelve a tener los íconos del juego.";
+        Status = Lang.T("✓ El menú vuelve a tener los íconos del juego.");
     });
 
     /// <summary>The five backgrounds; the game picks one of them each time it starts.</summary>
@@ -191,16 +191,17 @@ public sealed partial class BackgroundsViewModel : PageViewModel
     private BackgroundSlotViewModel _slot;
 
     /// <summary>Video quality, for every background (the size each one may reach).</summary>
-    public IReadOnlyList<VideoQualityLevel> Qualities => VideoQualityLevel.All;
+    public IReadOnlyList<VideoQualityLevel> Qualities { get; } = [.. VideoQualityLevel.All.Select(Named)];
+
+    private static VideoQualityLevel Named(VideoQualityLevel level) => level with { Name = Lang.T(level.Name) };
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(QualityText), nameof(IsMaximum))]
-    private VideoQualityLevel _quality = VideoQualityLevel.Of(VideoQuality.Balanced);
+    private VideoQualityLevel _quality = Named(VideoQualityLevel.Of(VideoQuality.Balanced));
 
     public bool IsMaximum => Quality.Quality == VideoQuality.Maximum;
 
-    public string QualityText => string.Create(CultureInfo.CurrentCulture,
-        $"Hasta {Quality.MaxSeconds:0} segundos. Cuanto más corto, mejor se ve.");
+    public string QualityText => Lang.F($"Hasta {Quality.MaxSeconds:0} segundos. Cuanto más corto, mejor se ve.");
 
     /// <summary>«Fundido en el bucle»: the end of a video fades to black and its start back, so the jump does not show.</summary>
     [ObservableProperty]
@@ -242,7 +243,7 @@ public sealed partial class BackgroundsViewModel : PageViewModel
     /// <summary>There is something to put: a new one, or one less.</summary>
     public bool HasChosen => Slots.Any(s => s.HasSource) || (_isOneOut && ChosenCount > 0);
 
-    public string ChosenText => ChosenCount == 1 ? "Saldrá siempre el tuyo. Cierra el juego antes de ponerlo." : $"Saldrán tus {ChosenCount} fondos, uno distinto cada vez. Cierra el juego antes de ponerlos.";
+    public string ChosenText => ChosenCount == 1 ? Lang.T("Saldrá siempre el tuyo. Cierra el juego antes de ponerlo.") : Lang.F($"Saldrán tus {ChosenCount} fondos, uno distinto cada vez. Cierra el juego antes de ponerlos.");
 
     public static bool IsSupported(string path) => BackgroundSlotViewModel.IsSupported(path);
 
@@ -338,7 +339,7 @@ public sealed partial class BackgroundsViewModel : PageViewModel
     {
         if (file is null || !IsSupported(file))
         {
-            Status = "Elige una imagen (PNG, JPG) o un video (MP4).";
+            Status = Lang.T("Elige una imagen (PNG, JPG) o un video (MP4).");
             return;
         }
 
@@ -357,7 +358,7 @@ public sealed partial class BackgroundsViewModel : PageViewModel
         }
         catch (Exception ex) when (ex is ModLoaderException or NotSupportedException or FileFormatException or IOException or UnauthorizedAccessException or ArgumentException)
         {
-            Status = ex is ModLoaderException ? ex.Message : "No se pudo abrir ese archivo. Prueba con otro (PNG, JPG o MP4).";
+            Status = ex is ModLoaderException ? Lang.Show(ex.Message) : Lang.T("No se pudo abrir ese archivo. Prueba con otro (PNG, JPG o MP4).");
         }
     }
 
@@ -378,7 +379,7 @@ public sealed partial class BackgroundsViewModel : PageViewModel
 
         _restored = true;
         var saved = await Task.Run(Store.Load);
-        Quality = VideoQualityLevel.Of(saved.Quality);
+        Quality = Named(VideoQualityLevel.Of(saved.Quality));
         Crossfade = saved.Crossfade;
         for (var i = 0; i < Math.Min(Slots.Count, saved.Slots.Count); i++)
         {
@@ -437,7 +438,7 @@ public sealed partial class BackgroundsViewModel : PageViewModel
 
         if (Context.Monitor.IsGameRunning())
         {
-            Dialogs.ShowError("Cierra el juego", "Cierra Left 4 Dead 2 y vuelve a pulsar «Poner en el juego».");
+            Dialogs.ShowError(Lang.T("Cierra el juego"), Lang.T("Cierra Left 4 Dead 2 y vuelve a pulsar «Poner en el juego»."));
             return;
         }
 
@@ -459,7 +460,7 @@ public sealed partial class BackgroundsViewModel : PageViewModel
             for (var k = 0; k < chosen.Count; k++)
             {
                 var slot = chosen[k];
-                var where = chosen.Count > 1 ? $"{slot.Label} ({k + 1} de {chosen.Count})" : slot.Label;
+                var where = chosen.Count > 1 ? Lang.F($"{slot.Label} ({k + 1} de {chosen.Count})") : slot.Label;
                 Progress = null;
                 if (slot.IsKept)
                 {
@@ -478,17 +479,17 @@ public sealed partial class BackgroundsViewModel : PageViewModel
                 var encoder = new BinkEncoder(rad!, Context.Log);
                 if (slot.IsVideo)
                 {
-                    Status = $"{where}: convirtiendo el video (puede tardar unos minutos)…";
+                    Status = Lang.F($"{where}: convirtiendo el video (puede tardar unos minutos)…");
                     var plan = slot.PlanVideo(Crossfade);
                     var (_, recompressed) = await encoder.EncodeVideoAsync(slot.SourcePath!, plan, output, cancel.Token);
                     if (recompressed)
                     {
-                        notes.Add($"{slot.Label}: el video pesaba demasiado y le bajamos un poco la calidad, para que el juego no se trabe");
+                        notes.Add(Lang.F($"{slot.Label}: el video pesaba demasiado y le bajamos un poco la calidad, para que el juego no se trabe"));
                     }
                 }
                 else
                 {
-                    Status = $"{where}: preparando la imagen…";
+                    Status = Lang.F($"{where}: preparando la imagen…");
                     var edits = slot.Edits;
                     var source = slot.SourcePath!;
                     var mark = State.Mark;
@@ -501,7 +502,7 @@ public sealed partial class BackgroundsViewModel : PageViewModel
                         BackgroundRenderer.WriteBmp(BackgroundRenderer.Render(image, edits, still.OutputWidth, still.OutputHeight, mark), frame);
                         return StillPlan.Rendered(still.OutputWidth, still.OutputHeight);
                     }, cancel.Token);
-                    Status = $"{where}: convirtiendo la imagen…";
+                    Status = Lang.F($"{where}: convirtiendo la imagen…");
                     await encoder.EncodeStillAsync(frame, plan, output, cancel.Token);
                 }
 
@@ -512,7 +513,7 @@ public sealed partial class BackgroundsViewModel : PageViewModel
 
             cancel.Token.ThrowIfCancellationRequested();
             IsApplying = false;
-            Status = "Llevándolos al juego…";
+            Status = Lang.T("Llevándolos al juego…");
             var progress = new Progress<double>(p => Progress = p);
             await Task.Run(() => services.Backgrounds.Apply(sources, progress));
         }
@@ -532,12 +533,12 @@ public sealed partial class BackgroundsViewModel : PageViewModel
 
         Progress = null;
         await RefreshAsync(offerReapply: false);
-        var what = sources.Count == 1 ? "Fondo puesto" : $"{sources.Count} fondos puestos";
-        var extra = notes.Count > 0 ? " Aviso: " + string.Join("; ", notes) + "." : string.Empty;
-        Status = $"✓ {what}.{extra} Abre Left 4 Dead 2 para verlo.";
+        var what = sources.Count == 1 ? Lang.T("Fondo puesto") : Lang.F($"{sources.Count} fondos puestos");
+        var extra = notes.Count > 0 ? Lang.T(" Aviso: ") + string.Join("; ", notes) + "." : string.Empty;
+        Status = Lang.F($"✓ {what}.{extra} Abre Left 4 Dead 2 para verlo.");
         if (notes.Count > 0)
         {
-            Dialogs.Info("Fondos puestos", string.Join("\n", notes));
+            Dialogs.Info(Lang.T("Fondos puestos"), string.Join("\n", notes));
         }
     });
 
@@ -554,14 +555,14 @@ public sealed partial class BackgroundsViewModel : PageViewModel
         await Task.Run(() => services.Backgrounds.Reapply(progress));
         Progress = null;
         await RefreshAsync(offerReapply: false);
-        Status = "✓ Tus fondos vuelven a estar en el menú.";
+        Status = Lang.T("✓ Tus fondos vuelven a estar en el menú.");
     });
 
     [RelayCommand(CanExecute = nameof(CanRestore))]
     private Task Restore() => RunAsync("Volviendo al fondo original", async () =>
     {
         var services = Context.RequireGame();
-        if (!Dialogs.Confirm("Volver al fondo original", "Vuelven los fondos que trae el juego. Tus imágenes y videos no se borran.", confirmText: "Volver al original"))
+        if (!Dialogs.Confirm(Lang.T("Volver al fondo original"), Lang.T("Vuelven los fondos que trae el juego. Tus imágenes y videos no se borran."), confirmText: Lang.T("Volver al original")))
         {
             return;
         }
@@ -570,17 +571,17 @@ public sealed partial class BackgroundsViewModel : PageViewModel
         await RefreshAsync(offerReapply: false);
         if (result == MenuBackgroundRestore.NoBackup)
         {
-            Dialogs.Info("Cómo recuperar el original", NoBackupHelp);
+            Dialogs.Info(Lang.T("Cómo recuperar el original"), NoBackupHelp);
             return;
         }
 
-        Status = "✓ El menú vuelve a tener el fondo original del juego.";
+        Status = Lang.T("✓ El menú vuelve a tener el fondo original del juego.");
     });
 
-    private const string NoBackupHelp =
+    private static string NoBackupHelp => Lang.T(
         "EITOX no tiene copia, porque ya había otro fondo puesto.\n\n" +
         "En Steam: clic derecho en Left 4 Dead 2, «Propiedades», «Archivos instalados» y «Verificar integridad de los archivos». " +
-        "Steam los baja otra vez.";
+        "Steam los baja otra vez.");
 
     /// <summary>Finds RAD Video Tools, or installs it with the player's permission. Null when the player says no.</summary>
     private async Task<string?> EnsureRadAsync()
@@ -590,18 +591,18 @@ public sealed partial class BackgroundsViewModel : PageViewModel
             return existing;
         }
 
-        if (!Dialogs.Confirm("Falta un programa gratis",
-                "Para que el juego entienda tu imagen o tu video hace falta RAD Video Tools, " +
+        if (!Dialogs.Confirm(Lang.T("Falta un programa gratis"),
+                Lang.T("Para que el juego entienda tu imagen o tu video hace falta RAD Video Tools, " +
                 "un programa gratuito de Epic Games.\n\n" +
                 "Se baja una sola vez (1,3 MB) de radgametools.com y EITOX " +
-                "comprueba que sea el auténtico.",
-                confirmText: "Descargar"))
+                "comprueba que sea el auténtico."),
+                confirmText: Lang.T("Descargar")))
         {
-            Status = "Sin ese programa no se pueden poner fondos.";
+            Status = Lang.T("Sin ese programa no se pueden poner fondos.");
             return null;
         }
 
-        Status = "Descargando RAD Video Tools…";
+        Status = Lang.T("Descargando RAD Video Tools…");
         var progress = new Progress<double>(p => Progress = p);
         var exe = await Context.RadTools.InstallAsync(progress);
         Progress = null;
@@ -612,27 +613,27 @@ public sealed partial class BackgroundsViewModel : PageViewModel
     {
         if (Context.GameServices?.Backgrounds is not { } service)
         {
-            StateTitle = "Juego no encontrado";
-            StateText = "Dinos dónde está Left 4 Dead 2 en «Ajustes».";
+            StateTitle = Lang.T("Juego no encontrado");
+            StateText = Lang.T("Dinos dónde está Left 4 Dead 2 en «Ajustes».");
             StateTone = Tone.Warn;
             CanRestore = CanReapply = false;
             return;
         }
 
         var status = await Task.Run(service.GetStatus);
-        var source = status.SourceName ?? "tus fondos";
+        var source = BackgroundSlotViewModel.Shown(status.SourceName) ?? Lang.T("tus fondos");
         (StateTitle, StateText, StateTone) = status.State switch
         {
-            MenuBackgroundState.Applied => ("Tus fondos están puestos", $"El menú muestra «{source}».", Tone.Good),
-            MenuBackgroundState.Replaced => ("Steam devolvió el fondo original",
-                $"Tus fondos («{source}») ya no están: Steam actualizó el juego y puso los suyos.", Tone.Warn),
-            MenuBackgroundState.Foreign => ("Hay un fondo de otro mod",
-                "No lo puso EITOX. Si lo cambias, no podremos devolverte ese.", Tone.Info),
-            MenuBackgroundState.Interrupted => ("Un cambio de fondo quedó a medias",
-                "Pon tu fondo otra vez, o vuelve al original, y queda arreglado.", Tone.Warn),
-            MenuBackgroundState.MissingMediaFolder => ("Al juego le faltan archivos",
-                "En Steam: clic derecho en Left 4 Dead 2, «Propiedades», «Archivos instalados» y «Verificar».", Tone.Bad),
-            _ => ("Fondo original del juego", "Elige abajo una casilla y pon tu imagen o tu video.", Tone.Info),
+            MenuBackgroundState.Applied => (Lang.T("Tus fondos están puestos"), Lang.F($"El menú muestra «{source}»."), Tone.Good),
+            MenuBackgroundState.Replaced => (Lang.T("Steam devolvió el fondo original"),
+                Lang.F($"Tus fondos («{source}») ya no están: Steam actualizó el juego y puso los suyos."), Tone.Warn),
+            MenuBackgroundState.Foreign => (Lang.T("Hay un fondo de otro mod"),
+                Lang.T("No lo puso EITOX. Si lo cambias, no podremos devolverte ese."), Tone.Info),
+            MenuBackgroundState.Interrupted => (Lang.T("Un cambio de fondo quedó a medias"),
+                Lang.T("Pon tu fondo otra vez, o vuelve al original, y queda arreglado."), Tone.Warn),
+            MenuBackgroundState.MissingMediaFolder => (Lang.T("Al juego le faltan archivos"),
+                Lang.T("En Steam: clic derecho en Left 4 Dead 2, «Propiedades», «Archivos instalados» y «Verificar»."), Tone.Bad),
+            _ => (Lang.T("Fondo original del juego"), Lang.T("Elige abajo una casilla y pon tu imagen o tu video."), Tone.Info),
         };
         CanReapply = status.CanReapply && status.State is MenuBackgroundState.Replaced or MenuBackgroundState.Interrupted;
         Mark(BackgroundId, status.State == MenuBackgroundState.Applied);
@@ -641,9 +642,9 @@ public sealed partial class BackgroundsViewModel : PageViewModel
 
         if (offerReapply && status is { State: MenuBackgroundState.Replaced, CanReapply: true })
         {
-            var choice = Dialogs.Choose("Fondo del menú",
-                $"Steam actualizó el juego y puso sus fondos. ¿Ponemos otra vez los tuyos («{source}»)?",
-                "Sí, ponlos", "Ahora no");
+            var choice = Dialogs.Choose(Lang.T("Fondo del menú"),
+                Lang.F($"Steam actualizó el juego y puso sus fondos. ¿Ponemos otra vez los tuyos («{source}»)?"),
+                Lang.T("Sí, ponlos"), Lang.T("Ahora no"));
             if (choice == true)
             {
                 await ReapplyCommand.ExecuteAsync(null);

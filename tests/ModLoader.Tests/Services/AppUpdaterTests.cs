@@ -152,7 +152,7 @@ public sealed class AppUpdaterTests : IDisposable
     }
 
     private AppUpdater Create(string installed) =>
-        new(_root + "appcast.xml", Convert.ToBase64String(_publicKey), installed, new AppDataPaths(_dir.Combine("data")), _log);
+        new(_root + "appcast.xml", Convert.ToBase64String(_publicKey), installed, "es", new AppDataPaths(_dir.Combine("data")), _log);
 
     private string Sign(byte[] content) => Convert.ToBase64String(Ed25519.Sign(content, _privateKey));
 

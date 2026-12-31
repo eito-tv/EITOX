@@ -1015,7 +1015,7 @@
         <Setter Property="Padding" Value="4,2"/>
         <Setter Property="TextAlignment" Value="Right"/>
         <Setter Property="VerticalAlignment" Value="Center"/>
-        <Setter Property="ToolTip" Value="Escribe el número que quieras"/>
+        <Setter Property="ToolTip" Value="{inf:T 'Escribe el número que quieras'}"/>
     </Style>
 
     <Style TargetType="ToolTip">
@@ -1411,15 +1411,15 @@
         <Setter Property="Background" Value="#FFC439"/>
         <Setter Property="Foreground" Value="#0B1F52"/>
         <Setter Property="Padding" Value="16,7"/>
-        <Setter Property="ToolTip" Value="Abre la página de PayPal de Eito. Es opcional: EITOX es gratis."/>
-        <Setter Property="AutomationProperties.Name" Value="Agradéceme aquí, con PayPal"/>
+        <Setter Property="ToolTip" Value="{inf:T 'Abre la página de PayPal de Eito. Es opcional: EITOX es gratis.'}"/>
+        <Setter Property="AutomationProperties.Name" Value="{inf:T 'Agradéceme aquí, con PayPal'}"/>
         <Setter Property="ContentTemplate">
             <Setter.Value>
                 <DataTemplate>
                     <StackPanel Orientation="Horizontal">
                         <inf:PixelSprite Source="editor/corazon" Pixel="2" Margin="0,0,12,0" VerticalAlignment="Center"/>
                         <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="Agradéceme aquí" FontWeight="Bold" Foreground="#0B1F52"/>
+                            <TextBlock Text="{inf:T 'Agradéceme aquí'}" FontWeight="Bold" Foreground="#0B1F52"/>
                             <TextBlock Text="PayPal" FontSize="{StaticResource FsXs}" FontWeight="SemiBold" Foreground="#0B1F52"/>
                         </StackPanel>
                     </StackPanel>
@@ -1461,10 +1461,10 @@
         <Border Background="{DynamicResource Surface2}" BorderBrush="{DynamicResource Border}" BorderThickness="2" inf:Pixel.Cut="2" Padding="10,8">
             <DockPanel>
                 <Image DockPanel.Dock="Left" Source="/Assets/eito-rgb.png" Width="30" Height="30" Margin="0,0,10,0" RenderOptions.BitmapScalingMode="HighQuality"/>
-                <ToggleButton DockPanel.Dock="Right" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding ShowMark}" VerticalAlignment="Center" Margin="10,0,0,0" AutomationProperties.Name="Logo de EITO en la esquina"/>
+                <ToggleButton DockPanel.Dock="Right" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding ShowMark}" VerticalAlignment="Center" Margin="10,0,0,0" AutomationProperties.Name="{inf:T 'Logo de EITO en la esquina'}"/>
                 <StackPanel VerticalAlignment="Center">
-                    <TextBlock Text="Logo de EITO" FontWeight="SemiBold"/>
-                    <TextBlock Text="Va en una esquina. Apágalo si no lo quieres." Style="{StaticResource Dim}" FontSize="{StaticResource FsXs}" TextWrapping="Wrap"/>
+                    <TextBlock Text="{inf:T 'Logo de EITO'}" FontWeight="SemiBold"/>
+                    <TextBlock Text="{inf:T 'Va en una esquina. Apágalo si no lo quieres.'}" Style="{StaticResource Dim}" FontSize="{StaticResource FsXs}" TextWrapping="Wrap"/>
                 </StackPanel>
             </DockPanel>
         </Border>
@@ -1473,8 +1473,8 @@
     <!-- «✕» over that logo -->
     <Style x:Key="MarkOff" TargetType="Button">
         <Setter Property="Cursor" Value="Hand"/>
-        <Setter Property="ToolTip" Value="Quitar el logo de EITO"/>
-        <Setter Property="AutomationProperties.Name" Value="Quitar el logo de EITO"/>
+        <Setter Property="ToolTip" Value="{inf:T 'Quitar el logo de EITO'}"/>
+        <Setter Property="AutomationProperties.Name" Value="{inf:T 'Quitar el logo de EITO'}"/>
         <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
         <Setter Property="Template">
             <Setter.Value>

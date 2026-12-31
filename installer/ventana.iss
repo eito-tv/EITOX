@@ -37,7 +37,7 @@ var
   Arco, Borrador: TBitmap;
   Hay: TSituacion;
   Momento: TMomento;
-  VersionPuesta, CarpetaPuesta: String;
+  VersionPuesta, CarpetaPuesta, IdiomaPuesto: String;
   PuestaParaTodos: Boolean;
   Reloj, UltimoLatido, UltimaMirada: Longword;
   Avance, AvanceVisto: Extended;
@@ -59,7 +59,10 @@ function BuscarPuesta(Raiz: Integer): Boolean;
 begin
   Result := RegQueryStringValue(Raiz, Desinstalador, 'Inno Setup: App Path', CarpetaPuesta);
   if Result then
+  begin
     RegQueryStringValue(Raiz, Desinstalador, 'DisplayVersion', VersionPuesta);
+    RegQueryStringValue(Raiz, Desinstalador, 'Inno Setup: Language', IdiomaPuesto);
+  end;
 end;
 
 function MirarQueHay: TSituacion;
@@ -397,6 +400,14 @@ begin
   end;
 end;
 
+function Guia: String;
+begin
+  if ActiveLanguage = 'en' then
+    Result := 'README.txt'
+  else
+    Result := 'LEEME.txt';
+end;
+
 procedure AlPulsar(Sender: TObject);
 var
   Codigo: Integer;
@@ -434,7 +445,7 @@ begin
   else if Sender = Boton[bEnlace].Control then
   begin
     if Momento = mListo then
-      ShellExecAsOriginalUser('open', AddBackslash(WizardDirValue) + 'LEEME.txt', '', '', SW_SHOW, ewNoWait, Codigo)
+      ShellExecAsOriginalUser('open', AddBackslash(WizardDirValue) + Guia, '', '', SW_SHOW, ewNoWait, Codigo)
     else
       Mostrar(mLicencia);
   end
@@ -673,6 +684,7 @@ end;
 procedure InitializeWizard;
 var
   Ficha: AnsiString;
+  Licencia: String;
   AnchoUtil: Integer;
 begin
   CargarLetra(Traer('Rubik.ttf'));
@@ -680,6 +692,12 @@ begin
   Peliculas[0] := CargarDibujo(Traer('cerrada.bmp'));
   Peliculas[1] := CargarDibujo(Traer('abre.bmp'));
   Peliculas[2] := CargarDibujo(Traer('abierta.bmp'));
+  if ActiveLanguage = 'en' then
+  begin
+    PonerCartel(Peliculas[0], CargarDibujo(Traer('cartel-cerrada.bmp')));
+    PonerCartel(Peliculas[1], CargarDibujo(Traer('cartel-abre.bmp')));
+    PonerCartel(Peliculas[2], CargarDibujo(Traer('cartel-abierta.bmp')));
+  end;
   Arco := CargarDibujo(Traer('arco.bmp'));
   ConAnimacion := QuiereAnimacion;
 
@@ -743,7 +761,10 @@ begin
   Texto.Font.Height := -ScaleY(12);
   Texto.ReadOnly := True;
   Texto.ScrollBars := ssVertical;
-  if LoadStringFromFile(Traer('LICENSE.txt'), Ficha) then
+  Licencia := 'LICENSE.txt';
+  if ActiveLanguage = 'en' then
+    Licencia := 'LICENSE.en.txt';
+  if LoadStringFromFile(Traer(Licencia), Ficha) then
     Texto.Text := UTF8Decode(Ficha);
 
   NuevoBoton(bPrincipal, Panel, ScaleX(Margen), ScaleY(412), AnchoUtil, ScaleY(48));
@@ -782,6 +803,23 @@ begin
     Result := Atajo.Checked
   else
     Result := FileExists(ExpandConstant('{autodesktop}\{#AppName}.lnk'));
+end;
+
+{ The language EITOX opens in: a note beside it, which each player follows once (LanguageChoice.cs). Updating or repairing
+  keeps the one the player has, unless another one was chosen at the start, or this is the first time it is asked. }
+procedure EscribirIdioma;
+var
+  Nota: String;
+begin
+  Nota := ExpandConstant('{app}\idioma.txt');
+  if (Hay = sNueva) or (not WizardSilent and (not FileExists(Nota) or (CompareText(IdiomaPuesto, ActiveLanguage) <> 0))) then
+    SaveStringToFile(Nota, ActiveLanguage + ' ' + GetDateTimeString('yyyymmddhhnnss', #0, #0), False);
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if CurStep = ssPostInstall then
+    EscribirIdioma;
 end;
 
 procedure CurPageChanged(CurPageID: Integer);
@@ -856,6 +894,8 @@ begin
   CargarLetra(Lugar + 'Rubik.ttf');
   CargarLetra(Lugar + 'Silkscreen-Regular.ttf');
   Peliculas[1] := CargarDibujo(Lugar + 'abre.bmp');
+  if FileExists(Lugar + 'cartel-abre.bmp') then
+    PonerCartel(Peliculas[1], CargarDibujo(Lugar + 'cartel-abre.bmp'));
   ConAnimacion := QuiereAnimacion;
   with UninstallProgressForm do
   begin

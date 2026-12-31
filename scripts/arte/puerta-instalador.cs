@@ -3,7 +3,7 @@
 #:property PublishAot=false
 #:project ../../src/ModLoader.App/ModLoader.App.csproj
 // Films the door of the safe room, the same one EITOX opens with, for the installer (installer/EITOX.iss draws the frames).
-// Usage: dotnet run scripts/arte/puerta-instalador.cs -- <folder>     then: python scripts/arte/instalador.py <folder>
+// Usage: dotnet run scripts/arte/puerta-instalador.cs -- <folder> [en]     then: python scripts/arte/instalador.py <folder>
 // Writes raw BGRA frames of 300x270 (the right part of the room; the installer puts its panel on the left):
 //   cerrada.raw  a loop with the red light       abre.raw  the green light and the door that swings
 //   abierta.raw  a loop with The Parish outside
@@ -11,12 +11,14 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows;
 using ModLoader.App.Infrastructure.Scenes;
+using ModLoader.Core;
 
 const int Fps = 24, Left = 180, Width = PixelCanvas.Width - Left;
 const double Loop = 4, OpenLoop = 3, Swings = 0.45, Wide = 1.35;
 
 _ = Application.ResourceAssembly;                                 // wakes up WPF, or it does not know its own addresses
 var folder = Directory.CreateDirectory(args[0]).FullName;
+Lang.Use(args.Length > 1 ? args[1] : null);                       // the sign of the exit
 var room = new SafeRoom();
 room.Load();
 var outside = LivingScenes.All[0];                                // The Parish, the one EITOX opens with

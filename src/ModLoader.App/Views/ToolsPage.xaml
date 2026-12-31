@@ -67,7 +67,7 @@
             <DataTemplate x:Key="ThemeHeader" DataType="{x:Type vm:ToolModuleViewModel}">
                 <StackPanel>
                     <DockPanel>
-                        <Button DockPanel.Dock="Right" Command="{Binding ResetToGameCommand}" Content="Volver a como viene" VerticalAlignment="Top" Margin="0" ToolTip="Pone este tema como trae el juego. No se guarda hasta que pulses «Guardar y usar»."
+                        <Button DockPanel.Dock="Right" Command="{Binding ResetToGameCommand}" Content="{inf:T 'Volver a como viene'}" VerticalAlignment="Top" Margin="0" ToolTip="{inf:T 'Pone este tema como trae el juego. No se guarda hasta que pulses «Guardar y usar».'}"
                                 Visibility="{Binding CanReset, Converter={StaticResource BoolVis}}"/>
                         <!-- The switch is for those who see every option; in the easy view it only appears when something is off. -->
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top" Height="36">
@@ -88,9 +88,9 @@
                                     </Style.Triggers>
                                 </Style>
                             </StackPanel.Style>
-                            <TextBlock Text="Encendido" VerticalAlignment="Center" Foreground="{StaticResource TextDim}" Margin="0,0,8,0"/>
-                            <ToggleButton Style="{StaticResource ToggleSwitch}" IsChecked="{Binding IsOn}" VerticalAlignment="Center" Margin="0,0,14,0" AutomationProperties.Name="Encendido"
-                                          ToolTip="Apagado, el juego no lo usa, pero se queda guardado."/>
+                            <TextBlock Text="{inf:T 'Encendido'}" VerticalAlignment="Center" Foreground="{StaticResource TextDim}" Margin="0,0,8,0"/>
+                            <ToggleButton Style="{StaticResource ToggleSwitch}" IsChecked="{Binding IsOn}" VerticalAlignment="Center" Margin="0,0,14,0" AutomationProperties.Name="{inf:T 'Encendido'}"
+                                          ToolTip="{inf:T 'Apagado, el juego no lo usa, pero se queda guardado.'}"/>
                         </StackPanel>
                         <StackPanel Margin="0,0,12,0">
                             <StackPanel Orientation="Horizontal">
@@ -103,7 +103,7 @@
                         </StackPanel>
                     </DockPanel>
                     <Border Style="{StaticResource Note}" Margin="0,10,0,0" Visibility="{Binding ByHand, Converter={StaticResource BoolVis}}">
-                        <TextBlock Text="Lo cambiaste a mano en el autoexec. Se queda así hasta que lo cambies aquí." TextWrapping="Wrap"/>
+                        <TextBlock Text="{inf:T 'Lo cambiaste a mano en el autoexec. Se queda así hasta que lo cambies aquí.'}" TextWrapping="Wrap"/>
                     </Border>
                     <ItemsControl ItemsSource="{Binding Issues}" Focusable="False">
                         <ItemsControl.ItemTemplate>
@@ -122,10 +122,10 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <inf:SectionHeader Title="Autoexec" Text="Elige un dibujo, mira cómo queda y guarda. Nada se rompe." Scene="personalizar" Tall="64" Margin="0,0,0,12">
-            <ListBox Style="{StaticResource Segments}" SelectedIndex="{Binding ViewIndex}" IsEnabled="{Binding HasGame}" AutomationProperties.Name="Cómo quieres verlo">
-                <ListBoxItem Content="Fácil"/>
-                <ListBoxItem Content="Todas las opciones"/>
+        <inf:SectionHeader Title="Autoexec" Text="{inf:T 'Elige un dibujo, mira cómo queda y guarda. Nada se rompe.'}" Scene="personalizar" Tall="64" Margin="0,0,0,12">
+            <ListBox Style="{StaticResource Segments}" SelectedIndex="{Binding ViewIndex}" IsEnabled="{Binding HasGame}" AutomationProperties.Name="{inf:T 'Cómo quieres verlo'}">
+                <ListBoxItem Content="{inf:T 'Fácil'}"/>
+                <ListBoxItem Content="{inf:T 'Todas las opciones'}"/>
             </ListBox>
         </inf:SectionHeader>
 
@@ -142,7 +142,7 @@
             </Grid.RowDefinitions>
 
             <ListBox ItemsSource="{Binding Modules}" SelectedItem="{Binding SelectedModule}" ItemContainerStyle="{StaticResource ThemeTile}" SelectionChanged="OnThemeChanged"
-                     Margin="-4,-4,-4,-4" MaxHeight="560" VerticalAlignment="Stretch" ScrollViewer.VerticalScrollBarVisibility="Disabled" AutomationProperties.Name="Qué quieres cambiar">
+                     Margin="-4,-4,-4,-4" MaxHeight="560" VerticalAlignment="Stretch" ScrollViewer.VerticalScrollBarVisibility="Disabled" AutomationProperties.Name="{inf:T 'Qué quieres cambiar'}">
                 <ListBox.ItemsPanel>
                     <ItemsPanelTemplate><UniformGrid Columns="3" Rows="3"/></ItemsPanelTemplate>
                 </ListBox.ItemsPanel>
@@ -208,8 +208,8 @@
                 <TextBlock FontWeight="SemiBold">
                     <TextBlock.Style>
                         <Style TargetType="TextBlock">
-                            <Setter Property="Text" Value="Ver autoexec"/>
-                            <Style.Triggers><DataTrigger Binding="{Binding IsFile}" Value="True"><Setter Property="Text" Value="Volver a los dibujos"/></DataTrigger></Style.Triggers>
+                            <Setter Property="Text" Value="{inf:T 'Ver autoexec'}"/>
+                            <Style.Triggers><DataTrigger Binding="{Binding IsFile}" Value="True"><Setter Property="Text" Value="{inf:T 'Volver a los dibujos'}"/></DataTrigger></Style.Triggers>
                         </Style>
                     </TextBlock.Style>
                 </TextBlock>
@@ -220,12 +220,12 @@
         <Border Grid.Row="2" Style="{StaticResource Card}" Padding="16,8" Margin="0,12,0,0">
             <DockPanel>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                    <Button Command="{Binding UndoLastCommand}" ToolTip="Deshace lo último que guardaste">
-                        <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE777;" Style="{StaticResource Icon}" Margin="0,0,8,0"/><TextBlock Text="Volver atrás"/></StackPanel>
+                    <Button Command="{Binding UndoLastCommand}" ToolTip="{inf:T 'Deshace lo último que guardaste'}">
+                        <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE777;" Style="{StaticResource Icon}" Margin="0,0,8,0"/><TextBlock Text="{inf:T 'Volver atrás'}"/></StackPanel>
                     </Button>
-                    <Button Command="{Binding DiscardCommand}" Content="Dejarlo como estaba"/>
+                    <Button Command="{Binding DiscardCommand}" Content="{inf:T 'Dejarlo como estaba'}"/>
                     <Button Style="{StaticResource Primary}" Command="{Binding SaveCommand}" Margin="0" inf:Sfx.Click="Confirm">
-                        <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE73E;" Style="{StaticResource Icon}" Margin="0,0,8,0"/><TextBlock Text="Guardar y usar"/></StackPanel>
+                        <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE73E;" Style="{StaticResource Icon}" Margin="0,0,8,0"/><TextBlock Text="{inf:T 'Guardar y usar'}"/></StackPanel>
                     </Button>
                 </StackPanel>
                 <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
@@ -237,7 +237,7 @@
 
         <!-- Without the game there is nothing to change. -->
         <Border Grid.Row="1" Grid.RowSpan="2" Background="{StaticResource Bg}" Visibility="{Binding HasGame, Converter={StaticResource Vis}, ConverterParameter=invert}">
-            <TextBlock Text="No encontramos Left 4 Dead 2. Dinos dónde está en «Ajustes»." Style="{StaticResource Dim}" FontSize="{StaticResource FsL}" TextAlignment="Center" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="460"/>
+            <TextBlock Text="{inf:T 'No encontramos Left 4 Dead 2. Dinos dónde está en «Ajustes».'}" Style="{StaticResource Dim}" FontSize="{StaticResource FsL}" TextAlignment="Center" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="460"/>
         </Border>
     </Grid>
 </UserControl>

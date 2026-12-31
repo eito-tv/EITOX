@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ModLoader.App.Infrastructure.Scenes;
 using ModLoader.Config.Autoexec;
+using ModLoader.Core;
 
 namespace ModLoader.App.ViewModels;
 
@@ -34,8 +35,8 @@ public sealed partial class GlowItem : ColorChoice
     }
 
     public GlowColor Def { get; }
-    public string Label => Def.Label;
-    public string Detail => Def.Detail;
+    public string Label => Lang.T(Def.Label);
+    public string Detail => Lang.T(Def.Detail);
 
     /// <summary>What it does: null, nothing; it stays with its colour.</summary>
     [ObservableProperty]
@@ -136,21 +137,21 @@ public sealed partial class GlowsToolModule : AutoexecToolModule
         : base(page, module, "contornos")
     {
         Items = [.. GlowsModule.Colors.Select(c => new GlowItem(c, Changed))];
-        PulseEnabled = new SettingField(module.FindCvar(GlowsModule.Pulse)!, "Late cuando se desangra", "El juego lo trae así.", Changed);
-        PulseAmount = new SettingField(module.FindCvar(GlowsModule.PulseAmount)!, "Fuerza del latido", "Cuánto se apaga en cada latido.", Changed, 0.05, Percent);
-        PulseSpeed = new SettingField(module.FindCvar(GlowsModule.PulseSpeed)!, "Velocidad del latido", "Más alto, más rápido.", Changed, 1, v => $"{v:0}");
-        IncludeBuffer = new SettingField(module.FindCvar(GlowsModule.IncludeBuffer)!, "Contar pastillas y adrenalina", "El color tiene en cuenta esa vida extra.", Changed);
+        PulseEnabled = new SettingField(module.FindCvar(GlowsModule.Pulse)!, Lang.T("Late cuando se desangra"), Lang.T("El juego lo trae así."), Changed);
+        PulseAmount = new SettingField(module.FindCvar(GlowsModule.PulseAmount)!, Lang.T("Fuerza del latido"), Lang.T("Cuánto se apaga en cada latido."), Changed, 0.05, Percent);
+        PulseSpeed = new SettingField(module.FindCvar(GlowsModule.PulseSpeed)!, Lang.T("Velocidad del latido"), Lang.T("Más alto, más rápido."), Changed, 1, v => $"{v:0}");
+        IncludeBuffer = new SettingField(module.FindCvar(GlowsModule.IncludeBuffer)!, Lang.T("Contar pastillas y adrenalina"), Lang.T("El color tiene en cuenta esa vida extra."), Changed);
         _pulse = [PulseEnabled, PulseAmount, PulseSpeed, IncludeBuffer];
         _selectedTab = Tabs[0];
         _selected = Items[0];
-        Looks = new EasyQuestion("Elige un estilo, o toca una figura y dale el suyo",
-            [.. GlowsModule.Looks.Select(look => new EasyOption(look.Name, look.Detail, () => Wears(look), () => Wear(look)))]);
-        Motion = new EasyQuestion("¿Qué hace?", Does("Fijo", "Siempre igual", null), Does("Parpadea", "Cambia entre dos colores", GlowMotion.Blink), Does("Arcoíris", "Pasa por varios colores", GlowMotion.Rainbow));
-        Pace = new EasyQuestion("¿Qué tan rápido?", Goes("Lento", GlowPace.Slow), Goes("Normal", GlowPace.Normal), Goes("Rápido", GlowPace.Fast)) { Applies = () => Selected.Moves };
-        FpsAnswer = new EasyQuestion("¿A cuántos FPS te va el juego?",
+        Looks = new EasyQuestion(Lang.T("Elige un estilo, o toca una figura y dale el suyo"),
+            [.. GlowsModule.Looks.Select(look => new EasyOption(Lang.T(look.Name), Lang.T(look.Detail), () => Wears(look), () => Wear(look)))]);
+        Motion = new EasyQuestion(Lang.T("¿Qué hace?"), Does(Lang.T("Fijo"), Lang.T("Siempre igual"), null), Does(Lang.T("Parpadea"), Lang.T("Cambia entre dos colores"), GlowMotion.Blink), Does(Lang.T("Arcoíris"), Lang.T("Pasa por varios colores"), GlowMotion.Rainbow));
+        Pace = new EasyQuestion(Lang.T("¿Qué tan rápido?"), Goes(Lang.T("Lento"), GlowPace.Slow), Goes(Lang.T("Normal"), GlowPace.Normal), Goes(Lang.T("Rápido"), GlowPace.Fast)) { Applies = () => Selected.Moves };
+        FpsAnswer = new EasyQuestion(Lang.T("¿A cuántos FPS te va el juego?"),
             [.. UsualFps.Select(fps => new EasyOption($"{fps}", string.Empty, () => Fps == fps, () => Fps = fps))])
         {
-            Help = "El juego cuenta imágenes, no segundos: así el ritmo sale como lo ves aquí. Con pocos FPS va más lento, para no cansar ni dañar la vista.",
+            Help = Lang.T("El juego cuenta imágenes, no segundos: así el ritmo sale como lo ves aquí. Con pocos FPS va más lento, para no cansar ni dañar la vista."),
             Applies = () => Items.Any(i => i.Moves),
             Value = () => $"{Fps}",
         };
@@ -166,10 +167,10 @@ public sealed partial class GlowsToolModule : AutoexecToolModule
 
     public IReadOnlyList<GlowTab> Tabs { get; } =
     [
-        new(GlowGroup.Survivors, "Tu equipo", "Cuando juegas como superviviente."),
-        new(GlowGroup.Health, "Vida", "Como infectado, el color te dice cuánta vida les queda."),
-        new(GlowGroup.Infected, "Infectados", "Tu equipo cuando eres infectado, y la Witch."),
-        new(GlowGroup.Items, "Objetos", "Las armas y los objetos comparten color."),
+        new(GlowGroup.Survivors, Lang.T("Tu equipo"), Lang.T("Cuando juegas como superviviente.")),
+        new(GlowGroup.Health, Lang.T("Vida"), Lang.T("Como infectado, el color te dice cuánta vida les queda.")),
+        new(GlowGroup.Infected, Lang.T("Infectados"), Lang.T("Tu equipo cuando eres infectado, y la Witch.")),
+        new(GlowGroup.Items, Lang.T("Objetos"), Lang.T("Las armas y los objetos comparten color.")),
     ];
 
     [ObservableProperty]

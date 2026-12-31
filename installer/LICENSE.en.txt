@@ -1,0 +1,34 @@
+EITOX — Gaming Suite for Left 4 Dead 2
+Version 0.7.0
+Copyright (c) 2026 Eito. All rights reserved.
+
+This is a translation of LICENSE.txt. If they differ, the Spanish text is the valid one.
+
+1. What EITOX is
+EITOX is an independent project, developed by Eito out of interest in Left 4 Dead 2 and for its community.
+It may contain errors and change between versions.
+
+2. Use
+You may install and use EITOX for free on your own computer, for personal use.
+Selling EITOX, or redistributing or publishing modified versions without Eito's permission, is not allowed. If you want
+to share it, share the original installer or the official link.
+
+3. Feedback
+You may send bug reports, questions, suggestions and feature ideas. They will be used to improve EITOX.
+
+4. No affiliation
+EITOX is not an official product of Valve or Turtle Rock Studios, and it is not sponsored or approved by them.
+Left 4 Dead 2, Steam and Valve are trademarks of Valve Corporation.
+
+5. Game files
+EITOX changes configuration files and content of Left 4 Dead 2 (for example addonlist.txt, gameinfo.txt, autoexec.cfg,
+sprays and the mods folder). Before every change it saves a verified backup copy, and you can go back to the previous
+state from inside EITOX. Respect the rules of the servers and communities you play in.
+
+6. Third-party components
+EITOX includes third-party components with their own licenses (MIT). See THIRD-PARTY-NOTICES.txt and the “licencias”
+folder.
+
+7. No warranty
+THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED. IN NO EVENT SHALL THE AUTHOR BE LIABLE
+FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY ARISING FROM THE USE OF THE SOFTWARE.

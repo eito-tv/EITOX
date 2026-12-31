@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using ModLoader.Config.Autoexec;
+using ModLoader.Core;
 
 namespace ModLoader.App.Infrastructure;
 
@@ -34,7 +35,7 @@ public sealed class KeyCapture : Button
         private set => SetValue(ListeningKey, value);
     }
 
-    private void Say() => Content = IsListening ? "Pulsa una tecla…" : string.IsNullOrEmpty(SourceKey) ? "Elige una tecla" : SourceKeys.Display(SourceKey);
+    private void Say() => Content = IsListening ? Lang.T("Pulsa una tecla…") : string.IsNullOrEmpty(SourceKey) ? Lang.T("Elige una tecla") : Lang.T(SourceKeys.Display(SourceKey));
 
     private void Take(string? name)
     {

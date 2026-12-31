@@ -61,7 +61,7 @@
             </Grid>
 
             <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="22,12,22,18">
-                <Button x:Name="CancelButton" Content="Cancelar" Click="OnCancel" IsCancel="True"/>
+                <Button x:Name="CancelButton" Content="{inf:T 'Cancelar'}" Click="OnCancel" IsCancel="True"/>
                 <Button x:Name="SecondaryButton" Click="OnSecondary" Visibility="Collapsed"/>
                 <Button x:Name="PrimaryButton" Style="{StaticResource Primary}" Click="OnPrimary" IsDefault="True" Margin="0" MinWidth="96"/>
             </StackPanel>

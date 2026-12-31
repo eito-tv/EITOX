@@ -1,3 +1,5 @@
+using ModLoader.Core;
+
 namespace ModLoader.App.Infrastructure.Scenes;
 
 /// <summary>
@@ -23,7 +25,7 @@ public sealed class SafeRoom
     {
         _door = SceneArt.Sprite("Escenas/refugio/puerta", 1);
         _rat = SceneArt.Sprite("Escenas/cosas/rata", 2);
-        _room = SceneArt.Layer("refugio", "cuarto");
+        _room = SceneArt.Layer("refugio", Lang.IsEnglish ? "cuarto-en" : "cuarto"); // the same room, with its sign and its wall in English
     }
 
     /// <param name="t">Seconds, for what never stops moving.</param>

@@ -4,7 +4,8 @@ uso: python scripts/pruebas/instalador.py [carpeta de capturas]
 
 Compila installer/EITOX.iss con otra identidad (nombre, AppId, carpetas, mutex) y un programa de mentira, y lo recorre en un
 escritorio de Windows aparte que no se ve: instalar, repetir, reparar, actualizar en silencio, no ir hacia atras, EITOX
-abierto y quitar. Al terminar no queda nada instalado.
+abierto y quitar. Lo hace entero en español y en ingles, y mira la nota del idioma que lee EITOX. Al terminar no queda nada
+instalado.
 """
 import ctypes
 import os
@@ -40,6 +41,22 @@ static class P { [STAThread] static void Main() { bool mio; using (new Mutex(tru
   var d = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "EITOXPrueba");
   Directory.CreateDirectory(d); File.WriteAllText(Path.Combine(d, "abierto.txt"), "x");
   new Application().Run(new Window { Title = "EITOXPrueba", Width = 300, Height = 200 }); } } }'''
+
+
+# Lo que se ve en cada idioma. La clave es como se llama en installer/EITOX.iss, o el boton de Windows
+DICE = {
+    'es': dict(Install='Instalar', NewTitle='Instalar EITOX', License='Al instalar aceptas la licencia', LicenseTitle='Licencia', Back='Volver',
+               Shortcut='Crear acceso en el escritorio', DoneTitle='Listo', Close='Cerrar', SameTitle='Ya tienes EITOX', Open='Abrir EITOX',
+               UpdateTitle='Actualizar EITOX', Update='Actualizar', BusyTitle='EITOX está abierto', CloseApp='Cerrar EITOX',
+               NewerTitle='Tienes una más nueva', RepairTitle='Reparar EITOX', Repair='Reparar', guia='LEEME.txt', licencia='1. Qué es EITOX',
+               quitar='¿Quieres quitar', si='Sí', datos='tus datos', borrar='Borrar todo', guardar='Conservar mis datos', adios='se quitó', ok='Aceptar'),
+    'en': dict(Install='Install', NewTitle='Install EITOX', License='By installing you accept the license', LicenseTitle='License', Back='Back',
+               Shortcut='Create a desktop shortcut', DoneTitle='All set', Close='Close', SameTitle='You already have EITOX', Open='Open EITOX',
+               UpdateTitle='Update EITOX', Update='Update', BusyTitle='EITOX is open', CloseApp='Close EITOX',
+               NewerTitle='Yours is newer', RepairTitle='Repair EITOX', Repair='Repair', guia='README.txt', licencia='1. What EITOX is',
+               quitar='Remove EITOX', si='Yes', datos='your data', borrar='Delete everything', guardar='Keep my data', adios='was removed', ok='OK'),
+}
+NOTA = APP / 'idioma.txt'
 
 
 class Inicio(ctypes.Structure):
@@ -184,10 +201,10 @@ def bien(que, verdad=True):
         raise SystemExit(1)
 
 
-def callado(e, exe):
+def callado(e, exe, *mas):
     """Instala o actualiza sin preguntar, como lo hace EITOX. Si no puede, enseña por que."""
     registro = exe.with_suffix('.log')
-    codigo = espera_fin(e.abrir(exe, '/SILENT', '/SUPPRESSMSGBOXES', '/NORESTART', f'/LOG={registro}'))
+    codigo = espera_fin(e.abrir(exe, '/SILENT', '/SUPPRESSMSGBOXES', '/NORESTART', f'/LOG={registro}', *mas))
     if codigo and registro.exists():
         print(f'      codigo {codigo}', *registro.read_text(encoding='utf-8-sig', errors='replace').splitlines()[-14:], sep='\n      ')
     return codigo
@@ -210,18 +227,18 @@ def dialogo(e, trozo):
     return v, {t.replace('&', '').strip(): h for h, c, t in hijos(v.h) if c == 'TNewButton'}
 
 
-def quitar_a_mano(e, datos_van, foto):
-    e.abrir(APP / 'unins000.exe', '/LANG=es')
-    v, b = dialogo(e, '¿Quieres quitar')
+def quitar_a_mano(e, datos_van, foto, d):
+    e.abrir(APP / 'unins000.exe')  # habla el idioma con el que se instalo
+    v, b = dialogo(e, d['quitar'])
     foto(v, '9-quitar')
-    u.PostMessageW(w.HWND(b['Sí']), 0xF5, 0, 0)
-    v, b = dialogo(e, 'tus datos')
+    u.PostMessageW(w.HWND(b[d['si']]), 0xF5, 0, 0)
+    v, b = dialogo(e, d['datos'])
     foto(v, '10-datos')
     foto(Ventana(e, 'TUninstallProgressForm'), '11-quitando')
-    u.PostMessageW(w.HWND(b['Borrar todo' if datos_van else 'Conservar mis datos']), 0xF5, 0, 0)
-    v, b = dialogo(e, 'se quitó')
+    u.PostMessageW(w.HWND(b[d['borrar'] if datos_van else d['guardar']]), 0xF5, 0, 0)
+    v, b = dialogo(e, d['adios'])
     foto(v, '12-adios')
-    u.PostMessageW(w.HWND(b['Aceptar']), 0xF5, 0, 0)
+    u.PostMessageW(w.HWND(b[d['ok']]), 0xF5, 0, 0)
     hasta(lambda: not APP.exists())
 
 
@@ -232,112 +249,212 @@ def quitar(e):
         hasta(lambda: not APP.exists())
 
 
+def anotado():
+    """El idioma que EITOX leera al abrirse, y cuando se eligio."""
+    return NOTA.read_text(encoding='utf-8-sig').split() if NOTA.exists() else None
+
+
+def pregunta(e):
+    """El cuadro del idioma: lo que ofrece, lo que trae marcado y su ventana."""
+    v = Ventana.__new__(Ventana)
+    v.e, v.h = e, hasta(lambda: next((x[0] for x in e.ventanas() if any(c == 'TNewComboBox' for _, c, _ in hijos(x[0]))), None))
+    time.sleep(0.3)
+    lista = next(h for h, c, _ in hijos(v.h) if c == 'TNewComboBox')
+    ofrece = []
+    for i in range(u.SendMessageW(lista, 0x146, 0, 0)):  # CB_GETCOUNT, CB_GETLBTEXT
+        t = ctypes.create_unicode_buffer(200)
+        u.SendMessageW(lista, 0x148, i, ctypes.cast(t, ctypes.c_void_p).value)
+        ofrece.append(t.value)
+    return v, lista, ofrece, ofrece[u.SendMessageW(lista, 0x147, 0, 0)]
+
+
+def elige(e, exe, idioma, *mas):
+    """Abre el instalador como lo hace un jugador y elige el idioma; devuelve el proceso y lo que venia marcado."""
+    p = e.abrir(exe, *mas)
+    v, lista, ofrece, marcado = pregunta(e)
+    u.SendMessageW(lista, 0x14E, next(i for i, o in enumerate(ofrece) if o.startswith(idioma)), 0)  # CB_SETCURSEL
+    u.SendMessageW(u.GetParent(w.HWND(lista)), 0x111, 1 << 16 | (u.GetDlgCtrlID(w.HWND(lista)) & 0xFFFF), lista)  # CBN_SELCHANGE
+    boton = next(h for h, c, t in hijos(v.h) if c == 'TNewButton' and t.replace('&', '') in ('Aceptar', 'OK'))
+    u.PostMessageW(w.HWND(boton), 0xF5, 0, 0)
+    return p, marcado, ofrece
+
+
+def hecho(e, p, d, boton):
+    v = Ventana(e)
+    v.pulsa(d[boton])
+    v.espera(d['DoneTitle'])
+    v.pulsa(d['Close'])
+    espera_fin(p)
+
+
+def idiomas(e, vieja, nueva, siguiente, fotos):
+    """La pregunta del idioma, lo que queda anotado para EITOX y que actualizar o reparar no lo cambia."""
+    es, en = DICE['es'], DICE['en']
+    de_windows = 'Español' if k.GetUserDefaultUILanguage() & 0x3FF == 0x0A else 'English'
+    p = e.abrir(vieja, '/CURRENTUSER')
+    v, _, ofrece, marcado = pregunta(e)
+    if fotos:
+        v.foto(fotos / 'idioma.png')
+    bien(f'pregunta el idioma: {ofrece}, marcado {marcado}', len(ofrece) == 2 and marcado.startswith(de_windows))
+    u.PostMessageW(w.HWND(next(h for h, c, t in hijos(v.h) if c == 'TNewButton' and t.replace('&', '') in ('Cancelar', 'Cancel'))), 0xF5, 0, 0)
+    espera_fin(p)
+
+    p, _, _ = elige(e, vieja, 'English', '/CURRENTUSER')
+    Ventana(e).espera(en['NewTitle'])
+    hecho(e, p, en, 'Install')
+    primera = anotado()
+    bien('al elegir ingles, la ventana sale en ingles y se lo dice a EITOX', primera[0] == 'en')
+
+    p, marcado, _ = elige(e, nueva, 'English')
+    hecho(e, p, en, 'Update')
+    bien('al actualizar viene marcado el de la vez anterior y no se anota otra vez', marcado.startswith('English') and anotado() == primera and puesta() == '0.6.0')
+
+    with open(APP / 'EITOX.exe', 'ab') as f:
+        f.write(b'roto')
+    p, _, _ = elige(e, nueva, 'English')
+    hecho(e, p, en, 'Repair')
+    bien('al reparar tampoco', anotado() == primera)
+
+    bien('EITOX se actualiza solo, sin preguntar, y sigue igual', callado(e, siguiente, '/LANG=es') == 0 and anotado() == primera and puesta() == '0.7.0')
+    quitar(e)
+
+    callado(e, vieja, '/LANG=en')
+    primera = anotado()
+    time.sleep(1.1)
+    p, _, _ = elige(e, nueva, 'Español')
+    hecho(e, p, es, 'Update')
+    bien('si al actualizar se elige otro, EITOX cambia', anotado()[0] == 'es' and anotado() != primera and (APP / 'LEEME.txt').exists() and not (APP / 'README.txt').exists())
+
+    NOTA.unlink()  # como quien viene de una version que no preguntaba
+    callado(e, siguiente)
+    bien('quien viene de una version anterior y se actualiza en silencio sigue como estaba', anotado() is None)
+    quitar(e)
+    bien('quitar no deja la nota', not APP.exists())
+
+
 def recorrido(fotos, tmp):
     assert puesta() is None and not APP.exists(), 'queda un ensayo anterior'
     e = Escritorio()
     with ThreadPoolExecutor(3) as juntas:
-        vieja, nueva, siguiente = juntas.map(lambda v: compilar(tmp, *v), (('0.5.0', '0.5.0.1'), ('0.6.0', '0.6.0.4'), ('0.7.0', '0.7.0.1')))
+        versiones = [*juntas.map(lambda v: compilar(tmp, *v), (('0.5.0', '0.5.0.1'), ('0.6.0', '0.6.0.4'), ('0.7.0', '0.7.0.1')))]
+    try:
+        for idioma in DICE:
+            print(f'      --- {idioma}')
+            en_un_idioma(e, idioma, *versiones, fotos and fotos / idioma, tmp)
+        print('      --- la pregunta')
+        idiomas(e, *versiones, fotos)
+    finally:
+        limpiar(e)
+
+
+def limpiar(e):
+    for h, clase, texto in e.ventanas():  # solo queda alguna si algo fallo
+        if texto == NOMBRE or clase in ('TWizardForm', 'TTaskDialogForm', 'TUninstallProgressForm') or any(c == 'TNewComboBox' for _, c, _ in hijos(h)):
+            pid = w.DWORD()
+            u.GetWindowThreadProcessId(w.HWND(h), ctypes.byref(pid))
+            subprocess.run(['taskkill', '/F', '/PID', str(pid.value)], capture_output=True)
+            time.sleep(0.5)
+    quitar(e)
+    shutil.rmtree(DATOS, ignore_errors=True)
+
+
+def en_un_idioma(e, idioma, vieja, nueva, siguiente, fotos, tmp):
+    d, lengua = DICE[idioma], f'/LANG={idioma}'
+    if fotos:
+        fotos.mkdir(exist_ok=True)
     acceso = Path(os.environ['APPDATA']) / f'Microsoft/Windows/Start Menu/Programs/{NOMBRE}.lnk'
 
     def foto(v, nombre):
         if fotos:
             v.foto(fotos / f'{nombre}.png')
 
-    try:
-        t = time.time()
-        p = e.abrir(vieja, '/CURRENTUSER', '/LANG=es')
-        v = Ventana(e)
-        print(f'      la ventana sale en {time.time() - t:.1f} s')
-        v.espera('Instalar EITOX')
-        foto(v, '1-nueva')
-        repetida = e.abrir(vieja, '/CURRENTUSER', '/LANG=es')
-        espera_fin(repetida)
-        bien('un segundo instalador a la vez no abre otra ventana', sum(1 for x in e.ventanas() if x[1] == 'TWizardForm') == 1)
-        v.pulsa('Al instalar aceptas la licencia')
-        v.espera('Licencia')
-        foto(v, '2-licencia')
-        v.pulsa('Volver')
-        v.espera('Instalar EITOX')
-        v.pulsa('Crear acceso en el escritorio')
-        v.pulsa('Instalar')
-        vistos = set()
-        hasta(lambda: vistos.update(t for t in v.textos() if t.endswith(' %')) or 'Listo' in v.textos())
-        bien(f'la barra avanza poco a poco ({len(vistos)} pasos)', len(vistos - {'0 %', '100 %'}) >= 2)
-        time.sleep(2)
-        foto(v, '3-listo')
-        v.pulsa('Cerrar')
-        espera_fin(p)
-        bien('instala', puesta() == '0.5.0' and (APP / 'EITOX.exe').exists() and acceso.exists())
-        bien('sin acceso en el escritorio si se quita la marca', not (Path.home() / f'Desktop/{NOMBRE}.lnk').exists())
+    t = time.time()
+    p = e.abrir(vieja, '/CURRENTUSER', lengua)
+    v = Ventana(e)
+    print(f'      la ventana sale en {time.time() - t:.1f} s')
+    v.espera(d['NewTitle'])
+    foto(v, '1-nueva')
+    repetida = e.abrir(vieja, '/CURRENTUSER', lengua)
+    espera_fin(repetida)
+    bien('un segundo instalador a la vez no abre otra ventana', sum(1 for x in e.ventanas() if x[1] == 'TWizardForm') == 1)
+    v.pulsa(d['License'])
+    v.espera(d['LicenseTitle'])
+    foto(v, '2-licencia')
+    bien('la licencia sale en su idioma', any(d['licencia'] in t for _, c, t in hijos(v.h) if c == 'TNewMemo'))
+    v.pulsa(d['Back'])
+    v.espera(d['NewTitle'])
+    v.pulsa(d['Shortcut'])
+    v.pulsa(d['Install'])
+    vistos = set()
+    hasta(lambda: vistos.update(t for t in v.textos() if t.endswith(' %')) or d['DoneTitle'] in v.textos())
+    bien(f'la barra avanza poco a poco ({len(vistos)} pasos)', len(vistos - {'0 %', '100 %'}) >= 2)
+    time.sleep(2)
+    foto(v, '3-listo')
+    v.pulsa(d['Close'])
+    espera_fin(p)
+    bien('instala', puesta() == '0.5.0' and (APP / 'EITOX.exe').exists() and acceso.exists())
+    bien('deja su guia y le dice el idioma a EITOX', (APP / d['guia']).exists() and anotado()[0] == idioma)
+    bien('sin acceso en el escritorio si se quita la marca', not (Path.home() / f'Desktop/{NOMBRE}.lnk').exists())
 
-        p = e.abrir(vieja, '/LANG=es')
-        v = Ventana(e)
-        v.espera('Ya tienes EITOX')
-        bien('repetir: lo dice y no ofrece instalar', set(v.botones()) >= {'Abrir EITOX', 'Cerrar'} and not {'Instalar', 'Reparar'} & set(v.botones()))
-        time.sleep(2)
-        foto(v, '4-ya-esta')
-        v.pulsa('Abrir EITOX')
-        espera_fin(p)
-        hasta(lambda: (DATOS / 'abierto.txt').exists())
-        bien('«Abrir EITOX» lo abre')
+    p = e.abrir(vieja, lengua)
+    v = Ventana(e)
+    v.espera(d['SameTitle'])
+    bien('repetir: lo dice y no ofrece instalar', set(v.botones()) >= {d['Open'], d['Close']} and not {d['Install'], d['Repair']} & set(v.botones()))
+    time.sleep(2)
+    foto(v, '4-ya-esta')
+    v.pulsa(d['Open'])
+    espera_fin(p)
+    hasta(lambda: (DATOS / 'abierto.txt').exists())
+    bien('«Abrir EITOX» lo abre')
 
-        p = e.abrir(nueva, '/LANG=es')
-        v = Ventana(e)
-        v.espera('Actualizar EITOX')
-        foto(v, '5-actualizar')
-        v.pulsa('Actualizar')
-        v.espera('EITOX está abierto')
-        foto(v, '6-abierto')
-        v.pulsa('Cerrar EITOX')
-        v.espera('Listo')
-        v.pulsa('Cerrar')
-        espera_fin(p)
-        bien('actualiza, espera a que EITOX se cierre y sigue solo', puesta() == '0.6.0')
+    p = e.abrir(nueva, lengua)
+    v = Ventana(e)
+    v.espera(d['UpdateTitle'])
+    foto(v, '5-actualizar')
+    v.pulsa(d['Update'])
+    v.espera(d['BusyTitle'])
+    foto(v, '6-abierto')
+    v.pulsa(d['CloseApp'])
+    v.espera(d['DoneTitle'])
+    v.pulsa(d['Close'])
+    espera_fin(p)
+    bien('actualiza, espera a que EITOX se cierre y sigue solo', puesta() == '0.6.0')
 
-        p = e.abrir(vieja, '/LANG=es')
-        v = Ventana(e)
-        v.espera('Tienes una más nueva')
-        foto(v, '7-mas-nueva')
-        bien('no deja ir hacia atras', not {'Instalar', 'Actualizar', 'Reparar'} & set(v.botones()))
-        v.pulsa('Cerrar')
-        espera_fin(p)
-        bien('ni en silencio', espera_fin(e.abrir(vieja, '/SILENT', '/SUPPRESSMSGBOXES', '/NORESTART')) != 0 and puesta() == '0.6.0')
+    p = e.abrir(vieja, lengua)
+    v = Ventana(e)
+    v.espera(d['NewerTitle'])
+    foto(v, '7-mas-nueva')
+    bien('no deja ir hacia atras', not {d['Install'], d['Update'], d['Repair']} & set(v.botones()))
+    v.pulsa(d['Close'])
+    espera_fin(p)
+    bien('ni en silencio', espera_fin(e.abrir(vieja, '/SILENT', '/SUPPRESSMSGBOXES', '/NORESTART')) != 0 and puesta() == '0.6.0')
 
-        with open(APP / 'EITOX.exe', 'ab') as f:
-            f.write(b'roto')
-        p = e.abrir(nueva, '/LANG=es')
-        v = Ventana(e)
-        v.espera('Reparar EITOX')
-        foto(v, '8-reparar')
-        v.pulsa('Reparar')
-        v.espera('Listo')
-        v.pulsa('Cerrar')
-        espera_fin(p)
-        bien('repara un archivo dañado', (APP / 'EITOX.exe').read_bytes() == (tmp / '0.6.0/EITOX.exe').read_bytes())
+    with open(APP / 'EITOX.exe', 'ab') as f:
+        f.write(b'roto')
+    p = e.abrir(nueva, lengua)
+    v = Ventana(e)
+    v.espera(d['RepairTitle'])
+    foto(v, '8-reparar')
+    v.pulsa(d['Repair'])
+    v.espera(d['DoneTitle'])
+    v.pulsa(d['Close'])
+    espera_fin(p)
+    bien('repara un archivo dañado', (APP / 'EITOX.exe').read_bytes() == (tmp / '0.6.0/EITOX.exe').read_bytes())
 
-        bien('actualiza en silencio, como lo hace EITOX', callado(e, siguiente) == 0 and puesta() == '0.7.0')
+    bien('actualiza en silencio, como lo hace EITOX', callado(e, siguiente, lengua) == 0 and puesta() == '0.7.0')
 
-        quitar(e)
-        bien('quitar en silencio conserva los datos', puesta() is None and (DATOS / 'abierto.txt').exists() and not acceso.exists())
+    quitar(e)
+    bien('quitar en silencio conserva los datos', puesta() is None and (DATOS / 'abierto.txt').exists() and not acceso.exists())
 
-        callado(e, nueva)
-        retener(APP / 'EITOX.exe', 3)
-        bien('actualiza en silencio aunque otro programa retenga un archivo un momento', callado(e, siguiente) == 0 and puesta() == '0.7.0')
-        quitar(e)
+    callado(e, nueva, lengua)
+    retener(APP / 'EITOX.exe', 3)
+    bien('actualiza en silencio aunque otro programa retenga un archivo un momento', callado(e, siguiente, lengua) == 0 and puesta() == '0.7.0')
+    quitar(e)
 
-        for van in (False, True):
-            callado(e, nueva)
-            quitar_a_mano(e, van, foto)
-            bien('quitar a mano ' + ('borra los datos si se pide' if van else 'conserva los datos'), puesta() is None and DATOS.exists() != van)
-    finally:
-        for h, clase, texto in e.ventanas():  # solo queda alguna si algo fallo
-            if texto == NOMBRE or clase in ('TWizardForm', 'TTaskDialogForm', 'TUninstallProgressForm'):
-                pid = w.DWORD()
-                u.GetWindowThreadProcessId(w.HWND(h), ctypes.byref(pid))
-                subprocess.run(['taskkill', '/F', '/PID', str(pid.value)], capture_output=True)
-                time.sleep(0.5)
-        quitar(e)
-        shutil.rmtree(DATOS, ignore_errors=True)
+    for van in (False, True):
+        callado(e, nueva, lengua)
+        quitar_a_mano(e, van, foto, d)
+        bien('quitar a mano ' + ('borra los datos si se pide' if van else 'conserva los datos'), puesta() is None and DATOS.exists() != van)
 
 
 if __name__ == '__main__':

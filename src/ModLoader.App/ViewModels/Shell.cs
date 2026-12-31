@@ -55,10 +55,10 @@ public sealed partial class AppState : ObservableObject
     /// <summary>«Jugar» works whenever the game is found and closed; with no package it simply starts the game as it is (N-5).</summary>
     public bool CanLaunch => GameFound && !GameRunning;
 
-    public string LaunchHint => !GameFound ? "No encontramos Left 4 Dead 2."
-        : GameRunning ? "Left 4 Dead 2 ya está abierto."
-        : (HasPackage ? "Abre el juego con tus mods." : "Abre el juego. Aún no tienes mods puestos.")
-            + (Context.Settings.AfterLaunch is AfterLaunch.Close ? " EITOX se cierra solo; puedes cambiarlo en «Ajustes»." : string.Empty);
+    public string LaunchHint => !GameFound ? Lang.T("No encontramos Left 4 Dead 2.")
+        : GameRunning ? Lang.T("Left 4 Dead 2 ya está abierto.")
+        : (HasPackage ? Lang.T("Abre el juego con tus mods.") : Lang.T("Abre el juego. Aún no tienes mods puestos."))
+            + (Context.Settings.AfterLaunch is AfterLaunch.Close ? Lang.T(" EITOX se cierra solo; puedes cambiarlo en «Ajustes».") : string.Empty);
 
     /// <summary>«Saltar la intro», under «Jugar».</summary>
     [ObservableProperty]
@@ -76,8 +76,8 @@ public sealed partial class AppState : ObservableObject
 
     public bool CanSkipIntro => !IsChangingIntro;
 
-    public string SkipIntroHint => IsChangingIntro ? "Cambiándolo en Steam. Tarda unos segundos."
-        : SkipIntro ? "No verás el video que sale al abrir Left 4 Dead 2." : "Esto salta el video que sale al abrir Left 4 Dead 2.";
+    public string SkipIntroHint => IsChangingIntro ? Lang.T("Cambiándolo en Steam. Tarda unos segundos.")
+        : SkipIntro ? Lang.T("No verás el video que sale al abrir Left 4 Dead 2.") : Lang.T("Esto salta el video que sale al abrir Left 4 Dead 2.");
 
     private bool _isShowingIntro;
 
@@ -114,25 +114,25 @@ public sealed partial class AppState : ObservableObject
             IsChangingIntro = true;
             if (GameRunning)
             {
-                Notify("Cierra Left 4 Dead 2 y vuelve a intentarlo.", ToastKind.Warning);
+                Notify(Lang.T("Cierra Left 4 Dead 2 y vuelve a intentarlo."), ToastKind.Warning);
                 return;
             }
 
             var isOpen = await Task.Run(() => Context.SteamClient.OpenSince) is not null;
-            if (isOpen && !Dialogs.Confirm("Volver a ver la intro", "Steam también la está saltando. Para quitarlo, EITOX cierra Steam, lo cambia y lo vuelve a abrir. Si estás bajando algo, sigue después.",
-                    confirmText: "Cerrar y abrir Steam"))
+            if (isOpen && !Dialogs.Confirm(Lang.T("Volver a ver la intro"), Lang.T("Steam también la está saltando. Para quitarlo, EITOX cierra Steam, lo cambia y lo vuelve a abrir. Si estás bajando algo, sigue después."),
+                    confirmText: Lang.T("Cerrar y abrir Steam")))
             {
                 return;
             }
 
             await Context.SteamIntro.ShowAgainAsync();
             SteamSkipsIntro = false;
-            Notify("✓ Listo: verás la intro la próxima vez que juegues.", ToastKind.Success);
+            Notify(Lang.T("✓ Listo: verás la intro la próxima vez que juegues."), ToastKind.Success);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ModLoaderException)
         {
             Context.Log.Error("steam", "Volver a ver la intro", ex);
-            Dialogs.ShowError("No se pudo cambiar", ex.Message);
+            Dialogs.ShowError(Lang.T("No se pudo cambiar"), Lang.Show(ex.Message));
         }
         finally
         {
@@ -159,7 +159,7 @@ public sealed partial class AppState : ObservableObject
 
     /// <summary>«Listo para jugar», «Juego abierto», «Falta el juego».</summary>
     [ObservableProperty]
-    private string _gameStateText = "Buscando Left 4 Dead 2…";
+    private string _gameStateText = Lang.T("Buscando Left 4 Dead 2…");
 
     [ObservableProperty]
     private Tone _gameStateTone = Tone.Muted;
@@ -170,7 +170,7 @@ public sealed partial class AppState : ObservableObject
 
     private void RefreshGameState()
     {
-        GameStateText = !GameFound ? "Falta el juego" : GameRunning ? "Juego abierto" : "Listo para jugar";
+        GameStateText = !GameFound ? Lang.T("Falta el juego") : GameRunning ? Lang.T("Juego abierto") : Lang.T("Listo para jugar");
         GameStateTone = !GameFound ? Tone.Bad : GameRunning ? Tone.Warn : Tone.Good;
     }
 
@@ -310,7 +310,7 @@ public sealed partial class AppState : ObservableObject
         catch (ModLoaderException ex)
         {
             Context.Log.Error("ui", ex.Message, ex);
-            Dialogs.ShowError("EITOX", ex.Message);
+            Dialogs.ShowError("EITOX", Lang.Show(ex.Message));
             return;
         }
 
@@ -341,7 +341,7 @@ public sealed partial class AppState : ObservableObject
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ModLoaderException)
         {
             Context.Log.Warn("ajustes", $"No se pudieron guardar tus ajustes: {ex.Message}");
-            Notify($"No se pudieron guardar tus ajustes: {ex.Message}", ToastKind.Warning);
+            Notify(Lang.F($"No se pudieron guardar tus ajustes: {Lang.Show(ex.Message)}"), ToastKind.Warning);
         }
     }
 
@@ -433,7 +433,7 @@ public sealed partial class AppState : ObservableObject
 
             if (Mods.Count(m => !before.Contains(m.FullPath)) is > 0 and var fresh)
             {
-                Notify(fresh == 1 ? "Hay 1 mod nuevo en «Mis mods»." : $"Hay {fresh} mods nuevos en «Mis mods».", ToastKind.Success);
+                Notify(fresh == 1 ? Lang.T("Hay 1 mod nuevo en «Mis mods».") : Lang.F($"Hay {fresh} mods nuevos en «Mis mods»."), ToastKind.Success);
             }
 
             await CompleteLibraryAsync();
@@ -467,9 +467,9 @@ public sealed partial class AppState : ObservableObject
     {
         var game = Context.GameServices?.Game;
         GameFound = game is not null;
-        GameStatus = game is null ? "Juego no encontrado" : $"Left 4 Dead 2 · {game.Source switch { GameSource.Custom => "ruta personalizada", GameSource.Environment => "L4D2_DIR", _ => "Steam" }}";
-        GameSourceText = game is null ? "Indica su carpeta en «Ajustes»"
-            : (game.Source switch { GameSource.Custom => "Carpeta elegida", GameSource.Environment => "L4D2_DIR", _ => "Steam" }) + (game.BuildId is { } b ? $" · build {b}" : string.Empty);
+        GameStatus = game is null ? Lang.T("Juego no encontrado") : $"Left 4 Dead 2 · {game.Source switch { GameSource.Custom => Lang.T("ruta personalizada"), GameSource.Environment => "L4D2_DIR", _ => "Steam" }}";
+        GameSourceText = game is null ? Lang.T("Indica su carpeta en «Ajustes»")
+            : (game.Source switch { GameSource.Custom => Lang.T("Carpeta elegida"), GameSource.Environment => "L4D2_DIR", _ => "Steam" }) + (game.BuildId is { } b ? Lang.F($" · build {b}") : string.Empty);
         (_addonsMark, WaitingMods) = game is null ? (null, 0) : await Task.Run(() => LookOutside(game));
         var local = game is null ? [] : await Context.ScanLibraryAsync(new Progress<ScanProgress>(p => Reading = p));
         Reading = null;
@@ -499,8 +499,8 @@ public sealed partial class AppState : ObservableObject
         var packaged = mods.Where(m => m.Mounted).ToList();
         HasPackage = packaged.Count > 0;
         PackageSummary = !GameFound ? string.Empty
-            : packaged.Count == 0 ? "Sin mods puestos"
-            : $"{packaged.Count} {(packaged.Count == 1 ? "mod puesto" : "mods puestos")} · {ModItemViewModel.FormatSize(packaged.Sum(m => m.SizeBytes))}";
+            : packaged.Count == 0 ? Lang.T("Sin mods puestos")
+            : $"{packaged.Count} {(packaged.Count == 1 ? Lang.T("mod puesto") : Lang.T("mods puestos"))} · {ModItemViewModel.FormatSize(packaged.Sum(m => m.SizeBytes))}";
         RefreshGameState();
         LibraryReloaded?.Invoke();
     }
@@ -570,8 +570,8 @@ public abstract partial class PageViewModel(AppState state) : ObservableObject
     protected IProgress<ModLoader.Install.MountProgress> MountProgressTo(string working) => new Progress<ModLoader.Install.MountProgress>(p =>
     {
         Progress = p.Fraction;
-        var phase = p.Phase == "verificando" ? "comprobando" : "juntando";
-        Status = $"{working}: {phase} {p.Done / 1024d / 1024 / 1024:0.0} de {p.Total / 1024d / 1024 / 1024:0.0} GB · {p.Fraction * 100:0} %";
+        var phase = p.Phase == "verificando" ? Lang.T("comprobando") : Lang.T("juntando");
+        Status = Lang.F($"{working}: {phase} {p.Done / 1024d / 1024 / 1024:0.0} de {p.Total / 1024d / 1024 / 1024:0.0} GB · {p.Fraction * 100:0} %");
     });
 
     /// <summary>Called when another page takes the screen: a page stops its animations here.</summary>
@@ -601,13 +601,14 @@ public abstract partial class PageViewModel(AppState state) : ObservableObject
         ResultSound = null;
     }
 
-    /// <summary>Runs an operation, keeps the UI responsive and turns ModLoader errors into readable messages.</summary>
+    /// <summary>Runs an operation (its label in Spanish: it is what the log keeps), keeps the UI responsive and turns ModLoader errors into readable messages.</summary>
     protected async Task RunAsync(string label, Func<Task> action)
     {
         IsBusy = true;
         _inRun = true;
         State.RunningOperations++;
-        var working = label + "…";
+        var shown = Lang.Show(label);
+        var working = shown + "…";
         Status = working;
         try
         {
@@ -617,35 +618,35 @@ public abstract partial class PageViewModel(AppState state) : ObservableObject
             {
                 Status = string.Empty;
             }
-            else if (!Status.StartsWith("Cancelado", StringComparison.Ordinal))
+            else if (!Status.StartsWith(Lang.T("Cancelado"), StringComparison.Ordinal))
             {
                 Toast(Status);
             }
         }
         catch (ModLoaderException ex) when (ex.Code == ErrorCode.Cancelled)
         {
-            Status = "Cancelado.";
+            Status = Lang.T("Cancelado.");
         }
         catch (ModLoaderException ex)
         {
-            Status = ex.Message;
+            Status = Lang.Show(ex.Message);
             Context.Log.Error("ui", label, ex);
-            Dialogs.ShowError("EITOX", ex.Message + RollbackNote(ex));
+            Dialogs.ShowError("EITOX", Lang.Show(ex.Message) + RollbackNote(ex));
         }
         catch (OperationCanceledException ex)
         {
             // A download or a Web API call that ran out of time (HttpClient reports it as a cancellation).
-            Status = $"{label}: tardó demasiado.";
+            Status = Lang.F($"{shown}: tardó demasiado.");
             Context.Log.Error("ui", label, ex);
-            Dialogs.ShowError("EITOX", $"{label}: tardó demasiado. Revisa tu internet y prueba otra vez.{RollbackNote(ex)}");
+            Dialogs.ShowError("EITOX", Lang.F($"{shown}: tardó demasiado. Revisa tu internet y prueba otra vez.") + RollbackNote(ex));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or HttpRequestException or InvalidDataException
             or System.Text.Json.JsonException or NotSupportedException or System.ComponentModel.Win32Exception)
         {
             // Disk, permissions, network, a damaged archive or JSON, an image the codecs cannot read, a program that will not start.
-            Status = ex.Message;
+            Status = Lang.Show(ex.Message);
             Context.Log.Error("ui", label, ex);
-            Dialogs.ShowError("EITOX", $"{label}: {Describe(ex)}{RollbackNote(ex)}");
+            Dialogs.ShowError("EITOX", $"{shown}: {Describe(ex)}{RollbackNote(ex)}");
         }
         finally
         {
@@ -669,26 +670,26 @@ public abstract partial class PageViewModel(AppState state) : ObservableObject
         }
         catch (ModLoaderException ex)
         {
-            Status = ex.Message;
+            Status = Lang.Show(ex.Message);
             Context.Log.Error("ui", ex.Message, ex);
-            Dialogs.ShowError("EITOX", ex.Message);
+            Dialogs.ShowError("EITOX", Lang.Show(ex.Message));
         }
     }
 
     /// <summary>The technical message plus, where it helps, what the user can do about it.</summary>
     protected static string Describe(Exception ex) => ex switch
     {
-        InvalidDataException => $"el archivo está dañado. {ex.Message}",
-        System.Text.Json.JsonException => $"llegó un dato que no entendemos. {ex.Message}",
-        NotSupportedException => $"ese tipo de archivo no sirve. {ex.Message}",
-        HttpRequestException => $"no se pudo conectar. {ex.Message}",
-        UnauthorizedAccessException => $"Windows no dejó abrir el archivo o la carpeta. {ex.Message}",
-        _ => ex.Message,
+        InvalidDataException => Lang.F($"el archivo está dañado. {Lang.Show(ex.Message)}"),
+        System.Text.Json.JsonException => Lang.F($"llegó un dato que no entendemos. {Lang.Show(ex.Message)}"),
+        NotSupportedException => Lang.F($"ese tipo de archivo no sirve. {Lang.Show(ex.Message)}"),
+        HttpRequestException => Lang.F($"no se pudo conectar. {Lang.Show(ex.Message)}"),
+        UnauthorizedAccessException => Lang.F($"Windows no dejó abrir el archivo o la carpeta. {Lang.Show(ex.Message)}"),
+        _ => Lang.Show(ex.Message),
     };
 
     /// <summary>When undoing the failed operation also failed (H-2), the error says so after the original one.</summary>
     protected static string RollbackNote(Exception ex) =>
-        ex.Data["rollback"] is Exception r ? $"{Environment.NewLine}{Environment.NewLine}Además, no se pudo deshacer: {r.Message}" : string.Empty;
+        ex.Data["rollback"] is Exception r ? Environment.NewLine + Environment.NewLine + Lang.F($"Además, no se pudo deshacer: {Lang.Show(r.Message)}") : string.Empty;
 }
 
 public sealed partial class MainViewModel : ObservableObject
@@ -854,12 +855,12 @@ public sealed partial class ActivityViewModel : PageViewModel
     {
         foreach (var e in Context.Memory.Entries)
         {
-            Entries.Insert(0, e);
+            Entries.Insert(0, Shown(e));
         }
 
         Context.Memory.EntryWritten += e => System.Windows.Application.Current?.Dispatcher.BeginInvoke(() =>
         {
-            Entries.Insert(0, e);
+            Entries.Insert(0, Shown(e));
             if (Entries.Count > 500)
             {
                 Entries.RemoveAt(Entries.Count - 1);
@@ -867,7 +868,10 @@ public sealed partial class ActivityViewModel : PageViewModel
         });
     }
 
-    public override string Title => "Historial";
+    /// <summary>The log is in Spanish whatever the language is: it is what the player sends when something fails.</summary>
+    private static OperationLogEntry Shown(OperationLogEntry entry) => Lang.IsEnglish ? entry with { Operation = Lang.T(entry.Operation), Message = Lang.Show(entry.Message) } : entry;
+
+    public override string Title => Lang.T("Historial");
     public override string Glyph => "";
     public ObservableCollection<OperationLogEntry> Entries { get; } = [];
 

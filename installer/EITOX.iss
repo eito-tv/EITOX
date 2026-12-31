@@ -42,7 +42,7 @@ AppVersion={#AppVersion}
 AppVerName={#AppName} {#AppVersion}
 AppPublisher={#AppPublisher}
 AppCopyright=Copyright (c) 2026 Eito
-AppComments=Gaming Suite para Left 4 Dead 2. Proyecto independiente, no oficial de Valve.
+AppComments={cm:Comments}
 VersionInfoVersion={#FileVersion}
 VersionInfoProductName={#AppName}
 VersionInfoProductTextVersion={#AppVersion}
@@ -55,7 +55,8 @@ DisableProgramGroupPage=yes
 DisableWelcomePage=no
 DisableDirPage=no
 UsePreviousAppDir=yes
-ShowLanguageDialog=no
+; The language comes first, with the one of Windows marked (or the last one used here). An update from EITOX passes /LANG=.
+ShowLanguageDialog=yes
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
 CloseApplications=yes
@@ -77,8 +78,9 @@ MinVersion=10.0.17763
 ;SignedUninstaller=yes
 
 [Languages]
-Name: "es"; MessagesFile: "compiler:Languages\Spanish.isl"
+; The first one is for a Windows that speaks neither.
 Name: "en"; MessagesFile: "compiler:Default.isl"
+Name: "es"; MessagesFile: "compiler:Languages\Spanish.isl"
 
 [Messages]
 es.ConfirmUninstall=¿Quieres quitar %1 de este equipo?%n%nTus mods y tu juego se quedan como están ahora.
@@ -94,10 +96,15 @@ es.PrivilegesRequiredOverrideAllUsersRecommended=Para &todos los usuarios de est
 es.PrivilegesRequiredOverrideCurrentUser=Solo para &mí
 es.PrivilegesRequiredOverrideCurrentUserRecommended=Solo para &mí (recomendado)
 en.PrivilegesRequiredOverrideInstruction=Who is EITOX for?
-en.PrivilegesRequiredOverrideText2=If you are not sure, «only for me» is the usual choice.
+en.PrivilegesRequiredOverrideText1=
+en.PrivilegesRequiredOverrideText2=If you are not sure, “only for me” is the usual choice.
 en.PrivilegesRequiredOverrideCurrentUserRecommended=Only for &me (recommended)
 
 [CustomMessages]
+es.Comments=Gaming Suite para Left 4 Dead 2. Proyecto independiente, no oficial de Valve.
+en.Comments=Gaming Suite for Left 4 Dead 2. Independent project, not official from Valve.
+es.ShortcutComment=Gaming Suite para Left 4 Dead 2
+en.ShortcutComment=Gaming Suite for Left 4 Dead 2
 es.OtherPlace=EITOX ya está instalado de otra forma en este equipo (para ti o para todos los usuarios) y quedaría dos veces. Abre el instalador sin /ALLUSERS ni /CURRENTUSER.
 en.OtherPlace=EITOX is already installed another way on this computer (for you or for all users) and there would be two of it. Open the installer without /ALLUSERS or /CURRENTUSER.
 es.Tagline=Mods y herramientas para Left 4 Dead 2
@@ -125,7 +132,7 @@ en.Back=Back
 es.UpdateTitle=Actualizar EITOX
 en.UpdateTitle=Update EITOX
 es.UpdateText=Tienes la %1 y vas a pasar a la {#AppVersion}. Tus paquetes, ajustes y copias de seguridad se conservan.
-en.UpdateText=You have %1 and are moving to {#AppVersion}. Your packages, settings and backups are kept.
+en.UpdateText=You have %1 and are moving to {#AppVersion}. Your packs, settings and backups are kept.
 es.Update=Actualizar
 en.Update=Update
 es.RepairTitle=Reparar EITOX
@@ -173,19 +180,19 @@ en.FailTitle=It could not be installed
 es.StopMotion=Parar animación
 en.StopMotion=Stop animation
 es.StartMotion=Animar
-en.StartMotion=Animate
+en.StartMotion=Play animation
 es.RemovingText=La puerta se cierra. Tu juego no se toca.
 en.RemovingText=The door is closing. Your game is not touched.
 es.DeleteTitle=¿Qué hacemos con tus datos?
 en.DeleteTitle=What about your data?
 es.DeleteData=Son tus ajustes, paquetes de mods, registros, el modelo de IA y las copias de seguridad de los archivos del juego.%n%nSi los borras no hay vuelta atrás. Para dejar antes el juego como estaba: abre EITOX, «Reparar», «Volver atrás», «Empezar de cero…».
-en.DeleteData=Your settings, mod packages, logs, the AI model and the backups of the game files.%n%nDeleting them cannot be undone, and without the backups the game can no longer be put back as it was.
+en.DeleteData=Your settings, mod packs, logs, the AI model and the backups of the game files.%n%nDeleting them cannot be undone, and without the backups the game can no longer be put back as it was.
 es.KeepData=Conservar mis datos%nSi vuelves a instalar EITOX, todo sigue igual.
 en.KeepData=Keep my data%nIf you install EITOX again, everything is still there.
 es.DropData=Borrar todo%nTambién las copias de seguridad del juego.
 en.DropData=Delete everything%nThe backups of the game too.
 es.LegacyFailed=Hay una versión anterior instalada con el nombre «ModLoader» que no se pudo quitar automáticamente. Puedes desinstalarla después desde Configuración de Windows → Aplicaciones; tus datos se conservan.
-en.LegacyFailed=An earlier version installed as «ModLoader» could not be removed automatically. You can uninstall it later from Windows Settings → Apps; your data is kept.
+en.LegacyFailed=An earlier version installed as “ModLoader” could not be removed automatically. You can uninstall it later from Windows Settings → Apps; your data is kept.
 
 [Files]
 ; What the window needs before anything is installed goes first: with solid compression, the rest would have to be unpacked too.
@@ -193,24 +200,39 @@ Source: "assets\*.bmp"; Flags: dontcopy
 Source: "{#Fonts}\Rubik.ttf"; Flags: dontcopy
 Source: "{#Fonts}\Silkscreen-Regular.ttf"; Flags: dontcopy
 Source: "..\LICENSE.txt"; Flags: dontcopy
+Source: "LICENSE.en.txt"; Flags: dontcopy
 ; Only what EITOX needs at run time: the self-contained single-file app (runtime and native libraries inside), the
 ; advanced command-line tool, and the licences. No .pdb, no .lib import libraries, no AI model (downloaded on demand).
 Source: "{#PublishDir}\EITOX.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#PublishDir}\eitox-cli.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\LICENSE.txt"; DestDir: "{app}"; Flags: ignoreversion
+Source: "LICENSE.en.txt"; DestDir: "{app}"; Flags: ignoreversion; Languages: en
 Source: "..\THIRD-PARTY-NOTICES.md"; DestDir: "{app}"; DestName: "THIRD-PARTY-NOTICES.txt"; Flags: ignoreversion
 Source: "..\CREDITOS.md"; DestDir: "{app}"; DestName: "CREDITOS.txt"; Flags: ignoreversion
-Source: "..\docs\beta\LEEME-BETA.md"; DestDir: "{app}"; DestName: "LEEME.txt"; Flags: ignoreversion
+Source: "..\docs\beta\LEEME-BETA.md"; DestDir: "{app}"; DestName: "LEEME.txt"; Flags: ignoreversion; Languages: es
+Source: "..\docs\beta\README-BETA.en.md"; DestDir: "{app}"; DestName: "README.txt"; Flags: ignoreversion; Languages: en
 Source: "..\licenses\*"; DestDir: "{app}\licencias"; Flags: ignoreversion
 ; The uninstaller closes the door again and has nowhere else to take it from.
 Source: "assets\abre.bmp"; DestDir: "{app}\desinstalar"; Flags: ignoreversion
+Source: "assets\cartel-abre.bmp"; DestDir: "{app}\desinstalar"; Flags: ignoreversion; Languages: en
 Source: "assets\rotulo.bmp"; DestDir: "{app}\desinstalar"; Flags: ignoreversion
 Source: "{#Fonts}\Rubik.ttf"; DestDir: "{app}\desinstalar"; Flags: ignoreversion
 Source: "{#Fonts}\Silkscreen-Regular.ttf"; DestDir: "{app}\desinstalar"; Flags: ignoreversion
 
+[InstallDelete]
+; Those of the other language, if this one was chosen now.
+Type: files; Name: "{app}\README.txt"; Languages: es
+Type: files; Name: "{app}\LICENSE.en.txt"; Languages: es
+Type: files; Name: "{app}\desinstalar\cartel-abre.bmp"; Languages: es
+Type: files; Name: "{app}\LEEME.txt"; Languages: en
+
+[UninstallDelete]
+; The language chosen here, which EITOX reads (EscribirIdioma, in ventana.iss)
+Type: files; Name: "{app}\idioma.txt"
+
 [Icons]
-Name: "{autoprograms}\{#AppName}"; Filename: "{app}\EITOX.exe"; Comment: "Gaming Suite para Left 4 Dead 2"
-Name: "{autodesktop}\{#AppName}"; Filename: "{app}\EITOX.exe"; Comment: "Gaming Suite para Left 4 Dead 2"; Check: QuiereAcceso
+Name: "{autoprograms}\{#AppName}"; Filename: "{app}\EITOX.exe"; Comment: "{cm:ShortcutComment}"
+Name: "{autodesktop}\{#AppName}"; Filename: "{app}\EITOX.exe"; Comment: "{cm:ShortcutComment}"; Check: QuiereAcceso
 
 [Code]
 #include "escena.iss"

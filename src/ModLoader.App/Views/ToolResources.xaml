@@ -107,7 +107,7 @@
     <!-- The colours to choose from. -->
     <DataTemplate x:Key="Swatches" DataType="{x:Type vm:ColorChoice}">
         <ListBox ItemsSource="{Binding Palette}" SelectedItem="{Binding Picked}" ItemContainerStyle="{StaticResource SwatchItem}" HorizontalAlignment="Left"
-                 ScrollViewer.VerticalScrollBarVisibility="Disabled" AutomationProperties.Name="Colores">
+                 ScrollViewer.VerticalScrollBarVisibility="Disabled" AutomationProperties.Name="{inf:T 'Colores'}">
             <ListBox.ItemsPanel>
                 <ItemsPanelTemplate><UniformGrid Columns="14" Width="364" Height="52"/></ItemsPanelTemplate>
             </ListBox.ItemsPanel>
@@ -117,7 +117,7 @@
     <!-- «Otro color…»: any other one. -->
     <DataTemplate x:Key="OtherColor" DataType="{x:Type vm:ColorChoice}">
         <StackPanel Orientation="Horizontal">
-            <ToggleButton x:Name="More" AutomationProperties.Name="Otro color">
+            <ToggleButton x:Name="More" AutomationProperties.Name="{inf:T 'Otro color'}">
                 <ToggleButton.Style>
                     <Style TargetType="ToggleButton" BasedOn="{StaticResource Chip}">
                         <Style.Triggers>
@@ -130,17 +130,17 @@
                 </ToggleButton.Style>
                 <StackPanel Orientation="Horizontal">
                     <Border Width="16" Height="16" Background="{Binding Brush}" BorderBrush="{DynamicResource ControlBorder}" BorderThickness="2" Margin="0,0,8,0"/>
-                    <TextBlock Text="Otro color…"/>
+                    <TextBlock Text="{inf:T 'Otro color…'}"/>
                 </StackPanel>
             </ToggleButton>
             <Popup x:Name="Colours" IsOpen="{Binding IsChecked, ElementName=More, Mode=TwoWay}" PlacementTarget="{Binding ElementName=More}" Placement="Bottom" VerticalOffset="4" StaysOpen="False" AllowsTransparency="True">
                 <Border Background="{DynamicResource Surface3}" BorderBrush="{DynamicResource ControlBorder}" BorderThickness="2" inf:Pixel.Cut="2" Padding="12">
                     <StackPanel Width="350">
-                        <inf:ColorField Height="144" Rgb="{Binding Rgb}" AutomationProperties.Name="Todos los colores"/>
+                        <inf:ColorField Height="144" Rgb="{Binding Rgb}" AutomationProperties.Name="{inf:T 'Todos los colores'}"/>
                         <DockPanel Margin="0,10,0,0">
                             <Border Width="36" Background="{Binding Brush}" BorderBrush="{DynamicResource ControlBorder}" BorderThickness="2" Margin="0,0,8,0"/>
-                            <TextBlock Text="O escribe su código:" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                            <TextBox Text="{Binding HexInput, UpdateSourceTrigger=PropertyChanged}" FontFamily="Consolas" MaxLength="7" AutomationProperties.Name="Código del color, como #FF0000"/>
+                            <TextBlock Text="{inf:T 'O escribe su código:'}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                            <TextBox Text="{Binding HexInput, UpdateSourceTrigger=PropertyChanged}" FontFamily="Consolas" MaxLength="7" AutomationProperties.Name="{inf:T 'Código del color, como #FF0000'}"/>
                         </DockPanel>
                     </StackPanel>
                 </Border>
@@ -208,8 +208,8 @@
         <Setter Property="MinWidth" Value="64"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="HorizontalContentAlignment" Value="Center"/>
-        <Setter Property="ToolTip" Value="Haz clic y pulsa la tecla que quieras. También vale la rueda o un botón del ratón."/>
-        <Setter Property="AutomationProperties.Name" Value="Cambiar la tecla"/>
+        <Setter Property="ToolTip" Value="{inf:T 'Haz clic y pulsa la tecla que quieras. También vale la rueda o un botón del ratón.'}"/>
+        <Setter Property="AutomationProperties.Name" Value="{inf:T 'Cambiar la tecla'}"/>
         <Style.Triggers>
             <Trigger Property="IsListening" Value="True">
                 <Setter Property="Background" Value="{DynamicResource AccentSoft}"/>

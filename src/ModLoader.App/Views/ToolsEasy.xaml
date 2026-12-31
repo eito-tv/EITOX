@@ -26,7 +26,7 @@
     <!-- ============================== Frases ============================== -->
     <DataTemplate DataType="{x:Type vm:BindsToolModule}">
         <StackPanel>
-            <TextBlock Text="Toca una frase y EITOX le busca una tecla libre" FontSize="{StaticResource FsM}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+            <TextBlock Text="{inf:T 'Toca una frase y EITOX le busca una tecla libre'}" FontSize="{StaticResource FsM}" FontWeight="SemiBold" TextWrapping="Wrap"/>
             <ItemsControl ItemsSource="{Binding Phrases}" Margin="0,8,0,6" Focusable="False">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
@@ -54,11 +54,11 @@
 
             <DockPanel Margin="0,4,0,8">
                 <Button DockPanel.Dock="Right" Command="{Binding AddRowCommand}" Margin="0">
-                    <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE710;" Style="{StaticResource Icon}" Margin="0,0,8,0"/><TextBlock Text="Escribir la mía"/></StackPanel>
+                    <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE710;" Style="{StaticResource Icon}" Margin="0,0,8,0"/><TextBlock Text="{inf:T 'Escribir la mía'}"/></StackPanel>
                 </Button>
-                <TextBlock Text="Tus teclas" FontSize="{StaticResource FsM}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                <TextBlock Text="{inf:T 'Tus teclas'}" FontSize="{StaticResource FsM}" FontWeight="SemiBold" VerticalAlignment="Center"/>
             </DockPanel>
-            <TextBlock Text="Aún no tienes ninguna." Style="{StaticResource Dim}" Margin="0,0,0,8" Visibility="{Binding PhraseRows.Count, Converter={StaticResource Vis}, ConverterParameter=invert}"/>
+            <TextBlock Text="{inf:T 'Aún no tienes ninguna.'}" Style="{StaticResource Dim}" Margin="0,0,0,8" Visibility="{Binding PhraseRows.Count, Converter={StaticResource Vis}, ConverterParameter=invert}"/>
             <ItemsControl ItemsSource="{Binding PhraseRows}" Focusable="False">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate DataType="{x:Type vm:BindRow}">
@@ -72,12 +72,12 @@
                                 </Grid.ColumnDefinitions>
                                 <inf:KeyCapture SourceKey="{Binding Key}" Style="{StaticResource KeyCap}"/>
                                 <Grid Grid.Column="1" Margin="0,0,8,0">
-                                    <TextBox Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}" MaxLength="100" AutomationProperties.Name="Lo que dice"/>
+                                    <TextBox Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}" MaxLength="100" AutomationProperties.Name="{inf:T 'Lo que dice'}"/>
                                     <TextBlock Text="{Binding Placeholder}" Foreground="{StaticResource TextFaint}" Margin="10,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"
                                                Visibility="{Binding Text, Converter={StaticResource Vis}, ConverterParameter=invert}"/>
                                 </Grid>
-                                <ToggleButton Grid.Column="2" Style="{StaticResource Chip}" IsChecked="{Binding ToEverybody}" ToolTip="Si lo marcas, también lo leen los del otro equipo" Content="A todos"/>
-                                <Button Grid.Column="3" Style="{StaticResource Ghost}" Margin="0" ToolTip="Quitar" AutomationProperties.Name="Quitar esta tecla"
+                                <ToggleButton Grid.Column="2" Style="{StaticResource Chip}" IsChecked="{Binding ToEverybody}" ToolTip="{inf:T 'Si lo marcas, también lo leen los del otro equipo'}" Content="{inf:T 'A todos'}"/>
+                                <Button Grid.Column="3" Style="{StaticResource Ghost}" Margin="0" ToolTip="{inf:T 'Quitar'}" AutomationProperties.Name="{inf:T 'Quitar esta tecla'}"
                                         Command="{Binding DataContext.RemoveRowCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}">
                                     <TextBlock Text="&#xE74D;" Style="{StaticResource Icon}"/>
                                 </Button>

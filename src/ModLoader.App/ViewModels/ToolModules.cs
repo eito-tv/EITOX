@@ -9,6 +9,7 @@ using ModLoader.App.Infrastructure;
 using ModLoader.App.Infrastructure.Scenes;
 using ModLoader.Config;
 using ModLoader.Config.Autoexec;
+using ModLoader.Core;
 
 namespace ModLoader.App.ViewModels;
 
@@ -53,13 +54,13 @@ public abstract partial class ToolModuleViewModel : ObservableObject
     public virtual ISceneGuest? Guest => null;
 
     /// <summary>Label of the preview.</summary>
-    public virtual string PreviewNote => "Así se verá";
+    public virtual string PreviewNote => Lang.T("Así se verá");
 
     [ObservableProperty]
     private bool _isSelected;
 
     [ObservableProperty]
-    private string _stateText = "Como viene";
+    private string _stateText = Lang.T("Como viene");
 
     [ObservableProperty]
     private ToolTone _tone = ToolTone.Dim;
@@ -133,11 +134,11 @@ public abstract class AutoexecToolModule : ToolModuleViewModel
     private bool _loading;
 
     protected AutoexecToolModule(ToolsViewModel page, AutoexecModule module, string sprite)
-        : base(page, module.Name, sprite) => Module = module;
+        : base(page, Lang.T(module.Name), sprite) => Module = module;
 
     public AutoexecModule Module { get; }
     public override string Id => Module.Id;
-    public override string Summary => Module.Summary;
+    public override string Summary => Lang.T(Module.Summary);
 
     public override bool ByHand => _state == ModuleState.ModifiedManually;
     public override bool IsSwitchedOff => _state == ModuleState.Disabled;
@@ -182,7 +183,7 @@ public abstract class AutoexecToolModule : ToolModuleViewModel
         Issues.Clear();
         foreach (var issue in analysis.Reading.Issues)
         {
-            Issues.Add(issue);
+            Issues.Add(Lang.Show(issue));
         }
 
         Put(draft ?? Current);
@@ -215,10 +216,10 @@ public abstract class AutoexecToolModule : ToolModuleViewModel
         }
 
         HasPending = ComputePending();
-        (StateText, Tone) = HasPending ? ("Falta guardar", ToolTone.Pending)
-            : IsSwitchedOff ? ("Apagado", ToolTone.Off)
-            : ComputeUntouched() ? ("Como viene", ToolTone.Dim)
-            : ("A tu gusto", ToolTone.Ok);
+        (StateText, Tone) = HasPending ? (Lang.T("Falta guardar"), ToolTone.Pending)
+            : IsSwitchedOff ? (Lang.T("Apagado"), ToolTone.Off)
+            : ComputeUntouched() ? (Lang.T("Como viene"), ToolTone.Dim)
+            : (Lang.T("A tu gusto"), ToolTone.Ok);
         OnDraftChanged();
         RefreshQuestions();
         Page.OnDraftChanged();
@@ -298,7 +299,7 @@ public sealed partial class SettingField : ObservableObject
     }
 
     public string Text => Def.Format(Value);
-    public string Display => IsToggle ? (IsOn ? "Sí" : "No") : _display?.Invoke(Value) ?? Text;
+    public string Display => IsToggle ? (IsOn ? Lang.T("Sí") : Lang.T("No")) : _display?.Invoke(Value) ?? Text;
 
     public void Set(IReadOnlyDictionary<string, string> values) =>
         Value = values.TryGetValue(Name, out var raw) && Def.TryRead(raw, out var v, out _) ? v : Def.DefaultNumber;
@@ -315,21 +316,21 @@ public sealed partial class CrosshairToolModule : AutoexecToolModule
     public CrosshairToolModule(ToolsViewModel page, CrosshairModule module)
         : base(page, module, "mira")
     {
-        Visible = new SettingField(module.FindCvar("crosshair")!, "Mostrar mira", "Apágala para jugar sin mira.", Changed);
-        Alpha = new SettingField(module.FindCvar("cl_crosshair_alpha")!, "Fuerza", "Más bajo, más transparente.", Changed, 5, v => Percent(v / 255));
-        Thickness = new SettingField(module.FindCvar("cl_crosshair_thickness")!, "Grosor", "Qué tan gruesas son las líneas.", Changed, 0.5, v => CfgSyntax.FormatNumber(v, 1) + " px");
-        Dynamic = new SettingField(module.FindCvar("cl_crosshair_dynamic")!, "Se mueve al disparar", "Se abre al correr y disparar.", Changed);
+        Visible = new SettingField(module.FindCvar("crosshair")!, Lang.T("Mostrar mira"), Lang.T("Apágala para jugar sin mira."), Changed);
+        Alpha = new SettingField(module.FindCvar("cl_crosshair_alpha")!, Lang.T("Fuerza"), Lang.T("Más bajo, más transparente."), Changed, 5, v => Percent(v / 255));
+        Thickness = new SettingField(module.FindCvar("cl_crosshair_thickness")!, Lang.T("Grosor"), Lang.T("Qué tan gruesas son las líneas."), Changed, 0.5, v => CfgSyntax.FormatNumber(v, 1) + " px");
+        Dynamic = new SettingField(module.FindCvar("cl_crosshair_dynamic")!, Lang.T("Se mueve al disparar"), Lang.T("Se abre al correr y disparar."), Changed);
         Color = new ColorChoice(GameColor, Swatch.Black, Changed);
         Questions =
         [
-            new("¿De qué color la quieres?") { Color = Color, Applies = () => Visible.IsOn },
-            new("¿Qué tan gruesa?", Option("Fina", "", (Thickness, 1)), Option("Normal", "", (Thickness, 2)), Option("Gruesa", "", (Thickness, 3.5)))
+            new(Lang.T("¿De qué color la quieres?")) { Color = Color, Applies = () => Visible.IsOn },
+            new(Lang.T("¿Qué tan gruesa?"), Option(Lang.T("Fina"), "", (Thickness, 1)), Option(Lang.T("Normal"), "", (Thickness, 2)), Option(Lang.T("Gruesa"), "", (Thickness, 3.5)))
             {
                 Value = () => Thickness.Display,
                 Applies = () => Visible.IsOn,
             },
-            new("¿Se abre al disparar?", Option("Sí, como siempre", "", (Dynamic, 1)), Option("No, quieta", "", (Dynamic, 0))) { Applies = () => Visible.IsOn },
-            new("¿Quieres ver la mira?", Option("Sí", "", (Visible, 1)), Option("No, sin mira", "", (Visible, 0))),
+            new(Lang.T("¿Se abre al disparar?"), Option(Lang.T("Sí, como siempre"), "", (Dynamic, 1)), Option(Lang.T("No, quieta"), "", (Dynamic, 0))) { Applies = () => Visible.IsOn },
+            new(Lang.T("¿Quieres ver la mira?"), Option(Lang.T("Sí"), "", (Visible, 1)), Option(Lang.T("No, sin mira"), "", (Visible, 0))),
         ];
         // Created stopped (that constructor overload starts the timer at once): «Probar un disparo» starts it and ShotTick stops it.
         _shot = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(16) };
@@ -347,7 +348,7 @@ public sealed partial class CrosshairToolModule : AutoexecToolModule
     [NotifyPropertyChangedFor(nameof(Summary))]
     private string? _instead;
 
-    public override string Summary => Instead is null ? base.Summary : $"Ahora se ve «{Instead}», y la del juego está apagada. Para volver a esta, ve a «Mira».";
+    public override string Summary => Instead is null ? base.Summary : Lang.F($"Ahora se ve «{Instead}», y la del juego está apagada. Para volver a esta, ve a «Mira».");
 
     /// <summary>Extra gap while the shot runs.</summary>
     [ObservableProperty]
@@ -426,9 +427,9 @@ public sealed partial class LerpChoice : ObservableObject
     public LerpChoice(LerpPreset? preset) => Preset = preset;
 
     public LerpPreset? Preset { get; }
-    public string Name => Preset?.Name ?? "A mano";
-    public string Tagline => Preset?.Tagline ?? "A tu gusto";
-    public string Explanation => Preset?.Explanation ?? "Mueve tú los valores. Solo si sabes lo que haces.";
+    public string Name => Preset is { } p ? Lang.T(p.Name) : Lang.T("A mano");
+    public string Tagline => Preset is { } p ? Lang.T(p.Tagline) : Lang.T("A tu gusto");
+    public string Explanation => Preset is { } p ? Lang.T(p.Explanation) : Lang.T("Mueve tú los valores. Solo si sabes lo que haces.");
     public bool IsRecommended => Preset?.Id == "balanced";
 
     [ObservableProperty]
@@ -452,17 +453,17 @@ public sealed partial class LerpToolModule : AutoexecToolModule
         : base(page, module, "linea")
     {
         Choices = [.. LerpModule.Presets.Select(p => new LerpChoice(p)), new LerpChoice(null)];
-        InterpMs = new SettingField(new CvarDef("@interp_ms", SettingKind.Whole, 0, 100, "100"), "Margen fijo (cl_interp)", "0: lo decide el servidor. Más alto: más suave, pero con más retraso.", Changed, 1, v => $"{v:0} ms");
-        Ratio = new SettingField(module.FindCvar(LerpModule.Ratio)!, "Margen (cl_interp_ratio)", "1: menos retraso. 2: aguanta mejor los cortes.", Changed, 1, v => v.ToString("0", CultureInfo.InvariantCulture));
-        UpdateRate = new SettingField(module.FindCvar(LerpModule.UpdateRate)!, "Avisos por segundo (cl_updaterate)", "Más es mejor. Cada servidor pone su máximo.", Changed, 10, v => v.ToString("0", CultureInfo.InvariantCulture));
+        InterpMs = new SettingField(new CvarDef("@interp_ms", SettingKind.Whole, 0, 100, "100"), Lang.T("Margen fijo (cl_interp)"), Lang.T("0: lo decide el servidor. Más alto: más suave, pero con más retraso."), Changed, 1, v => $"{v:0} ms");
+        Ratio = new SettingField(module.FindCvar(LerpModule.Ratio)!, Lang.T("Margen (cl_interp_ratio)"), Lang.T("1: menos retraso. 2: aguanta mejor los cortes."), Changed, 1, v => v.ToString("0", CultureInfo.InvariantCulture));
+        UpdateRate = new SettingField(module.FindCvar(LerpModule.UpdateRate)!, Lang.T("Avisos por segundo (cl_updaterate)"), Lang.T("Más es mejor. Cada servidor pone su máximo."), Changed, 10, v => v.ToString("0", CultureInfo.InvariantCulture));
         Questions =
         [
-            new("¿Los demás se mueven raro o a saltos?",
-                new EasyOption("Como viene", "Los ves un poco tarde", () => ComputeUntouched(), LoadDefaults),
-                Preset("balanced", "Arreglarlo", "Recomendado para casi todos"),
-                Preset("smooth", "Mi internet falla", "Aguanta mejor los cortes"))
+            new(Lang.T("¿Los demás se mueven raro o a saltos?"),
+                new EasyOption(Lang.T("Como viene"), Lang.T("Los ves un poco tarde"), () => ComputeUntouched(), LoadDefaults),
+                Preset("balanced", Lang.T("Arreglarlo"), Lang.T("Recomendado para casi todos")),
+                Preset("smooth", Lang.T("Mi internet falla"), Lang.T("Aguanta mejor los cortes")))
             {
-                Value = () => LerpModule.Match(Draft())?.Name.ToLower(CultureInfo.CurrentCulture) ?? $"{Delay(60):0} ms de retraso",
+                Value = () => LerpModule.Match(Draft()) is { } p ? Lang.T(p.Name).ToLower(CultureInfo.CurrentCulture) : Lang.F($"{Delay(60):0} ms de retraso"),
             },
         ];
     }
@@ -472,14 +473,14 @@ public sealed partial class LerpToolModule : AutoexecToolModule
     public SettingField Ratio { get; }
     public SettingField UpdateRate { get; }
     public override ISceneGuest Guest => _runner;
-    public override string PreviewNote => "La línea: dónde está. El cuerpo: dónde lo ves.";
+    public override string PreviewNote => Lang.T("La línea: dónde está. El cuerpo: dónde lo ves.");
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsCustom), nameof(Explanation))]
     private LerpChoice? _selected;
 
     public bool IsCustom => Selected is { Preset: null };
-    public string Explanation => Selected?.Explanation ?? "Así viene en el juego. Elige una: «Equilibrado» va bien para casi todos.";
+    public string Explanation => Selected?.Explanation ?? Lang.T("Así viene en el juego. Elige una: «Equilibrado» va bien para casi todos.");
 
     public ObservableCollection<LerpBar> Bars { get; } = [];
 
@@ -510,7 +511,7 @@ public sealed partial class LerpToolModule : AutoexecToolModule
         Bars.Clear();
         foreach (var tick in new[] { 30, 60, 100 })
         {
-            Bars.Add(new LerpBar($"Servidor de {tick} tick", Delay(tick), Math.Clamp(Delay(tick) / 110 * 260, 6, 260)));
+            Bars.Add(new LerpBar(Lang.F($"Servidor de {tick} tick"), Delay(tick), Math.Clamp(Delay(tick) / 110 * 260, 6, 260)));
         }
 
         _runner.DelayMs = Delay(60);
@@ -588,26 +589,26 @@ public sealed partial class FpsToolModule : FieldsToolModule
     public FpsToolModule(ToolsViewModel page, FpsModule module)
         : base(page, module, "fluidez")
     {
-        FpsMax = Add("fps_max", "Límite de FPS", "Más de lo que da tu monitor no se nota, y calienta la PC.", 1, v => v == 0 ? "Sin límite" : $"{v:0} FPS");
-        ShowFps = Add("cl_showfps", "Ver los FPS", "Salen arriba, a la izquierda.", 1, v => v switch { 0 => "Oculto", 1 => "Normal", _ => "Suave" });
+        FpsMax = Add("fps_max", Lang.T("Límite de FPS"), Lang.T("Más de lo que da tu monitor no se nota, y calienta la PC."), 1, v => v == 0 ? Lang.T("Sin límite") : $"{v:0} FPS");
+        ShowFps = Add("cl_showfps", Lang.T("Ver los FPS"), Lang.T("Salen arriba, a la izquierda."), 1, v => v switch { 0 => Lang.T("Oculto"), 1 => Lang.T("Normal"), _ => Lang.T("Suave") });
         Questions =
         [
-            new("¿Qué prefieres?", Option("Como viene", "", (FpsMax, 300)), Option("PC más fresca", "Menos calor y ruido", (FpsMax, _screen)),
-                Option("Lo más fluido", "Para PC potentes", (FpsMax, 0)))
+            new(Lang.T("¿Qué prefieres?"), Option(Lang.T("Como viene"), "", (FpsMax, 300)), Option(Lang.T("PC más fresca"), Lang.T("Menos calor y ruido"), (FpsMax, _screen)),
+                Option(Lang.T("Lo más fluido"), Lang.T("Para PC potentes"), (FpsMax, 0)))
             {
-                Help = $"Tu pantalla enseña {_screen} imágenes por segundo: con «PC más fresca», el juego hace las que se ven.",
+                Help = Lang.F($"Tu pantalla enseña {_screen} imágenes por segundo: con «PC más fresca», el juego hace las que se ven."),
                 Value = () => FpsMax.Display,
             },
-            new("¿Quieres ver los FPS mientras juegas?", Option("No", "", (ShowFps, 0)), Option("Sí", "Arriba, a la izquierda", (ShowFps, 1))) { Value = () => ShowFps.Display },
+            new(Lang.T("¿Quieres ver los FPS mientras juegas?"), Option(Lang.T("No"), "", (ShowFps, 0)), Option(Lang.T("Sí"), Lang.T("Arriba, a la izquierda"), (ShowFps, 1))) { Value = () => ShowFps.Display },
         ];
     }
 
-    public override string PreviewNote => "Esto se nota al jugar";
+    public override string PreviewNote => Lang.T("Esto se nota al jugar");
     public SettingField FpsMax { get; }
     public SettingField ShowFps { get; }
 
     /// <summary>The images per second of the preview.</summary>
-    public string Shown => FpsMax.Value == 0 ? "Sin límite" : $"{FpsMax.Value:0}";
+    public string Shown => FpsMax.Value == 0 ? Lang.T("Sin límite") : $"{FpsMax.Value:0}";
 
     /// <summary>How much the PC works, 0-100 (to compare the answers, not a measurement).</summary>
     public double Heat => FpsMax.Value == 0 ? 100 : Math.Clamp(FpsMax.Value / 300 * 85, 15, 100);
@@ -617,11 +618,11 @@ public sealed partial class FpsToolModule : FieldsToolModule
 
     public IReadOnlyList<FpsChoice> Limits { get; } =
     [
-        new("60", 60, "Portátiles, menos calor"),
-        new("144", 144, "Monitores de 144 Hz"),
-        new("240", 240, "Monitores de 240 Hz"),
-        new("300", 300, "Valor del juego"),
-        new("Sin límite", 0, "Máximo que dé tu PC"),
+        new("60", 60, Lang.T("Portátiles, menos calor")),
+        new("144", 144, Lang.T("Monitores de 144 Hz")),
+        new("240", 240, Lang.T("Monitores de 240 Hz")),
+        new("300", 300, Lang.T("Valor del juego")),
+        new(Lang.T("Sin límite"), 0, Lang.T("Máximo que dé tu PC")),
     ];
 
     [RelayCommand]
@@ -630,9 +631,9 @@ public sealed partial class FpsToolModule : FieldsToolModule
     /// <summary>Common «FPS boost» commands EITOX leaves out, and why.</summary>
     public IReadOnlyList<string> LeftOut { get; } =
     [
-        "Trucos de memoria e hilos (mat_queue_mode, cl_forcepreload…): en muchas PC causan tirones.",
-        "Quitar sombras, agua o cielo: cambia cómo se ve el juego y casi nunca ayuda.",
-        "Si ya tenías tus propios comandos, se quedan como están.",
+        Lang.T("Trucos de memoria e hilos (mat_queue_mode, cl_forcepreload…): en muchas PC causan tirones."),
+        Lang.T("Quitar sombras, agua o cielo: cambia cómo se ve el juego y casi nunca ayuda."),
+        Lang.T("Si ya tenías tus propios comandos, se quedan como están."),
     ];
 
     protected override void OnDraftChanged()
@@ -647,14 +648,14 @@ public sealed class ImageToolModule : FieldsToolModule
     public ImageToolModule(ToolsViewModel page, ImageModule module)
         : base(page, module, "vista")
     {
-        Gamma = Add("mat_monitorgamma", "Brillo", "Más bajo, más claro.", 0.05, v => CfgSyntax.FormatNumber(v, 2));
-        Fov = Add("fov_desired", "Campo de visión", "Más alto, ves más a los lados.", 1, v => $"{v:0}°");
-        Weapon = Add("cl_viewmodelfovsurvivor", "Distancia del arma", "Más alto, el arma se ve más lejos.", 1, v => $"{v:0}");
+        Gamma = Add("mat_monitorgamma", Lang.T("Brillo"), Lang.T("Más bajo, más claro."), 0.05, v => CfgSyntax.FormatNumber(v, 2));
+        Fov = Add("fov_desired", Lang.T("Campo de visión"), Lang.T("Más alto, ves más a los lados."), 1, v => $"{v:0}°");
+        Weapon = Add("cl_viewmodelfovsurvivor", Lang.T("Distancia del arma"), Lang.T("Más alto, el arma se ve más lejos."), 1, v => $"{v:0}");
         Questions =
         [
-            new("¿Cuánto quieres ver a los lados?", Option("Como viene", "", (Fov, 90)), Option("Un poco más", "", (Fov, 105)), Option("Mucho más", "", (Fov, 120))) { Value = () => Fov.Display },
-            new("¿El juego se ve oscuro?", Option("Está bien", "", (Gamma, 2.2)), Option("Más claro", "", (Gamma, 1.9)), Option("Muy claro", "", (Gamma, 1.6))) { Value = () => Gamma.Display },
-            new("¿El arma te tapa?", Option("Está bien", "", (Weapon, 51)), Option("Un poco más lejos", "", (Weapon, 65)), Option("Muy lejos", "", (Weapon, 80))) { Value = () => Weapon.Display },
+            new(Lang.T("¿Cuánto quieres ver a los lados?"), Option(Lang.T("Como viene"), "", (Fov, 90)), Option(Lang.T("Un poco más"), "", (Fov, 105)), Option(Lang.T("Mucho más"), "", (Fov, 120))) { Value = () => Fov.Display },
+            new(Lang.T("¿El juego se ve oscuro?"), Option(Lang.T("Está bien"), "", (Gamma, 2.2)), Option(Lang.T("Más claro"), "", (Gamma, 1.9)), Option(Lang.T("Muy claro"), "", (Gamma, 1.6))) { Value = () => Gamma.Display },
+            new(Lang.T("¿El arma te tapa?"), Option(Lang.T("Está bien"), "", (Weapon, 51)), Option(Lang.T("Un poco más lejos"), "", (Weapon, 65)), Option(Lang.T("Muy lejos"), "", (Weapon, 80))) { Value = () => Weapon.Display },
         ];
     }
 
@@ -686,23 +687,23 @@ public sealed class AudioToolModule : FieldsToolModule
     public AudioToolModule(ToolsViewModel page, AudioModule module)
         : base(page, module, "sonido")
     {
-        Volume = Add("volume", "Volumen general", "El mismo del menú del juego.", 0.05, Percent);
-        Music = Add("snd_musicvolume", "Música", "La música del juego.", 0.05, Percent);
-        VoiceOn = Add("voice_enable", "Chat de voz", "Oír y hablar con otros jugadores.");
-        Voice = Add("voice_scale", "Volumen de voz", "Qué tan fuerte oyes a los demás.", 0.05, Percent);
+        Volume = Add("volume", Lang.T("Volumen general"), Lang.T("El mismo del menú del juego."), 0.05, Percent);
+        Music = Add("snd_musicvolume", Lang.T("Música"), Lang.T("La música del juego."), 0.05, Percent);
+        VoiceOn = Add("voice_enable", Lang.T("Chat de voz"), Lang.T("Oír y hablar con otros jugadores."));
+        Voice = Add("voice_scale", Lang.T("Volumen de voz"), Lang.T("Qué tan fuerte oyes a los demás."), 0.05, Percent);
         Questions =
         [
-            new("¿Qué quieres oír más?", Option("Como viene", "", (Music, 1), (Voice, 0.7)), Option("Los pasos y ruidos", "Baja la música", (Music, 0.2), (Voice, 0.7)),
-                Option("A mi equipo", "Sube las voces", (Music, 0.4), (Voice, 1)))
+            new(Lang.T("¿Qué quieres oír más?"), Option(Lang.T("Como viene"), "", (Music, 1), (Voice, 0.7)), Option(Lang.T("Los pasos y ruidos"), Lang.T("Baja la música"), (Music, 0.2), (Voice, 0.7)),
+                Option(Lang.T("A mi equipo"), Lang.T("Sube las voces"), (Music, 0.4), (Voice, 1)))
             {
-                Value = () => $"música {Music.Display}, voces {Voice.Display}",
+                Value = () => Lang.F($"música {Music.Display}, voces {Voice.Display}"),
             },
-            new("¿Qué tan fuerte suena el juego?") { Slider = new EasySlider(Volume, "Bajito", "A tope", 0, 1) },
-            new("¿Quieres oír hablar a los demás?", Option("Sí", "", (VoiceOn, 1)), Option("No", "Quita el chat de voz", (VoiceOn, 0))),
+            new(Lang.T("¿Qué tan fuerte suena el juego?")) { Slider = new EasySlider(Volume, Lang.T("Bajito"), Lang.T("A tope"), 0, 1) },
+            new(Lang.T("¿Quieres oír hablar a los demás?"), Option(Lang.T("Sí"), "", (VoiceOn, 1)), Option(Lang.T("No"), Lang.T("Quita el chat de voz"), (VoiceOn, 0))),
         ];
     }
 
-    public override string PreviewNote => "Esto se nota al jugar";
+    public override string PreviewNote => Lang.T("Esto se nota al jugar");
     public SettingField Volume { get; }
     public SettingField Music { get; }
     public SettingField VoiceOn { get; }
@@ -727,18 +728,18 @@ public sealed partial class ControlsToolModule : FieldsToolModule
     public ControlsToolModule(ToolsViewModel page, ControlsModule module)
         : base(page, module, "raton")
     {
-        RawInput = Add("m_rawinput", "Ratón sin aceleración", "Se mueve igual siempre, sin ayuda de Windows.");
-        Sensitivity = Add("sensitivity", "Sensibilidad", "La misma del menú del juego.", 0.05, v => CfgSyntax.FormatNumber(v, 2));
+        RawInput = Add("m_rawinput", Lang.T("Ratón sin aceleración"), Lang.T("Se mueve igual siempre, sin ayuda de Windows."));
+        Sensitivity = Add("sensitivity", Lang.T("Sensibilidad"), Lang.T("La misma del menú del juego."), 0.05, v => CfgSyntax.FormatNumber(v, 2));
         Questions =
         [
-            new("¿Qué tan rápido giras?") { Slider = new EasySlider(Sensitivity, "Más lento", "Más rápido", 0.5, 8), Help = "El juego viene en 3." },
-            new("¿Ignorar los ajustes de ratón de Windows?", Option("No", "", (RawInput, 0)), Option("Sí", "Se mueve siempre igual", (RawInput, 1))),
+            new(Lang.T("¿Qué tan rápido giras?")) { Slider = new EasySlider(Sensitivity, Lang.T("Más lento"), Lang.T("Más rápido"), 0.5, 8), Help = Lang.T("El juego viene en 3.") },
+            new(Lang.T("¿Ignorar los ajustes de ratón de Windows?"), Option(Lang.T("No"), "", (RawInput, 0)), Option(Lang.T("Sí"), Lang.T("Se mueve siempre igual"), (RawInput, 1))),
         ];
     }
 
     public SettingField RawInput { get; }
     public SettingField Sensitivity { get; }
-    public override string PreviewNote => "Así de rápido giras";
+    public override string PreviewNote => Lang.T("Así de rápido giras");
 
     /// <summary>How fast the preview looks around (as the game brings it: 1).</summary>
     public double Turning => Math.Min(3, Sensitivity.Value / 3);
@@ -755,7 +756,7 @@ public sealed partial class ControlsToolModule : FieldsToolModule
     {
         ArgumentNullException.ThrowIfNull(snapshot);
         var keys = ControlsModule.MovementKeys(snapshot.Document);
-        KeysText = string.Join(" · ", ControlsModule.Directions.Select(d => SourceKeys.Display(keys[d.Alias])));
+        KeysText = string.Join(" · ", ControlsModule.Directions.Select(d => Lang.T(SourceKeys.Display(keys[d.Alias]))));
         base.Load(snapshot);
     }
 
@@ -784,22 +785,22 @@ public sealed partial class InfectedVisionToolModule : ToolModuleViewModel
     private static readonly InfectedEyes Eyes = new();
 
     public InfectedVisionToolModule(ToolsViewModel page)
-        : base(page, "Sin filtro naranja", "filtro")
+        : base(page, Lang.T("Sin filtro naranja"), "filtro")
     {
         Questions =
         [
-            new("¿Cómo quieres ver cuando eres infectado?",
-                new EasyOption("Como viene", "Todo se pone naranja", () => HasFilter, () => _ = Restore()),
-                new EasyOption("Sin filtro", "Los colores normales del mapa", () => !HasFilter, () => _ = RemoveFilter()))
+            new(Lang.T("¿Cómo quieres ver cuando eres infectado?"),
+                new EasyOption(Lang.T("Como viene"), Lang.T("Todo se pone naranja"), () => HasFilter, () => _ = Restore()),
+                new EasyOption(Lang.T("Sin filtro"), Lang.T("Los colores normales del mapa"), () => !HasFilter, () => _ = RemoveFilter()))
             {
-                Help = "Solo cambia lo que ves tú. Se aplica al momento y se puede deshacer.",
+                Help = Lang.T("Solo cambia lo que ves tú. Se aplica al momento y se puede deshacer."),
             },
         ];
     }
 
     public override string Id => "vision";
-    public override string Summary => "Juega como infectado con los colores normales del mapa.";
-    public override string PreviewNote => "Así ves siendo infectado";
+    public override string Summary => Lang.T("Juega como infectado con los colores normales del mapa.");
+    public override string PreviewNote => Lang.T("Así ves siendo infectado");
     public override ISceneGuest? Guest => HasFilter ? Eyes : null;
 
     public ObservableCollection<VisionFileRow> Files { get; } = [];
@@ -838,17 +839,17 @@ public sealed partial class InfectedVisionToolModule : ToolModuleViewModel
         Files.Clear();
         foreach (var t in status.Tables)
         {
-            Files.Add(new VisionFileRow(t.Name, t.Present ? "Original" : t.RenamedPath is { } r ? $"Apartado: {System.IO.Path.GetFileName(r)}" : "No existe"));
+            Files.Add(new VisionFileRow(t.Name, t.Present ? Lang.T("Original") : t.RenamedPath is { } r ? Lang.F($"Apartado: {System.IO.Path.GetFileName(r)}") : Lang.T("No existe")));
         }
 
         (StateText, Tone, Detail) = status.State switch
         {
-            InfectedVisionState.Original => ("Como viene", ToolTone.Dim, "El juego pinta todo de naranja cuando eres infectado."),
-            InfectedVisionState.FilterRemoved => ("Quitado", ToolTone.Ok, "Ves los colores normales del mapa."),
-            InfectedVisionState.Partial => ("A medias", ToolTone.Warn, "Quítalo otra vez o vuelve al original para arreglarlo."),
-            _ => ("No disponible", ToolTone.Warn, "Al juego le faltan estos archivos. Verifícalo en Steam."),
+            InfectedVisionState.Original => (Lang.T("Como viene"), ToolTone.Dim, Lang.T("El juego pinta todo de naranja cuando eres infectado.")),
+            InfectedVisionState.FilterRemoved => (Lang.T("Quitado"), ToolTone.Ok, Lang.T("Ves los colores normales del mapa.")),
+            InfectedVisionState.Partial => (Lang.T("A medias"), ToolTone.Warn, Lang.T("Quítalo otra vez o vuelve al original para arreglarlo.")),
+            _ => (Lang.T("No disponible"), ToolTone.Warn, Lang.T("Al juego le faltan estos archivos. Verifícalo en Steam.")),
         };
-        ModsNote = status.ModsOverriding.Count > 0 ? "Uno de tus mods también cambia estos colores, y manda el mod." : string.Empty;
+        ModsNote = status.ModsOverriding.Count > 0 ? Lang.T("Uno de tus mods también cambia estos colores, y manda el mod.") : string.Empty;
         SetOn(!HasFilter);
         RefreshQuestions();
     }

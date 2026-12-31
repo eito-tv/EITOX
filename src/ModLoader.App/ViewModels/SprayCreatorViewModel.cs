@@ -24,11 +24,11 @@ public sealed partial class SprayEntry(SprayFile file) : ObservableObject
     public SprayDraft? Draft { get; init; }
 
     public bool IsDraft => Draft is not null;
-    public string Name => IsDraft && File.Name.Length == 0 ? "Sin nombre" : File.Name;
+    public string Name => IsDraft && File.Name.Length == 0 ? Lang.T("Sin nombre") : File.Name;
     public bool IsOverLimit => File.Bytes > SprayBuilder.GameLimitBytes;
 
     [ObservableProperty]
-    private string _details = "Leyendo…";
+    private string _details = Lang.T("Leyendo…");
 
     [ObservableProperty]
     private BitmapSource? _thumbnail;
@@ -189,7 +189,10 @@ public sealed partial class LayerItem(LayerKind kind, string name, string glyph)
 }
 
 /// <summary>A frame of the «Agregar marco» panel, with its small preview.</summary>
-public sealed record FrameChoice(FrameStyle Style, BitmapSource Thumb);
+public sealed record FrameChoice(FrameStyle Style, BitmapSource Thumb)
+{
+    public string Name => Lang.T(Style.Name);
+}
 
 /// <summary>
 /// Unsaved work set aside when the user opens another spray: everything needed to bring it back exactly as it was.
@@ -265,12 +268,12 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
     public SprayCreatorViewModel(AppState state)
         : base(state)
     {
-        Slots.Add(new CanvasSlot("Lienzo"));
+        Slots.Add(new CanvasSlot(Lang.T("Lienzo")));
         _selectedSlot = Slots[0];
         _player.Tick += (_, _) => AdvancePreview();
     }
 
-    public override string Title => "Sprays";
+    public override string Title => Lang.T("Sprays");
     public override string Sprite => "menu/sprays";
     public override string Glyph => "\uE8B9"; // picture icon (Segoe Fluent / MDL2), written as an escape
     public override SectionLook Look => SectionLooks.Sprays;
@@ -375,9 +378,9 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
     /// <summary>Title of the «add» card: which picture is missing on this canvas.</summary>
     public string AddPromptTitle => Mode switch
     {
-        SprayMode.Lenticular => $"{SelectedSlot.Label}: añadir imagen",
-        SprayMode.Animated => $"{SelectedSlot.Label}: añadir imagen",
-        _ => "Añade tu imagen",
+        SprayMode.Lenticular => Lang.F($"{SelectedSlot.Label}: añadir imagen"),
+        SprayMode.Animated => Lang.F($"{SelectedSlot.Label}: añadir imagen"),
+        _ => Lang.T("Añade tu imagen"),
     };
 
     [ObservableProperty]
@@ -562,7 +565,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
 
     public bool CanEdit => HasImage && !IsReadOnly;
 
-    public string SaveButtonText => EditingName is not null && IsDirty ? "Guardar cambios" : "Solo guardar";
+    public string SaveButtonText => EditingName is not null && IsDirty ? Lang.T("Guardar cambios") : Lang.T("Solo guardar");
 
     private EditorState SaveState() => new(
         [.. Slots.Select(s => new SlotState(s.Original, s.Base, s.Edits, s.Working, s.Placement, s.Group))],
@@ -721,7 +724,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
     {
         IsReadOnly = false;
         IsImageSelected = true;
-        Status = "Ya puedes cambiarlo. Al terminar pulsa «Guardar cambios».";
+        Status = Lang.T("Ya puedes cambiarlo. Al terminar pulsa «Guardar cambios».");
     }
 
     /// <summary>«Nuevo spray»: a clean «Estático» canvas with no name, whatever kind was being made before.</summary>
@@ -731,7 +734,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         StartNewSpray(string.Empty, SprayMode.Static);
         IsOverLimit = false;
         ResultHint = string.Empty;
-        Status = "Spray nuevo: elige, arrastra o pega una imagen.";
+        Status = Lang.T("Spray nuevo: elige, arrastra o pega una imagen.");
     }
 
     /// <summary>Ctrl+V: a picture copied anywhere (or a copied image file) goes on the canvas without saving it first.</summary>
@@ -753,10 +756,10 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         catch (Exception ex) when (ex is ModLoaderException or FormatException or NotSupportedException or ArgumentException)
         {
             // Too big, or the copied data is not a picture WPF can decode: say so instead of failing silently (E-14).
-            var message = ex is ModLoaderException ? ex.Message : $"No se pudo pegar la imagen ({ex.Message}).";
+            var message = ex is ModLoaderException ? Lang.Show(ex.Message) : Lang.F($"No se pudo pegar la imagen ({ex.Message}).");
             Status = message;
             Context.Log.Error("sprays", "Pegar imagen", ex);
-            Dialogs.ShowError("Pegar imagen", message);
+            Dialogs.ShowError(Lang.T("Pegar imagen"), message);
             return Task.CompletedTask;
         }
         catch (Exception ex) when (ex is System.Runtime.InteropServices.ExternalException or InvalidOperationException)
@@ -764,7 +767,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
             // The clipboard is busy with another program: nothing to paste this time.
         }
 
-        Status = "No has copiado ninguna imagen.";
+        Status = Lang.T("No has copiado ninguna imagen.");
         return Task.CompletedTask;
     }
 
@@ -821,8 +824,8 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         AnyImage = Slots.Any(s => s.HasImage);
         OnPropertyChanged(nameof(CanChooseBackground));
         MissingText = Mode == SprayMode.Lenticular && AnyImage
-            ? !Slots[0].HasImage ? $"Falta «{Slots[0].Label}». Añádela para poder guardar."
-            : !Slots[^1].HasImage ? $"Falta «{Slots[^1].Label}». Añádela para poder guardar."
+            ? !Slots[0].HasImage ? Lang.F($"Falta «{Slots[0].Label}». Añádela para poder guardar.")
+            : !Slots[^1].HasImage ? Lang.F($"Falta «{Slots[^1].Label}». Añádela para poder guardar.")
             : string.Empty
             : string.Empty;
         OnPropertyChanged(nameof(CanAddSlot));
@@ -841,9 +844,9 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
     private string SlotLabel(int index) => Mode switch
     {
         SprayMode.Animated when HasTimeline => "GIF",
-        SprayMode.Animated => $"Cuadro {index + 1}",
-        SprayMode.Lenticular => index == 0 ? "Imagen 1 · de cerca" : index == Slots.Count - 1 ? $"Imagen {Slots.Count} · de lejos" : "Imagen 2 · media distancia",
-        _ => "Lienzo",
+        SprayMode.Animated => Lang.F($"Cuadro {index + 1}"),
+        SprayMode.Lenticular => index == 0 ? Lang.T("Imagen 1 · de cerca") : index == Slots.Count - 1 ? Lang.F($"Imagen {Slots.Count} · de lejos") : Lang.T("Imagen 2 · media distancia"),
+        _ => Lang.T("Lienzo"),
     };
 
     /// <summary>Starts or stops the 5 FPS animation preview and refreshes the lenticular close / far pair.</summary>
@@ -901,11 +904,11 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
     /// <summary>Quality in words from the resolution the spray gets against the detail its pictures have (0–1).</summary>
     public static string QualityLabel(double ratio) => ratio switch
     {
-        >= 0.95 => "Se verá perfecto.",
-        >= 0.7 => "Se verá muy bien.",
-        >= 0.45 => "Se verá bien.",
-        >= 0.25 => "Se verá un poco borroso.",
-        _ => "Se verá borroso. Prueba con menos imágenes.",
+        >= 0.95 => Lang.T("Se verá perfecto."),
+        >= 0.7 => Lang.T("Se verá muy bien."),
+        >= 0.45 => Lang.T("Se verá bien."),
+        >= 0.25 => Lang.T("Se verá un poco borroso."),
+        _ => Lang.T("Se verá borroso. Prueba con menos imágenes."),
     };
 
     /// <summary>Side at which every pixel of <paramref name="image"/> placed at <paramref name="placement"/> keeps its detail
@@ -933,7 +936,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         var ratio = Math.Min(1, size / (double)Math.Min(wanted, Mode == SprayMode.Lenticular ? SprayBuilder.LenticularSize : wanted));
         var kept = builtFrames ?? frames;
         IsLowQuality = ratio < 0.45;
-        QualityText = QualityLabel(ratio) + (Mode == SprayMode.Animated && kept < frames ? $" Caben {kept} de las {frames} imágenes." : string.Empty);
+        QualityText = QualityLabel(ratio) + (Mode == SprayMode.Animated && kept < frames ? Lang.F($" Caben {kept} de las {frames} imágenes.") : string.Empty);
     }
 
     /// <summary>Changing the kind of spray starts from clean canvases, so pictures of different kinds never mix.</summary>
@@ -949,9 +952,9 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         ResultHint = string.Empty;
         Status = newValue switch
         {
-            SprayMode.Animated => "Animado: suelta un GIF o pon varias imágenes.",
-            SprayMode.Lenticular => "Cerca y lejos: pon una imagen para cada distancia.",
-            _ => "Fijo: una sola imagen.",
+            SprayMode.Animated => Lang.T("Animado: suelta un GIF o pon varias imágenes."),
+            SprayMode.Lenticular => Lang.T("Cerca y lejos: pon una imagen para cada distancia."),
+            _ => Lang.T("Fijo: una sola imagen."),
         };
     }
 
@@ -1056,10 +1059,10 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
             _gifFramesInFile = loaded.TotalFrames;
             await SetTimelineAsync(loaded.Frames, thumbs, picked);
             ReleaseMemory();
-            var cut = loaded.TotalFrames > loaded.Frames.Count ? $" (el archivo tiene {loaded.TotalFrames}; se cargaron {loaded.Frames.Count})" : string.Empty;
+            var cut = loaded.TotalFrames > loaded.Frames.Count ? Lang.F($" (el archivo tiene {loaded.TotalFrames}; se cargaron {loaded.Frames.Count})") : string.Empty;
             Status = picked.Count < loaded.Frames.Count
-                ? $"Listo: elegimos {picked.Count} cuadros de {loaded.Frames.Count}{cut}. Abajo puedes cambiarlos."
-                : $"Listo: {loaded.Frames.Count} cuadros{cut}.";
+                ? Lang.F($"Listo: elegimos {picked.Count} cuadros de {loaded.Frames.Count}{cut}. Abajo puedes cambiarlos.")
+                : Lang.F($"Listo: {loaded.Frames.Count} cuadros{cut}.");
             return;
         }
 
@@ -1082,8 +1085,8 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         SelectedSlot = slot;
         SlotsChanged();
         Status = image.HasTransparency()
-            ? "Lista. Muévela o cambia su tamaño si quieres."
-            : "Lista. Muévela o cambia su tamaño si quieres.";
+            ? Lang.T("Lista. Muévela o cambia su tamaño si quieres.")
+            : Lang.T("Lista. Muévela o cambia su tamaño si quieres.");
     }
 
     /// <summary>Clears every canvas (and any GIF) for a new spray of <paramref name="mode"/>.</summary>
@@ -1104,7 +1107,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         _drafts[key] = new SprayDraft(key, SprayName, EditingName, Mode, SaveState(),
             _gif, [.. Timeline.Select(t => t.Thumb)], _gifFramesInFile, thumb, _buildVersion);
         UpdateDraftEntries();
-        Status = "Lo que no guardaste quedó como borrador en «Mis sprays».";
+        Status = Lang.T("Lo que no guardaste quedó como borrador en «Mis sprays».");
     }
 
     /// <summary>Drafts are listed first in «Mis sprays», with a pencil.</summary>
@@ -1122,7 +1125,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
             {
                 Draft = draft,
                 Thumbnail = draft.Thumbnail,
-                Details = draft.EditingName is { } of ? $"Cambios sin guardar de «{of}»" : "Spray nuevo sin guardar",
+                Details = draft.EditingName is { } of ? Lang.F($"Cambios sin guardar de «{of}»") : Lang.T("Spray nuevo sin guardar"),
             });
         }
     }
@@ -1155,7 +1158,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
             ClearHistory();
             UpdateDraftEntries();
             SelectWithoutLoading(null);
-            Status = "Borrador recuperado.";
+            Status = Lang.T("Borrador recuperado.");
         }
         finally
         {
@@ -1174,7 +1177,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         }
         else
         {
-            Status = "Ahora no usas ninguno de la lista.";
+            Status = Lang.T("Ahora no usas ninguno de la lista.");
         }
     }
 
@@ -1359,7 +1362,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
             frame.Silent = false;
             if (ticked.Count == 0)
             {
-                Status = "Deja al menos un cuadro marcado.";
+                Status = Lang.T("Deja al menos un cuadro marcado.");
             }
 
             return;
@@ -1398,9 +1401,8 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         TimelineStart = _checked.Count > 0 ? _checked[0] : 0;
         TimelineEnd = _checked.Count > 0 ? _checked[^1] : 0;
         var used = _checked.Count;
-        TimelineText = string.Format(CultureInfo.CurrentCulture, "{0} cuadros de {1} · dura {2:0.0} s{3}",
-            used, _gif.Count, used / (double)SprayBuilder.AnimationFps,
-            _gifFramesInFile > _gif.Count ? $" · el archivo tiene {_gifFramesInFile}" : string.Empty);
+        TimelineText = Lang.F($"{used} cuadros de {_gif.Count} · dura {used / (double)SprayBuilder.AnimationFps:0.0} s")
+            + (_gifFramesInFile > _gif.Count ? Lang.F($" · el archivo tiene {_gifFramesInFile}") : string.Empty);
     }
 
     /// <summary>Handles fire on every pixel of a drag: the range is applied once it has been still for a moment.</summary>
@@ -1532,12 +1534,12 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
 
         if (BackgroundRemover.EstimateBackground(targets[0].Base!) is null)
         {
-            Status = "No tiene fondo que quitar.";
+            Status = Lang.T("No tiene fondo que quitar.");
             return;
         }
 
         _segmenter = await EnsureSegmenterAsync();
-        Status = "Quitando el fondo…";
+        Status = Lang.T("Quitando el fondo…");
         Remember();
 
         if (IsGifSlot(targets[0]))
@@ -1549,7 +1551,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
             }
 
             await ApplyRangeAsync(fit: true);
-            Status = "Fondo quitado. «Deshacer» lo devuelve.";
+            Status = Lang.T("Fondo quitado. «Deshacer» lo devuelve.");
             return;
         }
 
@@ -1562,12 +1564,12 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
             // leaves the picture as it was.
             _undo.Pop();
             UpdateHistory();
-            Status = "No pudimos quitar el fondo sin dañar la imagen. Prueba con una de fondo liso.";
+            Status = Lang.T("No pudimos quitar el fondo sin dañar la imagen. Prueba con una de fondo liso.");
             return;
         }
 
         ApplyWorking(targets, result, fit: true);
-        Status = "Fondo quitado. «Deshacer» lo devuelve.";
+        Status = Lang.T("Fondo quitado. «Deshacer» lo devuelve.");
     });
 
     // ---------- Subject segmentation (local neural network) ----------
@@ -1639,7 +1641,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         {
             _undo.Pop(); // nothing changed after all
             UpdateHistory();
-            Status = "No sobra nada que recortar.";
+            Status = Lang.T("No sobra nada que recortar.");
             return Task.CompletedTask;
         }
 
@@ -1701,7 +1703,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
             BackgroundChanged(rebuild: false);
             ActiveLayer = LayerKind.Image;
             OverlaysChanged(rebuild: false);
-            Status = "Lienzo vacío.";
+            Status = Lang.T("Lienzo vacío.");
         }
 
         SlotsChanged();
@@ -1734,26 +1736,26 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
             : Fit(SelectedSlot.Working!);
         if (r == SelectedSlot.Placement)
         {
-            Status = "Ya está ajustada.";
+            Status = Lang.T("Ya está ajustada.");
             return;
         }
 
         Remember();
         PlaceImage(r);
-        Status = "Imagen ajustada.";
+        Status = Lang.T("Imagen ajustada.");
     }
 
     /// <summary>«Rotar»: a quarter turn to the right; the picture is fitted again (its proportions change).</summary>
     [RelayCommand]
-    private Task Rotate() => ChangeEditsAsync(e => e.RotatedRight(), refit: true, "Imagen girada.");
+    private Task Rotate() => ChangeEditsAsync(e => e.RotatedRight(), refit: true, Lang.T("Imagen girada."));
 
     /// <summary>«Voltear»: mirror image, left to right.</summary>
     [RelayCommand]
-    private Task Mirror() => ChangeEditsAsync(e => e.Mirrored(), refit: false, "Imagen volteada.");
+    private Task Mirror() => ChangeEditsAsync(e => e.Mirrored(), refit: false, Lang.T("Imagen volteada."));
 
     /// <summary>«Restablecer ajustes»: light, colour and sharpness back to neutral (turns, mirror and text stay).</summary>
     [RelayCommand]
-    private Task ResetAdjustments() => ChangeEditsAsync(e => e.WithoutColor(), refit: false, "Ajustes restablecidos.");
+    private Task ResetAdjustments() => ChangeEditsAsync(e => e.WithoutColor(), refit: false, Lang.T("Ajustes restablecidos."));
 
     /// <summary>
     /// «Texto»: adds a text layer (white letters with a dark outline) across the lower part of the canvas. With a text
@@ -1771,11 +1773,11 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         {
             ActiveLayer = LayerKind.Text;
             IsImageSelected = true;
-            Status = "Texto seleccionado: cámbialo en el panel «Texto».";
+            Status = Lang.T("Texto seleccionado: cámbialo en el panel «Texto».");
             return;
         }
 
-        var text = CleanText(Dialogs.Prompt("Añadir texto", "¿Qué quieres que diga?", "Tu texto"));
+        var text = CleanText(Dialogs.Prompt(Lang.T("Añadir texto"), Lang.T("¿Qué quieres que diga?"), Lang.T("Tu texto")));
         if (text.Length == 0)
         {
             return;
@@ -1795,7 +1797,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         ActiveLayer = LayerKind.Text;
         IsImageSelected = true;
         OverlaysChanged();
-        Status = "Texto puesto. Arrástralo para moverlo; con las esquinas cambias su tamaño.";
+        Status = Lang.T("Texto puesto. Arrástralo para moverlo; con las esquinas cambias su tamaño.");
     }
 
     private const string DefaultTextColor = "#FFFFFF";
@@ -1809,9 +1811,9 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
     /// <summary>Colours offered for the text; «Otro» takes any #RRGGBB.</summary>
     public IReadOnlyList<TextColorChoice> TextColors { get; } =
     [
-        new("Blanco", "#FFFFFF"), new("Negro", "#141418"), new("Rojo", "#EB1E28"), new("Amarillo", "#FADC14"),
-        new("Rosa", "#F53CA0"), new("Azul", "#1E50F0"), new("Verde", "#28D246"), new("Cian", "#14DCEB"),
-        new("Morado", "#8C32E6"), new("Naranja", "#FF8C14"),
+        new(Lang.T("Blanco"), "#FFFFFF"), new(Lang.T("Negro"), "#141418"), new(Lang.T("Rojo"), "#EB1E28"), new(Lang.T("Amarillo"), "#FADC14"),
+        new(Lang.T("Rosa"), "#F53CA0"), new(Lang.T("Azul"), "#1E50F0"), new(Lang.T("Verde"), "#28D246"), new(Lang.T("Cian"), "#14DCEB"),
+        new(Lang.T("Morado"), "#8C32E6"), new(Lang.T("Naranja"), "#FF8C14"),
     ];
 
     /// <summary>The «Texto» panel shows while the text layer is selected.</summary>
@@ -1865,7 +1867,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
             return;
         }
 
-        RedrawText(text, _textLayer.Color, "Texto cambiado.");
+        RedrawText(text, _textLayer.Color, Lang.T("Texto cambiado."));
     }
 
     [RelayCommand]
@@ -1873,7 +1875,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
     {
         if (choice is not null && _textLayer is not null)
         {
-            RedrawText(_textLayer.Text, choice.Hex, $"Texto en {choice.Name.ToLowerInvariant()}.");
+            RedrawText(_textLayer.Text, choice.Hex, Lang.F($"Texto en {choice.Name.ToLowerInvariant()}."));
         }
     }
 
@@ -1889,11 +1891,11 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
 
         if (_textLayer is null || !TextStamp.TryParseColor(hex, out _))
         {
-            Status = "Escribe el color como #RRGGBB, por ejemplo #FF8800.";
+            Status = Lang.T("Escribe el color como #RRGGBB, por ejemplo #FF8800.");
             return;
         }
 
-        RedrawText(_textLayer.Text, hex.ToUpperInvariant(), "Color del texto cambiado.");
+        RedrawText(_textLayer.Text, hex.ToUpperInvariant(), Lang.T("Color del texto cambiado."));
     }
 
     /// <summary>− / + of the panel: the text 10 % smaller or larger, around its centre.</summary>
@@ -1955,7 +1957,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         ActiveLayer = LayerKind.Frame;
         IsImageSelected = true;
         OverlaysChanged();
-        Status = $"Marco «{choice.Style.Name}» puesto.";
+        Status = Lang.F($"Marco «{choice.Style.Name}» puesto.");
     }
 
     // ---------- Layers ----------
@@ -2062,7 +2064,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         var overlays = new List<LayerItem>();
         if (_textLayer is { } text)
         {
-            overlays.Add(new LayerItem(LayerKind.Text, $"Texto «{text.Text}»", "\uE8D2")
+            overlays.Add(new LayerItem(LayerKind.Text, Lang.F($"Texto «{text.Text}»"), "\uE8D2")
             {
                 IsVisible = text.Visible, CanMoveUp = both && !_textOnTop, CanMoveDown = both && _textOnTop,
             });
@@ -2070,7 +2072,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
 
         if (_frameLayer is { } frame)
         {
-            var row = new LayerItem(LayerKind.Frame, $"Marco · {SprayFrames.Find(frame.FrameId)?.Name ?? "marco"}", "\uE7FB")
+            var row = new LayerItem(LayerKind.Frame, Lang.F($"Marco · {Lang.Show(SprayFrames.Find(frame.FrameId)?.Name) ?? Lang.T("marco")}"), "\uE7FB")
             {
                 IsVisible = frame.Visible, CanMoveUp = both && _textOnTop, CanMoveDown = both && !_textOnTop,
             };
@@ -2085,7 +2087,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         }
 
         var rows = overlays;
-        rows.Add(new LayerItem(LayerKind.Image, HasTimeline ? "Imagen (GIF)" : "Imagen", "\uEB9F"));
+        rows.Add(new LayerItem(LayerKind.Image, HasTimeline ? Lang.T("Imagen (GIF)") : Lang.T("Imagen"), "\uEB9F"));
         Layers.Clear();
         foreach (var row in rows)
         {
@@ -2134,7 +2136,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
 
         ActiveLayer = LayerKind.Image;
         OverlaysChanged();
-        Status = kind == LayerKind.Frame ? "Marco quitado." : "Texto quitado.";
+        Status = kind == LayerKind.Frame ? Lang.T("Marco quitado.") : Lang.T("Texto quitado.");
     }
 
     /// <summary>✎ of the text row: selects the text, whose panel edits it.</summary>
@@ -2167,7 +2169,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         }
 
         OverlaysChanged();
-        Status = changed.Visible ? $"{item.Name} visible." : $"{item.Name} oculto: no se guarda mientras no se vea.";
+        Status = changed.Visible ? Lang.F($"{item.Name} visible.") : Lang.F($"{item.Name} oculto: no se guarda mientras no se vea.");
     }
 
     /// <summary>↑ / ↓ of a row: the text over or under the frame.</summary>
@@ -2193,7 +2195,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         Remember();
         _textOnTop = textOnTop;
         OverlaysChanged();
-        Status = _textOnTop ? "El texto va encima del marco." : "El texto va debajo del marco.";
+        Status = _textOnTop ? Lang.T("El texto va encima del marco.") : Lang.T("El texto va debajo del marco.");
     }
 
     /// <summary>The «Texto» panel follows the text layer (and the selection).</summary>
@@ -2217,9 +2219,9 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
             return;
         }
 
-        if (!Dialogs.Confirm("Empezar de nuevo",
-            "Se quita todo lo que le hiciste y queda la imagen original.\n\nSi te arrepientes, pulsa «Deshacer» (Ctrl+Z).",
-            danger: true, confirmText: "Empezar de nuevo"))
+        if (!Dialogs.Confirm(Lang.T("Empezar de nuevo"),
+            Lang.T("Se quita todo lo que le hiciste y queda la imagen original.\n\nSi te arrepientes, pulsa «Deshacer» (Ctrl+Z)."),
+            danger: true, confirmText: Lang.T("Empezar de nuevo")))
         {
             return;
         }
@@ -2252,7 +2254,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
             SlotsChanged();
         }
 
-        Status = "De nuevo con la imagen original.";
+        Status = Lang.T("De nuevo con la imagen original.");
     }
 
     // ---------- Selection rectangle (the active layer) ----------
@@ -2594,10 +2596,10 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
     /// <summary>Colours of «Elegir color» (any other one via the colour strip or #RRGGBB).</summary>
     public IReadOnlyList<TextColorChoice> BackgroundColors { get; } =
     [
-        new("Rosa", "#F53CA0"), new("Rosa pastel", "#FFB6D9"), new("Rojo", "#E01E2B"), new("Naranja", "#FF8C14"),
-        new("Amarillo", "#FADC14"), new("Verde", "#28C850"), new("Menta", "#8FF0C8"), new("Cian", "#14D2EB"),
-        new("Azul", "#1E50F0"), new("Azul cielo", "#9CCBFF"), new("Morado", "#8C32E6"), new("Lila", "#C9A8FF"),
-        new("Gris", "#808080"), new("Marrón", "#7A4A28"),
+        new(Lang.T("Rosa"), "#F53CA0"), new(Lang.T("Rosa pastel"), "#FFB6D9"), new(Lang.T("Rojo"), "#E01E2B"), new(Lang.T("Naranja"), "#FF8C14"),
+        new(Lang.T("Amarillo"), "#FADC14"), new(Lang.T("Verde"), "#28C850"), new(Lang.T("Menta"), "#8FF0C8"), new(Lang.T("Cian"), "#14D2EB"),
+        new(Lang.T("Azul"), "#1E50F0"), new(Lang.T("Azul cielo"), "#9CCBFF"), new(Lang.T("Morado"), "#8C32E6"), new(Lang.T("Lila"), "#C9A8FF"),
+        new(Lang.T("Gris"), "#808080"), new(Lang.T("Marrón"), "#7A4A28"),
     ];
 
     /// <summary>
@@ -2643,7 +2645,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         }
 
         BackgroundChanged();
-        Status = wanted is null ? "Fondo transparente." : $"Fondo {(IsBackgroundWhite ? "blanco" : IsBackgroundBlack ? "negro" : "de color " + wanted)}.";
+        Status = wanted is null ? Lang.T("Fondo transparente.") : Lang.F($"Fondo {(IsBackgroundWhite ? Lang.T("blanco") : IsBackgroundBlack ? Lang.T("negro") : Lang.T("de color ") + wanted)}.");
     }
 
     [RelayCommand]
@@ -2660,7 +2662,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
     {
         if (NormalizeHex(CustomBackgroundText) is not { } hex)
         {
-            Status = "Escribe el color como #RRGGBB, por ejemplo #FF66AA.";
+            Status = Lang.T("Escribe el color como #RRGGBB, por ejemplo #FF66AA.");
             return;
         }
 
@@ -2805,7 +2807,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
             }
         }
 
-        var missing = input.Mode == SprayMode.Animated && sources.Count < 2 ? "Añade al menos dos imágenes para que se mueva." : null;
+        var missing = input.Mode == SprayMode.Animated && sources.Count < 2 ? Lang.T("Añade al menos dos imágenes para que se mueva.") : null;
         return new BuildOutput(spray, empty, results, input.Mode == SprayMode.Animated ? decoded : [], missing, sources.Count, detail);
     }
 
@@ -2884,7 +2886,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         }
         catch (ModLoaderException ex) when (version == _buildVersion)
         {
-            ResultHint = ex.Message;
+            ResultHint = Lang.Show(ex.Message);
         }
         finally
         {
@@ -2900,10 +2902,10 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         var spray = output.Spray;
         var info = spray.Info;
         IsOverLimit = spray.Vtf.Length > SprayBuilder.SafeLimitBytes;
-        ResultHint = output.Empty ? "Está vacío: mueve la imagen dentro del cuadro."
-            : IsOverLimit ? "Es demasiado grande: el juego podría no mostrarlo."
-            : output.Missing ?? string.Join(" ", spray.Warnings);
-        ReadyText = output.Empty || IsOverLimit || MissingText.Length > 0 ? string.Empty : "Listo para el juego";
+        ResultHint = output.Empty ? Lang.T("Está vacío: mueve la imagen dentro del cuadro.")
+            : IsOverLimit ? Lang.T("Es demasiado grande: el juego podría no mostrarlo.")
+            : output.Missing ?? string.Join(" ", spray.Warnings.Select(Lang.Show));
+        ReadyText = output.Empty || IsOverLimit || MissingText.Length > 0 ? string.Empty : Lang.T("Listo para el juego");
         for (var i = 0; i < Slots.Count && i < output.Results.Count; i++)
         {
             Slots[i].Result = output.Results[i]?.Image;
@@ -2966,13 +2968,13 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
 
         if (MissingText.Length > 0)
         {
-            Dialogs.Info("Sprays", MissingText);
+            Dialogs.Info(Lang.T("Sprays"), MissingText);
             return;
         }
 
         if (State.GameRunning)
         {
-            Dialogs.Info("Sprays", "Cierra el juego para poder guardar sprays.");
+            Dialogs.Info(Lang.T("Sprays"), Lang.T("Cierra el juego para poder guardar sprays."));
             return;
         }
 
@@ -3004,12 +3006,12 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
 
         if (output.Empty)
         {
-            Dialogs.ShowError("Sprays", "Está vacío: mueve la imagen dentro del cuadro antes de guardar.");
+            Dialogs.ShowError(Lang.T("Sprays"), Lang.T("Está vacío: mueve la imagen dentro del cuadro antes de guardar."));
             return;
         }
 
         if (spray.Vtf.Length > SprayBuilder.SafeLimitBytes
-            && !Dialogs.Confirm("Es demasiado grande", "Puede que el juego no lo muestre. Prueba con menos imágenes.", confirmText: "Guardar igual"))
+            && !Dialogs.Confirm(Lang.T("Es demasiado grande"), Lang.T("Puede que el juego no lo muestre. Prueba con menos imágenes."), confirmText: Lang.T("Guardar igual")))
         {
             return;
         }
@@ -3021,7 +3023,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
             var editingThis = string.Equals(editing, spray.Name, StringComparison.OrdinalIgnoreCase);
             if (gs.Sprays.IsOwned(spray.Name))
             {
-                if (!editingThis && !Dialogs.Confirm("Reemplazar spray", $"Ya tienes un spray «{spray.Name}». ¿Lo cambias por este? Antes se guarda una copia.", confirmText: "Reemplazar"))
+                if (!editingThis && !Dialogs.Confirm(Lang.T("Reemplazar spray"), Lang.F($"Ya tienes un spray «{spray.Name}». ¿Lo cambias por este? Antes se guarda una copia."), confirmText: Lang.T("Reemplazar")))
                 {
                     return;
                 }
@@ -3031,9 +3033,9 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
             else if (editingThis)
             {
                 // A spray of another tool opened from the list: the original goes to the trash (recoverable), never overwritten in place.
-                if (!Dialogs.Confirm("Reemplazar spray",
-                    $"«{spray.Name}» no lo hizo EITOX. El original se va a la papelera (lo recuperas en «Reparar») y se guarda este.",
-                    confirmText: "Reemplazar"))
+                if (!Dialogs.Confirm(Lang.T("Reemplazar spray"),
+                    Lang.F($"«{spray.Name}» no lo hizo EITOX. El original se va a la papelera (lo recuperas en «Reparar») y se guarda este."),
+                    confirmText: Lang.T("Reemplazar")))
                 {
                     return;
                 }
@@ -3042,7 +3044,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
             }
             else
             {
-                Dialogs.ShowError("Sprays", $"Ya hay un spray «{spray.Name}» que no hizo EITOX. Usa otro nombre.");
+                Dialogs.ShowError(Lang.T("Sprays"), Lang.F($"Ya hay un spray «{spray.Name}» que no hizo EITOX. Usa otro nombre."));
                 return;
             }
         }
@@ -3051,9 +3053,9 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         // tool asks first; its name may change on its own, as the game format takes no spaces or capitals.
         var renamedFrom = editing is { } old && !string.Equals(old, spray.Name, StringComparison.OrdinalIgnoreCase) && IsDirty ? old : null;
         if (renamedFrom is not null && gs.Sprays.Exists(renamedFrom) && !gs.Sprays.IsOwned(renamedFrom)
-            && !Dialogs.Confirm("Reemplazar spray",
-                $"«{renamedFrom}» no lo hizo EITOX. Este se guarda como «{spray.Name}» y el original se va a la papelera (lo recuperas en «Reparar»).",
-                confirmText: "Reemplazar"))
+            && !Dialogs.Confirm(Lang.T("Reemplazar spray"),
+                Lang.F($"«{renamedFrom}» no lo hizo EITOX. Este se guarda como «{spray.Name}» y el original se va a la papelera (lo recuperas en «Reparar»)."),
+                confirmText: Lang.T("Reemplazar")))
         {
             return;
         }
@@ -3113,17 +3115,17 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         await RefreshLibraryAsync(highlight: spray.Name);
         if (notEquipped is not null)
         {
-            Status = $"«{spray.Name}» guardado, pero aún no lo usas.";
+            Status = Lang.F($"«{spray.Name}» guardado, pero aún no lo usas.");
             Context.Log.Error("sprays", "Equipar al guardar", notEquipped);
-            Dialogs.ShowError("Sprays", $"«{spray.Name}» está guardado, pero no se pudo poner en el juego: {Describe(notEquipped)}{RollbackNote(notEquipped)}\n\nPrueba otra vez con «Usar en el juego».");
+            Dialogs.ShowError(Lang.T("Sprays"), Lang.F($"«{spray.Name}» está guardado, pero no se pudo poner en el juego: {Describe(notEquipped)}{RollbackNote(notEquipped)}\n\nPrueba otra vez con «Usar en el juego»."));
             return;
         }
 
         ResultSound = equipped ? UiSound.Spray : UiSound.Success;
-        Status = renamedFrom is not null ? $"«{renamedFrom}» ahora se llama «{spray.Name}» (el anterior está en la papelera).{(equipped ? " Es tu spray en el juego." : string.Empty)}"
-            : equip ? $"«{spray.Name}» listo: es tu spray en el juego."
-            : equipped ? $"«{spray.Name}» guardado. Es tu spray en el juego."
-            : $"«{spray.Name}» guardado. Pulsa «Usar en el juego» para llevarlo.";
+        Status = renamedFrom is not null ? Lang.F($"«{renamedFrom}» ahora se llama «{spray.Name}» (el anterior está en la papelera).{(equipped ? Lang.T(" Es tu spray en el juego.") : string.Empty)}")
+            : equip ? Lang.F($"«{spray.Name}» listo: es tu spray en el juego.")
+            : equipped ? Lang.F($"«{spray.Name}» guardado. Es tu spray en el juego.")
+            : Lang.F($"«{spray.Name}» guardado. Pulsa «Usar en el juego» para llevarlo.");
     }
 
     /// <summary>«Equipar en el juego»: makes the selected spray yours (<c>cl_logofile</c> in autoexec.cfg).</summary>
@@ -3142,19 +3144,19 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
             // Only in left4dead2\sprays: the game needs its own copy in materials/vgui/logos/custom first.
             if (State.GameRunning)
             {
-                Dialogs.Info("Sprays", "Cierra el juego para poder usar este spray.");
+                Dialogs.Info(Lang.T("Sprays"), Lang.T("Cierra el juego para poder usar este spray."));
                 return;
             }
 
             if (entry.IsOverLimit)
             {
-                Dialogs.ShowError("Sprays", "Pesa demasiado y el juego no lo mostraría. Ábrelo y guárdalo otra vez para que pese menos.");
+                Dialogs.ShowError(Lang.T("Sprays"), Lang.T("Pesa demasiado y el juego no lo mostraría. Ábrelo y guárdalo otra vez para que pese menos."));
                 return;
             }
 
-            if (!Dialogs.Confirm("Usar spray",
-                $"«{entry.Name}» hay que prepararlo para el juego. EITOX lo hace por ti.\n\nEl archivo original se guarda en la papelera de EITOX.",
-                confirmText: "Preparar y usar"))
+            if (!Dialogs.Confirm(Lang.T("Usar spray"),
+                Lang.F($"«{entry.Name}» hay que prepararlo para el juego. EITOX lo hace por ti.\n\nEl archivo original se guarda en la papelera de EITOX."),
+                confirmText: Lang.T("Preparar y usar")))
             {
                 return;
             }
@@ -3180,8 +3182,8 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         await RefreshLibraryAsync(highlight: name);
         ResultSound = UiSound.Spray;
         Status = State.GameRunning
-            ? $"«{entry.Name}» listo. Se verá la próxima vez que abras el juego."
-            : $"«{entry.Name}» listo: es tu spray en el juego.";
+            ? Lang.F($"«{entry.Name}» listo. Se verá la próxima vez que abras el juego.")
+            : Lang.F($"«{entry.Name}» listo: es tu spray en el juego.");
     });
 
     private bool CanEquip => SelectedEntry is { IsDraft: false };
@@ -3270,7 +3272,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         IsReadOnly = true;
         IsDirty = false;
         ClearHistory();
-        Status = $"«{entry.Name}» abierto. Pulsa «Cambiarlo» para editarlo.";
+        Status = Lang.F($"«{entry.Name}» abierto. Pulsa «Cambiarlo» para editarlo.");
     });
 
     [RelayCommand]
@@ -3286,19 +3288,19 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
             // A draft only lives in memory: discarding it needs no confirmation and touches no file.
             _drafts.Remove(draft.Key);
             UpdateDraftEntries();
-            Status = "Borrador descartado.";
+            Status = Lang.T("Borrador descartado.");
             return;
         }
 
         if (State.GameRunning)
         {
-            Dialogs.Info("Sprays", "Cierra el juego para poder borrar sprays.");
+            Dialogs.Info(Lang.T("Sprays"), Lang.T("Cierra el juego para poder borrar sprays."));
             return;
         }
 
-        if (!Dialogs.Confirm("Borrar spray",
-            $"«{entry.Name}» se va a la papelera de EITOX. Puedes recuperarlo en «Reparar».",
-            danger: true, confirmText: "Mover a la papelera"))
+        if (!Dialogs.Confirm(Lang.T("Borrar spray"),
+            Lang.F($"«{entry.Name}» se va a la papelera de EITOX. Puedes recuperarlo en «Reparar»."),
+            danger: true, confirmText: Lang.T("Mover a la papelera")))
         {
             return;
         }
@@ -3314,7 +3316,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
 
         await RefreshLibraryAsync();
         ResultSound = UiSound.Discard;
-        Status = $"«{entry.Name}» está en la papelera.";
+        Status = Lang.F($"«{entry.Name}» está en la papelera.");
     });
 
     /// <summary>«N archivos»: opens <c>left4dead2\sprays</c>.</summary>
@@ -3355,7 +3357,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         {
             Library.Clear();
             LibraryCount = string.Empty;
-            LibraryHint = "No se ha encontrado Left 4 Dead 2.";
+            LibraryHint = Lang.T("No se ha encontrado Left 4 Dead 2.");
             return;
         }
 
@@ -3369,7 +3371,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
 
         UpdateDraftEntries();
         LibraryCount = files.Count == 0 ? string.Empty : $"{files.Count}";
-        LibraryHint = files.Count == 0 ? "Aquí saldrán tus sprays." : string.Empty;
+        LibraryHint = files.Count == 0 ? Lang.T("Aquí saldrán tus sprays.") : string.Empty;
         var selected = keep is null ? null : Library.FirstOrDefault(e => !e.IsDraft && string.Equals(e.File.Name, keep, StringComparison.OrdinalIgnoreCase));
         SelectWithoutLoading(selected);
         if (highlight is not null && selected is not null)
@@ -3422,7 +3424,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         {
             var data = System.IO.File.ReadAllBytes(file.Path);
             var info = VtfFile.ReadInfo(data);
-            details = file.Bytes > SprayBuilder.GameLimitBytes ? "No se ve en el juego" : info.Frames > 1 ? "Animado" : SprayBuilder.ReadLenticularLevels(data) is not null ? "Cerca y lejos" : "Fijo";
+            details = file.Bytes > SprayBuilder.GameLimitBytes ? Lang.T("No se ve en el juego") : info.Frames > 1 ? Lang.T("Animado") : SprayBuilder.ReadLenticularLevels(data) is not null ? Lang.T("Cerca y lejos") : Lang.T("Fijo");
             try
             {
                 thumb = WicImageLoader.ToBitmap(ImageOps.Fit(VtfFile.ReadFirst(data), 112, 112, FitMode.Contain));
@@ -3434,7 +3436,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         }
         catch (Exception ex) when (ex is ModLoaderException or IOException or UnauthorizedAccessException)
         {
-            details = "Está dañado";
+            details = Lang.T("Está dañado");
         }
 
         lock (_thumbs)

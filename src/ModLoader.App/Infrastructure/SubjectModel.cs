@@ -38,11 +38,11 @@ public static class SubjectModel
                 return null;
             }
 
-            if (!dialogs.Confirm("Quitar el fondo con IA",
-                "Para recortar bien, hasta el pelo, EITOX usa una IA que trabaja en tu PC. " +
+            if (!dialogs.Confirm(Lang.T("Quitar el fondo con IA"),
+                Lang.T("Para recortar bien, hasta el pelo, EITOX usa una IA que trabaja en tu PC. " +
                 "Se descarga una sola vez (176 MB, de Hugging Face).\n\nTus imágenes no salen de tu PC. " +
-                "Si no la quieres, el fondo se quita por colores.",
-                confirmText: "Descargar (176 MB)"))
+                "Si no la quieres, el fondo se quita por colores."),
+                confirmText: Lang.T("Descargar (176 MB)")))
             {
                 s_declined = true;
                 return null;
@@ -53,19 +53,19 @@ public static class SubjectModel
             downloading(true);
             try
             {
-                status("Descargando la IA… 0 %");
-                var progress = new Progress<double>(p => status($"Descargando la IA… {p * 100:0} %"));
+                status(Lang.T("Descargando la IA… 0 %"));
+                var progress = new Progress<double>(p => status(Lang.F($"Descargando la IA… {p * 100:0} %")));
                 await SubjectSegmenter.DownloadAsync(paths, progress, cancel.Token);
             }
             catch (OperationCanceledException) when (cancel.IsCancellationRequested)
             {
-                status("Descarga cancelada. El fondo se quita por colores.");
+                status(Lang.T("Descarga cancelada. El fondo se quita por colores."));
                 return null;
             }
             catch (Exception ex) when (ex is System.Net.Http.HttpRequestException or IOException or UnauthorizedAccessException or TimeoutException or ModLoaderException)
             {
                 s_declined = true;
-                dialogs.Info("Quitar el fondo", $"No se pudo descargar la IA ({ex.Message}). Por ahora se quita por colores. Prueba otra vez al reiniciar EITOX.");
+                dialogs.Info(Lang.T("Quitar el fondo"), Lang.F($"No se pudo descargar la IA ({Lang.Show(ex.Message)}). Por ahora se quita por colores. Prueba otra vez al reiniciar EITOX."));
                 return null;
             }
             finally
@@ -77,13 +77,13 @@ public static class SubjectModel
 
         try
         {
-            status("Preparando la IA…");
+            status(Lang.T("Preparando la IA…"));
             s_segmenter = await Task.Run(() => SubjectSegmenter.Open(SubjectSegmenter.ModelPath(paths)));
         }
         catch (Exception ex) when (ex is Microsoft.ML.OnnxRuntime.OnnxRuntimeException or IOException or UnauthorizedAccessException or DllNotFoundException or ModLoaderException)
         {
             s_declined = true;
-            status($"La IA no arrancó ({ex.Message}). El fondo se quita por colores.");
+            status(Lang.F($"La IA no arrancó ({Lang.Show(ex.Message)}). El fondo se quita por colores."));
             return null;
         }
 

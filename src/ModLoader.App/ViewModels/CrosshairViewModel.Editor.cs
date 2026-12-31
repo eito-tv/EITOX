@@ -16,7 +16,7 @@ namespace ModLoader.App.ViewModels;
 /// <summary>A shape of «Formas».</summary>
 public sealed partial class CrosshairCard(CrosshairShape shape, BitmapSource thumb, Action<CrosshairShape> use) : ObservableObject
 {
-    public string Name => Shape.Name;
+    public string Name => Lang.T(Shape.Name);
     public CrosshairShape Shape { get; } = shape;
     public BitmapSource Thumb { get; } = thumb;
 
@@ -46,21 +46,21 @@ public sealed partial class CrosshairViewModel
 
     private static readonly (PieceKind Kind, string Name)[] Kinds =
     [
-        (PieceKind.Cross, "Cruz"), (PieceKind.Line, "Línea"), (PieceKind.Dot, "Punto"), (PieceKind.Circle, "Círculo"), (PieceKind.Square, "Cuadro"), (PieceKind.Arrow, "Flecha"),
-        (PieceKind.Heart, "Corazón"), (PieceKind.Star, "Estrella"),
+        (PieceKind.Cross, Lang.T("Cruz")), (PieceKind.Line, Lang.T("Línea")), (PieceKind.Dot, Lang.T("Punto")), (PieceKind.Circle, Lang.T("Círculo")), (PieceKind.Square, Lang.T("Cuadro")), (PieceKind.Arrow, Lang.T("Flecha")),
+        (PieceKind.Heart, Lang.T("Corazón")), (PieceKind.Star, Lang.T("Estrella")),
     ];
 
     private void SetUpEditor()
     {
-        _size = new Dial("Tamaño", CrosshairEditor.SmallestSize, CrosshairEditor.LargestSize, string.Empty, v => _editor.SetSize(v));
-        _thickness = new Dial("Grosor", 1, CrosshairEditor.ThickestLine, string.Empty, v => _editor.SetThickness(v));
-        _outline = new Dial("Borde negro", 0, CrosshairEditor.WidestOutline, string.Empty, _editor.SetOutline);
-        _opacity = new Dial("Intensidad", CrosshairEditor.FaintestOpacity, 100, " %", _editor.SetOpacity);
-        _pieceSize = new Dial("Tamaño", 2, CrosshairEditor.LargestSize, string.Empty, v => _editor.Change("size", p => p with { Size = v }));
-        _pieceThickness = new Dial("Grosor", 1, CrosshairEditor.ThickestLine, string.Empty, v => _editor.Change("thickness", p => p with { Thickness = v }));
-        _pieceGap = new Dial("Separación", 0, CrosshairEditor.WidestGap, string.Empty, v => _editor.Change("gap", p => p with { Gap = v }));
-        _pieceArms = new Dial("Líneas", 1, 4, string.Empty, v => _editor.Change("arms", p => p with { Arms = v }));
-        _pieceTurn = new Dial("Giro", -180, 180, "°", v => _editor.Change("turn", p => p with { Turn = v }));
+        _size = new Dial(Lang.T("Tamaño"), CrosshairEditor.SmallestSize, CrosshairEditor.LargestSize, string.Empty, v => _editor.SetSize(v));
+        _thickness = new Dial(Lang.T("Grosor"), 1, CrosshairEditor.ThickestLine, string.Empty, v => _editor.SetThickness(v));
+        _outline = new Dial(Lang.T("Borde negro"), 0, CrosshairEditor.WidestOutline, string.Empty, _editor.SetOutline);
+        _opacity = new Dial(Lang.T("Intensidad"), CrosshairEditor.FaintestOpacity, 100, " %", _editor.SetOpacity);
+        _pieceSize = new Dial(Lang.T("Tamaño"), 2, CrosshairEditor.LargestSize, string.Empty, v => _editor.Change("size", p => p with { Size = v }));
+        _pieceThickness = new Dial(Lang.T("Grosor"), 1, CrosshairEditor.ThickestLine, string.Empty, v => _editor.Change("thickness", p => p with { Thickness = v }));
+        _pieceGap = new Dial(Lang.T("Separación"), 0, CrosshairEditor.WidestGap, string.Empty, v => _editor.Change("gap", p => p with { Gap = v }));
+        _pieceArms = new Dial(Lang.T("Líneas"), 1, 4, string.Empty, v => _editor.Change("arms", p => p with { Arms = v }));
+        _pieceTurn = new Dial(Lang.T("Giro"), -180, 180, "°", v => _editor.Change("turn", p => p with { Turn = v }));
         Color = new ColorChoice(CrosshairLook.FirstColor, Swatch.Black, () =>
         {
             if (!_isShowing)
@@ -69,7 +69,7 @@ public sealed partial class CrosshairViewModel
             }
         });
         Cards = [.. CrosshairShape.All.Select(s => new CrosshairCard(s, ThumbOf(s.In(CrosshairLook.FirstColor), 52), Use))];
-        Additions = [.. Kinds.Select(k => new QuickTouch(k.Name, $"Agrega: {k.Name.ToLowerInvariant()}", ThumbOf([CrosshairPiece.New(k.Kind, CrosshairLook.FirstColor)], 40), () => _editor.Add(k.Kind)))];
+        Additions = [.. Kinds.Select(k => new QuickTouch(k.Name, Lang.F($"Agrega: {k.Name.ToLowerInvariant()}"), ThumbOf([CrosshairPiece.New(k.Kind, CrosshairLook.FirstColor)], 40), () => _editor.Add(k.Kind)))];
         _editor.Open(Start());
         _editor.Changed += (_, _) => Show();
         Show();
@@ -95,7 +95,7 @@ public sealed partial class CrosshairViewModel
 
     private bool IsOfAPiece => IsPieces && _editor.State.Selected is not null;
 
-    public string DialsTitle => IsOfAPiece ? NameOf(_editor.State.Selected!) : "Color y tamaño";
+    public string DialsTitle => IsOfAPiece ? NameOf(_editor.State.Selected!) : Lang.T("Color y tamaño");
     public bool HasSelection => IsOfAPiece;
     public bool CanAdd => !_editor.IsFull;
 
@@ -109,13 +109,13 @@ public sealed partial class CrosshairViewModel
 
     /// <summary>What the player should know of how it looks, at most one thing.</summary>
     public string? LookNote => IsLocked ? null
-        : _editor.State.Look.Pieces.Count == 0 ? "Tu mira está vacía: agrega una pieza o elige una forma."
-        : _editor.Size > 90 ? "Es muy grande: puede taparte a quien le apuntas."
-        : _editor.State.Look.Opacity < 40 ? "Casi no se ve: súbele la intensidad."
-        : _editor.Size < 5 ? "Es muy pequeña: quizá no la veas."
+        : _editor.State.Look.Pieces.Count == 0 ? Lang.T("Tu mira está vacía: agrega una pieza o elige una forma.")
+        : _editor.Size > 90 ? Lang.T("Es muy grande: puede taparte a quien le apuntas.")
+        : _editor.State.Look.Opacity < 40 ? Lang.T("Casi no se ve: súbele la intensidad.")
+        : _editor.Size < 5 ? Lang.T("Es muy pequeña: quizá no la veas.")
         : null;
 
-    private static string NameOf(CrosshairPiece piece) => piece.Kind is PieceKind.Picture ? "Imagen" : Kinds.First(k => k.Kind == piece.Kind).Name;
+    private static string NameOf(CrosshairPiece piece) => piece.Kind is PieceKind.Picture ? Lang.T("Imagen") : Kinds.First(k => k.Kind == piece.Kind).Name;
 
     private void Show()
     {
@@ -349,7 +349,7 @@ public sealed partial class CrosshairViewModel
     private void Use(CrosshairShape shape)
     {
         _editor.Use(shape);
-        StartOver(shape.Name);
+        StartOver(Lang.T(shape.Name));
     }
 
     /// <summary>With another shape or picture it is another crosshair: the one that was saved stays in the list as it was.</summary>
@@ -423,7 +423,7 @@ public sealed partial class CrosshairViewModel
         Put(frames[frames.Count / 2]);
         if (frames.Count > 1)
         {
-            Status = "La mira no se mueve: usamos un cuadro de tu animación.";
+            Status = Lang.T("La mira no se mueve: usamos un cuadro de tu animación.");
         }
     });
 
@@ -435,7 +435,7 @@ public sealed partial class CrosshairViewModel
         {
             if (_editor.IsFull)
             {
-                Status = $"Caben {CrosshairLook.MostPieces} piezas: quita una para agregar otra.";
+                Status = Lang.F($"Caben {CrosshairLook.MostPieces} piezas: quita una para agregar otra.");
                 return;
             }
 
@@ -444,13 +444,13 @@ public sealed partial class CrosshairViewModel
         else
         {
             _editor.Use(NewPictureFile(), picture);
-            StartOver("Mi imagen");
+            StartOver(Lang.T("Mi imagen"));
             Tab = CrosshairTab.Picture;
         }
 
         if (!HasTransparency(picture))
         {
-            Status = "Tu imagen tiene fondo: con «Sin fondo» queda solo la figura.";
+            Status = Lang.T("Tu imagen tiene fondo: con «Sin fondo» queda solo la figura.");
         }
     }
 
@@ -481,7 +481,7 @@ public sealed partial class CrosshairViewModel
         catch (Exception ex) when (ex is ModLoaderException or FormatException or NotSupportedException or ArgumentException)
         {
             Context.Log.Error("mira", "Pegar imagen", ex);
-            Dialogs.ShowError("Pegar imagen", ex is ModLoaderException ? ex.Message : $"No se pudo pegar la imagen ({ex.Message}).");
+            Dialogs.ShowError(Lang.T("Pegar imagen"), ex is ModLoaderException ? Lang.Show(ex.Message) : Lang.F($"No se pudo pegar la imagen ({ex.Message})."));
             return;
         }
         catch (Exception ex) when (ex is System.Runtime.InteropServices.ExternalException or InvalidOperationException)
@@ -489,7 +489,7 @@ public sealed partial class CrosshairViewModel
             // The clipboard is busy with another program: nothing to paste this time.
         }
 
-        Status = "No has copiado ninguna imagen.";
+        Status = Lang.T("No has copiado ninguna imagen.");
     }
 
     /// <summary>The model is being downloaded: the window shows «Cancelar».</summary>
@@ -511,12 +511,12 @@ public sealed partial class CrosshairViewModel
         var clean = await Task.Run(() => BackgroundRemover.Remove([picture], segmenter is null ? null : segmenter.Mask)[0]);
         if (await Task.Run(() => Enumerable.Range(0, clean.Width * clean.Height).Count(i => clean.Pixels[(i * 4) + 3] > 32)) < clean.Width * clean.Height * 0.005)
         {
-            Status = "No pudimos quitar el fondo sin dañar la imagen. Prueba con una de fondo liso.";
+            Status = Lang.T("No pudimos quitar el fondo sin dañar la imagen. Prueba con una de fondo liso.");
             return;
         }
 
         _editor.ChangePicture(piece.Id, NewPictureFile(), ImageOps.TrimTransparent([clean])[0]);
-        Status = "Fondo quitado. «Deshacer» lo devuelve.";
+        Status = Lang.T("Fondo quitado. «Deshacer» lo devuelve.");
     });
 
     [RelayCommand]

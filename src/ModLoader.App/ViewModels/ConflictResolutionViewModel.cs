@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ModLoader.App.Infrastructure;
+using ModLoader.Core;
 using ModLoader.Install;
 using ModLoader.Library;
 
@@ -35,7 +36,7 @@ public sealed record ConflictModViewModel(ModRecord Mod, bool IsWinner, bool Inc
 {
     public string Title => Mod.DisplayTitle;
     public string? Preview => ModPhoto.Of(Mod);
-    public string Badge => !Included ? "Fuera" : IsWinner ? "Se verá este" : "No se verá";
+    public string Badge => !Included ? Lang.T("Fuera") : IsWinner ? Lang.T("Se verá este") : Lang.T("No se verá");
     public string Size => ModItemViewModel.FormatSize(Mod.SizeBytes);
 
     /// <summary>What this mod changes, so the user knows what each choice keeps.</summary>
@@ -47,14 +48,14 @@ public sealed class ConflictGroupViewModel(ConflictGroup group)
 {
     public ConflictGroup Group { get; } = group;
     public IReadOnlyList<ConflictModViewModel> Mods { get; private set; } = [];
-    public string FilesSummary => $"Los dos cambian: {string.Join(", ", Group.Kinds.Select(KindLabel))} ({LibraryViewModel.Count(Group.Files.Count, "archivo", "archivos")})";
-    public string SampleFiles => string.Join(Environment.NewLine, Group.Files.Take(6).Select(f => f.InternalPath)) + (Group.Files.Count > 6 ? $"{Environment.NewLine}… y {Group.Files.Count - 6} más" : string.Empty);
+    public string FilesSummary => Lang.F($"Los dos cambian: {string.Join(", ", Group.Kinds.Select(KindLabel))} ({LibraryViewModel.Count(Group.Files.Count, Lang.T("archivo"), Lang.T("archivos"))})");
+    public string SampleFiles => string.Join(Environment.NewLine, Group.Files.Take(6).Select(f => f.InternalPath)) + (Group.Files.Count > 6 ? Environment.NewLine + Lang.F($"… y {Group.Files.Count - 6} más") : string.Empty);
     public string Consequence { get; private set; } = string.Empty;
     public bool Resolved { get; private set; }
 
     /// <summary>One mod's model with another's textures: shown small, only when it applies.</summary>
     public string? MixWarning => Group.Kinds.Contains(ConflictKind.Model) && Group.Kinds.Contains(ConflictKind.Material)
-        ? "Si se mezclan, puede verse raro."
+        ? Lang.T("Si se mezclan, puede verse raro.")
         : null;
 
     /// <summary>"Se verá «X»": the mod the game will show, in one glance.</summary>
@@ -68,22 +69,22 @@ public sealed class ConflictGroupViewModel(ConflictGroup group)
         Mods = [.. inGroup.Select(m => new ConflictModViewModel(m, m.Id == winner?.Id, included.Contains(m.Id)))];
         var remaining = inGroup.Count(m => included.Contains(m.Id));
         Resolved = remaining < 2;
-        WinnerText = winner is null ? "Ninguno se incluye" : remaining < 2 ? $"Queda «{winner.DisplayTitle}»" : $"Se verá «{winner.DisplayTitle}»";
+        WinnerText = winner is null ? Lang.T("Ninguno se incluye") : remaining < 2 ? Lang.F($"Queda «{winner.DisplayTitle}»") : Lang.F($"Se verá «{winner.DisplayTitle}»");
         Consequence = remaining < 2
-            ? "Listo: solo queda uno."
-            : (Group with { Winner = winner!, Mods = [.. inGroup.Where(m => included.Contains(m.Id))] }).Consequence;
+            ? Lang.T("Listo: solo queda uno.")
+            : Lang.Show((Group with { Winner = winner!, Mods = [.. inGroup.Where(m => included.Contains(m.Id))] }).Consequence);
     }
 
     public static string KindLabel(ConflictKind k) => k switch
     {
-        ConflictKind.Model => "modelos",
-        ConflictKind.Material => "texturas",
-        ConflictKind.Sound => "sonidos",
-        ConflictKind.Script => "scripts",
-        ConflictKind.Particle => "efectos",
-        ConflictKind.Interface => "menús",
-        ConflictKind.Map => "mapas",
-        _ => "otros",
+        ConflictKind.Model => Lang.T("modelos"),
+        ConflictKind.Material => Lang.T("texturas"),
+        ConflictKind.Sound => Lang.T("sonidos"),
+        ConflictKind.Script => Lang.T("scripts"),
+        ConflictKind.Particle => Lang.T("efectos"),
+        ConflictKind.Interface => Lang.T("menús"),
+        ConflictKind.Map => Lang.T("mapas"),
+        _ => Lang.T("otros"),
     };
 }
 
@@ -112,18 +113,18 @@ public sealed partial class ConflictResolutionViewModel : ObservableObject
         }
 
         _initialOrder = [.. plan.Included.Select(m => m.Id)];
-        InvolvedText = $"Solo salen los {Order.Count} mods que chocan. Los demás se quedan igual.";
+        InvolvedText = Lang.F($"Solo salen los {Order.Count} mods que chocan. Los demás se quedan igual.");
         foreach (var g in plan.Conflicts)
         {
             Groups.Add(new ConflictGroupViewModel(g));
         }
 
-        Excluded = [.. plan.Excluded.Select(e => $"{e.Mod.DisplayTitle}: {e.Reason}")];
+        Excluded = [.. plan.Excluded.Select(e => $"{e.Mod.DisplayTitle}: {Lang.Show(e.Reason)}")];
         var titles = plan.Included.ToDictionary(m => m.Id, m => m.DisplayTitle);
         PotentialMixes = [.. plan.ModelMixes.Select(x =>
-            $"{System.IO.Path.GetFileName(x.Model)}: piezas de {string.Join(" y ", x.ModIds.Select(id => titles.GetValueOrDefault(id, id)))}. Mezclados pueden verse mal: pon arriba el que prefieras.")];
+            Lang.F($"{System.IO.Path.GetFileName(x.Model)}: piezas de {string.Join(Lang.T(" y "), x.ModIds.Select(id => titles.GetValueOrDefault(id, id)))}. Mezclados pueden verse mal: pon arriba el que prefieras."))];
         HarmlessNote = plan.IdenticalFiles.Count == 0 ? string.Empty
-            : $"Hay {LibraryViewModel.Count(plan.IdenticalFiles.Count, "archivo repetido", "archivos repetidos")}, pero son iguales: no pasa nada.";
+            : Lang.F($"Hay {LibraryViewModel.Count(plan.IdenticalFiles.Count, Lang.T("archivo repetido"), Lang.T("archivos repetidos"))}, pero son iguales: no pasa nada.");
         Refresh();
     }
 
@@ -270,8 +271,8 @@ public sealed partial class ConflictResolutionViewModel : ObservableObject
 
         var open = Groups.Count(g => !g.Resolved);
         var count = Plan.Included.Count - Removed.Count;
-        Headline = open == 0 ? $"Todo decidido. Llevas {LibraryViewModel.Count(count, "mod", "mods")}."
-            : _decided ? "Ya elegimos por ti. Dale un vistazo y acepta."
-            : $"{LibraryViewModel.Count(open, "choque", "choques")} por decidir.";
+        Headline = open == 0 ? Lang.F($"Todo decidido. Llevas {LibraryViewModel.Count(count, Lang.T("mod"), Lang.T("mods"))}.")
+            : _decided ? Lang.T("Ya elegimos por ti. Dale un vistazo y acepta.")
+            : Lang.F($"{LibraryViewModel.Count(open, Lang.T("choque"), Lang.T("choques"))} por decidir.");
     }
 }

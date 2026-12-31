@@ -2,7 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:inf="clr-namespace:ModLoader.App.Infrastructure"
-        Title="EITOX · ¿Todo listo?" Width="760" Height="680" MinWidth="620" MinHeight="460"
+        Title="{inf:T 'EITOX · ¿Todo listo?'}" Width="760" Height="680" MinWidth="620" MinHeight="460"
         Style="{StaticResource AppWindow}" WindowStartupLocation="CenterOwner" ShowInTaskbar="False" Icon="{StaticResource LogoImage}">
     <Window.Resources>
         <!-- A titled list of summary lines; hidden when empty. -->
@@ -37,9 +37,9 @@
                 <TextBlock Text="&#xE7B8;" Style="{StaticResource Icon}" FontSize="{DynamicResource IconSizeL}" Foreground="{StaticResource TextDim}" HorizontalAlignment="Center"/>
             </Grid>
             <StackPanel Margin="14,0,0,0">
-                <TextBlock x:Name="Heading" Text="¿Todo listo?" Style="{StaticResource Title}"/>
+                <TextBlock x:Name="Heading" Text="{inf:T '¿Todo listo?'}" Style="{StaticResource Title}"/>
                 <TextBlock x:Name="Subtitle" Style="{StaticResource Dim}" Margin="0,2,0,0">
-                    <Run Text="{Binding ModCount, Mode=OneWay}" FontWeight="SemiBold" Foreground="{StaticResource Text}"/><Run Text=" mods · "/><Run x:Name="SizeRun" FontWeight="SemiBold" Foreground="{StaticResource Text}"/>
+                    <Run Text="{Binding ModCount, Mode=OneWay}" FontWeight="SemiBold" Foreground="{StaticResource Text}"/><Run Text="{inf:T ' mods · '}"/><Run x:Name="SizeRun" FontWeight="SemiBold" Foreground="{StaticResource Text}"/>
                 </TextBlock>
             </StackPanel>
         </DockPanel>
@@ -52,27 +52,27 @@
                     </Border>
 
                     <StackPanel Style="{StaticResource Section}" Visibility="{Binding Added.Count, Converter={StaticResource Vis}}">
-                        <TextBlock Text="Entran" Style="{StaticResource Subtitle}"/>
+                        <TextBlock Text="{inf:T 'Entran'}" Style="{StaticResource Subtitle}"/>
                         <ItemsControl ItemsSource="{Binding Added}" ItemTemplate="{StaticResource SummaryLine}"/>
                     </StackPanel>
                     <StackPanel Style="{StaticResource Section}" Visibility="{Binding Warnings.Count, Converter={StaticResource Vis}}">
-                        <TextBlock Text="Avisos (puedes seguir)" Style="{StaticResource Subtitle}"/>
+                        <TextBlock Text="{inf:T 'Avisos (puedes seguir)'}" Style="{StaticResource Subtitle}"/>
                         <ItemsControl ItemsSource="{Binding Warnings}" ItemTemplate="{StaticResource SummaryLine}"/>
                     </StackPanel>
                     <StackPanel Style="{StaticResource Section}" Visibility="{Binding Conflicts.Count, Converter={StaticResource Vis}}">
-                        <TextBlock Text="Choques" Style="{StaticResource Subtitle}"/>
+                        <TextBlock Text="{inf:T 'Choques'}" Style="{StaticResource Subtitle}"/>
                         <ItemsControl ItemsSource="{Binding Conflicts}" ItemTemplate="{StaticResource SummaryLine}"/>
                     </StackPanel>
                     <StackPanel Style="{StaticResource Section}" Visibility="{Binding LocalChanges.Count, Converter={StaticResource Vis}}">
-                        <TextBlock Text="Iban sueltos" Style="{StaticResource Subtitle}"/>
+                        <TextBlock Text="{inf:T 'Iban sueltos'}" Style="{StaticResource Subtitle}"/>
                         <ItemsControl ItemsSource="{Binding LocalChanges}" ItemTemplate="{StaticResource SummaryLine}"/>
                     </StackPanel>
                     <StackPanel Style="{StaticResource Section}" Visibility="{Binding Removed.Count, Converter={StaticResource Vis}}">
-                        <TextBlock Text="Salen" Style="{StaticResource Subtitle}"/>
+                        <TextBlock Text="{inf:T 'Salen'}" Style="{StaticResource Subtitle}"/>
                         <ItemsControl ItemsSource="{Binding Removed}" ItemTemplate="{StaticResource SummaryLine}"/>
                     </StackPanel>
                     <StackPanel Style="{StaticResource Section}" Visibility="{Binding Excluded.Count, Converter={StaticResource Vis}}">
-                        <TextBlock Text="Se quedan fuera" Style="{StaticResource Subtitle}"/>
+                        <TextBlock Text="{inf:T 'Se quedan fuera'}" Style="{StaticResource Subtitle}"/>
                         <ItemsControl ItemsSource="{Binding Excluded}" ItemTemplate="{StaticResource SummaryLine}"/>
                     </StackPanel>
 
@@ -80,7 +80,7 @@
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="&#xE72E;" Style="{StaticResource Icon}" Foreground="{StaticResource Ok}" VerticalAlignment="Top" Margin="0,2,10,0"/>
                             <TextBlock x:Name="Note" Style="{StaticResource Dim}" FontSize="{StaticResource FsXs}" MaxWidth="620"
-                                       Text="Antes se guarda una copia. Si algo falla, todo queda como estaba. Tus mods no se borran."/>
+                                       Text="{inf:T 'Antes se guarda una copia. Si algo falla, todo queda como estaba. Tus mods no se borran.'}"/>
                         </StackPanel>
                     </Border>
                 </StackPanel>
@@ -88,12 +88,12 @@
         </Border>
 
         <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
-            <Button Content="Cancelar" IsCancel="True" Click="OnCancel"/>
-            <Button x:Name="CreateButton" Style="{StaticResource PrimaryLarge}" IsDefault="True" Click="OnAccept" Margin="8,0,0,0" AutomationProperties.Name="Poner en el juego"
+            <Button Content="{inf:T 'Cancelar'}" IsCancel="True" Click="OnCancel"/>
+            <Button x:Name="CreateButton" Style="{StaticResource PrimaryLarge}" IsDefault="True" Click="OnAccept" Margin="8,0,0,0" AutomationProperties.Name="{inf:T 'Poner en el juego'}"
                     IsEnabled="{Binding CanCreate}">
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Text="&#xE7B8;" Style="{StaticResource Icon}" Margin="0,0,10,0"/>
-                    <TextBlock x:Name="AcceptText" Text="Poner en el juego"/>
+                    <TextBlock x:Name="AcceptText" Text="{inf:T 'Poner en el juego'}"/>
                 </StackPanel>
             </Button>
         </StackPanel>

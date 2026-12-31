@@ -26,9 +26,9 @@
                         <Image Source="{StaticResource LogoImage}" Width="184" Height="184" RenderOptions.BitmapScalingMode="HighQuality"/>
                         <Border Background="{DynamicResource OverScene}" BorderBrush="{DynamicResource Border}" BorderThickness="2" inf:Pixel.Cut="2" Padding="18,8" Margin="0,-6,0,0" HorizontalAlignment="Center">
                             <StackPanel>
-                                <TextBlock Text="Eito" Style="{StaticResource Title}" HorizontalAlignment="Center"/>
+                                <TextBlock Text="{inf:T 'Eito'}" Style="{StaticResource Title}" HorizontalAlignment="Center"/>
                                 <TextBlock HorizontalAlignment="Center" Foreground="{StaticResource TextDim}">
-                                    <Run Text="Creador de"/>
+                                    <Run Text="{inf:T 'Creador de'}"/>
                                     <Run Text="EITO" FontWeight="SemiBold" Foreground="{StaticResource Text}"/><Run Text="X" FontWeight="SemiBold" Foreground="{StaticResource Rainbow}"/>
                                 </TextBlock>
                             </StackPanel>
@@ -37,15 +37,15 @@
                     <Path Grid.Column="1" Data="M0,16 H4 V12 H8 V8 H12 V4 H16 V0 H20 V36 H16 V32 H12 V28 H8 V24 H4 V20 H0 Z" Fill="{StaticResource Text}" VerticalAlignment="Center" Margin="16,0,0,0" inf:Motion.Arrive="1"/>
                     <Border Grid.Column="2" Background="{DynamicResource OverScene}" BorderBrush="{StaticResource Text}" BorderThickness="4" inf:Pixel.Cut="4" Padding="26,22" VerticalAlignment="Center" inf:Motion.Arrive="1">
                         <StackPanel>
-                            <TextBlock Text="¿Tienes dudas o quisieras participar agregando algo?" Style="{StaticResource Title}" TextWrapping="Wrap" LineHeight="34"/>
-                            <TextBlock Text="¡Contáctame! :)" Style="{StaticResource Title}" Foreground="{DynamicResource Accent}" Margin="0,12,0,0"/>
+                            <TextBlock Text="{inf:T '¿Tienes dudas o quisieras participar agregando algo?'}" Style="{StaticResource Title}" TextWrapping="Wrap" LineHeight="34"/>
+                            <TextBlock Text="{inf:T '¡Contáctame! :)'}" Style="{StaticResource Title}" Foreground="{DynamicResource Accent}" Margin="0,12,0,0"/>
                             <DockPanel Margin="0,20,0,0" LastChildFill="False">
                                 <Button DockPanel.Dock="Right" Style="{StaticResource Thanks}" Content="PayPal" Command="{Binding DonateCommand}" Visibility="{Binding CanDonate, Converter={StaticResource BoolVis}}" Margin="12,0,0,0" VerticalAlignment="Center"/>
                                 <Button Style="{StaticResource PrimaryLarge}" HorizontalAlignment="Left" Margin="0" Command="{Binding OpenSocialCommand}" CommandParameter="{Binding Contact}"
                                         Visibility="{Binding Contact, Converter={StaticResource Vis}}" ToolTip="{Binding Contact.Url}">
                                     <StackPanel Orientation="Horizontal">
                                         <Path Data="{Binding Contact.Icon}" Fill="{StaticResource ActionText}" Width="20" Height="20" Stretch="Uniform" Margin="0,0,10,0" VerticalAlignment="Center"/>
-                                        <TextBlock Text="{Binding Contact.Name, StringFormat=Escríbeme en {0}}"/>
+                                        <TextBlock Text="{Binding Contact.Name, StringFormat={inf:T 'Escríbeme en {0}'}}"/>
                                     </StackPanel>
                                 </Button>
                             </DockPanel>
@@ -57,8 +57,8 @@
                 <Border Grid.Row="1" Background="{DynamicResource OverScene}" BorderBrush="{DynamicResource Border}" BorderThickness="2" inf:Pixel.Cut="2" Margin="24,0,24,20" Padding="16,16,16,14" inf:Motion.Arrive="2">
                     <StackPanel>
                         <DockPanel Margin="5,0,5,9">
-                            <TextBlock Text="Sígueme" Style="{StaticResource Title}" VerticalAlignment="Center" Margin="0,0,20,0"/>
-                            <TextBlock Text="Herramientas hechas para que cualquier jugador de Left 4 Dead 2 pueda personalizar su juego con seguridad." Style="{StaticResource Dim}" VerticalAlignment="Center"/>
+                            <TextBlock Text="{inf:T 'Sígueme'}" Style="{StaticResource Title}" VerticalAlignment="Center" Margin="0,0,20,0"/>
+                            <TextBlock Text="{inf:T 'Herramientas hechas para que cualquier jugador de Left 4 Dead 2 pueda personalizar su juego con seguridad.'}" Style="{StaticResource Dim}" VerticalAlignment="Center"/>
                         </DockPanel>
                         <ItemsControl ItemsSource="{Binding Socials}" ItemTemplate="{StaticResource SocialCard}" Focusable="False">
                             <ItemsControl.ItemsPanel>

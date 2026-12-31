@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ModLoader.Config.Autoexec;
+using ModLoader.Core;
 
 namespace ModLoader.App.ViewModels;
 
@@ -92,10 +93,10 @@ public sealed partial class BindsToolModule : AutoexecToolModule
 {
     public static readonly IReadOnlyList<BindActionOption> Actions =
     [
-        new(BindAction.TeamMessage, "Decir a tu equipo", "Ej.: ¡Vienen por atrás!"),
-        new(BindAction.AllMessage, "Decir a todos", "Ej.: gg"),
-        new(BindAction.ThirdPerson, "Cámara en tercera persona", string.Empty),
-        new(BindAction.Command, "Comando", "Ej.: disconnect"),
+        new(BindAction.TeamMessage, Lang.T("Decir a tu equipo"), Lang.T("Ej.: ¡Vienen por atrás!")),
+        new(BindAction.AllMessage, Lang.T("Decir a todos"), Lang.T("Ej.: gg")),
+        new(BindAction.ThirdPerson, Lang.T("Cámara en tercera persona"), string.Empty),
+        new(BindAction.Command, Lang.T("Comando"), Lang.T("Ej.: disconnect")),
     ];
 
     private HashSet<string> _movementKeys = [];
@@ -107,7 +108,7 @@ public sealed partial class BindsToolModule : AutoexecToolModule
     {
     }
 
-    public override string PreviewNote => "Así lo leerá tu equipo";
+    public override string PreviewNote => Lang.T("Así lo leerá tu equipo");
 
     public ObservableCollection<BindRow> Rows { get; } = [];
 
@@ -118,14 +119,14 @@ public sealed partial class BindsToolModule : AutoexecToolModule
     public string OthersText => (Rows.Count - PhraseRows.Count) switch
     {
         0 => string.Empty,
-        1 => "Tienes otra tecla con un comando: está en «Todas las opciones».",
-        var n => $"Tienes {n} teclas más con comandos: están en «Todas las opciones».",
+        1 => Lang.T("Tienes otra tecla con un comando: está en «Todas las opciones»."),
+        var n => Lang.F($"Tienes {n} teclas más con comandos: están en «Todas las opciones»."),
     };
 
     public IReadOnlyList<ReadyPhrase> Phrases { get; } =
     [
-        new("¡Gracias!"), new("¡Vienen por atrás!"), new("Necesito curarme"), new("¡Espérenme!"), new("¡Tank!"), new("¡Cuidado, Witch!"),
-        new("Tengo pastillas"), new("Aquí hay un botiquín"), new("¡Todos juntos!"), new("¡Vámonos ya!"), new("Lo siento, fui yo"), new("¡Buena partida!"),
+        new(Lang.T("¡Gracias!")), new(Lang.T("¡Vienen por atrás!")), new(Lang.T("Necesito curarme")), new(Lang.T("¡Espérenme!")), new(Lang.T("¡Tank!")), new(Lang.T("¡Cuidado, Witch!")),
+        new(Lang.T("Tengo pastillas")), new(Lang.T("Aquí hay un botiquín")), new(Lang.T("¡Todos juntos!")), new(Lang.T("¡Vámonos ya!")), new(Lang.T("Lo siento, fui yo")), new(Lang.T("¡Buena partida!")),
     ];
 
     /// <summary>The last phrase touched, for the chat of the preview.</summary>
@@ -240,18 +241,18 @@ public sealed partial class BindsToolModule : AutoexecToolModule
     {
         if (row.Key.Length == 0)
         {
-            return "Elige una tecla: las cómodas ya están ocupadas.";
+            return Lang.T("Elige una tecla: las cómodas ya están ocupadas.");
         }
 
-        var display = SourceKeys.Display(row.Key);
+        var display = Lang.T(SourceKeys.Display(row.Key));
         if (_movementKeys.Contains(row.Key))
         {
-            return $"{display} es para moverte. Mejor elige otra.";
+            return Lang.F($"{display} es para moverte. Mejor elige otra.");
         }
 
         // What the game says of a key the file already gives is only what the file told it.
         return FileValues.ContainsKey(BindsModule.Prefix + row.Key) || !_gameKeys.TryGetValue(row.Key, out var now) || now == row.Command ? string.Empty
-            : SourceKeys.DescribeUse(now) is { } use ? $"{display} es para {use}. Dejará de servir para eso."
-            : $"{display} ya hace otra cosa en tu juego. Dejará de hacerla.";
+            : Lang.Show(SourceKeys.DescribeUse(now)) is { } use ? Lang.F($"{display} es para {use}. Dejará de servir para eso.")
+            : Lang.F($"{display} ya hace otra cosa en tu juego. Dejará de hacerla.");
     }
 }

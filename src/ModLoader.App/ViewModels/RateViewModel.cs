@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ModLoader.App.Infrastructure;
+using ModLoader.Core;
 using ModLoader.Services;
 
 namespace ModLoader.App.ViewModels;
@@ -13,8 +14,8 @@ public sealed partial class RateViewModel(AppState state) : PageViewModel(state)
 
     private DateTime _countedUtc;
 
-    public override string Title => "Califica nuestra app";
-    public override string NavTitle => "Califica\nnuestra app";
+    public override string Title => Lang.T("Califica nuestra app");
+    public override string NavTitle => Lang.T("Califica\nnuestra app");
     public override string Sprite => "menu/estrella";
     public override string Glyph => "\uE734";
     public override SectionLook Look => SectionLooks.Rate;
@@ -39,15 +40,15 @@ public sealed partial class RateViewModel(AppState state) : PageViewModel(state)
 
     public string CountHint => (IsCounting, Stars?.Answer) switch
     {
-        (true, _) => "Contando…",
+        (true, _) => Lang.T("Contando…"),
         (_, StarsAnswer.Known) => Stars!.Count switch
         {
-            0 => "Aún ninguna. ¡Estrena el contador!",
-            1 => "estrella hasta ahora. ¿Pones la segunda?",
-            _ => "estrellas hasta ahora. ¡Gracias!",
+            0 => Lang.T("Aún ninguna. ¡Estrena el contador!"),
+            1 => Lang.T("estrella hasta ahora. ¿Pones la segunda?"),
+            _ => Lang.T("estrellas hasta ahora. ¡Gracias!"),
         },
-        (_, StarsAnswer.NotPublic) => "EITOX todavía es privado en GitHub: por ahora solo entra el equipo. Cuando se abra, aquí saldrá la cuenta.",
-        _ => "No pudimos contarlas. Revisa tu internet y prueba otra vez.",
+        (_, StarsAnswer.NotPublic) => Lang.T("EITOX todavía es privado en GitHub: por ahora solo entra el equipo. Cuando se abra, aquí saldrá la cuenta."),
+        _ => Lang.T("No pudimos contarlas. Revisa tu internet y prueba otra vez."),
     };
 
     public override Task OnShownAsync() => IsKnown && DateTime.UtcNow - _countedUtc < Fresh ? Task.CompletedTask : CountAsync();

@@ -2,6 +2,7 @@ using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using ModLoader.App.Infrastructure;
 using ModLoader.Backgrounds;
+using ModLoader.Core;
 using ModLoader.Library;
 using ModLoader.Services;
 
@@ -21,7 +22,7 @@ public sealed partial class MenuSection(string id, string title, string summary,
     [NotifyPropertyChangedFor(nameof(StateText), nameof(StateTone))]
     private bool _isMine;
 
-    public string StateText => IsMine ? "Puesto a tu gusto" : "Original";
+    public string StateText => IsMine ? Lang.T("Puesto a tu gusto") : Lang.T("Original");
 
     public Tone StateTone => IsMine ? Tone.Good : Tone.Muted;
 }
@@ -31,7 +32,7 @@ public sealed partial class MenuPartViewModel(MenuPart part, string? originalPat
 {
     public MenuPart Part { get; } = part;
 
-    public string Name => Part.Name;
+    public string Name => Lang.T(Part.Name);
 
     /// <summary>The game's own file, to listen to it.</summary>
     public string? OriginalPath { get; } = originalPath;
@@ -48,12 +49,12 @@ public sealed partial class MenuPartViewModel(MenuPart part, string? originalPat
 
     public bool HasMine => Mine is not null;
 
-    public string ChooseText => HasMine ? "Cambiar" : "Elegir el mío";
-    public string PictureText => HasMine ? "Cambiar mi imagen" : "Elegir mi imagen";
+    public string ChooseText => HasMine ? Lang.T("Cambiar") : Lang.T("Elegir el mío");
+    public string PictureText => HasMine ? Lang.T("Cambiar mi imagen") : Lang.T("Elegir mi imagen");
 
-    public string StateText => Mine is { } mine ? $"Tuyo: {Path.GetFileNameWithoutExtension(mine)}"
-        : Rivals.Count > 0 ? $"Lo cambia tu mod «{Rivals[0].DisplayTitle}»"
-        : "Original del juego";
+    public string StateText => Mine is { } mine ? Lang.F($"Tuyo: {Path.GetFileNameWithoutExtension(mine)}")
+        : Rivals.Count > 0 ? Lang.F($"Lo cambia tu mod «{Rivals[0].DisplayTitle}»")
+        : Lang.T("Original del juego");
 
     /// <summary>Mods that are on and bring the same: the game may use theirs instead.</summary>
     [ObservableProperty]
@@ -66,8 +67,8 @@ public sealed partial class MenuPartViewModel(MenuPart part, string? originalPat
     public bool CanSwitchRivalsOff => HasRivals && Rivals.All(m => !m.Mounted);
 
     public string RivalText => !HasRivals ? string.Empty
-        : $"Tu mod «{Rivals[0].DisplayTitle}»{(Rivals.Count > 1 ? $" y {Rivals.Count - 1} más" : string.Empty)} cambia lo mismo y puede tapar lo tuyo."
-            + (CanSwitchRivalsOff ? string.Empty : " Está en tu paquete: quítalo en «Paquetes».");
+        : Lang.F($"Tu mod «{Rivals[0].DisplayTitle}»{(Rivals.Count > 1 ? Lang.F($" y {Rivals.Count - 1} más") : string.Empty)} cambia lo mismo y puede tapar lo tuyo.")
+            + (CanSwitchRivalsOff ? string.Empty : Lang.T(" Está en tu paquete: quítalo en «Paquetes»."));
 
     [ObservableProperty]
     private bool _isOriginalPlaying;

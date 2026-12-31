@@ -30,13 +30,13 @@
             </StackPanel>
         </Border>
         <StackPanel HorizontalAlignment="Left" VerticalAlignment="Top" Margin="48,170,0,0">
-            <TextBlock Text="Jugar" Style="{StaticResource MenuItemText}"/>
-            <TextBlock Text="Partida rápida" Style="{StaticResource MenuItemText}"/>
-            <TextBlock Text="Buscar partida" Style="{StaticResource MenuItemText}"/>
-            <TextBlock Text="Opciones" Style="{StaticResource MenuItemText}"/>
-            <TextBlock Text="Extras" Style="{StaticResource MenuItemText}"/>
-            <TextBlock Text="Salir" Style="{StaticResource MenuItemText}"/>
+            <TextBlock Text="{inf:T 'Jugar'}" Style="{StaticResource MenuItemText}"/>
+            <TextBlock Text="{inf:T 'Partida rápida'}" Style="{StaticResource MenuItemText}"/>
+            <TextBlock Text="{inf:T 'Buscar partida'}" Style="{StaticResource MenuItemText}"/>
+            <TextBlock Text="{inf:T 'Opciones'}" Style="{StaticResource MenuItemText}"/>
+            <TextBlock Text="{inf:T 'Extras'}" Style="{StaticResource MenuItemText}"/>
+            <TextBlock Text="{inf:T 'Salir'}" Style="{StaticResource MenuItemText}"/>
         </StackPanel>
-        <TextBlock Text="Vista aproximada del menú" Foreground="#99FFFFFF" FontSize="{StaticResource FsXs}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,8,10,0"/>
+        <TextBlock Text="{inf:T 'Vista aproximada del menú'}" Foreground="#99FFFFFF" FontSize="{StaticResource FsXs}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,8,10,0"/>
     </Grid>
 </UserControl>

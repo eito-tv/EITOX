@@ -105,8 +105,8 @@ public sealed record SocialLink(string Name, string Url)
 public sealed partial class HomeViewModel : PageViewModel
 {
     private readonly MainViewModel _shell;
-    private readonly HomeSlot _mods = new("Mods", "objetos/municion"), _spray = new("Spray", "objetos/spray"), _crosshair = new("Mira", "objetos/diana"),
-        _flashlight = new("Linterna", "objetos/linterna"), _menu = new("Menú del juego", "objetos/tele");
+    private readonly HomeSlot _mods = new(Lang.T("Mods"), "objetos/municion"), _spray = new(Lang.T("Spray"), "objetos/spray"), _crosshair = new(Lang.T("Mira"), "objetos/diana"),
+        _flashlight = new(Lang.T("Linterna"), "objetos/linterna"), _menu = new(Lang.T("Menú del juego"), "objetos/tele");
     private readonly MenuPictures _menuPictures;
     private int _reading;
 
@@ -120,7 +120,7 @@ public sealed partial class HomeViewModel : PageViewModel
         State.LibraryReloaded += async () => await RefreshAsync();
     }
 
-    public override string Title => "Inicio";
+    public override string Title => Lang.T("Inicio");
     public override string Glyph => "\uE80F";
     public override string Sprite => "menu/inicio";
 
@@ -152,9 +152,9 @@ public sealed partial class HomeViewModel : PageViewModel
     public bool ShowSteps => Steps.Count > 0;
 
     /// <summary>Until the first mods are in the game nothing is «listo»: the steps below say what comes next.</summary>
-    public string Greeting => ShowSteps ? "¡Bienvenido!" : "Todo listo";
+    public string Greeting => ShowSteps ? Lang.T("¡Bienvenido!") : Lang.T("Todo listo");
 
-    public string GreetingText => ShowSteps ? "Cambia cómo se ve y suena tu Left 4 Dead 2. Empieza por aquí:" : "Entras a la partida con esto. Toca lo que quieras cambiar.";
+    public string GreetingText => ShowSteps ? Lang.T("Cambia cómo se ve y suena tu Left 4 Dead 2. Empieza por aquí:") : Lang.T("Entras a la partida con esto. Toca lo que quieras cambiar.");
 
     [ObservableProperty]
     private string _lastChange = string.Empty;
@@ -208,27 +208,27 @@ public sealed partial class HomeViewModel : PageViewModel
     {
         if (gear.ModCount > 0)
         {
-            _mods.Fill(gear.PackageName ?? "Tus mods", $"{Count(gear.ModCount, "mod puesto", "mods puestos")}", false, "Cambiar", () => _shell.Current = _shell.Packages);
+            _mods.Fill(gear.PackageName ?? Lang.T("Tus mods"), $"{Count(gear.ModCount, Lang.T("mod puesto"), Lang.T("mods puestos"))}", false, Lang.T("Cambiar"), () => _shell.Current = _shell.Packages);
         }
         else
         {
-            _mods.Fill("Sin mods puestos", "Elige los que quieras llevar", true, "Elegir mods", () => _shell.Current = _shell.Library);
+            _mods.Fill(Lang.T("Sin mods puestos"), Lang.T("Elige los que quieras llevar"), true, Lang.T("Elegir mods"), () => _shell.Current = _shell.Library);
         }
 
-        _spray.Fill(gear.SprayName ?? "Sin spray", gear.SprayName is null ? "Usa cualquier imagen tuya" : "Lo pintas con la T", gear.SprayName is null,
-            gear.SprayName is null ? "Crear spray" : "Cambiar", () => _shell.Current = _shell.Sprays);
+        _spray.Fill(gear.SprayName ?? Lang.T("Sin spray"), gear.SprayName is null ? Lang.T("Usa cualquier imagen tuya") : Lang.T("Lo pintas con la T"), gear.SprayName is null,
+            gear.SprayName is null ? Lang.T("Crear spray") : Lang.T("Cambiar"), () => _shell.Current = _shell.Sprays);
 
         var look = gear.Crosshair;
         if (gear.Sight.Name is { } sight)
         {
-            _crosshair.Fill(sight, "Fija, a tu gusto", false, "Cambiar", () => _shell.Current = _shell.Crosshair);
+            _crosshair.Fill(sight, Lang.T("Fija, a tu gusto"), false, Lang.T("Cambiar"), () => _shell.Current = _shell.Crosshair);
             look = null;
         }
         else
         {
-            _crosshair.Fill(look is null ? "La del juego" : look.Visible ? "Tu mira" : "Mira apagada",
-                look is null ? "Ponle la forma que quieras" : look.Visible ? "Color y grosor a tu gusto" : "Juegas sin mira", look is null,
-                look is null ? "Hacer la mía" : "Cambiar", () =>
+            _crosshair.Fill(look is null ? Lang.T("La del juego") : look.Visible ? Lang.T("Tu mira") : Lang.T("Mira apagada"),
+                look is null ? Lang.T("Ponle la forma que quieras") : look.Visible ? Lang.T("Color y grosor a tu gusto") : Lang.T("Juegas sin mira"), look is null,
+                look is null ? Lang.T("Hacer la mía") : Lang.T("Cambiar"), () =>
                 {
                     if (look is null)
                     {
@@ -247,23 +247,23 @@ public sealed partial class HomeViewModel : PageViewModel
         _crosshair.Crosshair = look is { Visible: true } ? Frozen(Color.FromArgb(look.Alpha, look.Red, look.Green, look.Blue)) : null;
 
         var isOriginal = gear.Flashlight.Name is null;
-        _flashlight.Fill(gear.Flashlight.Name ?? "La del juego", isOriginal ? "Ponle tu imagen a la luz" : "Se enciende con la F", isOriginal,
-            isOriginal ? "Hacer la mía" : "Cambiar", () => _shell.Current = _shell.Flashlight);
-        _menu.Fill(gear.BackgroundName is null ? "Fondo original" : "Tu fondo", gear.BackgroundName is null ? "Pon una imagen o un video" : "Sale en el menú", gear.BackgroundName is null,
-            gear.BackgroundName is null ? "Poner fondo" : "Cambiar", () => _shell.Current = _shell.Backgrounds);
+        _flashlight.Fill(gear.Flashlight.Name ?? Lang.T("La del juego"), isOriginal ? Lang.T("Ponle tu imagen a la luz") : Lang.T("Se enciende con la F"), isOriginal,
+            isOriginal ? Lang.T("Hacer la mía") : Lang.T("Cambiar"), () => _shell.Current = _shell.Flashlight);
+        _menu.Fill(gear.BackgroundName is null ? Lang.T("Fondo original") : Lang.T("Tu fondo"), gear.BackgroundName is null ? Lang.T("Pon una imagen o un video") : Lang.T("Sale en el menú"), gear.BackgroundName is null,
+            gear.BackgroundName is null ? Lang.T("Poner fondo") : Lang.T("Cambiar"), () => _shell.Current = _shell.Backgrounds);
 
         Alerts = State.GameFound
             ? [.. gear.Warnings.Select(ToAlert)]
-            : [new("No encuentro Left 4 Dead 2 en esta PC.", "Buscar carpeta", () => _shell.Game.ChangePathCommand.ExecuteAsync(null))];
+            : [new(Lang.T("No encuentro Left 4 Dead 2 en esta PC."), Lang.T("Buscar carpeta"), () => _shell.Game.ChangePathCommand.ExecuteAsync(null))];
 
         Steps = !State.GameFound || gear.ModCount > 0 || gear.Warnings.Any(w => w is LoadoutWarning.GameDamaged or LoadoutWarning.NotesDamaged or LoadoutWarning.ModsNotUsed) ? [] :
         [
-            new("1", "Añade tus mods", "Añadir mods", modCount > 0, modCount == 0, () => _shell.Current = _shell.Library),
-            new("2", "Marca los que quieras y ponlos en el juego", "Elegir mods", false, modCount > 0, () => _shell.Current = _shell.Library),
-            new("3", "Pulsa «Jugar» y disfruta", string.Empty, false, false, () => { }),
+            new("1", Lang.T("Añade tus mods"), Lang.T("Añadir mods"), modCount > 0, modCount == 0, () => _shell.Current = _shell.Library),
+            new("2", Lang.T("Marca los que quieras y ponlos en el juego"), Lang.T("Elegir mods"), false, modCount > 0, () => _shell.Current = _shell.Library),
+            new("3", Lang.T("Pulsa «Jugar» y disfruta"), string.Empty, false, false, () => { }),
         ];
 
-        LastChange = gear.LastChange?.Change ?? "Todavía no has cambiado nada.";
+        LastChange = Lang.Show(gear.LastChange?.Change) ?? Lang.T("Todavía no has cambiado nada.");
         LastChangeWhen = gear.LastChange is { } change ? When(change.CreatedAt.LocalDateTime) : string.Empty;
     }
 
@@ -272,25 +272,25 @@ public sealed partial class HomeViewModel : PageViewModel
         await Task.Run(() => Context.RequireGame().Engine.RepairMountMarks());
         await State.ReloadLibraryAsync();
         ResultSound = UiSound.Load;
-        Status = "✓ Listo: el juego usa tus mods otra vez.";
+        Status = Lang.T("✓ Listo: el juego usa tus mods otra vez.");
     });
 
     private HomeAlert ToAlert(LoadoutWarning warning) => warning switch
     {
-        LoadoutWarning.GameDamaged => new("Un archivo de Left 4 Dead 2 está dañado.", "Reparar", Go(() => _shell.OpenRepair(RepairTab.Checkup))),
-        LoadoutWarning.NotesDamaged => new("EITOX perdió sus notas. Arréglalo para poner o quitar mods.", "Arreglar", Go(() => _shell.OpenRepair(RepairTab.Checkup))),
-        LoadoutWarning.ModsNotUsed => new("Left 4 Dead 2 dejó de usar tus mods. Pasa cuando Steam lo actualiza.", "Usarlos otra vez", UseModsAgainAsync),
-        LoadoutWarning.PackageBroken => new("Tu paquete de mods quedó a medias.", "Reparar", Go(() => _shell.OpenRepair(RepairTab.Checkup))),
-        LoadoutWarning.BackgroundInterrupted => new("El cambio de fondo quedó a medias.", "Arreglar", Go(() => _shell.Current = _shell.Backgrounds)),
-        LoadoutWarning.NoCrosshair => new("Te quedaste sin mira: la tuya salió con tu paquete.", "Ponerla otra vez", Go(() => _shell.Current = _shell.Crosshair)),
-        LoadoutWarning.WeaponsOld => new("Steam cambió las armas del juego. Vuelve a poner tu linterna para que se vean bien.", "Ir a Linterna", Go(() => _shell.Current = _shell.Flashlight)),
-        _ => new("Steam quitó tu fondo del menú.", "Ponerlo otra vez", Go(() => _shell.Current = _shell.Backgrounds)),
+        LoadoutWarning.GameDamaged => new(Lang.T("Un archivo de Left 4 Dead 2 está dañado."), Lang.T("Reparar"), Go(() => _shell.OpenRepair(RepairTab.Checkup))),
+        LoadoutWarning.NotesDamaged => new(Lang.T("EITOX perdió sus notas. Arréglalo para poner o quitar mods."), Lang.T("Arreglar"), Go(() => _shell.OpenRepair(RepairTab.Checkup))),
+        LoadoutWarning.ModsNotUsed => new(Lang.T("Left 4 Dead 2 dejó de usar tus mods. Pasa cuando Steam lo actualiza."), Lang.T("Usarlos otra vez"), UseModsAgainAsync),
+        LoadoutWarning.PackageBroken => new(Lang.T("Tu paquete de mods quedó a medias."), Lang.T("Reparar"), Go(() => _shell.OpenRepair(RepairTab.Checkup))),
+        LoadoutWarning.BackgroundInterrupted => new(Lang.T("El cambio de fondo quedó a medias."), Lang.T("Arreglar"), Go(() => _shell.Current = _shell.Backgrounds)),
+        LoadoutWarning.NoCrosshair => new(Lang.T("Te quedaste sin mira: la tuya salió con tu paquete."), Lang.T("Ponerla otra vez"), Go(() => _shell.Current = _shell.Crosshair)),
+        LoadoutWarning.WeaponsOld => new(Lang.T("Steam cambió las armas del juego. Vuelve a poner tu linterna para que se vean bien."), Lang.T("Ir a Linterna"), Go(() => _shell.Current = _shell.Flashlight)),
+        _ => new(Lang.T("Steam quitó tu fondo del menú."), Lang.T("Ponerlo otra vez"), Go(() => _shell.Current = _shell.Backgrounds)),
     };
 
     internal static string When(DateTime at)
     {
         var day = (DateTime.Today - at.Date).Days;
-        return (day switch { 0 => "Hoy", 1 => "Ayer", _ => $"{at:d}" }) + $", {at:t}";
+        return (day switch { 0 => Lang.T("Hoy"), 1 => Lang.T("Ayer"), _ => $"{at:d}" }) + $", {at:t}";
     }
 
     private static string Count(int n, string one, string many) => $"{n} {(n == 1 ? one : many)}";

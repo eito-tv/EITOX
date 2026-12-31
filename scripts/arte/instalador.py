@@ -2,9 +2,12 @@
 
 uso: dotnet run scripts/arte/puerta-instalador.cs -- <carpeta>
      python scripts/arte/instalador.py <carpeta>
+     (en ingles) dotnet run scripts/arte/puerta-instalador.cs -- <otra carpeta> en
+     python scripts/arte/instalador.py <otra carpeta> en
 
 Cada pelicula queda como una tira vertical de cuadros de 300x270 con 256 colores: el instalador solo
 tiene que copiar el cuadro que toca. Tambien salen el rotulo EITOX y el arcoiris del boton principal.
+En ingles solo cambia el cartel de la salida: sale una tira con ese trozo de cada cuadro, que se pone encima.
 """
 import sys
 from pathlib import Path
@@ -19,6 +22,7 @@ FUENTES = RAIZ / 'src/ModLoader.App/Assets/Fonts'
 PANEL = '#0C111B'
 ARCO = ('#FF4D5E', '#FFB020', '#3DDC84', '#00E5FF', '#8B7BFF')
 PELICULAS = ('cerrada', 'abre', 'abierta')
+CARTEL = (123, 46, 163, 60)      # el de la salida (CartelX… en installer/escena.iss)
 
 
 def cuadros(carpeta, nombre):
@@ -59,6 +63,20 @@ def arco(ancho, alto, vueltas):
     return Image.fromarray(np.repeat(fila[None], alto, 0))
 
 
+def en_ingles(carpeta):
+    x0, y0, x1, y1 = CARTEL
+    for nombre in PELICULAS:
+        p = cuadros(carpeta, nombre)
+        tira = Image.open(SALIDA / f'{nombre}.bmp')
+        antes = np.asarray(tira.convert('RGB')).reshape(p.shape)
+        nueva = np.asarray(Image.fromarray(p.reshape(-1, ANCHO, 3)).quantize(palette=tira, dither=Image.Dither.NONE).convert('RGB')).reshape(p.shape)
+        fuera = (antes != nueva).any(-1)
+        fuera[:, y0:y1, x0:x1] = False
+        print(nombre, len(p), 'cuadros;', fuera.sum(), 'pixeles distintos fuera del cartel')
+        trozo = p[:, y0:y1, x0:x1].reshape(-1, x1 - x0, 3)
+        Image.fromarray(trozo).quantize(palette=tira, dither=Image.Dither.NONE).save(SALIDA / f'cartel-{nombre}.bmp')
+
+
 def main(carpeta):
     SALIDA.mkdir(parents=True, exist_ok=True)
     peliculas = {n: cuadros(carpeta, n) for n in PELICULAS}
@@ -72,4 +90,4 @@ def main(carpeta):
 
 
 if __name__ == '__main__':
-    main(Path(sys.argv[1]))
+    (en_ingles if sys.argv[2:] == ['en'] else main)(Path(sys.argv[1]))

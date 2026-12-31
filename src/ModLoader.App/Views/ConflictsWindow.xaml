@@ -2,7 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:inf="clr-namespace:ModLoader.App.Infrastructure"
-        Title="EITOX · ¿Qué prefieres ver?" Width="1060" Height="760" MinWidth="820" MinHeight="540"
+        Title="{inf:T 'EITOX · ¿Qué prefieres ver?'}" Width="1060" Height="760" MinWidth="820" MinHeight="540"
         Style="{StaticResource AppWindow}" WindowStartupLocation="CenterOwner" ShowInTaskbar="False" Icon="{StaticResource LogoImage}">
     <Window.Resources>
         <!-- «Elegir este»: a plain button on each card; green marks the chosen one, light the final «Aceptar». -->
@@ -23,13 +23,13 @@
         <!-- Header: what is going on in one line, and the two batch answers -->
         <DockPanel Margin="0,0,0,14">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                <Button Command="{Binding PreferNewestCommand}" Padding="12,7" AutomationProperties.Name="Priorizar más recientes"
-                        ToolTip="Se ve siempre el más nuevo">
-                    <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE823;" Style="{StaticResource Icon}" Margin="0,0,8,0"/><TextBlock Text="Los más nuevos"/></StackPanel>
+                <Button Command="{Binding PreferNewestCommand}" Padding="12,7" AutomationProperties.Name="{inf:T 'Priorizar más recientes'}"
+                        ToolTip="{inf:T 'Se ve siempre el más nuevo'}">
+                    <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE823;" Style="{StaticResource Icon}" Margin="0,0,8,0"/><TextBlock Text="{inf:T 'Los más nuevos'}"/></StackPanel>
                 </Button>
-                <Button Command="{Binding ResolveAllCommand}" Padding="12,7" Margin="0" AutomationProperties.Name="Resolver todo automáticamente"
-                        ToolTip="Se ve siempre el más completo. No se quita ningún mod.">
-                    <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE945;" Style="{StaticResource Icon}" Margin="0,0,8,0"/><TextBlock Text="Elige tú por mí"/></StackPanel>
+                <Button Command="{Binding ResolveAllCommand}" Padding="12,7" Margin="0" AutomationProperties.Name="{inf:T 'Resolver todo automáticamente'}"
+                        ToolTip="{inf:T 'Se ve siempre el más completo. No se quita ningún mod.'}">
+                    <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE945;" Style="{StaticResource Icon}" Margin="0,0,8,0"/><TextBlock Text="{inf:T 'Elige tú por mí'}"/></StackPanel>
                 </Button>
             </StackPanel>
             <Grid Width="44" Height="44" VerticalAlignment="Center">
@@ -37,7 +37,7 @@
                 <TextBlock Text="&#xE7B3;" Style="{StaticResource Icon}" FontSize="{DynamicResource IconSizeL}" Foreground="{StaticResource TextDim}" HorizontalAlignment="Center"/>
             </Grid>
             <StackPanel Margin="14,0,16,0" VerticalAlignment="Center">
-                <TextBlock Text="¿Qué prefieres ver?" Style="{StaticResource Title}"/>
+                <TextBlock Text="{inf:T '¿Qué prefieres ver?'}" Style="{StaticResource Title}"/>
                 <TextBlock Text="{Binding Headline}" Style="{StaticResource Dim}" Margin="0,2,0,0"/>
             </StackPanel>
         </DockPanel>
@@ -64,7 +64,7 @@
                                             </Border.Style>
                                             <TextBlock Text="{Binding WinnerText}" FontWeight="SemiBold" FontSize="{StaticResource FsXs}"/>
                                         </Border>
-                                        <TextBlock Text="Estos mods cambian lo mismo. Elige cuál se ve." FontSize="{StaticResource FsL}" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                        <TextBlock Text="{inf:T 'Estos mods cambian lo mismo. Elige cuál se ve.'}" FontSize="{StaticResource FsL}" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap"/>
                                     </DockPanel>
 
                                     <ItemsControl ItemsSource="{Binding Mods}" HorizontalAlignment="Center">
@@ -96,8 +96,8 @@
                                                                 <TextBlock Text="{Binding Size}" FontSize="{StaticResource FsXs}" Foreground="{StaticResource TextDim}"/>
                                                             </DockPanel>
                                                             <Button x:Name="Keep" Style="{StaticResource KeepButton}" Command="{Binding DataContext.KeepCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"
-                                                                    AutomationProperties.Name="Elegir este">
-                                                                <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE73E;" Style="{StaticResource Icon}" Margin="0,0,8,0"/><TextBlock Text="Elegir este"/></StackPanel>
+                                                                    AutomationProperties.Name="{inf:T 'Elegir este'}">
+                                                                <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE73E;" Style="{StaticResource Icon}" Margin="0,0,8,0"/><TextBlock Text="{inf:T 'Elegir este'}"/></StackPanel>
                                                             </Button>
                                                         </StackPanel>
                                                     </Border>
@@ -119,13 +119,13 @@
                                     </ItemsControl>
 
                                     <StackPanel Margin="10,8,0,0">
-                                        <TextBlock Text="Lo demás del otro mod sí se ve." Style="{StaticResource Dim}" FontSize="{StaticResource FsXs}" TextWrapping="Wrap"
-                                                   ToolTip="De lo que cambian los dos no queda nada del otro (ni texturas ni piezas), para que no se mezcle con el que elijas."/>
+                                        <TextBlock Text="{inf:T 'Lo demás del otro mod sí se ve.'}" Style="{StaticResource Dim}" FontSize="{StaticResource FsXs}" TextWrapping="Wrap"
+                                                   ToolTip="{inf:T 'De lo que cambian los dos no queda nada del otro (ni texturas ni piezas), para que no se mezcle con el que elijas.'}"/>
                                         <TextBlock Text="{Binding MixWarning}" Foreground="{StaticResource Warn}" FontSize="{StaticResource FsXs}" Margin="0,3,0,0"
                                                    Visibility="{Binding MixWarning, Converter={StaticResource Vis}}"/>
                                     </StackPanel>
 
-                                    <Expander Header="Ver detalles" Margin="0,10,0,0" IsExpanded="False">
+                                    <Expander Header="{inf:T 'Ver detalles'}" Margin="0,10,0,0" IsExpanded="False">
                                         <StackPanel Margin="4,8,0,0">
                                             <TextBlock Text="{Binding FilesSummary}" FontWeight="SemiBold" Foreground="{StaticResource Text}"/>
                                             <TextBlock Text="{Binding Consequence}" Style="{StaticResource Dim}" FontSize="{StaticResource FsXs}" Margin="0,4,0,6"/>
@@ -139,19 +139,19 @@
                 </ItemsControl>
 
                 <!-- Everything technical, closed by default: full load order, model mixes, identical files, exclusions -->
-                <Expander Header="Ver detalles: orden de los mods" IsExpanded="False" Margin="0,0,0,8">
+                <Expander Header="{inf:T 'Ver detalles: orden de los mods'}" IsExpanded="False" Margin="0,0,0,8">
                     <StackPanel Margin="4,10,0,0">
                         <TextBlock Text="{Binding InvolvedText}" Style="{StaticResource Dim}" FontSize="{StaticResource FsXs}"/>
-                        <TextBlock Text="Arrastra para ordenar: gana el de arriba. Desmarca uno para dejarlo fuera." Style="{StaticResource Dim}" FontSize="{StaticResource FsXs}" Margin="0,2,0,8"/>
-                        <ListBox x:Name="OrderList" ItemsSource="{Binding Order}" SelectedItem="{Binding SelectedItem}" AutomationProperties.Name="Prioridad de los mods implicados"
+                        <TextBlock Text="{inf:T 'Arrastra para ordenar: gana el de arriba. Desmarca uno para dejarlo fuera.'}" Style="{StaticResource Dim}" FontSize="{StaticResource FsXs}" Margin="0,2,0,8"/>
+                        <ListBox x:Name="OrderList" ItemsSource="{Binding Order}" SelectedItem="{Binding SelectedItem}" AutomationProperties.Name="{inf:T 'Prioridad de los mods implicados'}"
                                  ItemContainerStyle="{StaticResource CardRow}" MaxHeight="320">
                             <ListBox.ItemTemplate>
                                 <DataTemplate>
                                     <DockPanel>
-                                        <Button DockPanel.Dock="Right" Content="&#xE70D;" FontFamily="{StaticResource IconFont}" FontSize="{DynamicResource IconSize}" Command="{Binding DataContext.MoveDownCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" Padding="7,4" Margin="2,0,0,0" ToolTip="Bajar" Style="{StaticResource Ghost}"/>
-                                        <Button DockPanel.Dock="Right" Content="&#xE70E;" FontFamily="{StaticResource IconFont}" FontSize="{DynamicResource IconSize}" Command="{Binding DataContext.MoveUpCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" Padding="7,4" Margin="2,0,0,0" ToolTip="Subir" Style="{StaticResource Ghost}"/>
-                                        <TextBlock DockPanel.Dock="Left" Text="&#xE76F;" Style="{StaticResource Icon}" Foreground="{StaticResource TextDim}" Cursor="SizeAll" ToolTip="Arrastra para cambiar el orden" Margin="0,0,8,0"/>
-                                        <CheckBox DockPanel.Dock="Left" Style="{StaticResource TickBox}" inf:Sfx.Click="Load" IsChecked="{Binding Included}" ToolTip="Incluir en el paquete"/>
+                                        <Button DockPanel.Dock="Right" Content="&#xE70D;" FontFamily="{StaticResource IconFont}" FontSize="{DynamicResource IconSize}" Command="{Binding DataContext.MoveDownCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" Padding="7,4" Margin="2,0,0,0" ToolTip="{inf:T 'Bajar'}" Style="{StaticResource Ghost}"/>
+                                        <Button DockPanel.Dock="Right" Content="&#xE70E;" FontFamily="{StaticResource IconFont}" FontSize="{DynamicResource IconSize}" Command="{Binding DataContext.MoveUpCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" Padding="7,4" Margin="2,0,0,0" ToolTip="{inf:T 'Subir'}" Style="{StaticResource Ghost}"/>
+                                        <TextBlock DockPanel.Dock="Left" Text="&#xE76F;" Style="{StaticResource Icon}" Foreground="{StaticResource TextDim}" Cursor="SizeAll" ToolTip="{inf:T 'Arrastra para cambiar el orden'}" Margin="0,0,8,0"/>
+                                        <CheckBox DockPanel.Dock="Left" Style="{StaticResource TickBox}" inf:Sfx.Click="Load" IsChecked="{Binding Included}" ToolTip="{inf:T 'Incluir en el paquete'}"/>
                                         <Border DockPanel.Dock="Left" Width="26" Height="22" Background="{DynamicResource Surface3}" Margin="8,0,8,0">
                                             <TextBlock Text="{Binding Position}" FontSize="{StaticResource FsXs}" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                         </Border>
@@ -178,11 +178,11 @@
         </ScrollViewer>
 
         <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
-            <Button Content="Cancelar" IsCancel="True" Click="OnCancel"/>
-            <Button Style="{StaticResource PrimaryLarge}" IsDefault="True" Click="OnAccept" Margin="0" AutomationProperties.Name="Aceptar este orden">
+            <Button Content="{inf:T 'Cancelar'}" IsCancel="True" Click="OnCancel"/>
+            <Button Style="{StaticResource PrimaryLarge}" IsDefault="True" Click="OnAccept" Margin="0" AutomationProperties.Name="{inf:T 'Aceptar este orden'}">
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Text="&#xE73E;" Style="{StaticResource Icon}" Margin="0,0,10,0"/>
-                    <TextBlock Text="Aceptar"/>
+                    <TextBlock Text="{inf:T 'Aceptar'}"/>
                 </StackPanel>
             </Button>
         </StackPanel>

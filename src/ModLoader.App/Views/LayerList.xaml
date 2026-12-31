@@ -15,26 +15,26 @@
 
     <!-- The one on top first. -->
     <StackPanel Visibility="{Binding ShowsLayers, Converter={StaticResource BoolVis}}">
-        <TextBlock Text="Capas" FontWeight="SemiBold" Margin="0,0,0,6"/>
+        <TextBlock Text="{inf:T 'Capas'}" FontWeight="SemiBold" Margin="0,0,0,6"/>
         <ItemsControl ItemsSource="{Binding Layers}" Focusable="False">
             <ItemsControl.ItemTemplate>
                 <DataTemplate DataType="{x:Type vm:LayerRow}">
                     <Border x:Name="Row" Margin="0,0,0,4" BorderThickness="2" BorderBrush="Transparent" Background="{DynamicResource Surface3}">
                         <DockPanel>
                             <Button DockPanel.Dock="Left" Style="{StaticResource Ghost}" Padding="6,2" Margin="2,0,0,0" Command="{Binding DataContext.ToggleLayerCommand, ElementName=Root}" CommandParameter="{Binding}"
-                                    ToolTip="Mostrar u ocultar" AutomationProperties.Name="{Binding Name, StringFormat=Mostrar u ocultar {0}}">
+                                    ToolTip="{inf:T 'Mostrar u ocultar'}" AutomationProperties.Name="{Binding Name, StringFormat={inf:T 'Mostrar u ocultar {0}'}}">
                                 <TextBlock x:Name="Eye" Text="&#xE7B3;" Style="{StaticResource Icon}"/>
                             </Button>
                             <Button DockPanel.Dock="Right" Style="{StaticResource Ghost}" Padding="6,2" Margin="0,0,4,0" Command="{Binding DataContext.DeleteLayerCommand, ElementName=Root}" CommandParameter="{Binding}"
-                                    ToolTip="Quitar (Supr)" AutomationProperties.Name="{Binding Name, StringFormat=Quitar {0}}">
+                                    ToolTip="{inf:T 'Quitar (Supr)'}" AutomationProperties.Name="{Binding Name, StringFormat={inf:T 'Quitar {0}'}}">
                                 <TextBlock Text="&#xE711;" Style="{StaticResource Icon}" Foreground="{StaticResource Danger}"/>
                             </Button>
                             <Button DockPanel.Dock="Right" Style="{StaticResource Ghost}" Padding="5,2" Command="{Binding DataContext.LayerDownCommand, ElementName=Root}" CommandParameter="{Binding}"
-                                    Visibility="{Binding CanMoveDown, Converter={StaticResource BoolVis}}" ToolTip="Bajar" AutomationProperties.Name="{Binding Name, StringFormat=Bajar {0}}">
+                                    Visibility="{Binding CanMoveDown, Converter={StaticResource BoolVis}}" ToolTip="{inf:T 'Bajar'}" AutomationProperties.Name="{Binding Name, StringFormat={inf:T 'Bajar {0}'}}">
                                 <TextBlock Text="&#xE74B;" Style="{StaticResource Icon}"/>
                             </Button>
                             <Button DockPanel.Dock="Right" Style="{StaticResource Ghost}" Padding="5,2" Command="{Binding DataContext.LayerUpCommand, ElementName=Root}" CommandParameter="{Binding}"
-                                    Visibility="{Binding CanMoveUp, Converter={StaticResource BoolVis}}" ToolTip="Subir" AutomationProperties.Name="{Binding Name, StringFormat=Subir {0}}">
+                                    Visibility="{Binding CanMoveUp, Converter={StaticResource BoolVis}}" ToolTip="{inf:T 'Subir'}" AutomationProperties.Name="{Binding Name, StringFormat={inf:T 'Subir {0}'}}">
                                 <TextBlock Text="&#xE74A;" Style="{StaticResource Icon}"/>
                             </Button>
                             <Button Style="{StaticResource Ghost}" Padding="8,6" HorizontalContentAlignment="Left" Command="{Binding DataContext.SelectLayerCommand, ElementName=Root}" CommandParameter="{Binding}"

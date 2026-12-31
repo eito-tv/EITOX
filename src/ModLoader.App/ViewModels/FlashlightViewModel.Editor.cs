@@ -37,32 +37,32 @@ public sealed partial class FlashlightViewModel
     {
         Dials =
         [
-            _size = new Dial("Tamaño", 30, FlashlightPainter.MostSize, " %", v => _editor.SetLook(l => l with { Size = v }, "size")),
-            _brightness = new Dial("Brillo", -100, 100, string.Empty, v => _editor.SetLook(l => l with { Brightness = v }, "brightness")),
-            _softness = new Dial("Orilla suave", 0, 100, " %", v => _editor.SetLook(l => l with { Softness = v }, "softness")),
+            _size = new Dial(Lang.T("Tamaño"), 30, FlashlightPainter.MostSize, " %", v => _editor.SetLook(l => l with { Size = v }, "size")),
+            _brightness = new Dial(Lang.T("Brillo"), -100, 100, string.Empty, v => _editor.SetLook(l => l with { Brightness = v }, "brightness")),
+            _softness = new Dial(Lang.T("Orilla suave"), 0, 100, " %", v => _editor.SetLook(l => l with { Softness = v }, "softness")),
         ];
-        LightLevel = new Dial("Fuerza de la luz", 5, 100, " %", v => _editor.SetLook(l => l with { LightLevel = v }, "level"));
+        LightLevel = new Dial(Lang.T("Fuerza de la luz"), 5, 100, " %", v => _editor.SetLook(l => l with { LightLevel = v }, "level"));
         Lights = Options(l => l.Light, (l, v) => l with { Light = v },
-            (LightKind.None, "Sin luz", "Solo alumbra tu imagen"), (LightKind.Smooth, "Luz redonda", "Una luz lisa detrás de tu imagen"), (LightKind.Picture, "La del juego", "La luz original, detrás de tu imagen"));
+            (LightKind.None, Lang.T("Sin luz"), Lang.T("Solo alumbra tu imagen")), (LightKind.Smooth, Lang.T("Luz redonda"), Lang.T("Una luz lisa detrás de tu imagen")), (LightKind.Picture, Lang.T("La del juego"), Lang.T("La luz original, detrás de tu imagen")));
         Rings = Options(l => l.Ring, (l, v) => l with { Ring = v },
-            (RingKind.None, "Sin aro", string.Empty), (RingKind.Rainbow, "Arcoíris", string.Empty), (RingKind.Color, "Un color", string.Empty));
+            (RingKind.None, Lang.T("Sin aro"), string.Empty), (RingKind.Rainbow, Lang.T("Arcoíris"), string.Empty), (RingKind.Color, Lang.T("Un color"), string.Empty));
         LightColor = new ColorChoice(0xFFFFFF, Swatch.Black, () => FromPalette(LightColor!, c => _editor.SetLook(l => l with { LightColor = c }, "light-color")));
         RingColor = new ColorChoice(new FlashlightLook().RingColor, Swatch.Black, () => FromPalette(RingColor!, c => _editor.SetLook(l => l with { RingColor = c }, "ring-color")));
         Shapes =
         [
-            .. new[] { (LightShape.Heart, "Corazón", 0xFF4D6D), (LightShape.Star, "Estrella", 0xFFD65A), (LightShape.Bolt, "Rayo", 0xFFE14D), (LightShape.Moon, "Luna", 0xBFD9FF) }
-                .Select(s => new QuickTouch(s.Item2, "Ponla en tu linterna", WicImageLoader.ToBitmap(LightShapes.Draw(s.Item1, s.Item3, 48)),
+            .. new[] { (LightShape.Heart, Lang.T("Corazón"), 0xFF4D6D), (LightShape.Star, Lang.T("Estrella"), 0xFFD65A), (LightShape.Bolt, Lang.T("Rayo"), 0xFFE14D), (LightShape.Moon, Lang.T("Luna"), 0xBFD9FF) }
+                .Select(s => new QuickTouch(s.Item2, Lang.T("Ponla en tu linterna"), WicImageLoader.ToBitmap(LightShapes.Draw(s.Item1, s.Item3, 48)),
                     () => _editor.AddStamp(new DesignLayer { Shape = s.Item1, Color = s.Item3 }, LightShapes.Draw(s.Item1, s.Item3)))),
         ];
-        Tools = new LayerTools(_editor, new LayerHost(Context, Dialogs, "linterna", "La linterna no se mueve: usamos un cuadro de tu animación.", () => IsEditing, RunAsync, text => Status = text, d => IsDownloadingModel = d)) { Shapes = Shapes };
+        Tools = new LayerTools(_editor, new LayerHost(Context, Dialogs, "linterna", Lang.T("La linterna no se mueve: usamos un cuadro de tu animación."), () => IsEditing, RunAsync, text => Status = text, d => IsDownloadingModel = d)) { Shapes = Shapes };
         Touches =
         [
-            Touch("Más grande", "Abre más", l => l with { Size = Math.Min(FlashlightPainter.MostSize, l.Size + 25) }),
-            Touch("Más brillante", "Alumbra más", l => l with { Brightness = Math.Min(100, l.Brightness + 35) }),
-            Touch("Más oscura", "Alumbra menos", l => l with { Brightness = Math.Max(-100, l.Brightness - 35) }),
-            Touch("Más suave", "Se desvanece hacia la orilla", l => l with { Softness = Math.Min(100, l.Softness + 35) }),
-            Touch("Cálida", "Como un foco antiguo", l => l with { LightColor = 0xFFD9A0 }),
-            Touch("Fría", "Blanca azulada", l => l with { LightColor = 0xBFDDFF }),
+            Touch(Lang.T("Más grande"), Lang.T("Abre más"), l => l with { Size = Math.Min(FlashlightPainter.MostSize, l.Size + 25) }),
+            Touch(Lang.T("Más brillante"), Lang.T("Alumbra más"), l => l with { Brightness = Math.Min(100, l.Brightness + 35) }),
+            Touch(Lang.T("Más oscura"), Lang.T("Alumbra menos"), l => l with { Brightness = Math.Max(-100, l.Brightness - 35) }),
+            Touch(Lang.T("Más suave"), Lang.T("Se desvanece hacia la orilla"), l => l with { Softness = Math.Min(100, l.Softness + 35) }),
+            Touch(Lang.T("Cálida"), Lang.T("Como un foco antiguo"), l => l with { LightColor = 0xFFD9A0 }),
+            Touch(Lang.T("Fría"), Lang.T("Blanca azulada"), l => l with { LightColor = 0xBFDDFF }),
         ];
         _editor.Changed += (_, _) => Show();
         Show();
@@ -84,7 +84,7 @@ public sealed partial class FlashlightViewModel
             }
             else
             {
-                Status = "No pudimos leer la linterna de tu juego.";
+                Status = Lang.T("No pudimos leer la linterna de tu juego.");
             }
 
             return;
@@ -198,7 +198,7 @@ public sealed partial class FlashlightViewModel
                 Tools.Picture = canvas;
                 Wall = wall;
                 LightNote = locked is not null ? null
-                    : painted.IsAlmostDark ? "Casi no alumbra: súbele el brillo o la luz de atrás. En la linterna, el negro no se ve."
+                    : painted.IsAlmostDark ? Lang.T("Casi no alumbra: súbele el brillo o la luz de atrás. En la linterna, el negro no se ve.")
                     : null;
             }
         }

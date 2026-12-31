@@ -105,30 +105,30 @@
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
 
-        <inf:SectionHeader Grid.ColumnSpan="3" Title="Mira" Text="Elige una, o pon la imagen que quieras." Scene="mira" Tall="64" Margin="0,0,0,12"/>
+        <inf:SectionHeader Grid.ColumnSpan="3" Title="{inf:T 'Mira'}" Text="{inf:T 'Elige una, o pon la imagen que quieras.'}" Scene="mira" Tall="64" Margin="0,0,0,12"/>
 
         <!-- ===== Left: where it comes from ===== -->
         <Border Grid.Row="1" Style="{StaticResource PanelCard}" Padding="12,22,12,12">
             <DockPanel>
-                <ListBox DockPanel.Dock="Top" Style="{StaticResource Tabs}" SelectedIndex="{Binding TabIndex}" Margin="0,0,0,10" AutomationProperties.Name="De dónde sale tu mira">
-                    <ListBoxItem Content="Formas" Tag="editor/formas" ToolTip="Miras ya hechas"/>
-                    <ListBoxItem Content="Armar" Tag="editor/piezas" ToolTip="Hazla tú, pieza por pieza"/>
-                    <ListBoxItem Content="Tu imagen" Tag="editor/imagen" ToolTip="Una foto o un dibujo tuyo"/>
-                    <ListBoxItem Content="Mis miras" Tag="editor/lista" ToolTip="Las que guardaste"/>
+                <ListBox DockPanel.Dock="Top" Style="{StaticResource Tabs}" SelectedIndex="{Binding TabIndex}" Margin="0,0,0,10" AutomationProperties.Name="{inf:T 'De dónde sale tu mira'}">
+                    <ListBoxItem Content="{inf:T 'Formas'}" Tag="editor/formas" ToolTip="{inf:T 'Miras ya hechas'}"/>
+                    <ListBoxItem Content="{inf:T 'Armar'}" Tag="editor/piezas" ToolTip="{inf:T 'Hazla tú, pieza por pieza'}"/>
+                    <ListBoxItem Content="{inf:T 'Tu imagen'}" Tag="editor/imagen" ToolTip="{inf:T 'Una foto o un dibujo tuyo'}"/>
+                    <ListBoxItem Content="{inf:T 'Mis miras'}" Tag="editor/lista" ToolTip="{inf:T 'Las que guardaste'}"/>
                 </ListBox>
 
                 <Grid>
                     <!-- Formas -->
                     <DockPanel Visibility="{Binding IsShapes, Converter={StaticResource BoolVis}}">
-                        <Button DockPanel.Dock="Top" Style="{StaticResource Cta}" Command="{Binding PickImageCommand}" Padding="14,8" Margin="3,0,3,10" HorizontalContentAlignment="Center" AutomationProperties.Name="Poner mi imagen">
+                        <Button DockPanel.Dock="Top" Style="{StaticResource Cta}" Command="{Binding PickImageCommand}" Padding="14,8" Margin="3,0,3,10" HorizontalContentAlignment="Center" AutomationProperties.Name="{inf:T 'Poner mi imagen'}">
                                 <StackPanel Orientation="Horizontal">
                                     <inf:PixelSprite Source="editor/imagen" Pixel="2" Margin="0,0,12,0"/>
-                                    <TextBlock Text="Poner mi imagen" FontSize="{StaticResource FsL}" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{inf:T 'Poner mi imagen'}" FontSize="{StaticResource FsL}" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </Button>
-                        <TextBlock DockPanel.Dock="Top" Text="O elige una de estas" FontWeight="SemiBold" Margin="3,0,0,4"/>
+                        <TextBlock DockPanel.Dock="Top" Text="{inf:T 'O elige una de estas'}" FontWeight="SemiBold" Margin="3,0,0,4"/>
                         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
-                            <ItemsControl ItemsSource="{Binding Cards}" Focusable="False" AutomationProperties.Name="Formas">
+                            <ItemsControl ItemsSource="{Binding Cards}" Focusable="False" AutomationProperties.Name="{inf:T 'Formas'}">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate><UniformGrid Columns="3"/></ItemsPanelTemplate>
                                 </ItemsControl.ItemsPanel>
@@ -157,13 +157,13 @@
 
                     <!-- Piezas -->
                     <DockPanel Visibility="{Binding IsPieces, Converter={StaticResource BoolVis}}">
-                        <TextBlock DockPanel.Dock="Top" Text="Agrega una pieza" FontWeight="SemiBold" Margin="3,0,0,4"/>
+                        <TextBlock DockPanel.Dock="Top" Text="{inf:T 'Agrega una pieza'}" FontWeight="SemiBold" Margin="3,0,0,4"/>
                         <Grid DockPanel.Dock="Top" IsEnabled="{Binding CanAdd}">
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto"/>
                                 <RowDefinition Height="Auto"/>
                             </Grid.RowDefinitions>
-                            <ItemsControl ItemsSource="{Binding Additions}" Focusable="False" AutomationProperties.Name="Piezas para agregar">
+                            <ItemsControl ItemsSource="{Binding Additions}" Focusable="False" AutomationProperties.Name="{inf:T 'Piezas para agregar'}">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate><UniformGrid Columns="4"/></ItemsPanelTemplate>
                                 </ItemsControl.ItemsPanel>
@@ -178,30 +178,30 @@
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
-                            <Button Grid.Row="1" Style="{StaticResource CardButton}" Command="{Binding PickImageCommand}" ToolTip="Agrega una imagen como otra pieza" AutomationProperties.Name="Agrega: tu imagen">
+                            <Button Grid.Row="1" Style="{StaticResource CardButton}" Command="{Binding PickImageCommand}" ToolTip="{inf:T 'Agrega una imagen como otra pieza'}" AutomationProperties.Name="{inf:T 'Agrega: tu imagen'}">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="&#xE8B9;" Style="{StaticResource Icon}" Foreground="{DynamicResource Accent}" Margin="0,0,8,0"/>
-                                    <TextBlock Text="Tu imagen"/>
+                                    <TextBlock Text="{inf:T 'Tu imagen'}"/>
                                 </StackPanel>
                             </Button>
                         </Grid>
-                        <TextBlock DockPanel.Dock="Top" Text="Las que tiene tu mira" FontWeight="SemiBold" Margin="3,10,0,4"/>
+                        <TextBlock DockPanel.Dock="Top" Text="{inf:T 'Las que tiene tu mira'}" FontWeight="SemiBold" Margin="3,10,0,4"/>
                         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
-                            <ItemsControl ItemsSource="{Binding Pieces}" Focusable="False" AutomationProperties.Name="Piezas de tu mira">
+                            <ItemsControl ItemsSource="{Binding Pieces}" Focusable="False" AutomationProperties.Name="{inf:T 'Piezas de tu mira'}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate DataType="{x:Type vm:CrosshairPieceRow}">
                                         <Border x:Name="Row" Margin="3,0,3,4" BorderThickness="2" BorderBrush="Transparent" Background="{DynamicResource Surface3}">
                                             <DockPanel>
                                                 <Button DockPanel.Dock="Right" Style="{StaticResource Ghost}" Padding="6,2" Margin="0,0,4,0" Command="{Binding DataContext.DeletePieceCommand, ElementName=Root}" CommandParameter="{Binding}"
-                                                        ToolTip="Quitar (Supr)" AutomationProperties.Name="{Binding Name, StringFormat=Quitar {0}}">
+                                                        ToolTip="{inf:T 'Quitar (Supr)'}" AutomationProperties.Name="{Binding Name, StringFormat={inf:T 'Quitar {0}'}}">
                                                     <TextBlock Text="&#xE711;" Style="{StaticResource Icon}" Foreground="{StaticResource Danger}"/>
                                                 </Button>
                                                 <Button DockPanel.Dock="Right" Style="{StaticResource Ghost}" Padding="5,2" Command="{Binding DataContext.PieceDownCommand, ElementName=Root}" CommandParameter="{Binding}"
-                                                        Visibility="{Binding CanMoveDown, Converter={StaticResource BoolVis}}" ToolTip="Pasar debajo" AutomationProperties.Name="{Binding Name, StringFormat=Pasar debajo {0}}">
+                                                        Visibility="{Binding CanMoveDown, Converter={StaticResource BoolVis}}" ToolTip="{inf:T 'Pasar debajo'}" AutomationProperties.Name="{Binding Name, StringFormat={inf:T 'Pasar debajo {0}'}}">
                                                     <TextBlock Text="&#xE74B;" Style="{StaticResource Icon}"/>
                                                 </Button>
                                                 <Button DockPanel.Dock="Right" Style="{StaticResource Ghost}" Padding="5,2" Command="{Binding DataContext.PieceUpCommand, ElementName=Root}" CommandParameter="{Binding}"
-                                                        Visibility="{Binding CanMoveUp, Converter={StaticResource BoolVis}}" ToolTip="Pasar encima" AutomationProperties.Name="{Binding Name, StringFormat=Pasar encima {0}}">
+                                                        Visibility="{Binding CanMoveUp, Converter={StaticResource BoolVis}}" ToolTip="{inf:T 'Pasar encima'}" AutomationProperties.Name="{Binding Name, StringFormat={inf:T 'Pasar encima {0}'}}">
                                                     <TextBlock Text="&#xE74A;" Style="{StaticResource Icon}"/>
                                                 </Button>
                                                 <Button Style="{StaticResource Ghost}" Padding="6,4" HorizontalContentAlignment="Left" Command="{Binding DataContext.SelectPieceCommand, ElementName=Root}" CommandParameter="{Binding}"
@@ -228,40 +228,40 @@
                     <!-- Tu imagen -->
                     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False" Visibility="{Binding IsPicture, Converter={StaticResource BoolVis}}">
                         <StackPanel Margin="3,4,3,0">
-                            <Button Style="{StaticResource Cta}" Command="{Binding PickImageCommand}" Padding="14,8" Margin="0" HorizontalContentAlignment="Center" AutomationProperties.Name="Poner mi imagen">
+                            <Button Style="{StaticResource Cta}" Command="{Binding PickImageCommand}" Padding="14,8" Margin="0" HorizontalContentAlignment="Center" AutomationProperties.Name="{inf:T 'Poner mi imagen'}">
                                 <StackPanel Orientation="Horizontal">
                                     <inf:PixelSprite Source="editor/imagen" Pixel="2" Margin="0,0,12,0"/>
-                                    <TextBlock Text="Poner mi imagen" FontSize="{StaticResource FsL}" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{inf:T 'Poner mi imagen'}" FontSize="{StaticResource FsL}" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </Button>
-                            <TextBlock Text="También puedes arrastrarla aquí o pegarla con Ctrl+V." Style="{StaticResource Dim}" TextWrapping="Wrap" TextAlignment="Center" Margin="0,8,0,14"/>
+                            <TextBlock Text="{inf:T 'También puedes arrastrarla aquí o pegarla con Ctrl+V.'}" Style="{StaticResource Dim}" TextWrapping="Wrap" TextAlignment="Center" Margin="0,8,0,14"/>
                             <StackPanel Visibility="{Binding HasPicture, Converter={StaticResource BoolVis}}">
                                 <UniformGrid Rows="1" Margin="-2,0">
-                                    <inf:ToolTile Sprite="editor/varita" Content="Sin fondo" Mark="#FFB020" Command="{Binding RemoveBackgroundCommand}" ToolTip="Borra el fondo y deja solo la figura" AutomationProperties.Name="Quitar fondo"/>
-                                    <inf:ToolTile Sprite="editor/cambiar" Content="Girar" Mark="#00E5FF" Command="{Binding TurnPictureCommand}" ToolTip="Un cuarto de vuelta"/>
+                                    <inf:ToolTile Sprite="editor/varita" Content="{inf:T 'Sin fondo'}" Mark="#FFB020" Command="{Binding RemoveBackgroundCommand}" ToolTip="{inf:T 'Borra el fondo y deja solo la figura'}" AutomationProperties.Name="{inf:T 'Quitar fondo'}"/>
+                                    <inf:ToolTile Sprite="editor/cambiar" Content="{inf:T 'Girar'}" Mark="#00E5FF" Command="{Binding TurnPictureCommand}" ToolTip="{inf:T 'Un cuarto de vuelta'}"/>
                                 </UniformGrid>
                             </StackPanel>
                             <Border Style="{StaticResource Note}" Margin="0,8,0,0">
-                                <TextBlock Text="Quedan mejor los dibujos sencillos y sin fondo: en la partida se ven pequeños." TextWrapping="Wrap" FontSize="{StaticResource FsS}"/>
+                                <TextBlock Text="{inf:T 'Quedan mejor los dibujos sencillos y sin fondo: en la partida se ven pequeños.'}" TextWrapping="Wrap" FontSize="{StaticResource FsS}"/>
                             </Border>
                         </StackPanel>
                     </ScrollViewer>
 
                     <!-- Mis miras -->
                     <DockPanel Visibility="{Binding IsMine, Converter={StaticResource BoolVis}}">
-                        <Button DockPanel.Dock="Bottom" Margin="0,10,0,0" Padding="14,10" HorizontalContentAlignment="Center" Command="{Binding NewCommand}" ToolTip="Empieza una desde cero">
+                        <Button DockPanel.Dock="Bottom" Margin="0,10,0,0" Padding="14,10" HorizontalContentAlignment="Center" Command="{Binding NewCommand}" ToolTip="{inf:T 'Empieza una desde cero'}">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="&#xE710;" Style="{StaticResource Icon}" Margin="0,0,10,0"/>
-                                <TextBlock Text="Nueva mira"/>
+                                <TextBlock Text="{inf:T 'Nueva mira'}"/>
                             </StackPanel>
                         </Button>
                         <Grid>
-                            <TextBlock Text="Aquí quedan las que guardes, para cambiar de una a otra cuando quieras." Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="4,4,4,0"
+                            <TextBlock Text="{inf:T 'Aquí quedan las que guardes, para cambiar de una a otra cuando quieras.'}" Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="4,4,4,0"
                                        Visibility="{Binding HasRows, Converter={StaticResource Vis}, ConverterParameter=invert}"/>
                             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
-                                <ItemsControl ItemsSource="{Binding Rows}" ItemTemplate="{StaticResource OwnRowTemplate}" Focusable="False" AutomationProperties.Name="Mis miras"/>
+                                <ItemsControl ItemsSource="{Binding Rows}" ItemTemplate="{StaticResource OwnRowTemplate}" Focusable="False" AutomationProperties.Name="{inf:T 'Mis miras'}"/>
                             </ScrollViewer>
-                            <inf:PixelSprite Source="vida/casquillo" Playing="True" HorizontalAlignment="Center" VerticalAlignment="Bottom" ToolTip="Mirando tus mods…" Visibility="{Binding IsReading, Converter={StaticResource BoolVis}}"/>
+                            <inf:PixelSprite Source="vida/casquillo" Playing="True" HorizontalAlignment="Center" VerticalAlignment="Bottom" ToolTip="{inf:T 'Mirando tus mods…'}" Visibility="{Binding IsReading, Converter={StaticResource BoolVis}}"/>
                         </Grid>
                     </DockPanel>
                 </Grid>
@@ -299,13 +299,13 @@
                                 </Rectangle.Fill>
                             </Rectangle>
                             <Path Data="M128,0 V256 M0,128 H256" Stroke="#6B6270" StrokeThickness="0.8" IsHitTestVisible="False"/>
-                            <Image Source="{Binding Board}" Width="256" Height="256" RenderOptions.BitmapScalingMode="HighQuality" AutomationProperties.Name="Tu mira de cerca"/>
+                            <Image Source="{Binding Board}" Width="256" Height="256" RenderOptions.BitmapScalingMode="HighQuality" AutomationProperties.Name="{inf:T 'Tu mira de cerca'}"/>
                             <Line X1="128" X2="128" Y1="0" Y2="256" Style="{StaticResource SnapGuide}" Visibility="{Binding IsOnMiddleX, Converter={StaticResource BoolVis}}"/>
                             <Line Y1="128" Y2="128" X1="0" X2="256" Style="{StaticResource SnapGuide}" Visibility="{Binding IsOnMiddleY, Converter={StaticResource BoolVis}}"/>
                             <Rectangle Canvas.Left="{Binding SelLeft}" Canvas.Top="{Binding SelTop}" Width="{Binding SelWidth}" Height="{Binding SelHeight}" Stroke="White" StrokeThickness="1" StrokeDashArray="4 3" Opacity="0.8"
                                        IsHitTestVisible="False" Visibility="{Binding HasSelection, Converter={StaticResource BoolVis}}"/>
                             <!-- Drag to move (hold Alt to move freely); a click chooses the piece under it. -->
-                            <Thumb Width="256" Height="256" Cursor="SizeAll" DragStarted="OnMoveStarted" DragDelta="OnMoveDelta" DragCompleted="OnMoveCompleted" AutomationProperties.Name="Mover la pieza">
+                            <Thumb Width="256" Height="256" Cursor="SizeAll" DragStarted="OnMoveStarted" DragDelta="OnMoveDelta" DragCompleted="OnMoveCompleted" AutomationProperties.Name="{inf:T 'Mover la pieza'}">
                                 <Thumb.Template>
                                     <ControlTemplate TargetType="Thumb">
                                         <Border Background="Transparent"/>
@@ -333,13 +333,13 @@
                             </inf:PixelSprite.Style>
                         </inf:PixelSprite>
                         <Image Source="{Binding Sight}" Width="{Binding SightWidth}" Height="{Binding SightHeight}" Stretch="Fill" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"
-                               RenderOptions.BitmapScalingMode="HighQuality" AutomationProperties.Name="Así se verá tu mira"/>
+                               RenderOptions.BitmapScalingMode="HighQuality" AutomationProperties.Name="{inf:T 'Así se verá tu mira'}"/>
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Top" HorizontalAlignment="Left" Margin="8">
-                            <RadioButton Style="{StaticResource Chip}" IsChecked="{Binding IsNight}" GroupName="CrosshairLight" Content="De noche"/>
-                            <RadioButton Style="{StaticResource Chip}" IsChecked="{Binding IsDay}" GroupName="CrosshairLight" Content="De día" Margin="6,0,0,0"/>
+                            <RadioButton Style="{StaticResource Chip}" IsChecked="{Binding IsNight}" GroupName="CrosshairLight" Content="{inf:T 'De noche'}"/>
+                            <RadioButton Style="{StaticResource Chip}" IsChecked="{Binding IsDay}" GroupName="CrosshairLight" Content="{inf:T 'De día'}" Margin="6,0,0,0"/>
                         </StackPanel>
                         <Border Background="{StaticResource Scrim}" inf:Pixel.Cut="2" Padding="8,3" Margin="8" HorizontalAlignment="Left" VerticalAlignment="Bottom">
-                            <TextBlock Text="Así se verá, a su tamaño" FontSize="{StaticResource FsXs}"/>
+                            <TextBlock Text="{inf:T 'Así se verá, a su tamaño'}" FontSize="{StaticResource FsXs}"/>
                         </Border>
                     </Grid>
                 </Border>
@@ -351,16 +351,16 @@
                     <DockPanel Visibility="{Binding IsEditing, Converter={StaticResource BoolVis}}">
                         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8" MinHeight="34">
                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                                <Button Command="{Binding UndoCommand}" Style="{StaticResource ToolButton}" Margin="8,0,6,0" ToolTip="Deshacer (Ctrl+Z)" AutomationProperties.Name="Deshacer">
+                                <Button Command="{Binding UndoCommand}" Style="{StaticResource ToolButton}" Margin="8,0,6,0" ToolTip="{inf:T 'Deshacer (Ctrl+Z)'}" AutomationProperties.Name="{inf:T 'Deshacer'}">
                                     <TextBlock Text="&#xE7A7;" Style="{StaticResource Icon}"/>
                                 </Button>
-                                <Button Command="{Binding RedoCommand}" Style="{StaticResource ToolButton}" Margin="0" ToolTip="Rehacer (Ctrl+Y)" AutomationProperties.Name="Rehacer">
+                                <Button Command="{Binding RedoCommand}" Style="{StaticResource ToolButton}" Margin="0" ToolTip="{inf:T 'Rehacer (Ctrl+Y)'}" AutomationProperties.Name="{inf:T 'Rehacer'}">
                                     <TextBlock Text="&#xE7A6;" Style="{StaticResource Icon}"/>
                                 </Button>
                             </StackPanel>
                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Visibility="{Binding HasSelection, Converter={StaticResource BoolVis}}">
-                                <Button Command="{Binding CentreCommand}" Style="{StaticResource ToolButton}" Margin="6,0,0,0" Content="Centrar" ToolTip="La lleva al centro"/>
-                                <Button Command="{Binding SelectAllCommand}" Style="{StaticResource ToolButton}" Margin="6,0,0,0" Content="Cambiar todo" ToolTip="Cambia todas las piezas a la vez"/>
+                                <Button Command="{Binding CentreCommand}" Style="{StaticResource ToolButton}" Margin="6,0,0,0" Content="{inf:T 'Centrar'}" ToolTip="{inf:T 'La lleva al centro'}"/>
+                                <Button Command="{Binding SelectAllCommand}" Style="{StaticResource ToolButton}" Margin="6,0,0,0" Content="{inf:T 'Cambiar todo'}" ToolTip="{inf:T 'Cambia todas las piezas a la vez'}"/>
                             </StackPanel>
                             <TextBlock Text="{Binding DialsTitle}" Style="{StaticResource Subtitle}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                         </DockPanel>
@@ -374,7 +374,7 @@
                                     <ContentControl Content="{Binding Color}" ContentTemplate="{StaticResource OtherColor}" Focusable="False" VerticalAlignment="Center"/>
                                 </WrapPanel>
                                 <ItemsControl ItemsSource="{Binding Dials}" ItemTemplate="{StaticResource DialRow}" Focusable="False"/>
-                                <TextBlock Text="Es fija: no se abre al disparar, como sí hace la del juego." Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                                <TextBlock Text="{inf:T 'Es fija: no se abre al disparar, como sí hace la del juego.'}" Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="0,8,0,0"/>
                             </StackPanel>
                         </ScrollViewer>
                     </DockPanel>
@@ -384,8 +384,8 @@
                         <TextBlock Text="{Binding Locked.Name}" Style="{StaticResource Subtitle}" TextTrimming="CharacterEllipsis" Margin="0,4,0,10"/>
                         <TextBlock Text="{Binding LockedText}" TextWrapping="Wrap" Margin="0,0,0,14"/>
                         <WrapPanel>
-                            <Button Style="{StaticResource Primary}" Padding="16,10" Margin="0,0,8,8" Command="{Binding UseLockedCommand}" ToolTip="La pone en tu paquete de mods" Content="Usar esta"/>
-                            <Button Padding="16,10" Margin="0,0,0,8" Command="{Binding MakeMineCommand}" ToolTip="Abre una copia para cambiarle el tamaño, agregarle piezas…" Content="Hacer mi versión"/>
+                            <Button Style="{StaticResource Primary}" Padding="16,10" Margin="0,0,8,8" Command="{Binding UseLockedCommand}" ToolTip="{inf:T 'La pone en tu paquete de mods'}" Content="{inf:T 'Usar esta'}"/>
+                            <Button Padding="16,10" Margin="0,0,0,8" Command="{Binding MakeMineCommand}" ToolTip="{inf:T 'Abre una copia para cambiarle el tamaño, agregarle piezas…'}" Content="{inf:T 'Hacer mi versión'}"/>
                         </WrapPanel>
                     </StackPanel>
                 </Grid>
@@ -396,19 +396,19 @@
         <Border Grid.Row="2" Grid.ColumnSpan="3" Style="{StaticResource Card}" Padding="14,10" Margin="0,12,0,0">
             <DockPanel>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                    <Button Padding="14,9" Margin="12,0,0,0" Command="{Binding UseGameCommand}" Visibility="{Binding CanUseGame, Converter={StaticResource BoolVis}}" Content="Volver a la original" ToolTip="Quita esta y enciende la mira del juego"/>
+                    <Button Padding="14,9" Margin="12,0,0,0" Command="{Binding UseGameCommand}" Visibility="{Binding CanUseGame, Converter={StaticResource BoolVis}}" Content="{inf:T 'Volver a la original'}" ToolTip="{inf:T 'Quita esta y enciende la mira del juego'}"/>
                     <StackPanel Orientation="Horizontal" Visibility="{Binding IsEditing, Converter={StaticResource BoolVis}}">
-                        <Button Padding="12,9" Margin="8,0,0,0" Command="{Binding SaveCommand}" ToolTip="La guarda en «Mis miras», sin tocar el juego" Content="Solo guardar"/>
-                        <Button Style="{StaticResource Cta}" Padding="16,10" Margin="8,0,0,0" Command="{Binding SaveAndUseCommand}" ToolTip="La guarda y la pone en tu paquete de mods">
+                        <Button Padding="12,9" Margin="8,0,0,0" Command="{Binding SaveCommand}" ToolTip="{inf:T 'La guarda en «Mis miras», sin tocar el juego'}" Content="{inf:T 'Solo guardar'}"/>
+                        <Button Style="{StaticResource Cta}" Padding="16,10" Margin="8,0,0,0" Command="{Binding SaveAndUseCommand}" ToolTip="{inf:T 'La guarda y la pone en tu paquete de mods'}">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="&#xE73E;" Style="{StaticResource Icon}" Foreground="{StaticResource ActionText}" Margin="0,0,10,0"/>
-                                <TextBlock Text="Guardar y usar" FontSize="{StaticResource FsL}"/>
+                                <TextBlock Text="{inf:T 'Guardar y usar'}" FontSize="{StaticResource FsL}"/>
                             </StackPanel>
                         </Button>
                     </StackPanel>
                 </StackPanel>
-                <TextBox DockPanel.Dock="Left" Width="150" Margin="0,0,12,0" VerticalAlignment="Center" Text="{Binding DesignName, UpdateSourceTrigger=PropertyChanged}" MaxLength="40" AutomationProperties.Name="Nombre de la mira"
-                         ToolTip="Su nombre en «Mis miras»" Visibility="{Binding IsEditing, Converter={StaticResource BoolVis}}"/>
+                <TextBox DockPanel.Dock="Left" Width="150" Margin="0,0,12,0" VerticalAlignment="Center" Text="{Binding DesignName, UpdateSourceTrigger=PropertyChanged}" MaxLength="40" AutomationProperties.Name="{inf:T 'Nombre de la mira'}"
+                         ToolTip="{inf:T 'Su nombre en «Mis miras»'}" Visibility="{Binding IsEditing, Converter={StaticResource BoolVis}}"/>
                 <TextBlock Text="{Binding PlaceNote}" TextWrapping="Wrap" VerticalAlignment="Center" MaxHeight="38" TextTrimming="CharacterEllipsis" FontSize="{StaticResource FsS}">
                     <TextBlock.Style>
                         <Style TargetType="TextBlock" BasedOn="{StaticResource Dim}">

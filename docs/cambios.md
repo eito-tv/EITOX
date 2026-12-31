@@ -15,6 +15,18 @@ Aquí quedan las dos últimas semanas. Las entradas anteriores están, sin cambi
 
 ---
 
+## 2026-12-31 — EITOX en inglés
+Claude Code (Opus 5.6) para Eito · feat/idioma-ingles
+- **Una lista** español → inglés (`src/ModLoader.Core/Idioma/ingles.json`, unas 3,000 entradas) y tres formas de usarla: `Lang.T` para textos fijos, `Lang.F` para frases con datos y `Lang.Show` para las que el motor guarda o lanza en español. En XAML, `{inf:T '…'}`. Sin traducción, sale el español (DU47).
+- **Ajustes › General › Idioma**, el primero de la lista, con cada idioma escrito en el suyo. Al cambiarlo, EITOX ofrece reiniciarse.
+- **Instalador:** pregunta el idioma, y sus pantallas, la licencia y la guía salen en él. Al actualizar o reparar respeta el que había; EITOX le pasa el suyo cuando se actualiza solo.
+- **Dibujos:** los carteles «SALIDA» y la pintada de la pared del refugio tienen su versión en inglés, en la aplicación y en el instalador.
+- **Fechas y números** en inglés: solo cambian las palabras; el orden y la coma o el punto son los de Windows.
+- **Tres pruebas vigilan la lista:** que todo texto visible tenga inglés, que las frases con datos lleven los mismos huecos y que ninguna página tenga textos fuera de la lista. Para leer el código usan `Microsoft.CodeAnalysis.CSharp` (Microsoft, MIT), solo en el proyecto de pruebas.
+- Validación: `dotnet test` 1122/1122 (27 nuevas). `scripts/pruebas/instalador.py` recorre los dos idiomas y la pregunta. Todas las secciones con capturas en los dos idiomas, y las españolas comparadas punto por punto con `main`: iguales salvo la tarjeta de Idioma y lo que depende de la hora o la carpeta. Cambio de idioma hecho con la aplicación abierta: pregunta, se cierra y vuelve en inglés.
+- Pendiente: no se ha abierto Left 4 Dead 2 con esto, ni se ha probado una actualización real desde GitHub, la instalación «para todos los usuarios» ni `build.ps1` completo. La línea de comandos sigue solo en español.
+- Visto y sin tocar: la guía, la licencia y el desinstalador en español nombran botones que ya no existen («Empezar de cero…», «Revisar ahora», «Juego › Restaurar originales»), y la puerta abierta del instalador lleva el fondo de The Parish anterior.
+
 ## 2026-12-31 — El editor por capas en «Menú del juego» y linternas que se tapan
 Claude Code (Opus 5.6) para Eito · feat/editor-menu-del-juego
 - **Fondo, Al abrir e Íconos** se hacen con el mismo editor que «L4D2 en Steam»: mover, achicar, recortar, quitar el fondo, textos, varias imágenes y los lugares de EITOX (DU48). El lienzo es una pieza común (`PictureBench`, `LayerPainter`); lo del menú está en `MenuArtViewModel` y `Services/MenuArt`. Cada sitio guarda su último diseño y se puede seguir otro día («Solo guardar» no toca el juego).

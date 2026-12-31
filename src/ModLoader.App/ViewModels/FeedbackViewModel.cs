@@ -5,6 +5,7 @@ using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ModLoader.App.Infrastructure;
+using ModLoader.Core;
 using ModLoader.Services;
 
 namespace ModLoader.App.ViewModels;
@@ -31,7 +32,7 @@ public sealed partial class FeedbackViewModel : PageViewModel
         _kind = Kinds[0];
     }
 
-    public override string Title => "Opinar";
+    public override string Title => Lang.T("Opinar");
     public override string Sprite => "menu/opinar";
     public override string Glyph => "";
     public override SectionLook Look => SectionLooks.Feedback;
@@ -41,11 +42,11 @@ public sealed partial class FeedbackViewModel : PageViewModel
 
     public IReadOnlyList<FeedbackKind> Kinds { get; } =
     [
-        new("Algo falló", "Qué hacías, qué esperabas y qué pasó.", ""),
-        new("No entiendo algo", "Qué pantalla o botón y qué te confundió.", ""),
-        new("Me gustaría…", "Qué te gustaría poder hacer.", ""),
-        new("Sugerencia", "Cualquier idea sirve.", ""),
-        new("Se ve mal", "Qué se ve mal o cuesta encontrar.", ""),
+        new(Lang.T("Algo falló"), Lang.T("Qué hacías, qué esperabas y qué pasó."), ""),
+        new(Lang.T("No entiendo algo"), Lang.T("Qué pantalla o botón y qué te confundió."), ""),
+        new(Lang.T("Me gustaría…"), Lang.T("Qué te gustaría poder hacer."), ""),
+        new(Lang.T("Sugerencia"), Lang.T("Cualquier idea sirve."), ""),
+        new(Lang.T("Se ve mal"), Lang.T("Qué se ve mal o cuesta encontrar."), ""),
     ];
 
     [ObservableProperty]
@@ -60,8 +61,8 @@ public sealed partial class FeedbackViewModel : PageViewModel
 
     /// <summary>Where reports go. There is no public channel yet: the tester sends the text to Eito directly.</summary>
     public string ContactText => Branding.FeedbackUrl is null
-        ? "Cópialo y pégaselo a Eito en Discord. Si algo falló, manda también el historial."
-        : "Pulsa «Abrir el canal» y pégalo ahí. Si algo falló, manda también el historial.";
+        ? Lang.T("Cópialo y pégaselo a Eito en Discord. Si algo falló, manda también el historial.")
+        : Lang.T("Pulsa «Abrir el canal» y pégalo ahí. Si algo falló, manda también el historial.");
 
     public bool HasFeedbackUrl => Branding.FeedbackUrl is not null;
 
@@ -81,12 +82,12 @@ public sealed partial class FeedbackViewModel : PageViewModel
     public string BuildReport()
     {
         var sb = new StringBuilder();
-        sb.AppendLine(CultureInfo.InvariantCulture, $"Reporte de {AppEdition.DisplayName}");
-        sb.AppendLine(CultureInfo.InvariantCulture, $"Tipo: {Kind.Title}");
-        sb.AppendLine(CultureInfo.InvariantCulture, $"Fecha: {DateTime.Now:yyyy-MM-dd HH:mm}");
-        sb.AppendLine(CultureInfo.InvariantCulture, $"Windows: {Environment.OSVersion.Version} ({(Environment.Is64BitOperatingSystem ? "64 bits" : "32 bits")})");
-        sb.AppendLine(CultureInfo.InvariantCulture, $"Left 4 Dead 2: {(State.GameFound ? State.GameStatus : "no encontrado")}");
-        sb.AppendLine(CultureInfo.InvariantCulture, $"Mods en la biblioteca: {State.Mods.Count}");
+        sb.AppendLine(Lang.F($"Reporte de {AppEdition.DisplayName}"));
+        sb.AppendLine(Lang.F($"Tipo: {Kind.Title}"));
+        sb.AppendLine(Lang.F($"Fecha: {DateTime.Now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)}"));
+        sb.AppendLine(CultureInfo.InvariantCulture, $"Windows: {Environment.OSVersion.Version} ({(Environment.Is64BitOperatingSystem ? Lang.T("64 bits") : Lang.T("32 bits"))})");
+        sb.AppendLine(CultureInfo.InvariantCulture, $"Left 4 Dead 2: {(State.GameFound ? State.GameStatus : Lang.T("no encontrado"))}");
+        sb.AppendLine(Lang.F($"Mods en la biblioteca: {State.Mods.Count.ToString(CultureInfo.InvariantCulture)}"));
         sb.AppendLine();
         sb.AppendLine(Message.Trim());
         return sb.ToString();
@@ -98,11 +99,11 @@ public sealed partial class FeedbackViewModel : PageViewModel
         try
         {
             Clipboard.SetText(BuildReport());
-            Status = "✓ Copiado. Pégalo en Discord.";
+            Status = Lang.T("✓ Copiado. Pégalo en Discord.");
         }
         catch (System.Runtime.InteropServices.ExternalException)
         {
-            Status = "No se pudo copiar. Prueba «Guardar en un archivo».";
+            Status = Lang.T("No se pudo copiar. Prueba «Guardar en un archivo».");
         }
     }
 
@@ -114,11 +115,11 @@ public sealed partial class FeedbackViewModel : PageViewModel
         try
         {
             File.WriteAllText(file, BuildReport(), new UTF8Encoding(false));
-            Status = $"✓ Guardado en el Escritorio: {Path.GetFileName(file)}";
+            Status = Lang.F($"✓ Guardado en el Escritorio: {Path.GetFileName(file)}");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            Status = $"No se pudo guardar ({ex.Message}).";
+            Status = Lang.F($"No se pudo guardar ({Lang.Show(ex.Message)}).");
         }
     }
 

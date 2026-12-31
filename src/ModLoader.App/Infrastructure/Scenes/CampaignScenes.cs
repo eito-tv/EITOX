@@ -1,3 +1,5 @@
+using ModLoader.Core;
+
 namespace ModLoader.App.Infrastructure.Scenes;
 
 // What happens in each place. The positions match the art of scripts/arte/escenarios.py; times are in seconds.
@@ -818,7 +820,7 @@ internal sealed class SubwayScene : LivingScene
     private Commons _people = null!;
 
     public override string Id => "el_metro";
-    public override string Name => "El metro de No Mercy";
+    public override string Name => Lang.T("El metro de No Mercy");
     public override int Song => 2;
     public override SideDecor Side { get; } = new StationSide();
 

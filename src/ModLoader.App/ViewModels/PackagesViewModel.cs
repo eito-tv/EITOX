@@ -19,7 +19,7 @@ public sealed class PackageCardViewModel(PackagesViewModel owner, Profile profil
     public Profile Profile { get; } = profile;
     public PackageStatus Status { get; } = status;
     public string Name => Profile.Name;
-    public string Description => string.IsNullOrWhiteSpace(Profile.Description) ? "Sin descripción." : Profile.Description!;
+    public string Description => string.IsNullOrWhiteSpace(Profile.Description) ? Lang.T("Sin descripción.") : Profile.Description!;
     public bool IsVersus => ModPackageService.IsVersusPackage(Profile);
     public bool IsActive => Status.State == PackageState.Active;
 
@@ -30,14 +30,14 @@ public sealed class PackageCardViewModel(PackagesViewModel owner, Profile profil
     public IReadOnlyList<string> Thumbs => [.. Status.Resolved.Present.Select(ModPhoto.Of).OfType<string>().Where(p => p != Cover).Take(6)];
 
     public int ModCount => Profile.Mods.Count;
-    public string ModsText => ModCount == 1 ? "1 mod" : $"{ModCount} mods";
+    public string ModsText => ModCount == 1 ? Lang.T("1 mod") : Lang.F($"{ModCount} mods");
 
     public string StateLabel => Status.State switch
     {
-        PackageState.Active => "En uso",
-        PackageState.Incomplete => "Faltan mods",
-        PackageState.Empty => "Sin mods",
-        _ => "Guardado",
+        PackageState.Active => Lang.T("En uso"),
+        PackageState.Incomplete => Lang.T("Faltan mods"),
+        PackageState.Empty => Lang.T("Sin mods"),
+        _ => Lang.T("Guardado"),
     };
 
     public Tone StateTone => Status.State switch
@@ -56,12 +56,12 @@ public sealed class PackageCardViewModel(PackagesViewModel owner, Profile profil
             var lines = new List<string>();
             if (Status.Resolved.Missing.Count > 0)
             {
-                lines.Add($"Te faltan: {string.Join(", ", Status.Resolved.Missing.Take(3).Select(m => m.Title ?? m.FileName))}{(Status.Resolved.Missing.Count > 3 ? "…" : string.Empty)}. Se usará sin ellos.");
+                lines.Add(Lang.F($"Te faltan: {string.Join(", ", Status.Resolved.Missing.Take(3).Select(m => m.Title ?? m.FileName))}{(Status.Resolved.Missing.Count > 3 ? "…" : string.Empty)}. Se usará sin ellos."));
             }
 
             if (IsVersus && Status.Blocked.Count > 0)
             {
-                lines.Add($"No sirven en Versus y se quedan fuera: {string.Join(", ", Status.Blocked.Take(3).Select(m => m.DisplayTitle))}{(Status.Blocked.Count > 3 ? "…" : string.Empty)}.");
+                lines.Add(Lang.F($"No sirven en Versus y se quedan fuera: {string.Join(", ", Status.Blocked.Take(3).Select(m => m.DisplayTitle))}{(Status.Blocked.Count > 3 ? "…" : string.Empty)}."));
             }
 
             return string.Join(Environment.NewLine, lines);
@@ -71,7 +71,7 @@ public sealed class PackageCardViewModel(PackagesViewModel owner, Profile profil
     /// <summary>Something of it cannot be used: it is said over the photo.</summary>
     public bool NeedsNote => Status.State is PackageState.Incomplete or PackageState.Empty;
 
-    public string CampaignText => IsVersus ? string.Empty : ", solo campaña";
+    public string CampaignText => IsVersus ? string.Empty : Lang.T(", solo campaña");
 
     /// <summary>What the player wrote about it; null when they wrote nothing.</summary>
     public string? OwnDescription => string.IsNullOrWhiteSpace(Profile.Description) ? null : Profile.Description;
@@ -107,9 +107,9 @@ public sealed partial class PackagesViewModel : PageViewModel
     /// <summary>Without mods there is nothing to put in a package: its buttons go to «Mis mods» first.</summary>
     public bool NeedsMods => State.Mods.Count == 0;
 
-    public string CreateLabel => NeedsMods ? "Primero, añadir mods" : "Crear un paquete";
+    public string CreateLabel => NeedsMods ? Lang.T("Primero, añadir mods") : Lang.T("Crear un paquete");
 
-    public override string Title => "Paquetes";
+    public override string Title => Lang.T("Paquetes");
     public override string Sprite => "menu/paquetes";
     public override string Glyph => "";
     public override SectionLook Look => SectionLooks.Packages;
@@ -122,7 +122,7 @@ public sealed partial class PackagesViewModel : PageViewModel
     /// <summary>The ones waiting on the shelf.</summary>
     public IReadOnlyList<PackageCardViewModel> Others => [.. Packages.Where(c => c != InUse)];
 
-    public string OthersTitle => InUse is null ? "Tus paquetes" : "Cambiar a otro";
+    public string OthersTitle => InUse is null ? Lang.T("Tus paquetes") : Lang.T("Cambiar a otro");
 
     [ObservableProperty]
     private PackageCardViewModel? _selected;
@@ -181,15 +181,15 @@ public sealed partial class PackagesViewModel : PageViewModel
         OnPropertyChanged(nameof(OthersTitle));
         Selected = Packages.FirstOrDefault(c => c.Name == selectedName) ?? Packages.FirstOrDefault();
         var anyActive = all.Count > 0 && mounted.Count > 0 && Service is { } s && all.Any(p => s.StatusOf(p, mods, mounted).State == PackageState.Active);
-        Summary = all.Count == 0 ? "Aún no tienes paquetes" : all.Count == 1 ? "1 paquete guardado" : $"{all.Count} paquetes guardados";
+        Summary = all.Count == 0 ? Lang.T("Aún no tienes paquetes") : all.Count == 1 ? Lang.T("1 paquete guardado") : Lang.F($"{all.Count} paquetes guardados");
         UnsavedText = mounted.Count > 0 && !anyActive
-            ? $"Los {mounted.Count} mods que usas ahora no están guardados. Guárdalos para volver a ellos cuando quieras."
+            ? Lang.F($"Los {mounted.Count} mods que usas ahora no están guardados. Guárdalos para volver a ellos cuando quieras.")
             : string.Empty;
         HasPackages = all.Count > 0;
         EmptyText = Packages.Count > 0 ? string.Empty
-            : all.Count > 0 ? "Ningún paquete se llama así."
-            : NeedsMods ? "Un paquete junta tus mods favoritos para ponerlos y quitarlos con un clic. Todavía no tienes mods."
-            : "Junta tus mods favoritos en un paquete, ponle nombre y portada, y cámbialo con un clic.";
+            : all.Count > 0 ? Lang.T("Ningún paquete se llama así.")
+            : NeedsMods ? Lang.T("Un paquete junta tus mods favoritos para ponerlos y quitarlos con un clic. Todavía no tienes mods.")
+            : Lang.T("Junta tus mods favoritos en un paquete, ponle nombre y portada, y cámbialo con un clic.");
         OnPropertyChanged(nameof(NeedsMods));
         OnPropertyChanged(nameof(CreateLabel));
     }
@@ -215,7 +215,7 @@ public sealed partial class PackagesViewModel : PageViewModel
             return Task.CompletedTask;
         }
 
-        var name = Dialogs.Prompt("Nuevo paquete", "¿Cómo se llama? Después eliges los mods.", "Por ejemplo: Competitivo, Casual, Halloween…");
+        var name = Dialogs.Prompt(Lang.T("Nuevo paquete"), Lang.T("¿Cómo se llama? Después eliges los mods."), Lang.T("Por ejemplo: Competitivo, Casual, Halloween…"));
         if (name is null)
         {
             return Task.CompletedTask;
@@ -223,14 +223,14 @@ public sealed partial class PackagesViewModel : PageViewModel
 
         if (Context.Profiles.Exists(name))
         {
-            Dialogs.Info("Ese nombre ya existe", $"Ya tienes un paquete «{name}». Elige otro nombre.");
+            Dialogs.Info(Lang.T("Ese nombre ya existe"), Lang.F($"Ya tienes un paquete «{name}». Elige otro nombre."));
             return Task.CompletedTask;
         }
 
         var profile = new Profile { Name = name.Trim(), Mode = LoadMode.SearchPath };
         if (Dialogs.EditPackage(new PackageEditorViewModel(profile, State.Mods, null)) is not { } edited)
         {
-            Status = "Cancelado: no se ha creado el paquete.";
+            Status = Lang.T("Cancelado: no se ha creado el paquete.");
             return Task.CompletedTask;
         }
 
@@ -239,7 +239,7 @@ public sealed partial class PackagesViewModel : PageViewModel
         Context.Profiles.Create(profile);
         Reload();
         Selected = Packages.FirstOrDefault(c => c.Name == profile.Name);
-        Status = $"✓ Paquete «{profile.Name}» creado. Pulsa «Usar» para llevarlo al juego.";
+        Status = Lang.F($"✓ Paquete «{profile.Name}» creado. Pulsa «Usar» para llevarlo al juego.");
         return Task.CompletedTask;
     });
 
@@ -252,14 +252,14 @@ public sealed partial class PackagesViewModel : PageViewModel
         var mods = mounted.Select(id => State.Mods.FirstOrDefault(m => m.Id == id)).OfType<ModRecord>().Where(m => !EitoxAddons.IsCompanion(m.Id)).ToList();
         if (mods.Count == 0)
         {
-            Status = "Ahora no tienes mods puestos.";
+            Status = Lang.T("Ahora no tienes mods puestos.");
             return Task.CompletedTask;
         }
 
         var (package, created) = service.RecordGenerated(mods, State.Mods);
         Reload();
         Selected = Packages.FirstOrDefault(c => c.Name == package.Name);
-        Status = created ? $"✓ Guardado como «{package.Name}». Puedes cambiarle el nombre y la portada." : $"Ya estaba guardado como «{package.Name}».";
+        Status = created ? Lang.F($"✓ Guardado como «{package.Name}». Puedes cambiarle el nombre y la portada.") : Lang.F($"Ya estaba guardado como «{package.Name}».");
         return Task.CompletedTask;
     });
 
@@ -274,11 +274,11 @@ public sealed partial class PackagesViewModel : PageViewModel
             var legacy = ProfileActivator.Plan(card.Profile, State.Mods);
             if (!legacy.CanApply)
             {
-                Dialogs.ShowError("Faltan mods", card.Notes);
+                Dialogs.ShowError(Lang.T("Faltan mods"), card.Notes);
                 return;
             }
 
-            if (!Dialogs.Confirm($"Usar «{card.Name}»", $"Se ponen {legacy.ToEnable.Count} mods y se quitan {legacy.ToDisable.Count}. Antes se guarda una copia.", confirmText: "Usar"))
+            if (!Dialogs.Confirm(Lang.F($"Usar «{card.Name}»"), Lang.F($"Se ponen {legacy.ToEnable.Count} mods y se quitan {legacy.ToDisable.Count}. Antes se guarda una copia."), confirmText: Lang.T("Usar")))
             {
                 return;
             }
@@ -286,7 +286,7 @@ public sealed partial class PackagesViewModel : PageViewModel
             await Task.Run(() => gs.Activator.Activate(legacy));
             await State.ReloadLibraryAsync();
             ResultSound = UiSound.PackageReady;
-            Status = $"✓ «{card.Name}» ya está en el juego.";
+            Status = Lang.F($"✓ «{card.Name}» ya está en el juego.");
             return;
         }
 
@@ -295,27 +295,27 @@ public sealed partial class PackagesViewModel : PageViewModel
         var plan = await Task.Run(() => gs.Packages.PlanActivation(card.Profile, library));
         if (plan.Included.Count == 0)
         {
-            Dialogs.Info("No hay mods que poner", $"Ningún mod de «{card.Name}» se puede usar ahora.{Environment.NewLine}{Environment.NewLine}{card.Notes}");
+            Dialogs.Info(Lang.T("No hay mods que poner"), Lang.F($"Ningún mod de «{card.Name}» se puede usar ahora.{Environment.NewLine}{Environment.NewLine}{card.Notes}"));
             return;
         }
 
         if (!Dialogs.ConfirmPackage(PackageGuide.Summarize(plan, mounted)))
         {
-            Status = "Cancelado: no se ha cambiado nada.";
+            Status = Lang.T("Cancelado: no se ha cambiado nada.");
             return;
         }
 
-        var progress = MountProgressTo($"Poniendo «{card.Name}»");
+        var progress = MountProgressTo(Lang.F($"Poniendo «{card.Name}»"));
         var result = await Task.Run(() => gs.Packages.Activate(card.Profile, plan, progress));
         await State.ReloadLibraryAsync();
         ResultSound = UiSound.PackageReady;
-        Status = $"✓ «{card.Name}» ya está en el juego, con {LibraryViewModel.Count(result.Mounted.Count, "mod", "mods")}" + (result.Excluded.Count > 0 ? $" ({result.Excluded.Count} se quedaron fuera)" : string.Empty) + ". Se ve al abrir el juego.";
+        Status = Lang.F($"✓ «{card.Name}» ya está en el juego, con {LibraryViewModel.Count(result.Mounted.Count, Lang.T("mod"), Lang.T("mods"))}") + (result.Excluded.Count > 0 ? Lang.F($" ({result.Excluded.Count} se quedaron fuera)") : string.Empty) + Lang.T(". Se ve al abrir el juego.");
     });
 
     private Task DeactivateAsync(PackageCardViewModel card) => RunAsync($"Quitando «{card.Name}»", async () =>
     {
         var gs = Context.RequireGame();
-        if (!Dialogs.Confirm($"Quitar «{card.Name}» del juego", "El paquete sigue guardado aquí para cuando lo quieras.", confirmText: "Quitar"))
+        if (!Dialogs.Confirm(Lang.F($"Quitar «{card.Name}» del juego"), Lang.T("El paquete sigue guardado aquí para cuando lo quieras."), confirmText: Lang.T("Quitar")))
         {
             return;
         }
@@ -332,7 +332,7 @@ public sealed partial class PackagesViewModel : PageViewModel
 
         await State.ReloadLibraryAsync();
         ResultSound = UiSound.Unload;
-        Status = $"✓ «{card.Name}» ya no está en el juego.";
+        Status = Lang.F($"✓ «{card.Name}» ya no está en el juego.");
     });
 
     [RelayCommand]
@@ -355,8 +355,8 @@ public sealed partial class PackagesViewModel : PageViewModel
         profile.UpdatedAt = DateTimeOffset.Now;
         Context.Profiles.Save(profile);
         Reload();
-        Status = $"✓ «{profile.Name}» guardado.";
-        if (card.IsActive && card.IsVersus && Dialogs.Confirm("Aplicar los cambios", $"Estás usando «{profile.Name}». ¿Llevar los cambios al juego ahora?", confirmText: "Sí, ahora")
+        Status = Lang.F($"✓ «{profile.Name}» guardado.");
+        if (card.IsActive && card.IsVersus && Dialogs.Confirm(Lang.T("Aplicar los cambios"), Lang.F($"Estás usando «{profile.Name}». ¿Llevar los cambios al juego ahora?"), confirmText: Lang.T("Sí, ahora"))
             && Packages.FirstOrDefault(c => c.Name == profile.Name) is { } fresh)
         {
             await ActivateAsync(fresh);
@@ -371,7 +371,7 @@ public sealed partial class PackagesViewModel : PageViewModel
             return Task.CompletedTask;
         }
 
-        var name = Dialogs.Prompt("Cambiar nombre", $"Nuevo nombre para «{card.Name}».", card.Name);
+        var name = Dialogs.Prompt(Lang.T("Cambiar nombre"), Lang.F($"Nuevo nombre para «{card.Name}»."), card.Name);
         if (name is null || name == card.Name)
         {
             return Task.CompletedTask;
@@ -382,21 +382,21 @@ public sealed partial class PackagesViewModel : PageViewModel
         Context.GameServices?.Activator.ForgetIfActive(card.Name);
         Reload();
         Selected = Packages.FirstOrDefault(c => c.Name == name);
-        Status = $"✓ Ahora se llama «{name}». Si tenía acceso directo, créalo otra vez.";
+        Status = Lang.F($"✓ Ahora se llama «{name}». Si tenía acceso directo, créalo otra vez.");
         return Task.CompletedTask;
     });
 
     [RelayCommand]
     private Task ChangeCover(PackageCardViewModel card) => RunAsync("Cambiando portada", () =>
     {
-        if (card is null || Dialogs.OpenFile("Imágenes (*.png;*.jpg;*.jpeg)|*.png;*.jpg;*.jpeg") is not { } file)
+        if (card is null || Dialogs.OpenFile(Lang.T("Imágenes (*.png;*.jpg;*.jpeg)|*.png;*.jpg;*.jpeg")) is not { } file)
         {
             return Task.CompletedTask;
         }
 
         Context.Profiles.SetCover(card.Profile, file);
         Reload();
-        Status = $"✓ Portada de «{card.Name}» cambiada.";
+        Status = Lang.F($"✓ Portada de «{card.Name}» cambiada.");
         return Task.CompletedTask;
     });
 
@@ -408,15 +408,15 @@ public sealed partial class PackagesViewModel : PageViewModel
             return;
         }
 
-        var include = Dialogs.Choose("Compartir paquete",
-            "Con los mods: pesa más, pero funciona tal cual.\nSolo la lista: pesa poco, y quien lo reciba baja los mods de Steam.",
-            "Con los mods", "Solo la lista");
+        var include = Dialogs.Choose(Lang.T("Compartir paquete"),
+            Lang.T("Con los mods: pesa más, pero funciona tal cual.\nSolo la lista: pesa poco, y quien lo reciba baja los mods de Steam."),
+            Lang.T("Con los mods"), Lang.T("Solo la lista"));
         if (include is null)
         {
             return;
         }
 
-        var path = Dialogs.SaveFile($"Paquete de EITOX (*{PackArchive.Extension})|*{PackArchive.Extension}", card.Name + PackArchive.Extension);
+        var path = Dialogs.SaveFile(Lang.F($"Paquete de EITOX (*{PackArchive.Extension})|*{PackArchive.Extension}"), card.Name + PackArchive.Extension);
         if (path is null)
         {
             return;
@@ -425,13 +425,13 @@ public sealed partial class PackagesViewModel : PageViewModel
         var profile = card.Profile;
         var cover = Context.Profiles.CoverPath(profile);
         await Task.Run(() => PackArchive.Export(profile, State.Mods, path, include.Value, cover));
-        Status = $"✓ Guardado en {path}";
+        Status = Lang.F($"✓ Guardado en {path}");
     });
 
     [RelayCommand]
     private Task Import() => RunAsync("Abriendo el paquete", async () =>
     {
-        var path = Dialogs.OpenFile($"Paquete de EITOX (*{PackArchive.Extension})|*{PackArchive.Extension}");
+        var path = Dialogs.OpenFile(Lang.F($"Paquete de EITOX (*{PackArchive.Extension})|*{PackArchive.Extension}"));
         if (path is null)
         {
             return;
@@ -440,12 +440,12 @@ public sealed partial class PackagesViewModel : PageViewModel
         var validation = await Task.Run(() => PackArchive.Validate(path));
         if (!validation.IsValid)
         {
-            Dialogs.ShowError("No se puede abrir", string.Join(Environment.NewLine, validation.Errors));
+            Dialogs.ShowError(Lang.T("No se puede abrir"), string.Join(Environment.NewLine, validation.Errors.Select(Lang.Show)));
             return;
         }
 
         var result = await Task.Run(() => PackArchive.Import(path, Context.Profiles, Context.Paths));
-        if (result.ExtractedVpks.Count > 0 && Dialogs.Confirm("Trae sus propios mods", $"Son {result.ExtractedVpks.Count}. ¿Añadirlos a los tuyos? Los que ya tengas no cambian.", confirmText: "Añadir"))
+        if (result.ExtractedVpks.Count > 0 && Dialogs.Confirm(Lang.T("Trae sus propios mods"), Lang.F($"Son {result.ExtractedVpks.Count}. ¿Añadirlos a los tuyos? Los que ya tengas no cambian."), confirmText: Lang.T("Añadir")))
         {
             var engine = Context.RequireGame().Engine;
             foreach (var vpk in result.ExtractedVpks)
@@ -460,7 +460,7 @@ public sealed partial class PackagesViewModel : PageViewModel
 
         await State.ReloadLibraryAsync();
         Selected = Packages.FirstOrDefault(c => c.Name == result.Profile.Name);
-        Status = $"✓ Añadido como «{result.Profile.Name}».";
+        Status = Lang.F($"✓ Añadido como «{result.Profile.Name}».");
     });
 
     [RelayCommand]
@@ -471,8 +471,8 @@ public sealed partial class PackagesViewModel : PageViewModel
             return Task.CompletedTask;
         }
 
-        var extra = card.IsActive ? "\n\nLo estás usando: sus mods siguen en el juego hasta que los quites en «Mis mods»." : string.Empty;
-        if (!Dialogs.Confirm("Borrar paquete", $"¿Borrar «{card.Name}»? Tus mods no se borran, solo este paquete.{extra}", danger: true, confirmText: "Borrar"))
+        var extra = card.IsActive ? Lang.T("\n\nLo estás usando: sus mods siguen en el juego hasta que los quites en «Mis mods».") : string.Empty;
+        if (!Dialogs.Confirm(Lang.T("Borrar paquete"), Lang.F($"¿Borrar «{card.Name}»? Tus mods no se borran, solo este paquete.{extra}"), danger: true, confirmText: Lang.T("Borrar")))
         {
             return Task.CompletedTask;
         }
@@ -485,7 +485,7 @@ public sealed partial class PackagesViewModel : PageViewModel
         }
 
         Reload();
-        Status = $"«{card.Name}» borrado.";
+        Status = Lang.F($"«{card.Name}» borrado.");
         return Task.CompletedTask;
     });
 
@@ -499,8 +499,8 @@ public sealed partial class PackagesViewModel : PageViewModel
 
         var exe = Environment.ProcessPath!;
         var lnk = ShortcutService.CreateDesktopShortcut(card.Name, exe, ProfileStore.ShortcutArguments(card.Name), exe,
-            $"Pone el paquete «{card.Name}» y abre Left 4 Dead 2");
-        Status = $"✓ Acceso directo creado en el escritorio: {Path.GetFileName(lnk)}";
+            Lang.F($"Pone el paquete «{card.Name}» y abre Left 4 Dead 2"));
+        Status = Lang.F($"✓ Acceso directo creado en el escritorio: {Path.GetFileName(lnk)}");
         return Task.CompletedTask;
     });
 
@@ -515,9 +515,9 @@ public sealed partial class PackagesViewModel : PageViewModel
 
         var profile = card.Profile;
         var toVersus = profile.Mode == LoadMode.Addons;
-        if (!Dialogs.Confirm("¿Dónde lo quieres usar?", toVersus
-                ? "Servirá en Versus y en campaña. Es lo recomendado."
-                : "Servirá solo en campaña: los servidores de Versus suelen ignorar los mods puestos así.", confirmText: "Cambiar"))
+        if (!Dialogs.Confirm(Lang.T("¿Dónde lo quieres usar?"), toVersus
+                ? Lang.T("Servirá en Versus y en campaña. Es lo recomendado.")
+                : Lang.T("Servirá solo en campaña: los servidores de Versus suelen ignorar los mods puestos así."), confirmText: Lang.T("Cambiar")))
         {
             return Task.CompletedTask;
         }

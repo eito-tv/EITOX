@@ -19,6 +19,14 @@ public partial class App : Application
 {
     private Mutex? _single;
     private ModLoaderContext? _context;
+    private bool _opensAgain;
+
+    /// <summary>Closes EITOX and opens it again, once this one has let go of everything (<see cref="OnExit"/>).</summary>
+    public void Restart()
+    {
+        _opensAgain = true;
+        MainWindow?.Close();
+    }
 
     protected override async void OnStartup(StartupEventArgs e)
     {
@@ -30,6 +38,9 @@ public partial class App : Application
         DispatcherUnhandledException += OnUnhandled;
         AppDomain.CurrentDomain.UnhandledException += OnDomainUnhandled;
         TaskScheduler.UnobservedTaskException += OnUnobservedTask;
+
+        // Before any text: what comes until there are settings speaks the language of the installer.
+        LanguageChoice.Use(LanguageChoice.FromSetup(AppContext.BaseDirectory));
 
         // What is outside a section: menu, dialogs and other windows. Before any of them: «ya está abierto» comes without a main window.
         Resources.MergedDictionaries.Add(SectionLook.Plain.Brushes);
@@ -50,13 +61,15 @@ public partial class App : Application
         {
             // The data folder could not be prepared (permissions, a locked file, a disk problem): say so and stop.
             WriteFallbackLog("No se pudo preparar la carpeta de datos de EITOX.", ex);
-            Views.EitoxDialog.Show(null, Views.DialogKind.Error, "EITOX no puede empezar",
-                $"No se pudo preparar la carpeta de datos de EITOX.\n\n{ex.Message}\n\n" +
-                "Comprueba que la carpeta %LOCALAPPDATA%\\EITOX (o la indicada en EITOX_DATA) exista y se pueda escribir, y vuelve a abrir EITOX.",
-                "Cerrar", cancel: null);
+            Views.EitoxDialog.Show(null, Views.DialogKind.Error, Lang.T("EITOX no puede empezar"),
+                Lang.F($"No se pudo preparar la carpeta de datos de EITOX.\n\n{Lang.Show(ex.Message)}\n\n") +
+                Lang.T("Comprueba que la carpeta %LOCALAPPDATA%\\EITOX (o la indicada en EITOX_DATA) exista y se pueda escribir, y vuelve a abrir EITOX."),
+                Lang.T("Cerrar"), cancel: null);
             Shutdown(3);
             return;
         }
+
+        UseLanguage(_context);
 
         // Data folder: where it is and, the first time, the move from %LOCALAPPDATA%\ModLoader (versions up to 0.6.0).
         if (ModLoader.Core.AppDataPaths.LastResolution is { } data)
@@ -84,7 +97,7 @@ public partial class App : Application
         _single = new Mutex(true, ScreenshotMode.IsSandbox(_context.GameServices?.Game) ? AppEdition.MutexName + ".Pruebas" : AppEdition.MutexName, out var isNew);
         if (!isNew && Arg(args, "--screenshots") is null)
         {
-            Views.EitoxDialog.Show(null, Views.DialogKind.Info, "EITOX ya está abierto", "Busca la ventana de EITOX en la barra de tareas.", "Entendido", cancel: null);
+            Views.EitoxDialog.Show(null, Views.DialogKind.Info, Lang.T("EITOX ya está abierto"), Lang.T("Busca la ventana de EITOX en la barra de tareas."), Lang.T("Entendido"), cancel: null);
             Shutdown(0);
             return;
         }
@@ -140,6 +153,28 @@ public partial class App : Application
         _context?.Dispose();
         _single?.Dispose();
         base.OnExit(e);
+        if (_opensAgain)
+        {
+            Process.Start(new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false })?.Dispose();
+        }
+    }
+
+    /// <summary>The language of the player, or the one they have just chosen in the installer.</summary>
+    private static void UseLanguage(ModLoaderContext context)
+    {
+        if (LanguageChoice.TakeFromSetup(context.Settings, AppContext.BaseDirectory))
+        {
+            try
+            {
+                context.SettingsStore.Save(context.Settings);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ModLoaderException)
+            {
+                context.Log.Warn("ajustes", $"No se pudieron guardar tus ajustes: {ex.Message}");
+            }
+        }
+
+        LanguageChoice.Use(context.Settings.Language);
     }
 
     /// <summary>Once per version: the way back and where to report, in a calm tone.</summary>
@@ -151,11 +186,11 @@ public partial class App : Application
             return;
         }
 
-        Views.EitoxDialog.Show(MainWindow, Views.DialogKind.Info, $"Bienvenido a {AppEdition.DisplayName}",
-            "Cambia cómo se ve y suena tu Left 4 Dead 2 con unos clics.\n\n" +
+        Views.EitoxDialog.Show(MainWindow, Views.DialogKind.Info, Lang.F($"Bienvenido a {AppEdition.DisplayName}"),
+            Lang.T("Cambia cómo se ve y suena tu Left 4 Dead 2 con unos clics.\n\n" +
             "Prueba sin miedo: antes de cada cambio se guarda una copia, y en «Reparar» puedes volver atrás.\n\n" +
-            "¿Algo falla o tienes una idea? Pulsa la radio de abajo a la izquierda.",
-            "Empezar", cancel: null);
+            "¿Algo falla o tienes una idea? Pulsa la radio de abajo a la izquierda."),
+            Lang.T("Empezar"), cancel: null);
         settings.BetaWelcomeVersion = AppEdition.Version;
         try
         {
@@ -169,11 +204,11 @@ public partial class App : Application
 
     private void OfferInterruptedRecovery(DialogService dialogs)
     {
-        var results = new ModLoader.Backup.InterruptedRecoveryService(_context!.Journal, _context.Log).Run(tx => dialogs.Confirm("Un cambio quedó a medias",
-            $"El cambio «{tx.Name}» ({tx.StartedAt:g}) no terminó.\n\n¿Lo dejamos como estaba antes?", danger: true));
+        var results = new ModLoader.Backup.InterruptedRecoveryService(_context!.Journal, _context.Log).Run(tx => dialogs.Confirm(Lang.T("Un cambio quedó a medias"),
+            Lang.F($"El cambio «{Lang.Show(tx.Name)}» ({tx.StartedAt:g}) no terminó.\n\n¿Lo dejamos como estaba antes?"), danger: true));
         foreach (var failed in results.Where(r => r.Outcome == ModLoader.Backup.RecoveryOutcome.Failed))
         {
-            dialogs.ShowError("No se pudo volver atrás", $"«{failed.Record.Name}»: {failed.Error}");
+            dialogs.ShowError(Lang.T("No se pudo volver atrás"), $"«{Lang.Show(failed.Record.Name)}»: {Lang.Show(failed.Error)}");
         }
     }
 
@@ -217,7 +252,7 @@ public partial class App : Application
         catch (Exception ex) when (ex is ModLoaderException or IOException or UnauthorizedAccessException)
         {
             _context!.Log.Error("headless", ex.Message, ex);
-            Views.EitoxDialog.Show(null, Views.DialogKind.Warning, "No se pudo poner el paquete", ex.Message, "Entendido", cancel: null);
+            Views.EitoxDialog.Show(null, Views.DialogKind.Warning, Lang.T("No se pudo poner el paquete"), Lang.Show(ex.Message), Lang.T("Entendido"), cancel: null);
             return 2;
         }
     }
@@ -236,8 +271,8 @@ public partial class App : Application
         catch (ModLoaderException ex)
         {
             _context!.Log.Error("headless", ex.Message, ex);
-            Views.EitoxDialog.Show(null, Views.DialogKind.Warning, "El paquete está puesto, pero el juego no se abrió",
-                $"«{profileName}» ya está puesto.\n\n{ex.Message}\n\nPuedes abrir Left 4 Dead 2 desde Steam.", "Entendido", cancel: null);
+            Views.EitoxDialog.Show(null, Views.DialogKind.Warning, Lang.T("El paquete está puesto, pero el juego no se abrió"),
+                Lang.F($"«{profileName}» ya está puesto.\n\n{Lang.Show(ex.Message)}\n\nPuedes abrir Left 4 Dead 2 desde Steam."), Lang.T("Entendido"), cancel: null);
             return 3;
         }
     }
@@ -246,8 +281,8 @@ public partial class App : Application
     {
         Record("Excepción no controlada en la interfaz", e.Exception);
         e.Handled = true;
-        Views.EitoxDialog.Show(MainWindow, Views.DialogKind.Error, "Algo ha fallado",
-            $"Quedó anotado en el historial.\n\n{e.Exception.Message}", "Entendido", cancel: null);
+        Views.EitoxDialog.Show(MainWindow, Views.DialogKind.Error, Lang.T("Algo ha fallado"),
+            Lang.F($"Quedó anotado en el historial.\n\n{Lang.Show(e.Exception.Message)}"), Lang.T("Entendido"), cancel: null);
     }
 
     /// <summary>A crash on a worker thread: the process is about to end, so the only useful thing is to leave a trace (A3).</summary>
@@ -520,10 +555,10 @@ public static class ScreenshotMode
             var sight = main.Crosshair;
             main.Current = sight;
             await WaitIdleAsync(main);
-            sight.Cards.First(c => c.Name == "Corazón").ChooseCommand.Execute(null);
+            sight.Cards.First(c => c.Shape.Name == "Corazón").ChooseCommand.Execute(null);
             sight.Color.Rgb = 0xFF4D6D;
             await CaptureAsync(window, Path.Combine(dir, "mira-formas.png"));
-            sight.Cards.First(c => c.Name == "Tres líneas").ChooseCommand.Execute(null);
+            sight.Cards.First(c => c.Shape.Name == "Tres líneas").ChooseCommand.Execute(null);
             sight.TabIndex = 1;
             sight.SelectPieceCommand.Execute(sight.Pieces[^1]);
             sight.IsDay = true;
@@ -746,7 +781,7 @@ public static class ScreenshotMode
 
         // What «Desmarcar todos» offers when only the package is left ticked (shown only).
         var offer = new Views.EitoxDialog(Views.DialogKind.Question, LibraryViewModel.VanillaOfferTitle,
-            LibraryViewModel.VanillaOfferText(Math.Max(1, mountedIds.Count)), "Quitar todos")
+            LibraryViewModel.VanillaOfferText(Math.Max(1, mountedIds.Count)), Lang.T("Quitar todos"))
         {
             WindowStartupLocation = WindowStartupLocation.Manual,
             Left = -20000,

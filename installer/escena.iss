@@ -4,6 +4,9 @@
 const
   CuadroAncho = 300;
   CuadroAlto = 270;
+  CartelX = 123; { CARTEL in scripts/arte/instalador.py }
+  CartelY = 46;
+  CartelAlto = 14;
   Fps = 24;
   { The palette of the app (Themes/Theme.xaml), as BGR }
   cFondo = $0D0705;
@@ -63,6 +66,15 @@ function CargarDibujo(const Archivo: String): TBitmap;
 begin
   Result := TBitmap.Create;
   Result.LoadFromFile(Archivo);
+end;
+
+{ In English the only thing that changes in the room is the sign of the exit: that piece goes on top of each picture. }
+procedure PonerCartel(Dibujo, Cartel: TBitmap);
+var
+  I: Integer;
+begin
+  for I := 0 to (Cartel.Height div CartelAlto) - 1 do
+    BitBlt(Dibujo.Canvas.Handle, CartelX, I * CuadroAlto + CartelY, Cartel.Width, CartelAlto, Cartel.Canvas.Handle, 0, I * CartelAlto, SRCCOPY);
 end;
 
 { What the person chose in EITOX (Ajustes) counts more than what Windows says. }

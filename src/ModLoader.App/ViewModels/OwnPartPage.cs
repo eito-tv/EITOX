@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using ModLoader.App.Infrastructure;
+using ModLoader.Core;
 using ModLoader.Install;
 using ModLoader.Library;
 using ModLoader.Services.OwnMods;
@@ -29,7 +30,7 @@ public abstract class OwnPartPage(AppState state, string noun) : PageViewModel(s
         foreach (var row in Rows)
         {
             // Two mods can be seen at once, each in its file.
-            row.Use = ReferenceEquals(row, exact) || (exact is null && row.Mod is { } mod && InGame!.InPackage.Any(m => m.Mod.Id == mod.Mod.Id)) ? "En uso" : exact is null && shown is not (null or PartState.None) && row.Design?.InGame == shown ? "En uso, sin los últimos cambios" : null;
+            row.Use = ReferenceEquals(row, exact) || (exact is null && row.Mod is { } mod && InGame!.InPackage.Any(m => m.Mod.Id == mod.Mod.Id)) ? Lang.T("En uso") : exact is null && shown is not (null or PartState.None) && row.Design?.InGame == shown ? Lang.T("En uso, sin los últimos cambios") : null;
         }
     }
 
@@ -39,7 +40,7 @@ public abstract class OwnPartPage(AppState state, string noun) : PageViewModel(s
         ArgumentNullException.ThrowIfNull(go);
         if (HasChanges)
         {
-            switch (Dialogs.Choose($"Tu {noun} tiene cambios", "¿La guardas antes de abrir otra?", "Guardar", "No guardar"))
+            switch (Dialogs.Choose(Lang.F($"Tu {Lang.T(noun)} tiene cambios"), Lang.T("¿La guardas antes de abrir otra?"), Lang.T("Guardar"), Lang.T("No guardar")))
             {
                 case null:
                     return;
@@ -65,8 +66,8 @@ public abstract class OwnPartPage(AppState state, string noun) : PageViewModel(s
     protected bool ConfirmDelete(OwnRow row)
     {
         ArgumentNullException.ThrowIfNull(row);
-        var inUse = row.Use is not null ? $"{Environment.NewLine}{Environment.NewLine}La tienes puesta: seguirá en el juego hasta que elijas otra." : string.Empty;
-        return Dialogs.Confirm($"Borrar «{row.Name}»", $"Va a la papelera de EITOX, por si te arrepientes.{inUse}", danger: true, confirmText: "Borrar");
+        var inUse = row.Use is not null ? Environment.NewLine + Environment.NewLine + Lang.T("La tienes puesta: seguirá en el juego hasta que elijas otra.") : string.Empty;
+        return Dialogs.Confirm(Lang.F($"Borrar «{row.Name}»"), Lang.T("Va a la papelera de EITOX, por si te arrepientes.") + inUse, danger: true, confirmText: Lang.T("Borrar"));
     }
 
     /// <summary>One question at most, before touching anything; false when the player stays with the one they have.</summary>
@@ -80,38 +81,40 @@ public abstract class OwnPartPage(AppState state, string noun) : PageViewModel(s
         var leaving = plan.Leaving == 0 ? string.Empty : $"{Environment.NewLine}{Environment.NewLine}{LeavingText(plan.Leaving)}";
         if (plan.Replaces.Count > 0)
         {
-            var names = string.Join(" y ", plan.Replaces.Select(m => $"«{m.DisplayTitle}»").Take(2));
-            if (Dialogs.Choose($"Ya tienes una {noun}", $"Ahora usas la de {names}. ¿La cambias por esta?{Environment.NewLine}{Environment.NewLine}La otra no se borra: puedes volver a ella cuando quieras desde aquí.{leaving}",
-                "Sí, cambiarla", "Dejar la que tengo") != true)
+            var names = string.Join(Lang.T(" y "), plan.Replaces.Select(m => $"«{m.DisplayTitle}»").Take(2));
+            if (Dialogs.Choose(Lang.F($"Ya tienes una {Lang.T(noun)}"), Lang.F($"Ahora usas la de {names}. ¿La cambias por esta?") + Environment.NewLine + Environment.NewLine
+                + Lang.T("La otra no se borra: puedes volver a ella cuando quieras desde aquí.") + leaving,
+                Lang.T("Sí, cambiarla"), Lang.T("Dejar la que tengo")) != true)
             {
-                Status = saved.Length > 0 ? $"{saved} Sigues con la que tenías." : "Cancelado: no se ha cambiado nada.";
+                Status = saved.Length > 0 ? Lang.F($"{saved} Sigues con la que tenías.") : Lang.T("Cancelado: no se ha cambiado nada.");
                 return false;
             }
         }
-        else if (plan.Leaving > 0 && !Dialogs.Confirm("Tu paquete ha cambiado", leaving.Trim(), confirmText: "Continuar"))
+        else if (plan.Leaving > 0 && !Dialogs.Confirm(Lang.T("Tu paquete ha cambiado"), leaving.Trim(), confirmText: Lang.T("Continuar")))
         {
-            Status = saved.Length > 0 ? $"{saved} No la hemos puesto en el juego." : "Cancelado: no se ha cambiado nada.";
+            Status = saved.Length > 0 ? Lang.F($"{saved} No la hemos puesto en el juego.") : Lang.T("Cancelado: no se ha cambiado nada.");
             return false;
         }
 
-        var result = await put(MountProgressTo($"Poniendo tu {noun}"));
+        var result = await put(MountProgressTo(Lang.F($"Poniendo tu {Lang.T(noun)}")));
         Progress = null;
         await State.ReloadLibraryAsync();
         ResultSound = UiSound.PackageReady;
-        var title = $"✓ {char.ToUpperInvariant(noun[0])}{noun[1..]} puesta.";
-        Status = result.Problem is { } problem ? $"{title} {problem}"
-            : (result.CreatedPackage ? $"{title} Creamos tu paquete con ella: así se ve en todos los modos." : $"{title} {how}")
-            + (result.StillCover.Count > 0 ? $" En campaña, «{result.StillCover[0].DisplayTitle}» trae la suya y es la que se verá con ese mod encendido." : string.Empty);
+        var name = Lang.T(noun);
+        var title = Lang.F($"✓ {char.ToUpperInvariant(name[0]) + name[1..]} puesta.");
+        Status = result.Problem is { } problem ? $"{title} {Lang.Show(problem)}"
+            : (result.CreatedPackage ? Lang.F($"{title} Creamos tu paquete con ella: así se ve en todos los modos.") : $"{title} {how}")
+            + (result.StillCover.Count > 0 ? Lang.F($" En campaña, «{result.StillCover[0].DisplayTitle}» trae la suya y es la que se verá con ese mod encendido.") : string.Empty);
         return true;
     }
 
     /// <summary>What happens to the mods of the package that are no longer in the computer.</summary>
     internal static string LeavingText(int leaving) =>
-        $"{(leaving == 1 ? "Un mod de tu paquete ya no está" : $"{leaving} mods de tu paquete ya no están")} en tu PC: al rehacerlo {(leaving == 1 ? "sale" : "salen")} de él.";
+        Lang.F($"{(leaving == 1 ? Lang.T("Un mod de tu paquete ya no está") : Lang.F($"{leaving} mods de tu paquete ya no están"))} en tu PC: al rehacerlo {(leaving == 1 ? Lang.T("sale") : Lang.T("salen"))} de él.");
 
     protected static string WhereIs(ModRecord mod)
     {
         ArgumentNullException.ThrowIfNull(mod);
-        return mod.Mounted ? "En tu paquete" : mod.IsActive ? "Puesto, sin paquete" : "Mod apagado";
+        return mod.Mounted ? Lang.T("En tu paquete") : mod.IsActive ? Lang.T("Puesto, sin paquete") : Lang.T("Mod apagado");
     }
 }

@@ -6,6 +6,7 @@ using System.Windows.Data;
 using System.Windows.Media;
 using System.Windows.Threading;
 using ModLoader.Config.Autoexec;
+using ModLoader.Core;
 
 namespace ModLoader.App.Infrastructure;
 
@@ -63,7 +64,7 @@ public sealed class CfgEditor : Grid
         ClipToBounds = true;
         Children.Add(_box);
         Children.Add(_ink);
-        AutomationProperties.SetName(_box, "Tu autoexec");
+        AutomationProperties.SetName(_box, Lang.T("Tu autoexec"));
         // The corner where both bars meet is white in Windows.
         _box.Resources[SystemColors.ControlBrushKey] = Brushes.Transparent;
         _box.SetBinding(TextBox.TextProperty, new Binding(nameof(Text)) { Source = this, UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged });

@@ -199,7 +199,7 @@
                 <ColumnDefinition Width="32"/>
             </Grid.ColumnDefinitions>
             <CheckBox Style="{StaticResource TickBox}" inf:Sfx.Click="Load" IsChecked="{Binding IsSelected}" IsEnabled="{Binding CanSelect}"
-                      AutomationProperties.Name="Incluir en el paquete" ToolTip="{Binding CheckTip}" ToolTipService.ShowOnDisabled="True"/>
+                      AutomationProperties.Name="{inf:T 'Incluir en el paquete'}" ToolTip="{Binding CheckTip}" ToolTipService.ShowOnDisabled="True"/>
             <Border Grid.Column="1" Width="84" Height="52" Background="{DynamicResource Surface3}" ClipToBounds="True">
                 <Grid>
                     <ContentControl Content="{Binding Look}" ContentTemplate="{StaticResource NoPhoto}" Tag="2" Focusable="False" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
@@ -224,7 +224,7 @@
                 <TextBlock Text="{Binding SourceLabel}" Foreground="{StaticResource TextDim}" FontSize="{StaticResource FsXs}" HorizontalAlignment="Right"/>
                 <TextBlock Text="{Binding InstallState}" Foreground="{Binding InstallTone, Converter={StaticResource Tone}}" FontSize="{StaticResource FsXs}" HorizontalAlignment="Right"/>
             </StackPanel>
-            <ToggleButton Grid.Column="4" IsChecked="{Binding IsFavorite}" Cursor="Hand" ToolTip="Favorito" AutomationProperties.Name="Favorito" Focusable="False">
+            <ToggleButton Grid.Column="4" IsChecked="{Binding IsFavorite}" Cursor="Hand" ToolTip="{inf:T 'Favorito'}" AutomationProperties.Name="{inf:T 'Favorito'}" Focusable="False">
                 <ToggleButton.Template>
                     <ControlTemplate TargetType="ToggleButton">
                         <Border Background="Transparent">
@@ -258,7 +258,7 @@
                     <Border x:Name="Bd" BorderThickness="2" inf:Pixel.Cut="2" Padding="8,6" MinHeight="32" Background="Transparent" BorderBrush="{DynamicResource ControlBorder}">
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                             <TextBlock x:Name="Icon" Text="&#xE710;" Style="{StaticResource Icon}" Margin="0,0,7,0" Foreground="{TemplateBinding Foreground}"/>
-                            <TextBlock x:Name="Label" Text="Poner" FontSize="{StaticResource FsXs}" FontWeight="SemiBold" Foreground="{TemplateBinding Foreground}"/>
+                            <TextBlock x:Name="Label" Text="{inf:T 'Poner'}" FontSize="{StaticResource FsXs}" FontWeight="SemiBold" Foreground="{TemplateBinding Foreground}"/>
                         </StackPanel>
                     </Border>
                     <ControlTemplate.Triggers>
@@ -269,12 +269,12 @@
                             <Setter TargetName="Bd" Property="Background" Value="{DynamicResource AccentSoft}"/>
                             <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Accent}"/>
                             <Setter TargetName="Icon" Property="Text" Value="&#xE73E;"/>
-                            <Setter TargetName="Label" Property="Text" Value="Marcado"/>
+                            <Setter TargetName="Label" Property="Text" Value="{inf:T 'Marcado'}"/>
                             <Setter Property="Foreground" Value="{DynamicResource Accent}"/>
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter TargetName="Icon" Property="Text" Value="&#xE72E;"/>
-                            <Setter TargetName="Label" Property="Text" Value="Bloqueado"/>
+                            <Setter TargetName="Label" Property="Text" Value="{inf:T 'Bloqueado'}"/>
                             <Setter Property="Opacity" Value="0.6"/>
                             <Setter Property="Cursor" Value="Arrow"/>
                         </Trigger>
@@ -304,10 +304,10 @@
                     </Border>
                     <!-- Ticked: a cyan check on the picture, visible from across the room -->
                     <Border Background="{DynamicResource Accent}" Width="22" Height="22" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="7"
-                            Visibility="{Binding IsSelected, Converter={StaticResource BoolVis}}" ToolTip="Marcado">
+                            Visibility="{Binding IsSelected, Converter={StaticResource BoolVis}}" ToolTip="{inf:T 'Marcado'}">
                         <TextBlock Text="&#xE73E;" Style="{StaticResource Icon}" Foreground="{StaticResource ActionText}" HorizontalAlignment="Center"/>
                     </Border>
-                    <ToggleButton IsChecked="{Binding IsFavorite}" Cursor="Hand" ToolTip="Favorito" AutomationProperties.Name="Favorito" Focusable="False"
+                    <ToggleButton IsChecked="{Binding IsFavorite}" Cursor="Hand" ToolTip="{inf:T 'Favorito'}" AutomationProperties.Name="{inf:T 'Favorito'}" Focusable="False"
                                   HorizontalAlignment="Right" VerticalAlignment="Top" Margin="6">
                         <ToggleButton.Template>
                             <ControlTemplate TargetType="ToggleButton">
@@ -335,7 +335,7 @@
             </ItemsControl>
             <DockPanel Margin="0,6,0,0">
                 <ToggleButton DockPanel.Dock="Right" Style="{StaticResource AddToggle}" inf:Sfx.Click="Load" IsChecked="{Binding IsSelected}" IsEnabled="{Binding CanSelect}"
-                              AutomationProperties.Name="Marcar para poner en el juego" ToolTip="{Binding CheckTip}" MinWidth="92"/>
+                              AutomationProperties.Name="{inf:T 'Marcar para poner en el juego'}" ToolTip="{Binding CheckTip}" MinWidth="92"/>
                 <StackPanel VerticalAlignment="Center" Margin="0,0,8,0">
                     <DockPanel>
                         <Rectangle Width="8" Height="8" VerticalAlignment="Center" Margin="1,0,7,0" Fill="{Binding InstallTone, Converter={StaticResource Tone}}"/>
@@ -361,50 +361,50 @@
 
             <!-- Header: title, the numbers of the library as chips (each one filters), and the secondary menu -->
             <StackPanel>
-                <inf:SectionHeader Title="Mis mods" Text="{Binding PackageText}" Scene="mods" Tall="64" Margin="0">
+                <inf:SectionHeader Title="{inf:T 'Mis mods'}" Text="{Binding PackageText}" Scene="mods" Tall="64" Margin="0">
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <Button Command="{Binding ShowGuideCommand}" AutomationProperties.Name="Cómo poner mods" ToolTip="Cómo poner mods, en tres pasos">
+                        <Button Command="{Binding ShowGuideCommand}" AutomationProperties.Name="{inf:T 'Cómo poner mods'}" ToolTip="{inf:T 'Cómo poner mods, en tres pasos'}">
                         <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="&#xE82D;" Style="{StaticResource Icon}" Margin="0,0,8,0"/>
-                                <TextBlock Text="¿Cómo se hace?"/>
+                                <TextBlock Text="{inf:T '¿Cómo se hace?'}"/>
                             </StackPanel>
                         </Button>
-                        <Button Style="{StaticResource Primary}" Margin="0,0,8,0" inf:DropDown.OpensMenu="True" AutomationProperties.Name="Añadir mods"
-                                ToolTip="Consigue mods en Steam o añade un archivo tuyo">
+                        <Button Style="{StaticResource Primary}" Margin="0,0,8,0" inf:DropDown.OpensMenu="True" AutomationProperties.Name="{inf:T 'Añadir mods'}"
+                                ToolTip="{inf:T 'Consigue mods en Steam o añade un archivo tuyo'}">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="&#xE710;" Style="{StaticResource Icon}" Foreground="{StaticResource ActionText}" Margin="0,0,8,0"/>
-                                <TextBlock Text="Añadir mods"/>
+                                <TextBlock Text="{inf:T 'Añadir mods'}"/>
                             </StackPanel>
                             <Button.ContextMenu>
                                 <ContextMenu>
-                                    <MenuItem Header="Buscar en el Workshop de Steam" Command="{Binding BrowseWorkshopCommand}">
+                                    <MenuItem Header="{inf:T 'Buscar en el Workshop de Steam'}" Command="{Binding BrowseWorkshopCommand}">
                                         <MenuItem.Icon><TextBlock Text="&#xE721;" Style="{StaticResource Icon}"/></MenuItem.Icon>
                                     </MenuItem>
-                                    <MenuItem Header="Tengo un archivo (.vpk o .zip)…" Command="{Binding InstallCommand}">
+                                    <MenuItem Header="{inf:T 'Tengo un archivo (.vpk o .zip)…'}" Command="{Binding InstallCommand}">
                                         <MenuItem.Icon><TextBlock Text="&#xE8E5;" Style="{StaticResource Icon}"/></MenuItem.Icon>
                                     </MenuItem>
                                 </ContextMenu>
                             </Button.ContextMenu>
                         </Button>
-                        <Button Margin="0" inf:DropDown.OpensMenu="True" AutomationProperties.Name="Más acciones"
-                                ToolTip="Buscar de nuevo, marcar los visibles y más">
+                        <Button Margin="0" inf:DropDown.OpensMenu="True" AutomationProperties.Name="{inf:T 'Más acciones'}"
+                                ToolTip="{inf:T 'Buscar de nuevo, marcar los visibles y más'}">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="&#xE712;" Style="{StaticResource Icon}" Margin="0,0,8,0"/>
-                                <TextBlock Text="Más"/>
+                                <TextBlock Text="{inf:T 'Más'}"/>
                             </StackPanel>
                             <Button.ContextMenu>
                                 <ContextMenu>
-                                    <MenuItem Header="Descargar del Workshop…" Command="{Binding DownloadWorkshopPromptCommand}" Visibility="{Binding ShowAdvanced, Converter={StaticResource Vis}}">
+                                    <MenuItem Header="{inf:T 'Descargar del Workshop…'}" Command="{Binding DownloadWorkshopPromptCommand}" Visibility="{Binding ShowAdvanced, Converter={StaticResource Vis}}">
                                         <MenuItem.Icon><TextBlock Text="&#xE896;" Style="{StaticResource Icon}"/></MenuItem.Icon>
                                     </MenuItem>
-                                    <MenuItem Header="Buscar mods de nuevo" Command="{Binding RefreshCommand}">
+                                    <MenuItem Header="{inf:T 'Buscar mods de nuevo'}" Command="{Binding RefreshCommand}">
                                         <MenuItem.Icon><TextBlock Text="&#xE72C;" Style="{StaticResource Icon}"/></MenuItem.Icon>
                                     </MenuItem>
                                     <Separator/>
-                                    <MenuItem Header="Marcar todos los visibles" Command="{Binding SelectAllVisibleCommand}">
+                                    <MenuItem Header="{inf:T 'Marcar todos los visibles'}" Command="{Binding SelectAllVisibleCommand}">
                                         <MenuItem.Icon><TextBlock Text="&#xE762;" Style="{StaticResource Icon}"/></MenuItem.Icon>
                                     </MenuItem>
-                                    <MenuItem Header="Quitar del juego los marcados" Command="{Binding DisableCommand}">
+                                    <MenuItem Header="{inf:T 'Quitar del juego los marcados'}" Command="{Binding DisableCommand}">
                                         <MenuItem.Icon><TextBlock Text="&#xE738;" Style="{StaticResource Icon}"/></MenuItem.Icon>
                                     </MenuItem>
                                 </ContextMenu>
@@ -413,22 +413,22 @@
                     </StackPanel>
                 </inf:SectionHeader>
                 <WrapPanel Margin="0,10,0,0" Visibility="{Binding TotalCount, Converter={StaticResource Vis}}">
-                    <Button Style="{StaticResource StatChip}" Command="{Binding ShowCompatCommand}" CommandParameter="{x:Static vm:CompatFilter.All}" ToolTip="Ver todos los mods" AutomationProperties.Name="{Binding TotalCount, StringFormat={}{0} mods; ver todos}">
-                        <StackPanel Orientation="Horizontal"><TextBlock Text="{Binding TotalCount}" Style="{StaticResource ChipNumber}"/><TextBlock Text="mods" Style="{StaticResource ChipLabel}"/></StackPanel>
+                    <Button Style="{StaticResource StatChip}" Command="{Binding ShowCompatCommand}" CommandParameter="{x:Static vm:CompatFilter.All}" ToolTip="{inf:T 'Ver todos los mods'}" AutomationProperties.Name="{Binding TotalCount, StringFormat={inf:T '{}{0} mods; ver todos'}}">
+                        <StackPanel Orientation="Horizontal"><TextBlock Text="{Binding TotalCount}" Style="{StaticResource ChipNumber}"/><TextBlock Text="{inf:T 'mods'}" Style="{StaticResource ChipLabel}"/></StackPanel>
                     </Button>
-                    <Button Style="{StaticResource StatChip}" Command="{Binding ShowCompatCommand}" CommandParameter="{x:Static vm:CompatFilter.Compatible}" ToolTip="Ver los que sirven en Versus" AutomationProperties.Name="{Binding CompatibleCount, StringFormat={}{0} funcionan en Versus}">
-                        <StackPanel Orientation="Horizontal"><Rectangle Width="8" Height="8" Fill="{StaticResource Ok}" Margin="0,0,6,0" VerticalAlignment="Center"/><TextBlock Text="{Binding CompatibleCount}" Style="{StaticResource ChipNumber}"/><TextBlock Text="sirven en Versus" Style="{StaticResource ChipLabel}"/></StackPanel>
+                    <Button Style="{StaticResource StatChip}" Command="{Binding ShowCompatCommand}" CommandParameter="{x:Static vm:CompatFilter.Compatible}" ToolTip="{inf:T 'Ver los que sirven en Versus'}" AutomationProperties.Name="{Binding CompatibleCount, StringFormat={inf:T '{}{0} funcionan en Versus'}}">
+                        <StackPanel Orientation="Horizontal"><Rectangle Width="8" Height="8" Fill="{StaticResource Ok}" Margin="0,0,6,0" VerticalAlignment="Center"/><TextBlock Text="{Binding CompatibleCount}" Style="{StaticResource ChipNumber}"/><TextBlock Text="{inf:T 'sirven en Versus'}" Style="{StaticResource ChipLabel}"/></StackPanel>
                     </Button>
-                    <Button Style="{StaticResource StatChip}" Command="{Binding ShowCompatCommand}" CommandParameter="{x:Static vm:CompatFilter.Warnings}" ToolTip="Ver los que tienen algún aviso" AutomationProperties.Name="{Binding WarningCount, StringFormat={}{0} con advertencia}">
-                        <StackPanel Orientation="Horizontal"><Rectangle Width="8" Height="8" Fill="{StaticResource Warn}" Margin="0,0,6,0" VerticalAlignment="Center"/><TextBlock Text="{Binding WarningCount}" Style="{StaticResource ChipNumber}"/><TextBlock Text="con aviso" Style="{StaticResource ChipLabel}"/></StackPanel>
+                    <Button Style="{StaticResource StatChip}" Command="{Binding ShowCompatCommand}" CommandParameter="{x:Static vm:CompatFilter.Warnings}" ToolTip="{inf:T 'Ver los que tienen algún aviso'}" AutomationProperties.Name="{Binding WarningCount, StringFormat={inf:T '{}{0} con advertencia'}}">
+                        <StackPanel Orientation="Horizontal"><Rectangle Width="8" Height="8" Fill="{StaticResource Warn}" Margin="0,0,6,0" VerticalAlignment="Center"/><TextBlock Text="{Binding WarningCount}" Style="{StaticResource ChipNumber}"/><TextBlock Text="{inf:T 'con aviso'}" Style="{StaticResource ChipLabel}"/></StackPanel>
                     </Button>
-                    <Button Style="{StaticResource StatChip}" Command="{Binding ShowCompatCommand}" CommandParameter="{x:Static vm:CompatFilter.Incompatible}" ToolTip="Ver los que no sirven en Versus" AutomationProperties.Name="{Binding IncompatibleCount, StringFormat={}{0} incompatibles}"
+                    <Button Style="{StaticResource StatChip}" Command="{Binding ShowCompatCommand}" CommandParameter="{x:Static vm:CompatFilter.Incompatible}" ToolTip="{inf:T 'Ver los que no sirven en Versus'}" AutomationProperties.Name="{Binding IncompatibleCount, StringFormat={inf:T '{}{0} incompatibles'}}"
                             Visibility="{Binding IncompatibleCount, Converter={StaticResource Vis}}">
-                        <StackPanel Orientation="Horizontal"><Rectangle Width="8" Height="8" Fill="{StaticResource Danger}" Margin="0,0,6,0" VerticalAlignment="Center"/><TextBlock Text="{Binding IncompatibleCount}" Style="{StaticResource ChipNumber}"/><TextBlock Text="no sirven" Style="{StaticResource ChipLabel}"/></StackPanel>
+                        <StackPanel Orientation="Horizontal"><Rectangle Width="8" Height="8" Fill="{StaticResource Danger}" Margin="0,0,6,0" VerticalAlignment="Center"/><TextBlock Text="{Binding IncompatibleCount}" Style="{StaticResource ChipNumber}"/><TextBlock Text="{inf:T 'no sirven'}" Style="{StaticResource ChipLabel}"/></StackPanel>
                     </Button>
-                    <Button Style="{StaticResource StatChip}" Command="{Binding ShowCompatCommand}" CommandParameter="{x:Static vm:CompatFilter.Packaged}" ToolTip="Ver los que ya están en el juego" AutomationProperties.Name="{Binding PackagedCount, StringFormat={}{0} en el paquete}"
+                    <Button Style="{StaticResource StatChip}" Command="{Binding ShowCompatCommand}" CommandParameter="{x:Static vm:CompatFilter.Packaged}" ToolTip="{inf:T 'Ver los que ya están en el juego'}" AutomationProperties.Name="{Binding PackagedCount, StringFormat={inf:T '{}{0} en el paquete'}}"
                             Background="{DynamicResource AccentSoft}" BorderBrush="{DynamicResource Accent}" Margin="0">
-                        <StackPanel Orientation="Horizontal"><Rectangle Width="8" Height="8" Fill="{DynamicResource Accent}" Margin="0,0,6,0" VerticalAlignment="Center"/><TextBlock Text="{Binding PackagedCount}" Style="{StaticResource ChipNumber}"/><TextBlock Text="puestos" Style="{StaticResource ChipLabel}"/></StackPanel>
+                        <StackPanel Orientation="Horizontal"><Rectangle Width="8" Height="8" Fill="{DynamicResource Accent}" Margin="0,0,6,0" VerticalAlignment="Center"/><TextBlock Text="{Binding PackagedCount}" Style="{StaticResource ChipNumber}"/><TextBlock Text="{inf:T 'puestos'}" Style="{StaticResource ChipLabel}"/></StackPanel>
                     </Button>
                 </WrapPanel>
             </StackPanel>
@@ -438,7 +438,7 @@
             <Border Margin="0,10,0,0" Padding="12,8" Background="{DynamicResource AccentSoft}" BorderBrush="{DynamicResource Accent}" BorderThickness="2" inf:Pixel.Cut="2"
                     Visibility="{Binding WaitingText, Converter={StaticResource Vis}}">
                 <DockPanel>
-                    <Button DockPanel.Dock="Right" Content="Abrir el juego" Command="{Binding State.LaunchGameCommand}" Margin="14,0,0,0"/>
+                    <Button DockPanel.Dock="Right" Content="{inf:T 'Abrir el juego'}" Command="{Binding State.LaunchGameCommand}" Margin="14,0,0,0"/>
                     <TextBlock Text="&#xE896;" Style="{StaticResource Icon}" Foreground="{DynamicResource Accent}" Margin="0,0,10,0"/>
                     <TextBlock Text="{Binding WaitingText}" TextWrapping="Wrap" VerticalAlignment="Center"/>
                 </DockPanel>
@@ -456,27 +456,27 @@
             <DockPanel Grid.Row="2" Margin="0,10,0,0" Visibility="{Binding TotalCount, Converter={StaticResource Vis}}">
                 <Border DockPanel.Dock="Right" Background="{DynamicResource Surface2}" BorderBrush="{DynamicResource ControlBorder}" BorderThickness="2" inf:Pixel.Cut="2" Margin="8,0,0,0" Padding="2">
                     <StackPanel Orientation="Horizontal">
-                        <RadioButton Style="{StaticResource ViewToggle}" GroupName="libview" IsChecked="{Binding IsGridView}" ToolTip="Vista en cuadrícula" AutomationProperties.Name="Vista en cuadrícula">
+                        <RadioButton Style="{StaticResource ViewToggle}" GroupName="libview" IsChecked="{Binding IsGridView}" ToolTip="{inf:T 'Vista en cuadrícula'}" AutomationProperties.Name="{inf:T 'Vista en cuadrícula'}">
                             <TextBlock Text="&#xF0E2;" Style="{StaticResource Icon}"/>
                         </RadioButton>
-                        <RadioButton Style="{StaticResource ViewToggle}" GroupName="libview" IsChecked="{Binding IsListView}" ToolTip="Vista en lista" AutomationProperties.Name="Vista en lista">
+                        <RadioButton Style="{StaticResource ViewToggle}" GroupName="libview" IsChecked="{Binding IsListView}" ToolTip="{inf:T 'Vista en lista'}" AutomationProperties.Name="{inf:T 'Vista en lista'}">
                             <TextBlock Text="&#xE8FD;" Style="{StaticResource Icon}"/>
                         </RadioButton>
                     </StackPanel>
                 </Border>
                 <ToggleButton DockPanel.Dock="Right" Style="{StaticResource Chip}" IsChecked="{Binding SelectedOnly}" Margin="8,0,0,0"
-                              ToolTip="Muestra solo los mods que tienes marcados" AutomationProperties.Name="Ver solo marcados">
-                    <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE73E;" Style="{StaticResource Icon}" Margin="0,0,6,0"/><TextBlock Text="Solo marcados"/></StackPanel>
+                              ToolTip="{inf:T 'Muestra solo los mods que tienes marcados'}" AutomationProperties.Name="{inf:T 'Ver solo marcados'}">
+                    <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE73E;" Style="{StaticResource Icon}" Margin="0,0,6,0"/><TextBlock Text="{inf:T 'Solo marcados'}"/></StackPanel>
                 </ToggleButton>
-                <ComboBox DockPanel.Dock="Right" ItemsSource="{Binding Sorts}" SelectedIndex="{Binding SortIndex}" AutomationProperties.Name="Ordenar por" MinWidth="132" Margin="8,0,0,0" ToolTip="Ordenar por"/>
+                <ComboBox DockPanel.Dock="Right" ItemsSource="{Binding Sorts}" SelectedIndex="{Binding SortIndex}" AutomationProperties.Name="{inf:T 'Ordenar por'}" MinWidth="132" Margin="8,0,0,0" ToolTip="{inf:T 'Ordenar por'}"/>
                 <ToggleButton DockPanel.Dock="Right" Style="{StaticResource Chip}" IsChecked="{Binding FavoritesOnly}" Margin="8,0,0,0" Padding="0" Width="36"
-                              ToolTip="Mostrar solo favoritos" AutomationProperties.Name="Solo favoritos">
+                              ToolTip="{inf:T 'Mostrar solo favoritos'}" AutomationProperties.Name="{inf:T 'Solo favoritos'}">
                     <TextBlock Text="&#xE735;" Style="{StaticResource Icon}" Margin="-4,0"/>
                 </ToggleButton>
                 <Grid>
-                    <TextBox Text="{Binding Query, UpdateSourceTrigger=PropertyChanged, Delay=150}" Padding="32,7,8,7" AutomationProperties.Name="Buscar mods"/>
+                    <TextBox Text="{Binding Query, UpdateSourceTrigger=PropertyChanged, Delay=150}" Padding="32,7,8,7" AutomationProperties.Name="{inf:T 'Buscar mods'}"/>
                     <TextBlock Text="&#xE721;" Style="{StaticResource Icon}" Foreground="{StaticResource TextDim}" Margin="12,0,0,0" HorizontalAlignment="Left" IsHitTestVisible="False"/>
-                    <TextBlock Text="Buscar por nombre, autor o archivo…" Foreground="{StaticResource TextDim}" Margin="33,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"
+                    <TextBlock Text="{inf:T 'Buscar por nombre, autor o archivo…'}" Foreground="{StaticResource TextDim}" Margin="33,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"
                                Visibility="{Binding Query, Converter={StaticResource Vis}, ConverterParameter=invert}"/>
                 </Grid>
             </DockPanel>
@@ -511,26 +511,26 @@
                     <Grid>
                         <!-- Folded: icons with the chosen filters as tooltips -->
                         <StackPanel Style="{StaticResource Folded}" Width="30">
-                            <Button Style="{StaticResource Ghost}" Command="{Binding ToggleFiltersCommand}" Padding="6,5" Margin="0" ToolTip="Desplegar los filtros" AutomationProperties.Name="Desplegar los filtros">
+                            <Button Style="{StaticResource Ghost}" Command="{Binding ToggleFiltersCommand}" Padding="6,5" Margin="0" ToolTip="{inf:T 'Desplegar los filtros'}" AutomationProperties.Name="{inf:T 'Desplegar los filtros'}">
                                 <TextBlock Text="&#xE76C;" Style="{StaticResource Icon}"/>
                             </Button>
-                            <TextBlock Text="&#xE8FD;" Style="{StaticResource Icon}" Foreground="{StaticResource TextDim}" HorizontalAlignment="Center" Margin="0,12,0,0" ToolTip="{Binding CategorySummary, StringFormat=Categorías: {0}}"/>
-                            <TextBlock Text="&#xE73E;" Style="{StaticResource Icon}" Foreground="{StaticResource TextDim}" HorizontalAlignment="Center" Margin="0,12,0,0" ToolTip="{Binding CompatSummary, StringFormat=Estado: {0}}"/>
-                            <TextBlock Text="&#xE7B8;" Style="{StaticResource Icon}" Foreground="{StaticResource TextDim}" HorizontalAlignment="Center" Margin="0,12,0,0" ToolTip="{Binding OriginSummary, StringFormat=Origen: {0}}"/>
+                            <TextBlock Text="&#xE8FD;" Style="{StaticResource Icon}" Foreground="{StaticResource TextDim}" HorizontalAlignment="Center" Margin="0,12,0,0" ToolTip="{Binding CategorySummary, StringFormat={inf:T 'Categorías: {0}'}}"/>
+                            <TextBlock Text="&#xE73E;" Style="{StaticResource Icon}" Foreground="{StaticResource TextDim}" HorizontalAlignment="Center" Margin="0,12,0,0" ToolTip="{Binding CompatSummary, StringFormat={inf:T 'Estado: {0}'}}"/>
+                            <TextBlock Text="&#xE7B8;" Style="{StaticResource Icon}" Foreground="{StaticResource TextDim}" HorizontalAlignment="Center" Margin="0,12,0,0" ToolTip="{Binding OriginSummary, StringFormat={inf:T 'Origen: {0}'}}"/>
                         </StackPanel>
                         <DockPanel Style="{StaticResource Unfolded}" Width="198">
                             <DockPanel DockPanel.Dock="Top" Margin="8,0,0,6">
-                                <Button DockPanel.Dock="Right" Style="{StaticResource Ghost}" Command="{Binding ToggleFiltersCommand}" Padding="6,4" Margin="0" ToolTip="Plegar los filtros" AutomationProperties.Name="Plegar los filtros">
+                                <Button DockPanel.Dock="Right" Style="{StaticResource Ghost}" Command="{Binding ToggleFiltersCommand}" Padding="6,4" Margin="0" ToolTip="{inf:T 'Plegar los filtros'}" AutomationProperties.Name="{inf:T 'Plegar los filtros'}">
                                     <TextBlock Text="&#xE76B;" Style="{StaticResource Icon}"/>
                                 </Button>
-                                <TextBlock Text="Filtros" Style="{StaticResource Subtitle}" VerticalAlignment="Center"/>
+                                <TextBlock Text="{inf:T 'Filtros'}" Style="{StaticResource Subtitle}" VerticalAlignment="Center"/>
                             </DockPanel>
                             <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,2,0">
                                 <StackPanel>
-                                    <Expander Style="{StaticResource SideSection}" AutomationProperties.Name="Categorías">
+                                    <Expander Style="{StaticResource SideSection}" AutomationProperties.Name="{inf:T 'Categorías'}">
                                         <Expander.Header>
                                             <StackPanel>
-                                                <TextBlock Text="Categorías" FontWeight="SemiBold"/>
+                                                <TextBlock Text="{inf:T 'Categorías'}" FontWeight="SemiBold"/>
                                                 <TextBlock Text="{Binding CategorySummary}" Foreground="{StaticResource TextDim}" FontSize="{StaticResource FsXs}" TextTrimming="CharacterEllipsis"/>
                                             </StackPanel>
                                         </Expander.Header>
@@ -552,10 +552,10 @@
                                         </ItemsControl>
                                     </Expander>
 
-                                    <Expander Style="{StaticResource SideSection}" AutomationProperties.Name="Estado">
+                                    <Expander Style="{StaticResource SideSection}" AutomationProperties.Name="{inf:T 'Estado'}">
                                         <Expander.Header>
                                             <StackPanel>
-                                                <TextBlock Text="Estado" FontWeight="SemiBold"/>
+                                                <TextBlock Text="{inf:T 'Estado'}" FontWeight="SemiBold"/>
                                                 <TextBlock Text="{Binding CompatSummary}" Foreground="{StaticResource TextDim}" FontSize="{StaticResource FsXs}" TextTrimming="CharacterEllipsis"/>
                                             </StackPanel>
                                         </Expander.Header>
@@ -577,10 +577,10 @@
                                         </ItemsControl>
                                     </Expander>
 
-                                    <Expander Style="{StaticResource SideSection}" AutomationProperties.Name="Origen">
+                                    <Expander Style="{StaticResource SideSection}" AutomationProperties.Name="{inf:T 'Origen'}">
                                         <Expander.Header>
                                             <StackPanel>
-                                                <TextBlock Text="Origen" FontWeight="SemiBold"/>
+                                                <TextBlock Text="{inf:T 'Origen'}" FontWeight="SemiBold"/>
                                                 <TextBlock Text="{Binding OriginSummary}" Foreground="{StaticResource TextDim}" FontSize="{StaticResource FsXs}" TextTrimming="CharacterEllipsis"/>
                                             </StackPanel>
                                         </Expander.Header>
@@ -606,7 +606,7 @@
 
                 <!-- Library -->
                 <Grid Grid.Column="1">
-                    <ListBox ItemsSource="{Binding Items}" SelectedItem="{Binding Selected}" ItemContainerStyle="{StaticResource ModRow}" AutomationProperties.Name="Lista de mods"
+                    <ListBox ItemsSource="{Binding Items}" SelectedItem="{Binding Selected}" ItemContainerStyle="{StaticResource ModRow}" AutomationProperties.Name="{inf:T 'Lista de mods'}"
                              VirtualizingPanel.ScrollUnit="Pixel" inf:Motion.Cascade="True">
                         <!-- List or grid of cards, from the view buttons -->
                         <ListBox.Style>
@@ -627,8 +627,8 @@
                     <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Visibility="{Binding EmptyText, Converter={StaticResource Vis}}" MaxWidth="360">
                         <inf:PixelSprite Source="objetos/municion" Rest="40" HorizontalAlignment="Center"/>
                         <TextBlock Text="{Binding EmptyText}" FontSize="{StaticResource FsM}" TextWrapping="Wrap" TextAlignment="Center" Margin="0,16,0,16"/>
-                        <Button Content="Ver todos mis mods" Command="{Binding ClearFiltersCommand}" HorizontalAlignment="Center" Margin="0" Visibility="{Binding IsNoMatch, Converter={StaticResource BoolVis}}"/>
-                        <Button Content="Buscar el juego" Style="{StaticResource Primary}" Command="{Binding FindGameCommand}" HorizontalAlignment="Center" Margin="0"
+                        <Button Content="{inf:T 'Ver todos mis mods'}" Command="{Binding ClearFiltersCommand}" HorizontalAlignment="Center" Margin="0" Visibility="{Binding IsNoMatch, Converter={StaticResource BoolVis}}"/>
+                        <Button Content="{inf:T 'Buscar el juego'}" Style="{StaticResource Primary}" Command="{Binding FindGameCommand}" HorizontalAlignment="Center" Margin="0"
                                 Visibility="{Binding State.GameFound, Converter={StaticResource Vis}, ConverterParameter=invert}"/>
                     </StackPanel>
 
@@ -636,8 +636,8 @@
                     <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False" Visibility="{Binding IsStart, Converter={StaticResource BoolVis}}">
                         <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="620" Margin="0,8">
                             <inf:PixelSprite Source="objetos/municion" Rest="40" HorizontalAlignment="Center"/>
-                            <TextBlock Text="Consigue tus primeros mods" Style="{StaticResource Title}" HorizontalAlignment="Center" Margin="0,12,0,4"/>
-                            <TextBlock Text="Un mod cambia cómo se ve o suena el juego: armas, personajes, zombis…" Foreground="{StaticResource TextDim}" TextWrapping="Wrap" TextAlignment="Center" Margin="0,0,0,16"/>
+                            <TextBlock Text="{inf:T 'Consigue tus primeros mods'}" Style="{StaticResource Title}" HorizontalAlignment="Center" Margin="0,12,0,4"/>
+                            <TextBlock Text="{inf:T 'Un mod cambia cómo se ve o suena el juego: armas, personajes, zombis…'}" Foreground="{StaticResource TextDim}" TextWrapping="Wrap" TextAlignment="Center" Margin="0,0,0,16"/>
                             <Grid HorizontalAlignment="Center">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto"/>
@@ -647,21 +647,21 @@
                                     <RowDefinition/><RowDefinition/><RowDefinition/>
                                 </Grid.RowDefinitions>
                                 <Border Style="{StaticResource Step}" Margin="0,0,12,10"><TextBlock Text="1" Style="{StaticResource StepNumber}"/></Border>
-                                <TextBlock Grid.Column="1" FontSize="{StaticResource FsM}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,0,10"><Run Text="En Steam, abre un mod que te guste y pulsa"/> <Run Text="Suscribirse" FontWeight="SemiBold"/><Run Text=". Es gratis."/></TextBlock>
+                                <TextBlock Grid.Column="1" FontSize="{StaticResource FsM}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,0,10"><Run Text="{inf:T 'En Steam, abre un mod que te guste y pulsa'}"/> <Run Text="{inf:T 'Suscribirse'}" FontWeight="SemiBold"/><Run Text="{inf:T '. Es gratis.'}"/></TextBlock>
                                 <Border Grid.Row="1" Style="{StaticResource Step}" Margin="0,0,12,10"><TextBlock Text="2" Style="{StaticResource StepNumber}"/></Border>
-                                <TextBlock Grid.Row="1" Grid.Column="1" Text="Abre el juego y espera un momento en su menú: ahí se descargan." FontSize="{StaticResource FsM}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,0,10"/>
+                                <TextBlock Grid.Row="1" Grid.Column="1" Text="{inf:T 'Abre el juego y espera un momento en su menú: ahí se descargan.'}" FontSize="{StaticResource FsM}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,0,10"/>
                                 <Border Grid.Row="2" Style="{StaticResource Step}" Margin="0,0,12,0"><TextBlock Text="3" Style="{StaticResource StepNumber}"/></Border>
-                                <TextBlock Grid.Row="2" Grid.Column="1" Text="Cierra el juego y vuelve aquí. Aparecen solos." FontSize="{StaticResource FsM}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                                <TextBlock Grid.Row="2" Grid.Column="1" Text="{inf:T 'Cierra el juego y vuelve aquí. Aparecen solos.'}" FontSize="{StaticResource FsM}" TextWrapping="Wrap" VerticalAlignment="Center"/>
                             </Grid>
                             <WrapPanel HorizontalAlignment="Center" Margin="0,20,0,0">
                                 <Button Style="{StaticResource PrimaryLarge}" Command="{Binding BrowseWorkshopCommand}" Margin="0,0,10,8">
-                                    <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE721;" Style="{StaticResource Icon}" Foreground="{StaticResource ActionText}" Margin="0,0,10,0"/><TextBlock Text="Buscar mods en Steam"/></StackPanel>
+                                    <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE721;" Style="{StaticResource Icon}" Foreground="{StaticResource ActionText}" Margin="0,0,10,0"/><TextBlock Text="{inf:T 'Buscar mods en Steam'}"/></StackPanel>
                                 </Button>
                                 <Button Command="{Binding InstallCommand}" Padding="18,10" Margin="0,0,0,8">
-                                    <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8E5;" Style="{StaticResource Icon}" Margin="0,0,10,0"/><TextBlock Text="Ya tengo un archivo"/></StackPanel>
+                                    <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8E5;" Style="{StaticResource Icon}" Margin="0,0,10,0"/><TextBlock Text="{inf:T 'Ya tengo un archivo'}"/></StackPanel>
                                 </Button>
                             </WrapPanel>
-                            <TextBlock Text="También puedes arrastrar aquí un .vpk o un .zip." Style="{StaticResource Dim}" FontSize="{StaticResource FsXs}" HorizontalAlignment="Center" TextAlignment="Center" Margin="0,2,0,0"/>
+                            <TextBlock Text="{inf:T 'También puedes arrastrar aquí un .vpk o un .zip.'}" Style="{StaticResource Dim}" FontSize="{StaticResource FsXs}" HorizontalAlignment="Center" TextAlignment="Center" Margin="0,2,0,0"/>
                         </StackPanel>
                     </ScrollViewer>
                 </Grid>
@@ -679,28 +679,28 @@
                     </Border.Style>
                     <DockPanel DataContext="{Binding Selected}">
                         <StackPanel DockPanel.Dock="Bottom" Margin="16,12,16,14">
-                            <Button Style="{StaticResource Cta}" Command="{Binding DataContext.PutCommand, ElementName=Shelf}" HorizontalContentAlignment="Center" Margin="0" AutomationProperties.Name="Poner en el juego"
+                            <Button Style="{StaticResource Cta}" Command="{Binding DataContext.PutCommand, ElementName=Shelf}" HorizontalContentAlignment="Center" Margin="0" AutomationProperties.Name="{inf:T 'Poner en el juego'}"
                                     Visibility="{Binding CanPut, Converter={StaticResource BoolVis}}">
-                                <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE710;" Style="{StaticResource Icon}" Foreground="{StaticResource ActionText}" Margin="0,0,10,0"/><TextBlock Text="Poner en el juego"/></StackPanel>
+                                <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE710;" Style="{StaticResource Icon}" Foreground="{StaticResource ActionText}" Margin="0,0,10,0"/><TextBlock Text="{inf:T 'Poner en el juego'}"/></StackPanel>
                             </Button>
-                            <Button Style="{StaticResource PrimaryLarge}" Command="{Binding DataContext.ReleaseCommand, ElementName=Shelf}" HorizontalContentAlignment="Center" Margin="0" AutomationProperties.Name="Quitar del juego"
-                                    Visibility="{Binding InPackage, Converter={StaticResource BoolVis}}" ToolTip="Lo quita del juego. No se borra.">
-                                <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE738;" Style="{StaticResource Icon}" Foreground="{StaticResource ActionText}" Margin="0,0,10,0"/><TextBlock Text="Quitar del juego"/></StackPanel>
+                            <Button Style="{StaticResource PrimaryLarge}" Command="{Binding DataContext.ReleaseCommand, ElementName=Shelf}" HorizontalContentAlignment="Center" Margin="0" AutomationProperties.Name="{inf:T 'Quitar del juego'}"
+                                    Visibility="{Binding InPackage, Converter={StaticResource BoolVis}}" ToolTip="{inf:T 'Lo quita del juego. No se borra.'}">
+                                <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE738;" Style="{StaticResource Icon}" Foreground="{StaticResource ActionText}" Margin="0,0,10,0"/><TextBlock Text="{inf:T 'Quitar del juego'}"/></StackPanel>
                             </Button>
-                            <Button Command="{Binding DataContext.RemoveLocalCommand, ElementName=Shelf}" HorizontalContentAlignment="Center" Margin="0" AutomationProperties.Name="Dejar de usarlo"
+                            <Button Command="{Binding DataContext.RemoveLocalCommand, ElementName=Shelf}" HorizontalContentAlignment="Center" Margin="0" AutomationProperties.Name="{inf:T 'Dejar de usarlo'}"
                                     Visibility="{Binding InstalledAsLocal, Converter={StaticResource BoolVis}}">
-                                <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE711;" Style="{StaticResource Icon}" Margin="0,0,8,0"/><TextBlock Text="Dejar de usarlo"/></StackPanel>
+                                <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE711;" Style="{StaticResource Icon}" Margin="0,0,8,0"/><TextBlock Text="{inf:T 'Dejar de usarlo'}"/></StackPanel>
                             </Button>
                             <UniformGrid Rows="1" Margin="-4,10,-4,0">
-                                <Button Command="{Binding DataContext.OpenInSteamCommand, ElementName=Shelf}" Margin="4,0" Padding="4,6" HorizontalContentAlignment="Center" ToolTip="Abre su página en Steam" AutomationProperties.Name="Ver en Steam"
+                                <Button Command="{Binding DataContext.OpenInSteamCommand, ElementName=Shelf}" Margin="4,0" Padding="4,6" HorizontalContentAlignment="Center" ToolTip="{inf:T 'Abre su página en Steam'}" AutomationProperties.Name="{inf:T 'Ver en Steam'}"
                                         Visibility="{Binding Mod.WorkshopId, Converter={StaticResource Vis}}">
-                                    <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8A7;" Style="{StaticResource Icon}" Margin="0,0,6,0"/><TextBlock Text="En Steam"/></StackPanel>
+                                    <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8A7;" Style="{StaticResource Icon}" Margin="0,0,6,0"/><TextBlock Text="{inf:T 'En Steam'}"/></StackPanel>
                                 </Button>
-                                <Button Command="{Binding DataContext.OpenLocationCommand, ElementName=Shelf}" Margin="4,0" Padding="4,6" HorizontalContentAlignment="Center" ToolTip="Muestra el archivo en su carpeta" AutomationProperties.Name="Ver archivo">
-                                    <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE838;" Style="{StaticResource Icon}" Margin="0,0,6,0"/><TextBlock Text="Archivo"/></StackPanel>
+                                <Button Command="{Binding DataContext.OpenLocationCommand, ElementName=Shelf}" Margin="4,0" Padding="4,6" HorizontalContentAlignment="Center" ToolTip="{inf:T 'Muestra el archivo en su carpeta'}" AutomationProperties.Name="{inf:T 'Ver archivo'}">
+                                    <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE838;" Style="{StaticResource Icon}" Margin="0,0,6,0"/><TextBlock Text="{inf:T 'Archivo'}"/></StackPanel>
                                 </Button>
-                                <Button Command="{Binding DataContext.UninstallCommand, ElementName=Shelf}" Style="{StaticResource DangerButton}" Margin="4,0" Padding="4,6" HorizontalContentAlignment="Center" AutomationProperties.Name="Borrar">
-                                    <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE74D;" Style="{StaticResource Icon}" Margin="0,0,6,0"/><TextBlock Text="Borrar"/></StackPanel>
+                                <Button Command="{Binding DataContext.UninstallCommand, ElementName=Shelf}" Style="{StaticResource DangerButton}" Margin="4,0" Padding="4,6" HorizontalContentAlignment="Center" AutomationProperties.Name="{inf:T 'Borrar'}">
+                                    <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE74D;" Style="{StaticResource Icon}" Margin="0,0,6,0"/><TextBlock Text="{inf:T 'Borrar'}"/></StackPanel>
                                 </Button>
                             </UniformGrid>
                         </StackPanel>
@@ -713,7 +713,7 @@
                                                      MaxHeight="{Binding ViewportHeight, RelativeSource={RelativeSource AncestorType=ScrollViewer}, Converter={StaticResource Share}, ConverterParameter=0.72}"/>
                                     <Rectangle Height="4" VerticalAlignment="Bottom" Fill="{Binding Look.Mark}"/>
                                     <Button HorizontalAlignment="Right" VerticalAlignment="Top" Margin="8" Padding="0" Width="36" Height="36" HorizontalContentAlignment="Center"
-                                            Command="{Binding DataContext.CloseDetailCommand, ElementName=Shelf}" AutomationProperties.Name="Cerrar" ToolTip="Cerrar">
+                                            Command="{Binding DataContext.CloseDetailCommand, ElementName=Shelf}" AutomationProperties.Name="{inf:T 'Cerrar'}" ToolTip="{inf:T 'Cerrar'}">
                                         <TextBlock Text="&#xE711;" Style="{StaticResource Icon}"/>
                                     </Button>
                                 </Grid>
@@ -736,32 +736,32 @@
                                         </DockPanel>
                                     </Border>
 
-                                    <TextBlock Text="Cambia" Style="{StaticResource Subtitle}" Margin="0,16,0,8" Visibility="{Binding Changes.Count, Converter={StaticResource Vis}}"/>
+                                    <TextBlock Text="{inf:T 'Cambia'}" Style="{StaticResource Subtitle}" Margin="0,16,0,8" Visibility="{Binding Changes.Count, Converter={StaticResource Vis}}"/>
                                     <ItemsControl ItemsSource="{Binding Changes}" ItemTemplate="{StaticResource ChangeChip}" Focusable="False">
                                         <ItemsControl.ItemsPanel>
                                             <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
                                         </ItemsControl.ItemsPanel>
                                     </ItemsControl>
 
-                                    <Expander Header="Más información" Margin="0,8,0,8" AutomationProperties.Name="Más información">
+                                    <Expander Header="{inf:T 'Más información'}" Margin="0,8,0,8" AutomationProperties.Name="{inf:T 'Más información'}">
                                         <StackPanel Margin="0,10,0,0">
                                             <TextBlock Text="{Binding InstallStateText}" TextWrapping="Wrap" FontSize="{StaticResource FsXs}"/>
                                             <TextBlock FontSize="{StaticResource FsXs}" Foreground="{StaticResource TextDim}" Margin="0,4,0,0" TextWrapping="Wrap"><Run Text="{Binding SourceLabel, Mode=OneWay}"/><Run Text=", "/><Run Text="{Binding Size, Mode=OneWay}"/></TextBlock>
 
                                             <TextBlock Text="{Binding WhatItChanges}" FontSize="{StaticResource FsXs}" TextWrapping="Wrap" Margin="0,10,0,0"/>
-                                            <TextBlock Text="No da ventajas sobre otros jugadores." FontSize="{StaticResource FsXs}" TextWrapping="Wrap" Margin="0,4,0,0" Visibility="{Binding KeepsGameplay, Converter={StaticResource BoolVis}}"/>
+                                            <TextBlock Text="{inf:T 'No da ventajas sobre otros jugadores.'}" FontSize="{StaticResource FsXs}" TextWrapping="Wrap" Margin="0,4,0,0" Visibility="{Binding KeepsGameplay, Converter={StaticResource BoolVis}}"/>
                                             <ItemsControl ItemsSource="{Binding Problems}" ItemTemplate="{StaticResource PointLine}" Focusable="False" Margin="0,10,0,0"/>
                                             <TextBlock Text="{Binding Errors}" Foreground="{StaticResource Danger}" FontSize="{StaticResource FsXs}" TextWrapping="Wrap" Visibility="{Binding Errors, Converter={StaticResource Vis}}"/>
 
                                             <!-- Menu and loading screens: they also work on their own, without a package -->
                                             <StackPanel Margin="0,10,0,0" Visibility="{Binding CanInstallLocally, Converter={StaticResource BoolVis}}">
-                                                <TextBlock Text="También puede ir solo, sin juntarlo con los demás. Así se ve desde el menú del juego." TextWrapping="Wrap" FontSize="{StaticResource FsXs}"/>
-                                                <Button Command="{Binding DataContext.InstallLocalCommand, ElementName=Shelf}" HorizontalAlignment="Left" Margin="0,8,0,0" Content="Ponerlo solo" AutomationProperties.Name="Ponerlo suelto"/>
+                                                <TextBlock Text="{inf:T 'También puede ir solo, sin juntarlo con los demás. Así se ve desde el menú del juego.'}" TextWrapping="Wrap" FontSize="{StaticResource FsXs}"/>
+                                                <Button Command="{Binding DataContext.InstallLocalCommand, ElementName=Shelf}" HorizontalAlignment="Left" Margin="0,8,0,0" Content="{inf:T 'Ponerlo solo'}" AutomationProperties.Name="{inf:T 'Ponerlo suelto'}"/>
                                             </StackPanel>
 
-                                            <TextBlock Text="Lo que dice su autor" Style="{StaticResource SectionLabel}" Margin="0,14,0,4"/>
+                                            <TextBlock Text="{inf:T 'Lo que dice su autor'}" Style="{StaticResource SectionLabel}" Margin="0,14,0,4"/>
                                             <TextBlock Text="{Binding Description}" Style="{StaticResource Dim}" FontSize="{StaticResource FsXs}" MaxHeight="160" TextTrimming="CharacterEllipsis"/>
-                                            <Expander Header="Archivos del mod" Margin="0,12,0,0" AutomationProperties.Name="Archivos del mod">
+                                            <Expander Header="{inf:T 'Archivos del mod'}" Margin="0,12,0,0" AutomationProperties.Name="{inf:T 'Archivos del mod'}">
                                                 <StackPanel Margin="0,8,0,0">
                                                     <TextBlock Text="{Binding FilesSummary}" Style="{StaticResource Dim}" FontSize="{StaticResource FsXs}"/>
                                                     <TextBlock Text="{Binding Location}" Style="{StaticResource Dim}" FontSize="{StaticResource FsXs}" Margin="0,4,0,0"/>
@@ -783,7 +783,7 @@
             <Border x:Name="DropHint" Grid.Row="3" Margin="0,10,0,0" Background="{DynamicResource OverScene}" BorderBrush="{DynamicResource Accent}" BorderThickness="4" inf:Pixel.Cut="2" IsHitTestVisible="False" Visibility="Collapsed">
                 <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
                     <TextBlock Text="&#xE896;" Style="{StaticResource Icon}" FontSize="{DynamicResource IconSizeL}" Foreground="{DynamicResource Accent}" HorizontalAlignment="Center" Margin="0,0,0,12"/>
-                    <TextBlock Text="Suéltalo para añadirlo" Style="{StaticResource Title}" HorizontalAlignment="Center"/>
+                    <TextBlock Text="{inf:T 'Suéltalo para añadirlo'}" Style="{StaticResource Title}" HorizontalAlignment="Center"/>
                 </StackPanel>
             </Border>
 
@@ -828,13 +828,13 @@
                                 </Style.Triggers>
                             </Style>
                         </StackPanel.Resources>
-                        <Button Style="{StaticResource BarSelectAll}" Command="{Binding SelectCompatibleCommand}" Margin="0,0,6,0" AutomationProperties.Name="Marcar todos"
-                                ToolTip="Marca los que sirven en cualquier partida">
-                            <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE762;" Style="{StaticResource BulkIcon}"/><TextBlock Text="Marcar todos" Style="{StaticResource BulkText}"/></StackPanel>
+                        <Button Style="{StaticResource BarSelectAll}" Command="{Binding SelectCompatibleCommand}" Margin="0,0,6,0" AutomationProperties.Name="{inf:T 'Marcar todos'}"
+                                ToolTip="{inf:T 'Marca los que sirven en cualquier partida'}">
+                            <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE762;" Style="{StaticResource BulkIcon}"/><TextBlock Text="{inf:T 'Marcar todos'}" Style="{StaticResource BulkText}"/></StackPanel>
                         </Button>
-                        <Button Style="{StaticResource BarClearAll}" Command="{Binding ClearSelectionCommand}" Margin="0,0,14,0" AutomationProperties.Name="Desmarcar todos"
-                                ToolTip="Quita las marcas que acabas de poner">
-                            <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE894;" Style="{StaticResource BulkIcon}"/><TextBlock Text="Desmarcar todos" Style="{StaticResource BulkText}"/></StackPanel>
+                        <Button Style="{StaticResource BarClearAll}" Command="{Binding ClearSelectionCommand}" Margin="0,0,14,0" AutomationProperties.Name="{inf:T 'Desmarcar todos'}"
+                                ToolTip="{inf:T 'Quita las marcas que acabas de poner'}">
+                            <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE894;" Style="{StaticResource BulkIcon}"/><TextBlock Text="{inf:T 'Desmarcar todos'}" Style="{StaticResource BulkText}"/></StackPanel>
                         </Button>
                     </StackPanel>
 
@@ -850,24 +850,24 @@
                         <DockPanel>
                             <TextBlock x:Name="CapacityPercentText" DockPanel.Dock="Right" Text="{Binding CapacityPercentText}" FontWeight="SemiBold" FontSize="{StaticResource FsXs}" Foreground="{StaticResource Ok}" VerticalAlignment="Center"/>
                             <Button DockPanel.Dock="Right" Style="{StaticResource Ghost}" Command="{Binding ShowLimitInfoCommand}" Padding="4,0" Margin="2,0,6,0"
-                                    AutomationProperties.Name="Información del límite de peso" ToolTip="¿Cuánto cabe?">
+                                    AutomationProperties.Name="{inf:T 'Información del límite de peso'}" ToolTip="{inf:T '¿Cuánto cabe?'}">
                                 <TextBlock Text="&#xE946;" Style="{StaticResource Icon}" Foreground="{StaticResource TextDim}"/>
                             </Button>
                             <TextBlock x:Name="CapacityText" FontSize="{StaticResource FsXs}" VerticalAlignment="Center" Foreground="{StaticResource Ok}" TextTrimming="CharacterEllipsis">
-                                <Run Text="Peso " Foreground="{StaticResource TextDim}"/><Run Text="{Binding SelectedSizeText, Mode=OneWay}" FontWeight="SemiBold"/><Run Text=" / 4 GB" Foreground="{StaticResource TextDim}"/>
+                                <Run Text="{inf:T 'Peso '}" Foreground="{StaticResource TextDim}"/><Run Text="{Binding SelectedSizeText, Mode=OneWay}" FontWeight="SemiBold"/><Run Text="{inf:T ' / 4 GB'}" Foreground="{StaticResource TextDim}"/>
                             </TextBlock>
                         </DockPanel>
                         <ProgressBar x:Name="CapacityBar" Style="{StaticResource Thin}" Height="10" Margin="0,5,0,0" Maximum="100" Value="{Binding CapacityPercent, Mode=OneWay}"
-                                     Background="{DynamicResource Surface3}" Foreground="{StaticResource Ok}" AutomationProperties.Name="Capacidad del paquete"/>
+                                     Background="{DynamicResource Surface3}" Foreground="{StaticResource Ok}" AutomationProperties.Name="{inf:T 'Capacidad del paquete'}"/>
                         <TextBlock Text="{Binding CapacityWarning}" FontSize="{StaticResource FsXs}" Foreground="{StaticResource Warn}" TextTrimming="CharacterEllipsis" Margin="0,3,0,0"
                                    Visibility="{Binding CapacityWarning, Converter={StaticResource Vis}}"/>
                     </StackPanel>
 
-                    <Button Grid.Column="4" Style="{StaticResource BarConflicts}" Margin="0,0,10,0" Command="{Binding FindConflictsCommand}" AutomationProperties.Name="Ver choques entre mods"
-                            ToolTip="Mods que cambian lo mismo: elige cuál se ve">
+                    <Button Grid.Column="4" Style="{StaticResource BarConflicts}" Margin="0,0,10,0" Command="{Binding FindConflictsCommand}" AutomationProperties.Name="{inf:T 'Ver choques entre mods'}"
+                            ToolTip="{inf:T 'Mods que cambian lo mismo: elige cuál se ve'}">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="&#xE7BA;" Style="{StaticResource Icon}" Foreground="{StaticResource Warn}" Margin="0,0,8,0"/>
-                            <TextBlock Text="Ver choques"/>
+                            <TextBlock Text="{inf:T 'Ver choques'}"/>
                             <Border Background="{StaticResource Warn}" Padding="7,0" Margin="8,0,0,0" VerticalAlignment="Center"
                                     Visibility="{Binding ConflictCount, Converter={StaticResource Vis}}">
                                 <TextBlock Text="{Binding ConflictCount}" FontSize="{StaticResource FsXs}" FontWeight="SemiBold" Foreground="{StaticResource ActionText}"/>

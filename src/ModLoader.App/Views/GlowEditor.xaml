@@ -58,8 +58,8 @@
             <StackPanel>
                 <DockPanel Margin="0,0,0,10">
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
-                        <Button Command="{Binding SpreadCommand}" Content="Usar en todo el grupo" ToolTip="Las demás figuras del dibujo quedan como esta"/>
-                        <Button Command="{Binding ResetOneCommand}" Content="Como viene" Margin="0" ToolTip="Esta figura vuelve al color del juego"/>
+                        <Button Command="{Binding SpreadCommand}" Content="{inf:T 'Usar en todo el grupo'}" ToolTip="{inf:T 'Las demás figuras del dibujo quedan como esta'}"/>
+                        <Button Command="{Binding ResetOneCommand}" Content="{inf:T 'Como viene'}" Margin="0" ToolTip="{inf:T 'Esta figura vuelve al color del juego'}"/>
                     </StackPanel>
                     <StackPanel Margin="0,0,12,0">
                         <TextBlock Text="{Binding Selected.Label}" FontSize="{StaticResource FsL}" FontWeight="SemiBold" TextWrapping="Wrap"/>
@@ -70,21 +70,21 @@
                 <inf:SideBySide First="368" Gap="24" MinSecond="240">
                     <StackPanel>
                         <StackPanel Visibility="{Binding Selected.ShowsColor, Converter={StaticResource BoolVis}}" Margin="0,0,0,12">
-                            <TextBlock Text="¿De qué color?" Style="{StaticResource Ask}"/>
+                            <TextBlock Text="{inf:T '¿De qué color?'}" Style="{StaticResource Ask}"/>
                             <ContentControl Content="{Binding Selected}" ContentTemplate="{StaticResource Palette}" Focusable="False"/>
                         </StackPanel>
                         <StackPanel Visibility="{Binding Selected.IsBlinking, Converter={StaticResource BoolVis}}" Margin="0,0,0,12">
-                            <TextBlock Text="¿Y a cuál cambia?" Style="{StaticResource Ask}"/>
+                            <TextBlock Text="{inf:T '¿Y a cuál cambia?'}" Style="{StaticResource Ask}"/>
                             <ContentControl Content="{Binding Selected.Other}" ContentTemplate="{StaticResource Palette}" Focusable="False"/>
                         </StackPanel>
                         <StackPanel Visibility="{Binding Selected.IsRainbow, Converter={StaticResource BoolVis}}" Margin="0,0,0,12">
-                            <TextBlock Text="¿Por qué colores pasa?" Style="{StaticResource Ask}"/>
+                            <TextBlock Text="{inf:T '¿Por qué colores pasa?'}" Style="{StaticResource Ask}"/>
                             <ItemsControl DataContext="{Binding Selected}" ItemsSource="{Binding Steps}" ItemTemplate="{StaticResource Step}" HorizontalAlignment="Left" Focusable="False">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate><UniformGrid Columns="14" Width="364" Height="52"/></ItemsPanelTemplate>
                                 </ItemsControl.ItemsPanel>
                             </ItemsControl>
-                            <TextBlock Text="El número es su turno. Toca un color para ponerlo o quitarlo: de 2 a 8." Style="{StaticResource Dim}" Margin="2,6,0,0"/>
+                            <TextBlock Text="{inf:T 'El número es su turno. Toca un color para ponerlo o quitarlo: de 2 a 8.'}" Style="{StaticResource Dim}" Margin="2,6,0,0"/>
                         </StackPanel>
                     </StackPanel>
                     <StackPanel>
@@ -114,13 +114,13 @@
             <TextBlock Text="{Binding FpsAnswer.Help}" Style="{StaticResource Dim}" Margin="0,2,0,8"/>
             <ItemsControl ItemsSource="{Binding FpsAnswer.Options}" Style="{StaticResource Answers}" ItemTemplate="{StaticResource ShortAnswer}"/>
             <TextBlock Text="{Binding FpsAnswer.Own}" Style="{StaticResource Dim}" Visibility="{Binding FpsAnswer.Own, Converter={StaticResource Vis}}"/>
-            <TextBlock Text="En algunos servidores (sobre todo los competitivos) no se permite que se muevan: ahí verás el color fijo." Style="{StaticResource Dim}" Margin="0,4,0,0"/>
+            <TextBlock Text="{inf:T 'En algunos servidores (sobre todo los competitivos) no se permite que se muevan: ahí verás el color fijo.'}" Style="{StaticResource Dim}" Margin="0,4,0,0"/>
         </StackPanel>
 
         <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-            <CheckBox Style="{StaticResource TickBox}" IsChecked="{Binding SameInColorblind}" AutomationProperties.Name="Usar también en el modo daltónico del juego"/>
-            <TextBlock Text="Usar también en el modo daltónico del juego" Margin="10,0,0,0" VerticalAlignment="Center"/>
+            <CheckBox Style="{StaticResource TickBox}" IsChecked="{Binding SameInColorblind}" AutomationProperties.Name="{inf:T 'Usar también en el modo daltónico del juego'}"/>
+            <TextBlock Text="{inf:T 'Usar también en el modo daltónico del juego'}" Margin="10,0,0,0" VerticalAlignment="Center"/>
         </StackPanel>
-        <TextBlock Text="El juego no deja cambiar su brillo ni su grosor." Style="{StaticResource Dim}" Margin="0,10,0,0"/>
+        <TextBlock Text="{inf:T 'El juego no deja cambiar su brillo ni su grosor.'}" Style="{StaticResource Dim}" Margin="0,10,0,0"/>
     </StackPanel>
 </UserControl>

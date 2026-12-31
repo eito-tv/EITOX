@@ -49,7 +49,7 @@
             <TextBlock Text="{Binding Label}" VerticalAlignment="Center"/>
             <Slider Grid.Column="1" Minimum="{Binding From}" Maximum="{Binding To}" Value="{Binding Value}" SmallChange="1" LargeChange="5" TickFrequency="1" IsSnapToTickEnabled="True"
                     AutomationProperties.Name="{Binding Label}"/>
-            <inf:NumberBox Grid.Column="2" Margin="8,0,0,0" From="{Binding From}" To="{Binding To}" Unit="{Binding Unit}" Value="{Binding Value}" AutomationProperties.Name="{Binding Label, StringFormat={}{0}: número}"/>
+            <inf:NumberBox Grid.Column="2" Margin="8,0,0,0" From="{Binding From}" To="{Binding To}" Unit="{Binding Unit}" Value="{Binding Value}" AutomationProperties.Name="{Binding Label, StringFormat={inf:T '{}{0}: número'}}"/>
         </Grid>
     </DataTemplate>
 
@@ -86,8 +86,8 @@
                     </DockPanel>
                 </Button>
                 <Button Style="{StaticResource Ghost}" Margin="0,0,4,0" HorizontalAlignment="Right" VerticalAlignment="Center" Visibility="{Binding IsMine, Converter={StaticResource BoolVis}}"
-                        Command="{Binding DataContext.DeleteCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" ToolTip="Mover a la papelera"
-                        AutomationProperties.Name="{Binding Name, StringFormat=Borrar {0}}">
+                        Command="{Binding DataContext.DeleteCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" ToolTip="{inf:T 'Mover a la papelera'}"
+                        AutomationProperties.Name="{Binding Name, StringFormat={inf:T 'Borrar {0}'}}">
                     <TextBlock Text="&#xE74D;" Style="{StaticResource Icon}"/>
                 </Button>
             </Grid>

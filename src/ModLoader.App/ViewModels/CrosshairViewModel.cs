@@ -28,7 +28,8 @@ public enum CrosshairTab
 /// </summary>
 public sealed partial class CrosshairViewModel : OwnPartPage
 {
-    private const string DefaultName = "Mi mira", Seen = "Se ve al abrir el juego.";
+    private static string DefaultName => Lang.T("Mi mira");
+    private static string Seen => Lang.T("Se ve al abrir el juego.");
 
     /// <summary>For which list of mods what the game has was read.</summary>
     private IReadOnlyList<ModRecord>? _readFor;
@@ -50,7 +51,7 @@ public sealed partial class CrosshairViewModel : OwnPartPage
         };
     }
 
-    public override string Title => "Mira";
+    public override string Title => Lang.T("Mira");
     public override string Glyph => "\uE81D";
     public override SectionLook Look => SectionLooks.Crosshair;
     public override string Sprite => "menu/mira";
@@ -118,7 +119,7 @@ public sealed partial class CrosshairViewModel : OwnPartPage
 
     public bool IsLocked => Locked is not null;
     public bool IsEditing => Locked is null;
-    public string LockedText => Locked is { } row ? $"Viene con el mod «{row.Name}», que se queda como está. Úsala tal cual o haz una copia y cámbiala a tu gusto." : string.Empty;
+    public string LockedText => Locked is { } row ? Lang.F($"Viene con el mod «{row.Name}», que se queda como está. Úsala tal cual o haz una copia y cámbiala a tu gusto.") : string.Empty;
 
     private Task _refreshing = Task.CompletedTask;
 
@@ -199,7 +200,7 @@ public sealed partial class CrosshairViewModel : OwnPartPage
             var picture = service!.PictureOf(mod.Mod)?.Image;
             rows.Add(new OwnRow(mod.Mod.DisplayTitle, WhereIs(mod.Mod), picture is null ? null : WicImageLoader.ToBitmap(ImageOps.Fit(picture, 96, 96, FitMode.Contain)))
             {
-                Mod = mod, Crc = mod.Crc, Heading = rows.All(r => r.Mod is null) ? "De tus mods" : null,
+                Mod = mod, Crc = mod.Crc, Heading = rows.All(r => r.Mod is null) ? Lang.T("De tus mods") : null,
             });
         }
 
@@ -221,8 +222,8 @@ public sealed partial class CrosshairViewModel : OwnPartPage
 
     private static string Describe(CrosshairLook look)
     {
-        var size = CrosshairPainter.SideInGame(look, new Dictionary<string, RgbaImage>()) switch { 16 => "pequeña", 32 => "mediana", _ => "grande" };
-        return look.Pieces.Any(p => p.Kind is PieceKind.Picture) ? "Con imagen" : look.Pieces.Count == 1 ? $"Una pieza, {size}" : $"{look.Pieces.Count} piezas, {size}";
+        var size = CrosshairPainter.SideInGame(look, new Dictionary<string, RgbaImage>()) switch { 16 => Lang.T("pequeña"), 32 => Lang.T("mediana"), _ => Lang.T("grande") };
+        return look.Pieces.Any(p => p.Kind is PieceKind.Picture) ? Lang.T("Con imagen") : look.Pieces.Count == 1 ? Lang.F($"Una pieza, {size}") : Lang.F($"{look.Pieces.Count} piezas, {size}");
     }
 
     // ---------- Where it will go ----------
@@ -248,10 +249,10 @@ public sealed partial class CrosshairViewModel : OwnPartPage
         CanUseGame = Context.GameServices is not null && (!isNone || !_isTheGamesOn);
         IsPlaceWarning = isNone && !_isTheGamesOn;
         PlaceNote = InGame is null ? string.Empty
-            : IsPlaceWarning ? "Ahora juegas sin mira. Pulsa «Guardar y usar» para ponerte esta, o vuelve a la original."
-            : InGame.Seen.FirstOrDefault() is { } rival ? $"Ahora se ve la de «{rival.Mod.DisplayTitle}». Si usas la tuya, la otra no se borra."
-            : mine is not null && ReferenceEquals(mine, Rows.FirstOrDefault(r => r.IsSelected)) && !_editor.IsDirty ? "Es la que llevas puesta."
-            : "Se ve en todos los modos de juego.";
+            : IsPlaceWarning ? Lang.T("Ahora juegas sin mira. Pulsa «Guardar y usar» para ponerte esta, o vuelve a la original.")
+            : InGame.Seen.FirstOrDefault() is { } rival ? Lang.F($"Ahora se ve la de «{rival.Mod.DisplayTitle}». Si usas la tuya, la otra no se borra.")
+            : mine is not null && ReferenceEquals(mine, Rows.FirstOrDefault(r => r.IsSelected)) && !_editor.IsDirty ? Lang.T("Es la que llevas puesta.")
+            : Lang.T("Se ve en todos los modos de juego.");
     }
 
     // ---------- Opening ----------
@@ -279,14 +280,14 @@ public sealed partial class CrosshairViewModel : OwnPartPage
         if (_lockedPicture is not { } picture)
         {
             OpenNew(Start(), string.Empty);
-            Status = $"No pudimos leer el dibujo de «{row.Name}»: empezamos con una nuestra.";
+            Status = Lang.F($"No pudimos leer el dibujo de «{row.Name}»: empezamos con una nuestra.");
             return;
         }
 
         var file = NewPictureFile();
         var piece = CrosshairPiece.New(PieceKind.Picture, _editor.Color) with { File = file, Size = Math.Min(CrosshairEditor.LargestSize, Math.Max(picture.Width, picture.Height)) };
         OpenNew(new CrosshairState(new CrosshairLook { Pieces = [piece], Outline = 0 }, new Dictionary<string, RgbaImage> { [file] = PictureFiles.LimitSize([picture.Image])[0] }, null),
-            Context.Crosshairs.FreeName($"{mod.Mod.DisplayTitle} a mi gusto"));
+            Context.Crosshairs.FreeName(Lang.F($"{mod.Mod.DisplayTitle} a mi gusto")));
         Tab = CrosshairTab.Pieces;
     }
 
@@ -359,7 +360,7 @@ public sealed partial class CrosshairViewModel : OwnPartPage
         _editor.Open(new CrosshairState(look, pictures, null));
         if (missing > 0)
         {
-            Status = "Falta una imagen de esta mira: la abrimos sin ella.";
+            Status = Lang.T("Falta una imagen de esta mira: la abrimos sin ella.");
         }
     }
 
@@ -379,7 +380,7 @@ public sealed partial class CrosshairViewModel : OwnPartPage
 
         ResultSound = UiSound.Discard;
         await RefreshAsync();
-        Status = $"✓ «{design.Name}» está en la papelera.";
+        Status = Lang.F($"✓ «{design.Name}» está en la papelera.");
     });
 
     // ---------- Saving and using ----------
@@ -406,8 +407,8 @@ public sealed partial class CrosshairViewModel : OwnPartPage
         var (design, texture) = await StoreAsync();
         await RefreshAsync(design.Id);
         Status = used && CrosshairService.CrcOf(texture) != design.InGame
-            ? $"✓ «{design.Name}» guardada. En el juego sigue como estaba: pulsa «Guardar y usar» para cambiarla."
-            : $"✓ «{design.Name}» guardada en «Mis miras».";
+            ? Lang.F($"✓ «{design.Name}» guardada. En el juego sigue como estaba: pulsa «Guardar y usar» para cambiarla.")
+            : Lang.F($"✓ «{design.Name}» guardada en «Mis miras».");
     });
 
     [RelayCommand(CanExecute = nameof(CanSave))]
@@ -417,18 +418,18 @@ public sealed partial class CrosshairViewModel : OwnPartPage
         await RefreshAsync(design.Id);
         if (Context.GameServices is not { } game)
         {
-            Status = $"✓ «{design.Name}» guardada. La podrás usar cuando EITOX encuentre tu juego.";
+            Status = Lang.F($"✓ «{design.Name}» guardada. La podrás usar cuando EITOX encuentre tu juego.");
             return;
         }
 
         if (State.GameRunning)
         {
-            Status = $"✓ «{design.Name}» guardada. Cierra el juego y pulsa otra vez «Guardar y usar» para ponerla.";
+            Status = Lang.F($"✓ «{design.Name}» guardada. Cierra el juego y pulsa otra vez «Guardar y usar» para ponerla.");
             return;
         }
 
         var crc = CrosshairService.CrcOf(texture);
-        if (await PutAsync(game.Crosshair, crc, $"✓ «{design.Name}» guardada.", Seen, p => game.Crosshair.UseAsync(texture, p)))
+        if (await PutAsync(game.Crosshair, crc, Lang.F($"✓ «{design.Name}» guardada."), Seen, p => game.Crosshair.UseAsync(texture, p)))
         {
             _design = await Task.Run(() => Context.Crosshairs.MarkUsed(design, crc));
             await RefreshAsync(design.Id);
@@ -456,7 +457,7 @@ public sealed partial class CrosshairViewModel : OwnPartPage
         if (await PutAsync(game.Crosshair, PartState.None, string.Empty, Seen, p => game.Crosshair.UseGameAsync(p)))
         {
             await RefreshAsync();
-            Status = game.Crosshair.IsTheGamesOn() ? "✓ Tienes otra vez la mira del juego. Su color se cambia en «Autoexec»." : Status;
+            Status = game.Crosshair.IsTheGamesOn() ? Lang.T("✓ Tienes otra vez la mira del juego. Su color se cambia en «Autoexec».") : Status;
         }
     });
 
