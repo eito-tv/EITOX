@@ -55,5 +55,15 @@ Rutas dentro de `src/ModLoader.App/` salvo que se diga otra cosa:
 
 Regla: la interfaz nunca escribe archivos del juego. Si hace falta una operación nueva, se añade al motor con pruebas y la interfaz la llama por `ModLoader.Services`.
 
+## Textos en dos idiomas
+El español se escribe en el código y es la clave; su inglés va en `src/ModLoader.Core/Idioma/ingles.json` (DU47).
+
+- En C#, `Lang.T("Guardar")`; con datos, `Lang.F($"✓ «{nombre}» guardada.")`, que en la lista es `✓ «{0}» guardada.`
+- En XAML, `{inf:T 'Guardar'}`.
+- Lo que el motor guarda, registra o lanza se queda en español y se enseña con `Lang.Show(texto)`.
+- No compares textos visibles: usa el identificador o el nombre sin traducir.
+
+Si falta un inglés, `dotnet test` dice cuál. Las palabras ya elegidas (paquete = pack, mira = crosshair…) están en la misma lista: búscalas antes de inventar otra.
+
 ## Qué no va en git
 `build/`, `logs/*` (salvo `.gitkeep`), `.vs/`, `TestResults/`, `*.user`, `reference/` y `CLAUDE.local.md`. Tampoco VPK de terceros, respaldos del juego ni registros con rutas personales.

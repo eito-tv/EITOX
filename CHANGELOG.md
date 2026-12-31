@@ -7,6 +7,7 @@ Una entrada por versión, la más nueva arriba. La bitácora de cada sesión de 
 Más fácil para quien nunca ha puesto un mod.
 
 ### Novedades
+- **EITOX en inglés:** el instalador pregunta el idioma, y todo sale en el que elijas. Se cambia cuando quieras en «Ajustes › General». Al actualizar se respeta el tuyo.
 - **Añadir mods** es un botón de «Mis mods»: abre el Workshop de Steam o mete los archivos .vpk y .zip que ya tengas, también arrastrándolos. Lo que descargues en Steam aparece solo al volver a EITOX.
 - **Primeros pasos:** si aún no tienes mods, EITOX te lleva de la mano en tres pasos.
 - **Inicio avisa y lo arregla:** si Steam actualiza el juego y este deja de usar tus mods, los recuperas con un clic. También te dice si un archivo del juego está dañado y qué hacer.
