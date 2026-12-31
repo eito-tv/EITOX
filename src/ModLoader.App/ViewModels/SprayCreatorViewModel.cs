@@ -24,7 +24,7 @@ public sealed partial class SprayEntry(SprayFile file) : ObservableObject
     public SprayDraft? Draft { get; init; }
 
     public bool IsDraft => Draft is not null;
-    public string FileName => IsDraft ? (File.Name.Length > 0 ? File.Name : "Sin nombre") + " · borrador" : File.Name + ".vtf";
+    public string Name => IsDraft && File.Name.Length == 0 ? "Sin nombre" : File.Name;
     public bool IsOverLimit => File.Bytes > SprayBuilder.GameLimitBytes;
 
     [ObservableProperty]
@@ -65,10 +65,6 @@ public sealed partial class CanvasSlot : ObservableObject
 
     [ObservableProperty]
     private string _label;
-
-    /// <summary>Resolution this canvas gets in the file (e.g. «512 × 512»), once built.</summary>
-    [ObservableProperty]
-    private string _sizeLabel = string.Empty;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Thumbnail))]
@@ -111,7 +107,6 @@ public sealed partial class CanvasSlot : ObservableObject
         Working = image is null ? null : working ?? edits.Apply(image);
         Source = Working is null ? null : WicImageLoader.ToBitmap(Working);
         Result = null;
-        SizeLabel = string.Empty;
     }
 
     /// <summary>A new base picture keeping the current edits.</summary>
@@ -216,29 +211,18 @@ public sealed record SprayDraft(
 public sealed partial class SprayCreatorViewModel : PageViewModel
 {
     public const double CanvasSize = SprayBuilder.CanvasSize;
-    public const string ImageFilter = "Imágenes y vídeos|*.png;*.jpg;*.jpeg;*.gif;*.bmp;*.webp;*.tif;*.tiff;*.mp4;*.webm";
+    public const string ImageFilter = PictureFiles.Filter;
 
     /// <summary>Videos are cut to their first 10 seconds (50 frames at the game's 5 FPS).</summary>
     public const double MaxVideoSeconds = 10;
     /// <summary>Canvases of a hand-made animation (one picture each). A GIF has no such limit: its timeline picks the frames.</summary>
     public const int MaxFrames = 10;
 
-    /// <summary>Larger pictures are scaled down on load: the 1024 px output never needs more (even zoomed 2×) and editing stays fast.</summary>
-    private const int MaxSourceEdge = 2048;
-
     /// <summary>Side of the frames taken from a video (they become an animation, which never needs more).</summary>
     private const int VideoFrameEdge = 512;
 
-    /// <summary>Most GIF frames loaded (a 10-second GIF at 50 FPS); a longer one is cut there and the user is told.</summary>
-    private const int MaxGifFrames = 500;
-
-    /// <summary>Pixels all loaded GIF frames may hold together (~190 MB); frames of big GIFs are reduced to fit it.</summary>
-    private const long GifPixelBudget = 48_000_000;
-
     /// <summary><see cref="CanvasSlot.Group"/> of the canvas that shows the GIF.</summary>
     private const int GifGroup = 1;
-
-    private static readonly string[] ImageExtensions = [".png", ".jpg", ".jpeg", ".gif", ".bmp", ".webp", ".tif", ".tiff", ".mp4", ".webm"];
 
     private readonly DispatcherTimer _player = new() { Interval = TimeSpan.FromSeconds(1.0 / SprayBuilder.AnimationFps) };
     private readonly Dictionary<string, (DateTime Stamp, BitmapSource? Thumb, string Details)> _thumbs = new(StringComparer.OrdinalIgnoreCase);
@@ -289,6 +273,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
     public override string Title => "Sprays";
     public override string Sprite => "menu/sprays";
     public override string Glyph => "\uE8B9"; // picture icon (Segoe Fluent / MDL2), written as an escape
+    public override SectionLook Look => SectionLooks.Sprays;
     public ObservableCollection<SprayEntry> Library { get; } = [];
     public ObservableCollection<CanvasSlot> Slots { get; } = [];
     public ObservableCollection<TimelineFrame> Timeline { get; } = [];
@@ -396,19 +381,19 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
     };
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsBusyMaking))]
     private bool _isBuilding;
 
     /// <summary>The chosen GIF frames are being prepared: saving waits for them.</summary>
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(InstallCommand), nameof(InstallAndEquipCommand))]
+    [NotifyPropertyChangedFor(nameof(IsBusyMaking))]
     private bool _isPreparing;
+
+    public bool IsBusyMaking => IsBuilding || IsPreparing;
 
     /// <summary>The canvases changed since the last build: the compressed result is not shown until the next one.</summary>
     private bool _isStale;
-
-    /// <summary>The technical details of the last build (resolution, compression, size), for «Detalles técnicos».</summary>
-    [ObservableProperty]
-    private string _resultText = "Sin imagen";
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(InstallCommand), nameof(InstallAndEquipCommand))]
@@ -430,13 +415,9 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
     [ObservableProperty]
     private BitmapSource? _previewImage;
 
-    /// <summary>Quality of the spray in words, e.g. «Calidad alta (85 %)»: the resolution it gets against the detail its pictures have.</summary>
+    /// <summary>Quality of the spray in words, e.g. «Se verá muy bien»: the resolution it gets against the detail its pictures have.</summary>
     [ObservableProperty]
     private string _qualityText = string.Empty;
-
-    /// <summary>Quality from 0 to 1, for the bar.</summary>
-    [ObservableProperty]
-    private double _qualityRatio;
 
     /// <summary>The spray will look blurry: the quality line turns amber.</summary>
     [ObservableProperty]
@@ -509,16 +490,6 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
 
     /// <summary>Saving alone also needs a name typed by the user.</summary>
     private bool CanInstall => CanInstallAndEquip && !string.IsNullOrWhiteSpace(SprayName);
-
-    /// <summary>Weight of the file against the 510 KB limit, e.g. «250 KB / 510 KB».</summary>
-    [ObservableProperty]
-    private string _weightText = EmptyWeight;
-
-    private const string EmptyWeight = "— / 510 KB";
-
-    /// <summary>Fill of the weight bar (0–1; above 1 it is over the limit).</summary>
-    [ObservableProperty]
-    private double _weightRatio;
 
     // ---------- Undo / redo, selection, read-only, light ----------
 
@@ -760,16 +731,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         StartNewSpray(string.Empty, SprayMode.Static);
         IsOverLimit = false;
         ResultHint = string.Empty;
-        ResultText = "Sin imagen";
         Status = "Spray nuevo: elige, arrastra o pega una imagen.";
-    }
-
-    /// <summary>The big «Crear nuevo spray aquí» area: starts a new spray and offers to pick its image.</summary>
-    [RelayCommand]
-    private Task CreateNew()
-    {
-        NewSpray();
-        return PickImage();
     }
 
     /// <summary>Ctrl+V: a picture copied anywhere (or a copied image file) goes on the canvas without saving it first.</summary>
@@ -783,9 +745,9 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
                 return LoadFile(file);
             }
 
-            if (ReadClipboardImage() is { } image)
+            if (PictureFiles.FromClipboard() is { } image)
             {
-                return LoadingAsync("Pegando imagen", () => ApplyLoadedAsync(new LoadedImage(LimitSize([image]), null), null));
+                return LoadingAsync("Pegando imagen", () => ApplyLoadedAsync(new LoadedImage(PictureFiles.LimitSize([image]), null), null));
             }
         }
         catch (Exception ex) when (ex is ModLoaderException or FormatException or NotSupportedException or ArgumentException)
@@ -806,40 +768,10 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         return Task.CompletedTask;
     }
 
-    /// <summary>
-    /// The PNG copy keeps transparency (browsers and editors provide it); otherwise the plain bitmap. Pictures over
-    /// <see cref="GifPixelBudget"/> pixels are refused before they are converted, like big GIFs from a file.
-    /// </summary>
-    private static RgbaImage? ReadClipboardImage()
-    {
-        BitmapSource? source = null;
-        if (Clipboard.GetData("PNG") is MemoryStream png)
-        {
-            source = BitmapDecoder.Create(png, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnDemand).Frames[0];
-        }
-        else if (Clipboard.ContainsImage())
-        {
-            source = Clipboard.GetImage();
-        }
-
-        if (source is null)
-        {
-            return null;
-        }
-
-        if ((long)source.PixelWidth * source.PixelHeight > GifPixelBudget)
-        {
-            throw new ModLoaderException(ErrorCode.Unsupported,
-                $"La imagen pegada es demasiado grande ({source.PixelWidth} × {source.PixelHeight} px). El máximo es {GifPixelBudget / 1_000_000} megapíxeles: redúcela antes de pegarla.");
-        }
-
-        return WicImageLoader.ToRgba(source);
-    }
-
     private static List<BitmapSource> MakeThumbs(IReadOnlyList<RgbaImage> frames) =>
         [.. frames.Select(f => WicImageLoader.ToBitmap(ImageOps.Fit(f, 40, 40, FitMode.Contain)))];
 
-    public static bool IsSupportedImage(string path) => ImageExtensions.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase);
+    public static bool IsSupportedImage(string path) => PictureFiles.IsSupported(path);
 
     public override Task OnShownAsync() => RefreshLibraryAsync();
 
@@ -969,11 +901,11 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
     /// <summary>Quality in words from the resolution the spray gets against the detail its pictures have (0–1).</summary>
     public static string QualityLabel(double ratio) => ratio switch
     {
-        >= 0.95 => "Máxima",
-        >= 0.7 => "Alta",
-        >= 0.45 => "Buena",
-        >= 0.25 => "Baja, se verá algo borroso",
-        _ => "Muy baja, se verá borroso",
+        >= 0.95 => "Se verá perfecto.",
+        >= 0.7 => "Se verá muy bien.",
+        >= 0.45 => "Se verá bien.",
+        >= 0.25 => "Se verá un poco borroso.",
+        _ => "Se verá borroso. Prueba con menos imágenes.",
     };
 
     /// <summary>Side at which every pixel of <paramref name="image"/> placed at <paramref name="placement"/> keeps its detail
@@ -991,7 +923,6 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         if (!AnyImage || frames == 0)
         {
             QualityText = string.Empty;
-            QualityRatio = 0;
             IsLowQuality = false;
             return;
         }
@@ -1001,10 +932,8 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
             : SprayBuilder.PlanForGame(frames, IsOpaque() ? VtfFormat.Dxt1 : VtfFormat.Dxt5, wanted).Size);
         var ratio = Math.Min(1, size / (double)Math.Min(wanted, Mode == SprayMode.Lenticular ? SprayBuilder.LenticularSize : wanted));
         var kept = builtFrames ?? frames;
-        QualityRatio = ratio;
         IsLowQuality = ratio < 0.45;
-        QualityText = string.Format(CultureInfo.CurrentCulture, "Calidad: {0} ({1:0} %){2}", QualityLabel(ratio), ratio * 100,
-            Mode == SprayMode.Animated ? $" · {kept} cuadros" + (kept < frames ? $" (solo caben {kept} de {frames})" : string.Empty) : string.Empty);
+        QualityText = QualityLabel(ratio) + (Mode == SprayMode.Animated && kept < frames ? $" Caben {kept} de las {frames} imágenes." : string.Empty);
     }
 
     /// <summary>Changing the kind of spray starts from clean canvases, so pictures of different kinds never mix.</summary>
@@ -1018,7 +947,6 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         StartNewSpray(string.Empty, newValue);
         IsOverLimit = false;
         ResultHint = string.Empty;
-        ResultText = "Sin imagen";
         Status = newValue switch
         {
             SprayMode.Animated => "Animado: suelta un GIF o pon varias imágenes.",
@@ -1111,7 +1039,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
 
         var loaded = VideoFrameLoader.IsVideo(path)
             ? await VideoFrameLoader.LoadAsync(path, MaxVideoSeconds, SprayBuilder.AnimationFps, VideoFrameEdge)
-            : await Task.Run(() => Decode(path));
+            : await Task.Run(() => PictureFiles.Decode(path));
         await ApplyLoadedAsync(loaded, target);
     });
 
@@ -1298,43 +1226,10 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         IsReadOnly = false;
         IsImageSelected = true;
         ClearHistory();
-        WeightText = EmptyWeight;
-        WeightRatio = 0;
         QualityText = string.Empty;
-        QualityRatio = 0;
         ReadyText = string.Empty;
-        ResultText = "Sin imagen";
         SlotsChanged();
         IsDirty = false;
-    }
-
-    private static LoadedImage Decode(string path)
-    {
-        LoadedImage loaded;
-        try
-        {
-            loaded = WicImageLoader.Load(path, MaxGifFrames, sampleFps: null, GifPixelBudget);
-        }
-        catch (Exception ex) when (ex is NotSupportedException or FormatException or ArgumentException or InvalidOperationException or IOException or OverflowException)
-        {
-            throw new ModLoaderException(ErrorCode.InvalidFormat, $"No se pudo leer la imagen: {ex.Message}");
-        }
-
-        return loaded with { Frames = LimitSize(loaded.Frames) };
-    }
-
-    private static IReadOnlyList<RgbaImage> LimitSize(IReadOnlyList<RgbaImage> frames)
-    {
-        var first = frames[0];
-        var edge = Math.Max(first.Width, first.Height);
-        if (edge <= MaxSourceEdge)
-        {
-            return frames;
-        }
-
-        var w = Math.Max(1, (int)Math.Round(first.Width * (double)MaxSourceEdge / edge));
-        var h = Math.Max(1, (int)Math.Round(first.Height * (double)MaxSourceEdge / edge));
-        return [.. frames.Select(f => ImageOps.Fit(f, w, h, FitMode.Stretch))];
     }
 
     /// <summary>Runs <paramref name="action"/> with the canvas spinner shown.</summary>
@@ -1592,7 +1487,6 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         slot.SetBase(prepared.Ready[0], ImageEdits.None);
         slot.Placement = prepared.Rect;
         slot.Result = prepared.Quick[0];
-        slot.SizeLabel = string.Format(CultureInfo.CurrentCulture, "{0} × {0}", prepared.Plan.Size);
         _previewFrames = prepared.Quick;
         _isStale = false;
         SlotsChanged(keepResult: true);
@@ -1678,94 +1572,18 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
 
     // ---------- Subject segmentation (local neural network) ----------
 
-    /// <summary>One network for the whole app, loaded the first time «Quitar fondo» needs it.</summary>
-    private static SubjectSegmenter? s_segmenter;
-
     /// <summary>The network used by the current clean-up (null: colours only).</summary>
     private SubjectSegmenter? _segmenter;
-
-    /// <summary>The user said no to the download (or it failed) this session: do not ask again until EITOX restarts.</summary>
-    private static bool s_modelDeclined;
 
     /// <summary>The model is being downloaded: the status bar shows «Cancelar» (the page itself is disabled meanwhile).</summary>
     [ObservableProperty]
     private bool _isDownloadingModel;
 
-    private CancellationTokenSource? _modelDownload;
-
     [RelayCommand]
-    private void CancelModelDownload() => _modelDownload?.Cancel();
+    private static void CancelModelDownload() => SubjectModel.CancelDownload();
 
-    /// <summary>
-    /// The segmentation network, ready to use: loaded from disk, or downloaded once with the user's permission (only the
-    /// model travels; pictures never leave the PC). Null when it is not available: the colour method is used then.
-    /// </summary>
-    private async Task<SubjectSegmenter?> EnsureSegmenterAsync()
-    {
-        if (s_segmenter is not null)
-        {
-            return s_segmenter;
-        }
-
-        var paths = Context.Paths;
-        if (!SubjectSegmenter.IsInstalled(paths))
-        {
-            if (s_modelDeclined)
-            {
-                return null;
-            }
-
-            if (!Dialogs.Confirm("Quitar el fondo con IA",
-                "Para recortar bien, hasta el pelo, EITOX usa una IA que trabaja en tu PC. " +
-                "Se descarga una sola vez (176 MB, de Hugging Face).\n\nTus imágenes no salen de tu PC. " +
-                "Si no la quieres, el fondo se quita por colores.",
-                confirmText: "Descargar (176 MB)"))
-            {
-                s_modelDeclined = true;
-                return null;
-            }
-
-            using var cancel = new CancellationTokenSource();
-            _modelDownload = cancel;
-            IsDownloadingModel = true;
-            try
-            {
-                Status = "Descargando la IA… 0 %";
-                var progress = new Progress<double>(p => Status = $"Descargando la IA… {p * 100:0} %");
-                await SubjectSegmenter.DownloadAsync(paths, progress, cancel.Token);
-            }
-            catch (OperationCanceledException) when (cancel.IsCancellationRequested)
-            {
-                Status = "Descarga cancelada. El fondo se quita por colores.";
-                return null;
-            }
-            catch (Exception ex) when (ex is System.Net.Http.HttpRequestException or IOException or UnauthorizedAccessException or TimeoutException or ModLoaderException)
-            {
-                s_modelDeclined = true;
-                Dialogs.Info("Quitar el fondo", $"No se pudo descargar la IA ({ex.Message}). Por ahora se quita por colores. Prueba otra vez al reiniciar EITOX.");
-                return null;
-            }
-            finally
-            {
-                IsDownloadingModel = false;
-                _modelDownload = null;
-            }
-        }
-
-        try
-        {
-            Status = "Preparando la IA…";
-            s_segmenter = await Task.Run(() => SubjectSegmenter.Open(SubjectSegmenter.ModelPath(paths)));
-        }
-        catch (Exception ex) when (ex is Microsoft.ML.OnnxRuntime.OnnxRuntimeException or IOException or UnauthorizedAccessException or DllNotFoundException or ModLoaderException)
-        {
-            s_modelDeclined = true;
-            Status = $"La IA no arrancó ({ex.Message}). El fondo se quita por colores.";
-            return null;
-        }
-
-        return s_segmenter;
-    }
+    private Task<SubjectSegmenter?> EnsureSegmenterAsync() =>
+        SubjectModel.EnsureAsync(Context.Paths, Dialogs, status => Status = status, downloading => IsDownloadingModel = downloading);
 
     [RelayCommand]
     private Task Restore()
@@ -1874,7 +1692,6 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
             _isStale = false;
             IsBuilding = false;
             IsOverLimit = false;
-            ResultText = "Sin imagen";
             ResultHint = string.Empty;
             SprayName = string.Empty;
             SelectWithoutLoading(null);
@@ -3082,20 +2899,14 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
     {
         var spray = output.Spray;
         var info = spray.Info;
-        ResultText = string.Format(CultureInfo.CurrentCulture, "Resolución {0} × {1} · {2} · {3} · {4:N0} bytes{5}",
-            info.Width, info.Height, FormatName(info.Format), info.MipCount > 1 ? $"{info.MipCount} mipmaps" : "sin mipmaps",
-            spray.Vtf.Length, info.Frames > 1 ? $" · {info.Frames} cuadros" : string.Empty);
-        WeightText = string.Format(CultureInfo.CurrentCulture, "{0:0} KB / {1:0} KB", spray.Vtf.Length / 1024d, SprayBuilder.SafeLimitBytes / 1024d);
-        WeightRatio = (double)spray.Vtf.Length / SprayBuilder.SafeLimitBytes;
         IsOverLimit = spray.Vtf.Length > SprayBuilder.SafeLimitBytes;
         ResultHint = output.Empty ? "Está vacío: mueve la imagen dentro del cuadro."
-            : IsOverLimit ? "Pesa demasiado: el juego podría no mostrarlo."
+            : IsOverLimit ? "Es demasiado grande: el juego podría no mostrarlo."
             : output.Missing ?? string.Join(" ", spray.Warnings);
         ReadyText = output.Empty || IsOverLimit || MissingText.Length > 0 ? string.Empty : "Listo para el juego";
         for (var i = 0; i < Slots.Count && i < output.Results.Count; i++)
         {
             Slots[i].Result = output.Results[i]?.Image;
-            Slots[i].SizeLabel = output.Results[i] is { } r ? string.Format(CultureInfo.CurrentCulture, "{0} × {0}", r.Size) : string.Empty;
         }
 
         if (output.Frames.Count > 0)
@@ -3119,18 +2930,6 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
             UpdatePreviews();
         }
     }
-
-    public static string FormatName(VtfFormat format) => (uint)format switch
-    {
-        0 => "RGBA8888",
-        2 => "RGB888",
-        3 => "BGR888",
-        12 => "BGRA8888",
-        13 => "DXT1",
-        14 => "DXT3",
-        15 => "DXT5",
-        var n => $"formato {n}",
-    };
 
     // ---------- Installing ----------
 
@@ -3210,7 +3009,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         }
 
         if (spray.Vtf.Length > SprayBuilder.SafeLimitBytes
-            && !Dialogs.Confirm("Spray muy pesado", $"Pesa {spray.Vtf.Length / 1024} KB y el juego aguanta 510. Puede que no se vea.", confirmText: "Guardar igual"))
+            && !Dialogs.Confirm("Es demasiado grande", "Puede que el juego no lo muestre. Prueba con menos imágenes.", confirmText: "Guardar igual"))
         {
             return;
         }
@@ -3354,7 +3153,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
             }
 
             if (!Dialogs.Confirm("Usar spray",
-                $"«{entry.FileName}» hay que prepararlo para el juego. EITOX lo hace por ti.\n\nEl archivo original se guarda en la papelera de EITOX.",
+                $"«{entry.Name}» hay que prepararlo para el juego. EITOX lo hace por ti.\n\nEl archivo original se guarda en la papelera de EITOX.",
                 confirmText: "Preparar y usar"))
             {
                 return;
@@ -3381,8 +3180,8 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         await RefreshLibraryAsync(highlight: name);
         ResultSound = UiSound.Spray;
         Status = State.GameRunning
-            ? $"«{entry.FileName}» listo. Se verá la próxima vez que abras el juego."
-            : $"«{entry.FileName}» listo: es tu spray en el juego.";
+            ? $"«{entry.Name}» listo. Se verá la próxima vez que abras el juego."
+            : $"«{entry.Name}» listo: es tu spray en el juego.";
     });
 
     private bool CanEquip => SelectedEntry is { IsDraft: false };
@@ -3430,8 +3229,8 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         {
             var data = System.IO.File.ReadAllBytes(path);
             var lenticular = SprayBuilder.ReadLenticularLevels(data);
-            var all = LimitSize(VtfFile.ReadFrames(data));
-            IReadOnlyList<RgbaImage> used = [.. all.Take(MaxGifFrames)];
+            var all = PictureFiles.LimitSize(VtfFile.ReadFrames(data));
+            IReadOnlyList<RgbaImage> used = [.. all.Take(PictureFiles.MaxGifFrames)];
             return (used, lenticular, used.Count > 1 ? MakeThumbs(used) : []);
         });
 
@@ -3471,7 +3270,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         IsReadOnly = true;
         IsDirty = false;
         ClearHistory();
-        Status = $"«{entry.FileName}» abierto. Pulsa «Cambiarlo» para editarlo.";
+        Status = $"«{entry.Name}» abierto. Pulsa «Cambiarlo» para editarlo.";
     });
 
     [RelayCommand]
@@ -3498,7 +3297,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         }
 
         if (!Dialogs.Confirm("Borrar spray",
-            $"«{entry.FileName}» se va a la papelera de EITOX. Puedes recuperarlo en «Reparar».",
+            $"«{entry.Name}» se va a la papelera de EITOX. Puedes recuperarlo en «Reparar».",
             danger: true, confirmText: "Mover a la papelera"))
         {
             return;
@@ -3515,7 +3314,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
 
         await RefreshLibraryAsync();
         ResultSound = UiSound.Discard;
-        Status = $"«{entry.FileName}» está en la papelera.";
+        Status = $"«{entry.Name}» está en la papelera.";
     });
 
     /// <summary>«N archivos»: opens <c>left4dead2\sprays</c>.</summary>
@@ -3598,7 +3397,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
     {
         try
         {
-            return WicImageLoader.ToBitmap(ImageOps.Fit(VtfFile.ReadFrames(System.IO.File.ReadAllBytes(file.Path))[0], size, size, FitMode.Contain));
+            return WicImageLoader.ToBitmap(ImageOps.Fit(VtfFile.ReadFirst(System.IO.File.ReadAllBytes(file.Path)), size, size, FitMode.Contain));
         }
         catch (Exception ex) when (ex is ModLoaderException or IOException or UnauthorizedAccessException)
         {
@@ -3623,11 +3422,10 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         {
             var data = System.IO.File.ReadAllBytes(file.Path);
             var info = VtfFile.ReadInfo(data);
-            var kind = info.Frames > 1 ? $"Animado · {info.Frames} cuadros" : SprayBuilder.ReadLenticularLevels(data) is not null ? "Cerca / lejos" : "Fijo";
-            details = string.Format(CultureInfo.CurrentCulture, "{0} · {1}×{2} · {3:0} KB", kind, info.Width, info.Height, file.Bytes / 1024d);
+            details = file.Bytes > SprayBuilder.GameLimitBytes ? "No se ve en el juego" : info.Frames > 1 ? "Animado" : SprayBuilder.ReadLenticularLevels(data) is not null ? "Cerca y lejos" : "Fijo";
             try
             {
-                thumb = WicImageLoader.ToBitmap(ImageOps.Fit(VtfFile.ReadFrames(data)[0], 48, 48, FitMode.Contain));
+                thumb = WicImageLoader.ToBitmap(ImageOps.Fit(VtfFile.ReadFirst(data), 112, 112, FitMode.Contain));
             }
             catch (ModLoaderException)
             {
@@ -3636,7 +3434,7 @@ public sealed partial class SprayCreatorViewModel : PageViewModel
         }
         catch (Exception ex) when (ex is ModLoaderException or IOException or UnauthorizedAccessException)
         {
-            details = "No se pudo leer el archivo";
+            details = "Está dañado";
         }
 
         lock (_thumbs)

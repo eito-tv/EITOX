@@ -16,8 +16,18 @@ Más fácil para quien nunca ha puesto un mod.
 - **Sigue a Eito:** botón propio en el menú, con más redes. Las de Juan están en «Califica nuestra app», y en Inicio hay un botón a EITOX en GitHub.
 - **Música:** «Pray for Death» suena dos veces al abrir y después siguen las del menú.
 - **Sprays:** textos más claros y nombres completos en la lista.
+- **Linterna:** pon una imagen, un texto o una forma en la luz de tu linterna.
+- **Mira:** elige una forma, ármala por piezas o usa tu imagen.
+- **L4D2 en Steam:** cambia la portada, el fondo y el logo del juego en tu biblioteca, y vuelve al original cuando quieras.
+- **Autoexec** es el nuevo nombre de «Personalizar».
+- **Reparar** tiene dos botones grandes: uno arregla el juego y otro lo deja como recién instalado, sin borrar tus mods.
+- **Cada sección tiene su color y su lugar**, los textos son más cortos, e Inicio enseña lo que llevas puesto.
+- **Saltar la intro** se enciende y se apaga desde el menú, y EITOX se abre llenando la pantalla.
 
 ### Correcciones
+- La imagen al abrir el juego («Menú del juego › Al abrir») ya se ve en el juego. Si la habías puesto antes, elígela otra vez.
+- La página ya no vuelve arriba al bajar rápido con la rueda o con la barra.
+- Abrir EITOX cuando ya está abierto te lo dice, en vez de enseñar un error.
 - «Volver aquí», en Reparar, devuelve también los mods que tenías puestos. Las copias hechas con la 0.6.0 no los anotaban: con ellas el juego queda bien, pero sin mods, y EITOX te lo dice.
 - Al cambiar de paquete, «Mis mods» ya no conserva las marcas del anterior ni lo vuelve a meter al guardar.
 - Si mueves el juego a otro disco o reinstalas EITOX, ya no dice «Sin mods puestos» cuando sí los hay.

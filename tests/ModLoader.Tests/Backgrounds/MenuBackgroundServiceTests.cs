@@ -178,6 +178,55 @@ public sealed class MenuBackgroundServiceTests : IDisposable
         Assert.Contains("fondo1.png", Service.GetStatus().SourceName, StringComparison.Ordinal);
     }
 
+    /// <summary>«Inicio» shows what is in the menu, also when the editor was emptied or the player's file is gone.</summary>
+    [Fact]
+    public void ThePictureOfEachBackgroundStaysWithItUntilTheOriginalOnesComeBack()
+    {
+        var picture = Path.Combine(Path.GetDirectoryName(NewBackground("sitio"))!, "foto.png");
+        File.WriteAllText(picture, "foto");
+        Service.Apply([new MenuBackgroundSource(NewBackground("a"), "a.png", picture), new MenuBackgroundSource(NewBackground("b"), "b.bik")]);
+        File.Delete(picture);
+        Assert.Equal("foto", File.ReadAllText(Assert.Single(Stills)));
+
+        Service.Reapply();
+        Assert.Single(Stills);
+
+        Service.Apply(NewBackground("c"), "c.bik");
+        Assert.Empty(Stills);
+
+        File.WriteAllText(picture, "otra");
+        Service.Apply([new MenuBackgroundSource(NewBackground("d"), "d.png", picture)]);
+        var kept = Assert.Single(Stills);
+        Service.Restore();
+        Assert.Empty(Stills);
+        Assert.False(File.Exists(kept));
+    }
+
+    private IReadOnlyList<string> Stills => [.. Service.InMenu.Select(m => m.Still).OfType<string>()];
+
+    [Fact]
+    public void AddingAnotherBackgroundKeepsTheOneThatWasInTheMenuInItsPlace()
+    {
+        var (first, picture) = (NewBackground("primero"), _dir.WriteFile("in/foto.png", "foto primero"u8.ToArray()));
+        Service.Apply([new MenuBackgroundSource(first, "primero.png", picture, Place: 3)]);
+        Assert.Equal((3, "primero.png"), (Service.InMenu.Single().Place, Service.InMenu.Single().SourceName));
+
+        // The new one goes in an earlier square, so the kept one has to change the name of its file.
+        var kept = Service.InMenu.Single();
+        Service.Apply([new MenuBackgroundSource(NewBackground("nuevo"), "nuevo.png", null, Place: 1), kept]);
+
+        Assert.Equal([(1, "nuevo.png"), (3, "primero.png")], Service.InMenu.Select(m => (m.Place!.Value, m.SourceName)));
+        Assert.Equal(File.ReadAllBytes(first), File.ReadAllBytes(Service.InMenu[1].BikPath));
+        Assert.Equal(File.ReadAllBytes(first), File.ReadAllBytes(Service.Targets[1]));
+        Assert.Null(Service.InMenu[0].Still);
+        Assert.Equal("foto primero", File.ReadAllText(Service.InMenu[1].Still!));
+        Assert.Equal(3, Directory.GetFiles(Path.GetDirectoryName(kept.BikPath)!).Length);
+
+        Service.Apply([Service.InMenu[1]]);
+        Assert.All(Service.Targets, t => Assert.Equal(File.ReadAllBytes(first), File.ReadAllBytes(t)));
+        Assert.Equal("foto primero", File.ReadAllText(Service.InMenu.Single().Still!));
+    }
+
     [Fact]
     public void SeveralBackgroundsRestoreToTheSteamFilesAndComeBackAfterAVerify()
     {

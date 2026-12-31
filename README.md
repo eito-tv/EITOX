@@ -66,7 +66,7 @@
 
 ### <img src="docs/portada/inicio.gif" width="32" alt=""> Inicio
 
-Todo lo que llevas a la partida, en una pantalla: mods, spray, mira, comandos y menú. Tocas lo que quieras cambiar y le das
+Todo lo que llevas a la partida, en una pantalla: mods, spray, mira, linterna y menú. Tocas lo que quieras cambiar y le das
 a Jugar. De fondo pasan diez campañas en pixel art, con sus zombis, y
 tú eliges cuál sale y cada cuánto cambia.
 
@@ -76,50 +76,63 @@ tú eliges cuál sale y cada cuánto cambia.
   <tr>
     <td width="50%" valign="top">
       <h3><img src="docs/portada/mods.gif" width="32" alt=""> Mis mods</h3>
-      Añádelos desde el Workshop o arrastra un .vpk o un .zip. Marcas los que quieres y ves cuáles chocan o no sirven en
-      Versus. EITOX crea el paquete por ti: no necesitas las Authoring Tools.
-      <br><br><img src="docs/screenshots/mis-mods.png" alt="Biblioteca de mods en cuadrícula, con los marcados en cian">
+      Añádelos desde el Workshop o arrastra un .vpk o un .zip. Marcas los que quieres y ves si funcionan, qué cambian
+      y cuáles chocan. EITOX crea el paquete por ti: no necesitas las Authoring Tools.
+      <br><br><img src="docs/screenshots/mis-mods.png" alt="Tus mods en cuadrícula y, a la derecha, la ficha de uno con su foto y si funciona">
     </td>
     <td width="50%" valign="top">
       <h3><img src="docs/portada/paquetes.gif" width="32" alt=""> Paquetes</h3>
-      Guarda combinaciones de mods y cambia de una a otra con un clic. Si dos chocan, gana el de arriba.
-      <br><br><img src="docs/screenshots/paquetes.png" alt="Editor de un paquete: a la izquierda lo que lleva y a la derecha tus mods">
+      Guarda combinaciones de mods y cambia de una a otra con un clic. El que llevas puesto sale en grande.
+      <br><br><img src="docs/screenshots/paquetes.png" alt="Los paquetes, con el que está en el juego arriba y los demás con su foto">
     </td>
   </tr>
   <tr>
-    <td valign="top">
-      <h3><img src="docs/portada/personalizar.gif" width="32" alt=""> Personalizar: contornos</h3>
-      El color que rodea a tu equipo, a los infectados y a los objetos, hasta en arcoíris. Lo ves antes de guardarlo.
-      <br><br><img src="docs/screenshots/contornos.png" alt="Contornos de colores alrededor de los supervivientes, con su vista previa">
-    </td>
-    <td valign="top">
-      <h3><img src="docs/portada/personalizar.gif" width="32" alt=""> Personalizar: mira</h3>
-      Color, grosor y tamaño, con un disparo de prueba. También ratón, sonido, fluidez y conexión.
-      <br><br><img src="docs/screenshots/mira.png" alt="Editor de la mira con paleta de colores y vista previa">
-    </td>
-  </tr>
-  <tr>
-    <td valign="top">
-      <h3><img src="docs/portada/personalizar.gif" width="32" alt=""> Personalizar: frases</h3>
-      Una tecla para avisar «¡Cuidado, Witch!» o «Necesito curarme». EITOX busca una tecla libre.
-      <br><br><img src="docs/screenshots/frases.png" alt="Lista de frases listas para asignar a una tecla">
-    </td>
     <td valign="top">
       <h3><img src="docs/portada/sprays.gif" width="32" alt=""> Sprays</h3>
       Arrastra una foto, un GIF o un video y píntalo en la partida. Le quita el fondo si quieres.
       <br><br><img src="docs/screenshots/sprays.png" alt="Creador de sprays con el lienzo y la vista sobre una pared">
     </td>
+    <td valign="top">
+      <h3><img src="docs/portada/linterna.gif" width="32" alt=""> Linterna</h3>
+      Pon una imagen, un texto o una forma en la luz de tu linterna y mira cómo alumbra antes de guardarla.
+      <br><br><img src="docs/screenshots/linterna.png" alt="Editor de la linterna con un corazón en la luz y un aro de colores">
+    </td>
   </tr>
   <tr>
+    <td valign="top">
+      <h3><img src="docs/portada/mira.gif" width="32" alt=""> Mira</h3>
+      Elige una forma, ármala por piezas o usa tu imagen. Ves su tamaño real, de noche y de día.
+      <br><br><img src="docs/screenshots/mira.png" alt="Editor de la mira con sus formas, los colores y la vista previa">
+    </td>
     <td valign="top">
       <h3><img src="docs/portada/fondos.gif" width="32" alt=""> Menú del juego</h3>
       Tu fondo, tu imagen al abrir, tus íconos, tu canción y tus sonidos. Todo vuelve a como venía cuando quieras.
       <br><br><img src="docs/screenshots/menu-del-juego.png" alt="Menú del juego, en la parte de la canción">
     </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <h3><img src="docs/portada/steam.gif" width="32" alt=""> L4D2 en Steam</h3>
+      Cambia la portada, el fondo y el logo del juego en tu biblioteca de Steam. Al juego no se le toca nada.
+      <br><br><img src="docs/screenshots/steam.png" alt="Editor de la portada de Steam con un dibujo de EITOX">
+    </td>
+    <td valign="top">
+      <h3><img src="docs/portada/personalizar.gif" width="32" alt=""> Autoexec: contornos</h3>
+      El color que rodea a tu equipo, a los infectados y a los objetos, hasta en arcoíris. También ratón, sonido, fluidez
+      y conexión.
+      <br><br><img src="docs/screenshots/contornos.png" alt="Contornos de colores alrededor de los supervivientes, con su vista previa">
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <h3><img src="docs/portada/personalizar.gif" width="32" alt=""> Autoexec: frases</h3>
+      Una tecla para avisar «¡Cuidado, Witch!» o «Necesito curarme». EITOX busca una tecla libre.
+      <br><br><img src="docs/screenshots/frases.png" alt="Lista de frases listas para asignar a una tecla">
+    </td>
     <td valign="top">
       <h3><img src="docs/portada/reparar.gif" width="32" alt=""> Reparar</h3>
-      Revisa el juego, te dice qué falla y lo arregla. Elige qué te pasa si no sabes por dónde empezar.
-      <br><br><img src="docs/screenshots/reparar.png" alt="Resultado de la revisión del juego, con lo que está bien y lo que se puede limpiar">
+      Un botón revisa el juego y lo arregla. Otro lo deja como recién instalado, sin borrar tus mods.
+      <br><br><img src="docs/screenshots/reparar.png" alt="Reparar, con el botón verde de arreglar y el rojo de volver al juego original">
     </td>
   </tr>
   <tr>
@@ -181,8 +194,10 @@ EITOX (antes «ModLoader») es una implementación independiente, escrita desde 
 - **Mods locales inteligentes:** detecta por sus archivos los mods que solo cambian pantallas de carga, fondos, música o sonidos del menú y ofrece «Ponerlo suelto» (copia verificada en `addons`, con respaldo); mientras están así no entran en paquetes.
 - **Workshop oficial:** metadatos de la Web API de Steam y descarga directa por HTTPS con verificación de tamaño, estructura y CRC.
 - **Juego:** detección por Steam, copias de seguridad automáticas, «estado original» que nunca se borra, restauración y recuperación de operaciones interrumpidas.
-- **Personalizar** (antes «Herramientas»): gestor de `autoexec.cfg` por bloques, mira, cámara en tercera persona y ajustes visuales.
+- **Autoexec** (antes «Personalizar»): gestor de `autoexec.cfg` por bloques, mira, cámara en tercera persona y ajustes visuales.
 - **Sprays:** creador con lienzo de 256×256 (mover y escalar), quitar fondo, recorte de márgenes, GIF animados y conversión propia a VTF (DXT1/DXT5, tamaño automático hasta 510 KB). Instala en el formato del menú del juego y gestiona la carpeta `left4dead2\sprays` («Mis Sprays»).
+- **Linterna y mira:** editores por capas que generan la textura y la ponen en el paquete, sin quitar los demás mods. En Versus dependen de lo mismo que cualquier otra textura del paquete.
+- **L4D2 en Steam:** portada, fondo, logo y portada amplia de la biblioteca, con copia de lo que había.
 - **Menú del juego** (antes «Fondos»): hasta 5 fondos propios (imagen o video), la imagen que sale al abrir el juego, los íconos de los modos, la canción del menú y sus sonidos. Enseña los originales y todo se puede devolver a como lo trae el juego.
 - **Al jugar:** EITOX se cierra solo (se puede dejar abierto o minimizado en «Ajustes») y puede saltar la intro del juego.
 - **Reparar** (antes «Diagnóstico», «Juego» y «Actividad»): rutas de carga rotas, huérfanos, VPK dañados, permisos, espacio en disco y cierres del juego, cada uno con su reparación reversible; copias para volver atrás, papelera e historial.

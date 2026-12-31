@@ -84,16 +84,18 @@ public class ContextTests
         var paths = new AppDataPaths(t.Combine("app"));
 
         // A settings.json from before Configuración existed: the new options take their defaults.
-        File.WriteAllText(Path.Combine(paths.Config, "settings.json"), "{ \"FetchWorkshopDetails\": false }");
+        File.WriteAllText(Path.Combine(paths.Config, "settings.json"), "{ \"FetchWorkshopDetails\": false, \"Window\": { \"Left\": 10, \"Top\": 10, \"Width\": 1200, \"Height\": 700, \"Maximized\": false } }");
         var old = new SettingsStore(paths).Load();
         Assert.False(old.FetchWorkshopDetails);
         Assert.Equal(AfterLaunch.Close, old.AfterLaunch);
+        Assert.False(old.OpenInWindow); // fills the screen, also for whoever left it in a window before
         Assert.Equal(MotionPreference.FollowWindows, old.Motion);
         Assert.Equal(1, old.UiScaleOrDefault());
         Assert.True(old.LibraryGrid);
         Assert.False(old.RailCollapsed);
 
         old.AfterLaunch = AfterLaunch.Minimize;
+        old.OpenInWindow = true;
         old.Motion = MotionPreference.Reduced;
         old.UiScale = 1.25;
         old.RailCollapsed = true;
@@ -103,6 +105,7 @@ public class ContextTests
 
         var back = new SettingsStore(paths).Load();
         Assert.Equal(AfterLaunch.Minimize, back.AfterLaunch);
+        Assert.True(back.OpenInWindow);
         Assert.Equal(MotionPreference.Reduced, back.Motion);
         Assert.Equal(1.25, back.UiScaleOrDefault());
         Assert.True(back.RailCollapsed);

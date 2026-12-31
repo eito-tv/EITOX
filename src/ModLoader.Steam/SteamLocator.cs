@@ -7,11 +7,33 @@ namespace ModLoader.Steam;
 public interface ISteamRegistry
 {
     string? GetSteamPath();
+
+    /// <summary>The account signed in to Steam now; 0 when nobody is.</summary>
+    uint GetActiveUser() => 0;
 }
 
 public sealed class WindowsSteamRegistry : ISteamRegistry
 {
-    public string? GetSteamPath() => OperatingSystem.IsWindows() ? ReadWindows() : null;
+    /// <summary>A folder to use as if it were Steam, for tests: the real one is not even looked at.</summary>
+    private const string OtherSteam = "EITOX_STEAM_DIR";
+
+    public string? GetSteamPath() => Environment.GetEnvironmentVariable(OtherSteam) is { Length: > 0 } other ? other : OperatingSystem.IsWindows() ? ReadWindows() : null;
+
+    public uint GetActiveUser() => Environment.GetEnvironmentVariable(OtherSteam) is { Length: > 0 } || !OperatingSystem.IsWindows() ? 0 : ReadUser();
+
+    [SupportedOSPlatform("windows")]
+    private static uint ReadUser()
+    {
+        try
+        {
+            using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Valve\Steam\ActiveProcess");
+            return key?.GetValue("ActiveUser") is int id ? unchecked((uint)id) : 0;
+        }
+        catch (Exception ex) when (ex is System.Security.SecurityException or UnauthorizedAccessException or IOException)
+        {
+            return 0;
+        }
+    }
 
     [SupportedOSPlatform("windows")]
     private static string? ReadWindows()
@@ -33,6 +55,9 @@ public sealed class WindowsSteamRegistry : ISteamRegistry
 /// <summary>Finds the Steam root and all Steam library folders.</summary>
 public sealed class SteamLocator(ISteamRegistry registry)
 {
+    /// <summary>The account signed in to Steam now; 0 when nobody is.</summary>
+    public uint ActiveUser => registry.GetActiveUser();
+
     public string? FindSteamRoot()
     {
         var path = registry.GetSteamPath();

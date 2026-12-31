@@ -15,7 +15,7 @@ botón «Añadir mods».
 
 Letras de píxel y colores más apagados. Todavía sin pixel art en las pantallas, sin sonido y sin fondos.
 
-| Inicio | Herramientas (hoy «Personalizar») |
+| Inicio | Herramientas (hoy «Autoexec») |
 |---|---|
 | ![Inicio con tarjetas grises y un banner rojo](screenshots/anteriores/piel-refugio-inicio.png) | ![Herramientas con la lista de módulos a la izquierda](screenshots/anteriores/piel-refugio-herramientas.png) |
 

@@ -17,6 +17,12 @@ public sealed partial class RateViewModel(AppState state) : PageViewModel(state)
     public override string NavTitle => "Califica\nnuestra app";
     public override string Sprite => "menu/estrella";
     public override string Glyph => "\uE734";
+    public override SectionLook Look => SectionLooks.Rate;
+
+    public bool CanDonate => Branding.CanDonate;
+
+    [RelayCommand]
+    private void Donate() => Guard(() => Branding.Open(Branding.DonationUrl));
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsKnown), nameof(CountText), nameof(CountHint))]

@@ -33,7 +33,7 @@
                 </Button>
             </StackPanel>
             <Grid Width="44" Height="44" VerticalAlignment="Center">
-                <Border Background="{StaticResource Surface2}" BorderBrush="{StaticResource Border}" BorderThickness="2" inf:Pixel.Cut="2"/>
+                <Border Background="{DynamicResource Surface2}" BorderBrush="{DynamicResource Border}" BorderThickness="2" inf:Pixel.Cut="2"/>
                 <TextBlock Text="&#xE7B3;" Style="{StaticResource Icon}" FontSize="{DynamicResource IconSizeL}" Foreground="{StaticResource TextDim}" HorizontalAlignment="Center"/>
             </Grid>
             <StackPanel Margin="14,0,16,0" VerticalAlignment="Center">
@@ -54,7 +54,7 @@
                                         <Border DockPanel.Dock="Right" Padding="10,3">
                                             <Border.Style>
                                                 <Style TargetType="Border">
-                                                    <Setter Property="Background" Value="{StaticResource Surface3}"/>
+                                                    <Setter Property="Background" Value="{DynamicResource Surface3}"/>
                                                     <Style.Triggers>
                                                         <DataTrigger Binding="{Binding Resolved}" Value="True">
                                                             <Setter Property="Background" Value="{StaticResource OkSoft}"/>
@@ -74,11 +74,11 @@
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
                                                 <StackPanel Orientation="Horizontal">
-                                                    <Border x:Name="Card" Width="300" Margin="10,0,10,6" Background="{StaticResource Surface2}" Padding="10" BorderThickness="2"
-                                                            BorderBrush="{StaticResource Border}">
+                                                    <Border x:Name="Card" Width="300" Margin="10,0,10,6" Background="{DynamicResource Surface2}" Padding="10" BorderThickness="2"
+                                                            BorderBrush="{DynamicResource Border}">
                                                         <StackPanel>
                                                             <Grid x:Name="Picture" Height="170">
-                                                                <Border ClipToBounds="True" Background="{StaticResource Surface3}">
+                                                                <Border ClipToBounds="True" Background="{DynamicResource Surface3}">
                                                                     <Grid>
                                                                         <Image Source="{StaticResource LogoWhite}" Opacity="0.12" Margin="80,36" Stretch="Uniform"/>
                                                                         <inf:MosaicImage File="{Binding Preview}" ReadAt="600" Fills="True"/>
@@ -152,7 +152,7 @@
                                         <Button DockPanel.Dock="Right" Content="&#xE70E;" FontFamily="{StaticResource IconFont}" FontSize="{DynamicResource IconSize}" Command="{Binding DataContext.MoveUpCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" Padding="7,4" Margin="2,0,0,0" ToolTip="Subir" Style="{StaticResource Ghost}"/>
                                         <TextBlock DockPanel.Dock="Left" Text="&#xE76F;" Style="{StaticResource Icon}" Foreground="{StaticResource TextDim}" Cursor="SizeAll" ToolTip="Arrastra para cambiar el orden" Margin="0,0,8,0"/>
                                         <CheckBox DockPanel.Dock="Left" Style="{StaticResource TickBox}" inf:Sfx.Click="Load" IsChecked="{Binding Included}" ToolTip="Incluir en el paquete"/>
-                                        <Border DockPanel.Dock="Left" Width="26" Height="22" Background="{StaticResource Surface3}" Margin="8,0,8,0">
+                                        <Border DockPanel.Dock="Left" Width="26" Height="22" Background="{DynamicResource Surface3}" Margin="8,0,8,0">
                                             <TextBlock Text="{Binding Position}" FontSize="{StaticResource FsXs}" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                         </Border>
                                         <TextBlock Text="{Binding Title}" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding Changes}"/>

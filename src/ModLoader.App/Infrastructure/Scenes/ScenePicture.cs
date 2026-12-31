@@ -26,6 +26,17 @@ public sealed class ScenePicture : Image
         set => SetValue(SceneProperty, value);
     }
 
+    /// <summary>The whole picture of a scene in that moment, 0xRRGGBB, <see cref="PixelCanvas.Width"/> pixels a row.</summary>
+    public static async Task<uint[]> StillAsync(LivingScene scene)
+    {
+        ArgumentNullException.ThrowIfNull(scene);
+        await Task.Run(scene.Load);
+        var art = new PixelCanvas();
+        scene.Render(art, Moment); // here and not aside: the page may be drawing it too
+        scene.Unload();
+        return art.Pixels;
+    }
+
     private async void Show()
     {
         if (Scene is not { } scene)

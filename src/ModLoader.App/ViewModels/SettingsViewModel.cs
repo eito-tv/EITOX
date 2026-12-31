@@ -29,6 +29,7 @@ public sealed partial class SettingsViewModel : PageViewModel
         // A hand-edited settings.json can hold any number: unknown values show the default.
         _afterLaunchIndex = (int)(Enum.IsDefined(s.AfterLaunch) ? s.AfterLaunch : AfterLaunch.Close);
         _motionIndex = Enum.IsDefined(s.Motion) ? (int)s.Motion : 0;
+        _openIndex = s.OpenInWindow ? 1 : 0;
         _scaleIndex = Math.Max(0, AppSettings.UiScales.ToList().IndexOf(s.UiScaleOrDefault()));
         _fetchWorkshopDetails = s.FetchWorkshopDetails;
         _soundsOn = s.Sounds;
@@ -43,6 +44,7 @@ public sealed partial class SettingsViewModel : PageViewModel
     public override string Title => "Ajustes";
     public override string Sprite => "menu/ajustes";
     public override string Glyph => "";
+    public override SectionLook Look => SectionLooks.Settings;
 
     public GameViewModel Game { get; }
 
@@ -79,6 +81,28 @@ public sealed partial class SettingsViewModel : PageViewModel
         }
 
         State.SetAfterLaunch((AfterLaunch)value);
+    }
+
+    /// <summary>Everything of this page as the first time. The folder of the game stays: without it EITOX may not find the game.</summary>
+    [RelayCommand]
+    private void Reset()
+    {
+        if (!Dialogs.Confirm("Ajustes como vienen", "El sonido, la pantalla y lo demás de esta página vuelven a como estaban la primera vez.\n\nTus mods, tus diseños y tu juego no se tocan.", confirmText: "Restablecer"))
+        {
+            return;
+        }
+
+        var first = new AppSettings();
+        AfterLaunchIndex = (int)first.AfterLaunch;
+        FetchWorkshopDetails = first.FetchWorkshopDetails;
+        (SoundsOn, SoundVolume) = (first.Sounds, first.SoundVolume);
+        (MusicOn, MusicVolume, ModMusic, MusicInBackground, RepeatWelcome) = (first.Music, first.MusicVolume, first.ModMusic, first.MusicInBackground, first.RepeatWelcome);
+        ScaleIndex = AppSettings.UiScales.ToList().IndexOf(first.UiScaleOrDefault());
+        MotionIndex = (int)first.Motion;
+        OpenIndex = first.OpenInWindow ? 1 : 0;
+        (State.HideSprays, State.ShowMark) = (first.HideSprays, !first.HideMark);
+        Scenes.RestoreCommand.Execute(null);
+        State.Notify("Tus ajustes están como la primera vez.", ToastKind.Success);
     }
 
     // ---------- Sonido ----------
@@ -188,15 +212,43 @@ public sealed partial class SettingsViewModel : PageViewModel
     public string LogsFolder => PathDisplay.Exact(Context.Paths.Logs);
     public string BackupsFolder => PathDisplay.Exact(Context.Paths.Backups);
 
+    public string ModsFolder => Context.GameServices is { } game ? PathDisplay.Exact(game.Game.AddonsDir) : NoGame;
+    public string SpraysFolder => Context.GameServices is { } game ? PathDisplay.Exact(game.Sprays.CustomDir) : NoGame;
+
+    private const string NoGame = "Primero dinos dónde está el juego.";
+
     [RelayCommand]
     private void OpenFolder(string which) => Guard(() => ExternalApps.OpenFolder(which switch
     {
+        "mods" => Context.RequireGame().Game.AddonsDir,
+        "sprays" => Context.RequireGame().Sprays.CustomDir,
         "logs" => Context.Paths.Logs,
         "backups" => Context.Paths.Backups,
         _ => Context.Paths.Root,
     }));
 
-    // ---------- Accesibilidad ----------
+    // ---------- Pantalla ----------
+
+    public IReadOnlyList<string> OpenOptions { get; } = ["En pantalla completa", "En una ventana"];
+
+    [ObservableProperty]
+    private int _openIndex;
+
+    /// <summary>Seen at once, and like that every time EITOX opens.</summary>
+    partial void OnOpenIndexChanged(int value)
+    {
+        if (value < 0)
+        {
+            return;
+        }
+
+        Context.Settings.OpenInWindow = value == 1;
+        State.SaveSettings();
+        if (System.Windows.Application.Current?.MainWindow is { } window)
+        {
+            window.WindowState = value == 1 ? System.Windows.WindowState.Normal : System.Windows.WindowState.Maximized;
+        }
+    }
 
     public IReadOnlyList<string> ScaleOptions { get; } = [.. AppSettings.UiScales.Select(s => $"{s * 100:0} %")];
 
@@ -242,5 +294,10 @@ public sealed partial class SettingsViewModel : PageViewModel
     }
 
     /// <summary>The game folder text comes from the Juego page, which reads it off the UI thread.</summary>
-    public override Task OnShownAsync() => Game.RefreshCommand.ExecuteAsync(null);
+    public override Task OnShownAsync()
+    {
+        OnPropertyChanged(nameof(ModsFolder));
+        OnPropertyChanged(nameof(SpraysFolder));
+        return Game.RefreshCommand.ExecuteAsync(null);
+    }
 }

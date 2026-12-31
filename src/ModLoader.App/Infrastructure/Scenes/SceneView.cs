@@ -29,7 +29,9 @@ public interface ISceneGuest
 /// </summary>
 public sealed class SceneView : FrameworkElement
 {
-    private const int FramesPerSecond = 24;
+    /// <summary>Pictures a second: 24 in front; behind a page, fewer are enough.</summary>
+    public static readonly DependencyProperty PaceProperty = DependencyProperty.Register(nameof(Pace), typeof(int), typeof(SceneView),
+        new PropertyMetadata(24, (d, e) => ((SceneView)d)._timer.Interval = TimeSpan.FromSeconds(1.0 / (int)e.NewValue)));
 
     /// <summary>Seconds one scene takes to become another.</summary>
     internal const double Melt = 0.9;
@@ -82,7 +84,7 @@ public sealed class SceneView : FrameworkElement
         RenderOptions.SetBitmapScalingMode(this, BitmapScalingMode.NearestNeighbor);
         ClipToBounds = true;
         IsHitTestVisible = false;
-        _timer = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromSeconds(1.0 / FramesPerSecond) };
+        _timer = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromSeconds(1.0 / Pace) };
         _timer.Tick += (_, _) => Paint();
         IsVisibleChanged += (_, _) => UpdateClock();
         Loaded += (_, _) =>
@@ -108,6 +110,12 @@ public sealed class SceneView : FrameworkElement
     {
         get => (LivingScene?)GetValue(SceneProperty);
         set => SetValue(SceneProperty, value);
+    }
+
+    public int Pace
+    {
+        get => (int)GetValue(PaceProperty);
+        set => SetValue(PaceProperty, value);
     }
 
     public int MinPixel

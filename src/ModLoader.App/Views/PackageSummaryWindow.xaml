@@ -33,7 +33,7 @@
 
         <DockPanel Margin="0,0,0,14">
             <Grid Width="46" Height="46" VerticalAlignment="Top">
-                <Border Background="{StaticResource Surface2}" BorderBrush="{StaticResource Border}" BorderThickness="2" inf:Pixel.Cut="2"/>
+                <Border Background="{DynamicResource Surface2}" BorderBrush="{DynamicResource Border}" BorderThickness="2" inf:Pixel.Cut="2"/>
                 <TextBlock Text="&#xE7B8;" Style="{StaticResource Icon}" FontSize="{DynamicResource IconSizeL}" Foreground="{StaticResource TextDim}" HorizontalAlignment="Center"/>
             </Grid>
             <StackPanel Margin="14,0,0,0">
@@ -76,7 +76,7 @@
                         <ItemsControl ItemsSource="{Binding Excluded}" ItemTemplate="{StaticResource SummaryLine}"/>
                     </StackPanel>
 
-                    <Border Background="{StaticResource Surface2}" Padding="12,10">
+                    <Border Background="{DynamicResource Surface2}" Padding="12,10">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="&#xE72E;" Style="{StaticResource Icon}" Foreground="{StaticResource Ok}" VerticalAlignment="Top" Margin="0,2,10,0"/>
                             <TextBlock x:Name="Note" Style="{StaticResource Dim}" FontSize="{StaticResource FsXs}" MaxWidth="620"

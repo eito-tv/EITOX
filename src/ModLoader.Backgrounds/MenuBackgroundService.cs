@@ -43,11 +43,12 @@ public enum MenuBackgroundRestore
     NoBackup,
 }
 
-/// <summary>One background the player chose: the converted .bik and the name of the file it came from.</summary>
-public sealed record MenuBackgroundSource(string BikPath, string SourceName);
+/// <summary>One background the player chose: the converted .bik, the name of the file it came from and, when there is one, a small picture of it.</summary>
+/// <param name="Place">Which of the five squares of the page it is in (0–4).</param>
+public sealed record MenuBackgroundSource(string BikPath, string SourceName, string? Still = null, int? Place = null);
 
 /// <summary>A background EITOX applied: its hash, size, origin and the name of its stored copy.</summary>
-public sealed record AppliedMenuBackgroundFile(string Sha256, long Size, string SourceName, string StoredName);
+public sealed record AppliedMenuBackgroundFile(string Sha256, long Size, string SourceName, string StoredName, int? Place = null);
 
 /// <summary>What EITOX applied, so it can tell later whether the files are still its own.</summary>
 public sealed class AppliedMenuBackground
@@ -143,6 +144,18 @@ public sealed class MenuBackgroundService
     /// <summary>The copy of the first applied background.</summary>
     public string StoredCopyPath => StoredCopy(0);
 
+    /// <summary>
+    /// The backgrounds last put in the menu, from their copies, to show them and to keep them when another is added. One applied as
+    /// a ready .bik, or by an earlier version, has no picture.
+    /// </summary>
+    public IReadOnlyList<MenuBackgroundSource> InMenu => [.. (LoadState()?.AllSources ?? []).Select((s, i) =>
+    {
+        var stored = Path.Combine(StoreDir, s.StoredName);
+        return new MenuBackgroundSource(stored, s.SourceName, File.Exists(StillOf(stored)) ? StillOf(stored) : null, s.Place ?? i);
+    })];
+
+    private static string StillOf(string stored) => Path.ChangeExtension(stored, ".png");
+
     private string StatePath => Path.Combine(_paths.Config, "menu-background.json");
 
     public MenuBackgroundStatus GetStatus()
@@ -237,9 +250,10 @@ public sealed class MenuBackgroundService
         // Kept first, so the backgrounds can be applied again after Steam restores the originals.
         Directory.CreateDirectory(StoreDir);
         var applied = new List<AppliedMenuBackgroundFile>();
-        for (var k = 0; k < sources.Count; k++)
+        var chosen = sources.Select(SetApart).ToList();
+        for (var k = 0; k < chosen.Count; k++)
         {
-            var source = sources[k];
+            var source = chosen[k];
             var stored = StoredCopy(k);
             if (!string.Equals(Path.GetFullPath(source.BikPath), Path.GetFullPath(stored), StringComparison.OrdinalIgnoreCase))
             {
@@ -250,7 +264,13 @@ public sealed class MenuBackgroundService
                 });
             }
 
-            applied.Add(new AppliedMenuBackgroundFile(AtomicFile.Sha256(stored), new FileInfo(stored).Length, source.SourceName, Path.GetFileName(stored)));
+            KeepStill(source.Still, StillOf(stored));
+            applied.Add(new AppliedMenuBackgroundFile(AtomicFile.Sha256(stored), new FileInfo(stored).Length, source.SourceName, Path.GetFileName(stored), source.Place));
+        }
+
+        foreach (var apart in Directory.EnumerateFiles(StoreDir, "*" + ApartSuffix))
+        {
+            File.Delete(apart);
         }
 
         foreach (var old in Directory.EnumerateFiles(StoreDir, "*.bik"))
@@ -258,6 +278,7 @@ public sealed class MenuBackgroundService
             if (!applied.Any(a => string.Equals(a.StoredName, Path.GetFileName(old), StringComparison.OrdinalIgnoreCase)))
             {
                 File.Delete(old);
+                File.Delete(StillOf(old));
             }
         }
 
@@ -325,20 +346,48 @@ public sealed class MenuBackgroundService
         _log.Info("menu-background", $"Fondos del menú aplicados: {applied.Count} ({string.Join(", ", applied.Select(a => a.SourceName))}).");
     }
 
+    private const string ApartSuffix = ".aparte";
+
+    /// <summary>One that is already kept and changes place: from a copy, because another one takes the name of its file.</summary>
+    private MenuBackgroundSource SetApart(MenuBackgroundSource source, int index)
+    {
+        string? Copy(string? file, string stays)
+        {
+            if (file is null || !File.Exists(file) || string.Equals(Path.GetFullPath(file), stays, StringComparison.OrdinalIgnoreCase)
+                || !string.Equals(Path.GetDirectoryName(Path.GetFullPath(file)), Path.GetFullPath(StoreDir), StringComparison.OrdinalIgnoreCase))
+            {
+                return file;
+            }
+
+            File.Copy(file, file + ApartSuffix, overwrite: true);
+            return file + ApartSuffix;
+        }
+
+        var kept = Path.GetFullPath(StoredCopy(index));
+        return source with { BikPath = Copy(source.BikPath, kept)!, Still = Copy(source.Still, StillOf(kept)) };
+    }
+
+    /// <summary>The picture of this background, never the one of the background that was there before.</summary>
+    private static void KeepStill(string? still, string kept)
+    {
+        if (still is null)
+        {
+            File.Delete(kept);
+        }
+        else if (!string.Equals(Path.GetFullPath(still), Path.GetFullPath(kept), StringComparison.OrdinalIgnoreCase))
+        {
+            File.Copy(still, kept, overwrite: true);
+        }
+    }
+
     /// <summary>Applies the stored copies of the last backgrounds again (after Steam restored the originals).</summary>
     public void Reapply(IProgress<double>? progress = null)
     {
         var state = LoadState() ?? throw new ModLoaderException(ErrorCode.NotFound, "EITOX no ha aplicado ningún fondo todavía.");
-        var sources = new List<MenuBackgroundSource>();
-        foreach (var source in state.AllSources)
+        var sources = InMenu;
+        if (state.AllSources.Zip(sources).Any(s => !File.Exists(s.Second.BikPath) || AtomicFile.Sha256(s.Second.BikPath) != s.First.Sha256))
         {
-            var stored = Path.Combine(StoreDir, source.StoredName);
-            if (!File.Exists(stored) || AtomicFile.Sha256(stored) != source.Sha256)
-            {
-                throw new ModLoaderException(ErrorCode.NotFound, "No se encontró la copia de un fondo aplicado. Vuelve a elegirlo.");
-            }
-
-            sources.Add(new MenuBackgroundSource(stored, source.SourceName));
+            throw new ModLoaderException(ErrorCode.NotFound, "No se encontró la copia de un fondo aplicado. Vuelve a elegirlo.");
         }
 
         // A record from before several backgrounds keeps its copy as applied.bik: it is applied from there and renamed by Apply.
@@ -378,6 +427,7 @@ public sealed class MenuBackgroundService
             foreach (var stored in Directory.EnumerateFiles(StoreDir, "*.bik"))
             {
                 File.Delete(stored);
+                File.Delete(StillOf(stored));
             }
         }
 

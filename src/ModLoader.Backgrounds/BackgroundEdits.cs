@@ -88,7 +88,8 @@ public sealed record BackgroundEdits
 /// <summary>Draws a picture as a menu background with <see cref="BackgroundEdits"/>, at the output size.</summary>
 public static class BackgroundRenderer
 {
-    public static RgbaImage Render(RgbaImage source, BackgroundEdits edits, int width, int height)
+    /// <param name="mark">The logo of the corner; null without it.</param>
+    public static RgbaImage Render(RgbaImage source, BackgroundEdits edits, int width, int height, RgbaImage? mark = null)
     {
         ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(edits);
@@ -118,7 +119,7 @@ public static class BackgroundRenderer
             DarkenLeft(img, edits.Darken / 100.0);
         }
 
-        return img;
+        return mark is null ? img : Watermark.Put(img, mark);
     }
 
     /// <summary>

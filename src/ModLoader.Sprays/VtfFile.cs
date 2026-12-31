@@ -6,6 +6,10 @@ namespace ModLoader.Sprays;
 public enum VtfFormat : uint
 {
     Rgba8888 = 0,
+
+    /// <summary>Three bytes per pixel, uncompressed: the game's own flashlight is like this.</summary>
+    Rgb888 = 2,
+    Bgr888 = 3,
     Bgra8888 = 12,
     Dxt1 = 13,
     Dxt5 = 15,
@@ -40,6 +44,7 @@ public static class VtfFile
     {
         VtfFormat.Dxt1 => Dxt.CompressedSize(w, h, dxt5: false),
         VtfFormat.Dxt5 => Dxt.CompressedSize(w, h, dxt5: true),
+        VtfFormat.Rgb888 or VtfFormat.Bgr888 => w * h * 3,
         _ => w * h * 4,
     };
 
@@ -175,7 +180,12 @@ public static class VtfFile
     /// Decodes every frame at mipmap <paramref name="mip"/> (0 = full size; clamped to the smallest one present).
     /// VTF 7.0–7.5; on 7.3+ through the image entry of the resource directory.
     /// </summary>
-    public static IReadOnlyList<RgbaImage> ReadFrames(ReadOnlySpan<byte> data, int mip = 0)
+    public static IReadOnlyList<RgbaImage> ReadFrames(ReadOnlySpan<byte> data, int mip = 0) => ReadFrames(data, mip, int.MaxValue);
+
+    /// <summary>Only the first picture, for a list: the others of an animated one are not even decoded.</summary>
+    public static RgbaImage ReadFirst(ReadOnlySpan<byte> data) => ReadFrames(data, 0, 1)[0];
+
+    private static List<RgbaImage> ReadFrames(ReadOnlySpan<byte> data, int mip, int most)
     {
         var info = ReadInfo(data);
         mip = Math.Clamp(mip, 0, Math.Max(0, info.MipCount - 1));
@@ -194,7 +204,7 @@ public static class VtfFile
         }
 
         var frames = new List<RgbaImage>();
-        for (var f = 0; f < info.Frames; f++)
+        for (var f = 0; f < Math.Min(info.Frames, most); f++)
         {
             frames.Add(Decode(data.Slice(offset + (f * size), size), w, h, info.Format));
         }
@@ -259,6 +269,17 @@ public static class VtfFile
                 }
 
                 return bgra;
+            case VtfFormat.Rgb888 or VtfFormat.Bgr888:
+                var (red, blue) = format is VtfFormat.Rgb888 ? (0, 2) : (2, 0);
+                var plain = new byte[img.Width * img.Height * 3];
+                for (int i = 0, o = 0; o < plain.Length; i += 4, o += 3)
+                {
+                    plain[o + red] = img.Pixels[i];
+                    plain[o + 1] = img.Pixels[i + 1];
+                    plain[o + blue] = img.Pixels[i + 2];
+                }
+
+                return plain;
             default:
                 return (byte[])img.Pixels.Clone();
         }
@@ -282,6 +303,18 @@ public static class VtfFile
                 return new RgbaImage(w, h, px);
             case VtfFormat.Rgba8888:
                 return new RgbaImage(w, h, data.ToArray());
+            case VtfFormat.Rgb888 or VtfFormat.Bgr888:
+                var (red, blue) = format is VtfFormat.Rgb888 ? (0, 2) : (2, 0);
+                var img = new RgbaImage(w, h);
+                for (int i = 0, o = 0; o < data.Length; i += 4, o += 3)
+                {
+                    img.Pixels[i] = data[o + red];
+                    img.Pixels[i + 1] = data[o + 1];
+                    img.Pixels[i + 2] = data[o + blue];
+                    img.Pixels[i + 3] = 255;
+                }
+
+                return img;
             default:
                 throw new ModLoaderException(ErrorCode.Unsupported, $"Formato VTF {format} no soportado.");
         }

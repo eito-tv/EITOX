@@ -17,7 +17,7 @@
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
-            <inf:SectionHeader Title="Reparar" Text="Tranquilo: aquí nada se borra sin preguntarte." Scene="reparar" Margin="0,0,0,12"/>
+            <inf:SectionHeader Title="Reparar" Text="Aquí nada se borra sin preguntarte." Scene="reparar" Margin="0,0,0,12"/>
             <ListBox Grid.Row="1" ItemsSource="{Binding Tabs}" SelectedIndex="{Binding TabIndex}" Style="{StaticResource Tabs}" Margin="0,0,0,12" AutomationProperties.Name="Partes de Reparar"/>
             <ContentControl Grid.Row="2" Content="{Binding Active}" Focusable="False"/>
         </Grid>
@@ -45,14 +45,48 @@
     </DataTemplate>
 
     <DataTemplate DataType="{x:Type vm:DiagnosticsViewModel}">
-        <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+        <ScrollViewer inf:Motion.Appear="True" VerticalScrollBarVisibility="Auto" Focusable="False">
             <StackPanel>
-                <!-- The medkit: looking, all good, or how many things to fix -->
-                <Border Style="{StaticResource Card}" Padding="20,18">
+                <!-- The emergency: two buttons, and nothing to read before -->
+                <Border Style="{StaticResource PanelCard}">
+                    <StackPanel>
+                        <DockPanel Margin="0,0,0,14">
+                            <inf:PixelSprite DockPanel.Dock="Left" Source="objetos/alarma" Margin="0,0,14,0" VerticalAlignment="Center"/>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="¿Se rompió tu juego?" FontSize="24" FontWeight="Bold" TextWrapping="Wrap"/>
+                                <TextBlock Text="No te preocupes, tiene arreglo. Empieza por el botón verde; si no basta, usa el rojo." FontSize="{StaticResource FsL}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                            </StackPanel>
+                        </DockPanel>
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="12"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                            <Button Grid.Column="0" Style="{StaticResource Care}" Command="{Binding AnalyzeAndRepairCommand}" Padding="16,14" AutomationProperties.Name="Revisar y arreglar" inf:Sfx.Click="Checkup">
+                                <DockPanel>
+                                    <Grid DockPanel.Dock="Left" Width="88" Margin="0,0,14,0"><inf:PixelSprite Source="objetos/botiquin" Rest="30" HorizontalAlignment="Center" VerticalAlignment="Center"/></Grid>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="Revisar y arreglar" FontSize="{StaticResource FsXl}" FontWeight="Bold" TextWrapping="Wrap"/>
+                                        <TextBlock Text="Busca qué está mal y lo arregla. Tus mods siguen puestos." TextWrapping="Wrap" Margin="0,4,0,0"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Button>
+                            <Button Grid.Column="2" Style="{StaticResource Alarm}" Command="{Binding StartOverCommand}" Padding="16,14" AutomationProperties.Name="Volver al juego original">
+                                <DockPanel>
+                                    <Grid DockPanel.Dock="Left" Width="88" Margin="0,0,14,0"><inf:PixelSprite Source="objetos/disco" Rest="30" HorizontalAlignment="Center" VerticalAlignment="Center"/></Grid>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="Volver al juego original" FontSize="{StaticResource FsXl}" FontWeight="Bold" TextWrapping="Wrap"/>
+                                        <TextBlock Text="Apaga todos los mods y quita los cambios. No se borra nada tuyo." TextWrapping="Wrap" Margin="0,4,0,0"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Button>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- How the game is: looking, all good, or how many things to fix -->
+                <Border Style="{StaticResource Card}" Padding="20,16" Margin="0,12,0,0">
                     <StackPanel>
                         <DockPanel>
-                            <Button DockPanel.Dock="Right" Content="Revisar mi juego" Command="{Binding AnalyzeCommand}" Style="{StaticResource PrimaryLarge}" inf:Sfx.Click="Checkup" VerticalAlignment="Center" Margin="16,0,0,0"/>
-                            <inf:PixelSprite DockPanel.Dock="Left" Source="objetos/botiquin" Rest="30" Margin="0,0,20,0" VerticalAlignment="Center"/>
+                            <Button DockPanel.Dock="Right" Style="{StaticResource SteamButton}" Content="Que lo revise Steam" Command="{Binding VerifyCommand}" VerticalAlignment="Center" Margin="16,0,0,0"
+                                    ToolTip="Steam mira los archivos del juego y vuelve a bajar los que estén rotos. Tarda unos minutos."/>
                             <StackPanel VerticalAlignment="Center">
                                 <TextBlock Text="{Binding Headline}" FontSize="{StaticResource FsXl}" FontWeight="SemiBold" TextWrapping="Wrap">
                                     <TextBlock.Style>
@@ -65,7 +99,7 @@
                                     </TextBlock.Style>
                                 </TextBlock>
                                 <TextBlock Text="{Binding StateText}" Style="{StaticResource Dim}" Margin="0,3,0,0"/>
-                                <ProgressBar Style="{StaticResource Thin}" IsIndeterminate="{Binding IsBusy}" Height="16" Margin="0,12,0,0" Maximum="100" Value="{Binding Health, Mode=OneWay}" Width="288" HorizontalAlignment="Left"
+                                <ProgressBar Style="{StaticResource Thin}" IsIndeterminate="{Binding IsBusy}" Height="16" Margin="0,10,0,0" Maximum="100" Value="{Binding Health, Mode=OneWay}" Width="288" HorizontalAlignment="Left"
                                              Foreground="{Binding HealthTone, Converter={StaticResource Tone}}" AutomationProperties.Name="Salud del juego"/>
                             </StackPanel>
                         </DockPanel>
@@ -110,7 +144,7 @@
 
     <!-- ===================== Volver atrás: the moments of the game and the trash ===================== -->
     <DataTemplate DataType="{x:Type vm:GameViewModel}">
-        <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+        <ScrollViewer inf:Motion.Appear="True" VerticalScrollBarVisibility="Auto" Focusable="False">
             <StackPanel>
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -134,8 +168,8 @@
                                                         <ColumnDefinition Width="*"/>
                                                         <ColumnDefinition Width="Auto"/>
                                                     </Grid.ColumnDefinitions>
-                                                    <Border Width="2" Background="{StaticResource Border}" HorizontalAlignment="Center"/>
-                                                    <Border x:Name="Dot" Width="12" Height="12" Background="{StaticResource Surface3}" BorderBrush="{StaticResource ControlBorder}" BorderThickness="2" inf:Pixel.Cut="2"/>
+                                                    <Border Width="2" Background="{DynamicResource Border}" HorizontalAlignment="Center"/>
+                                                    <Border x:Name="Dot" Width="12" Height="12" Background="{DynamicResource Surface3}" BorderBrush="{DynamicResource ControlBorder}" BorderThickness="2" inf:Pixel.Cut="2"/>
                                                     <StackPanel Grid.Column="1" Margin="8,9,12,9" VerticalAlignment="Center">
                                                         <TextBlock Text="{Binding When}" FontWeight="SemiBold"/>
                                                         <TextBlock Text="{Binding What}" Style="{StaticResource Dim}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip="{Binding What}"/>
@@ -145,8 +179,8 @@
                                                 </Grid>
                                                 <DataTemplate.Triggers>
                                                     <DataTrigger Binding="{Binding IsLatest}" Value="True">
-                                                        <Setter TargetName="Dot" Property="Background" Value="{StaticResource Accent}"/>
-                                                        <Setter TargetName="Dot" Property="BorderBrush" Value="{StaticResource Accent}"/>
+                                                        <Setter TargetName="Dot" Property="Background" Value="{DynamicResource Accent}"/>
+                                                        <Setter TargetName="Dot" Property="BorderBrush" Value="{DynamicResource Accent}"/>
                                                     </DataTrigger>
                                                 </DataTemplate.Triggers>
                                             </DataTemplate>
@@ -179,15 +213,12 @@
                     </Border>
                 </Grid>
 
-                <Border Style="{StaticResource Card}" BorderBrush="{StaticResource Danger}" Margin="0,12,0,0">
+                <Border Style="{StaticResource Card}" Margin="0,12,0,0">
                     <DockPanel>
-                        <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0">
-                            <Button Content="Quitar mis mods del juego…" Command="{Binding UnmountCommand}" ToolTip="Saca el paquete del juego. Tus mods no se borran."/>
-                            <Button Content="Empezar de cero…" Command="{Binding RestoreOriginalsCommand}" Style="{StaticResource DangerButton}" Margin="0"/>
-                        </WrapPanel>
+                        <Button DockPanel.Dock="Right" Content="Quitar mis mods" Command="{Binding UnmountCommand}" VerticalAlignment="Center" Margin="16,0,0,0"/>
                         <StackPanel>
-                            <TextBlock Text="Empezar de cero" Style="{StaticResource Subtitle}"/>
-                            <TextBlock Text="Deja Left 4 Dead 2 como estaba antes de EITOX. Tus mods no se borran." Style="{StaticResource Dim}" Margin="0,4,0,0"/>
+                            <TextBlock Text="Jugar sin mods" Style="{StaticResource Subtitle}"/>
+                            <TextBlock Text="Los saca del juego. No se borran: los vuelves a poner cuando quieras." Style="{StaticResource Dim}" Margin="0,4,0,0"/>
                         </StackPanel>
                     </DockPanel>
                 </Border>
@@ -206,7 +237,7 @@
 
     <!-- ===================== Activity ===================== -->
     <DataTemplate DataType="{x:Type vm:ActivityViewModel}">
-        <Grid>
+        <Grid inf:Motion.Appear="True">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="*"/>
@@ -228,7 +259,7 @@
                                 </Grid.ColumnDefinitions>
                                 <TextBlock Text="{Binding Timestamp, StringFormat=HH:mm:ss}" Foreground="{StaticResource TextDim}" FontFamily="Consolas"/>
                                 <TextBlock Grid.Column="1" Text="{Binding Level}"/>
-                                <TextBlock Grid.Column="2" Text="{Binding Operation}" Foreground="{StaticResource Accent}"/>
+                                <TextBlock Grid.Column="2" Text="{Binding Operation}" Foreground="{DynamicResource Accent}"/>
                                 <TextBlock Grid.Column="3" Text="{Binding Message}" TextTrimming="CharacterEllipsis"/>
                             </Grid>
                         </DataTemplate>

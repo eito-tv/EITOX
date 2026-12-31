@@ -1,3 +1,6 @@
+using ModLoader.Core;
+using ModLoader.Logging;
+using ModLoader.Services.SteamLook;
 using ModLoader.Steam;
 using ModLoader.Tests.TestSupport;
 
@@ -46,6 +49,58 @@ public sealed class SteamLaunchTests : IDisposable
     [InlineData("-novidia", false)]
     [InlineData("", false)]
     public void ItIsKnownWhenSteamAlreadySkipsIt(string options, bool skips) => Assert.Equal(skips, SteamLaunch.SkipsIntro(options));
+
+    [Theory]
+    [InlineData("-console -novid +exec mio", "-console +exec mio")]
+    [InlineData("-NoVid", "")]
+    [InlineData("-novid -novid -high", "-high")]
+    [InlineData("gamemode %command% -novid", "gamemode %command%")]
+    [InlineData("+name \\\"a -novida\\\" -novid", "+name \\\"a -novida\\\"")]
+    public void TheVideoComesBackAndNothingElseOfSteamChanges(string options, string left)
+    {
+        string File(string o) => $$"""
+            "UserLocalConfigStore"
+            {
+            	"friends" { "PersonaName" "Ni\u00f1o \"-novid\" { 550" }
+            	"Software" { "valve" { "Steam" {
+            		"LaunchOptions"		"-novid"
+            		"Apps" { "440" { "LaunchOptions" "-novid" } "550" { "cloud" { "LaunchOptions" "-novid" } "LaunchOptions"		"{{o}}" "LastPlayed" "1" } "5500" { "LaunchOptions" "-novid" } }
+            	} } }
+            }
+            """;
+
+        Assert.Equal(File(left), SteamLaunch.WithIntro(File(options), 550));
+    }
+
+    [Fact]
+    public void AConfigurationThatDoesNotSkipItIsLeftAsItIs()
+    {
+        Assert.Null(SteamLaunch.WithIntro("\"UserLocalConfigStore\" { \"Software\" { \"Valve\" { \"Steam\" { \"apps\" { \"550\" { \"LaunchOptions\" \"-console\" } } } } } }", 550));
+        Assert.Null(SteamLaunch.WithIntro("\"UserLocalConfigStore\" { \"Software\" {", 550));
+        Assert.Null(SteamLaunch.WithIntro("\"roto", 550));
+        Assert.Null(SteamLaunch.WithIntro(string.Empty, 550));
+    }
+
+    [Fact]
+    public async Task WithSteamClosedTheVideoComesBackAndACopyIsKept()
+    {
+        Account("1", "-vieja -novid", daysAgo: 30);
+        Account("2", "-console -novid", daysAgo: 0);
+        var file = _tmp.Combine("userdata", "2", "config", "localconfig.vdf");
+        var before = File.ReadAllBytes(file);
+        var steam = new SteamLocator(new FakeSteam.FakeRegistry(_tmp.Path));
+        var paths = new AppDataPaths(_tmp.Combine("datos"));
+        var intro = new SteamIntro(steam, new SteamClient(steam), paths, new MemoryOperationLog());
+
+        Assert.True(intro.IsSkipped);
+        await intro.ShowAgainAsync();
+
+        Assert.False(intro.IsSkipped);
+        Assert.Equal("-console", SteamLaunch.OwnOptions(_tmp.Path, 550));
+        Assert.Contains("-vieja -novid", File.ReadAllText(_tmp.Combine("userdata", "1", "config", "localconfig.vdf")), StringComparison.Ordinal);
+        Assert.Equal(before, File.ReadAllBytes(Directory.EnumerateFiles(paths.Storage, "localconfig.vdf", SearchOption.AllDirectories).Single()));
+        await intro.ShowAgainAsync(); // twice does nothing
+    }
 
     [Fact]
     public void SkippingItKeepsTheOptionsOfThePlayer()

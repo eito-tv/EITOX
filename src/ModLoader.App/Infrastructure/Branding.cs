@@ -5,6 +5,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using ModLoader.Services;
+using ModLoader.Sprays;
 
 namespace ModLoader.App.Infrastructure;
 
@@ -35,8 +36,13 @@ public static class Branding
         ("Mi página", "https://eito-tv.github.io"),
     ];
 
-    /// <summary>Donations are paused until Eito can receive payments (DU12): null keeps the button hidden.</summary>
-    public static string? DonationUrl => null;
+    private static readonly Lazy<RgbaImage> Picture = new(() => WicImageLoader.ToRgba(new BitmapImage(new Uri("pack://application:,,,/Assets/eito-rgb.png"))));
+
+    /// <summary>The round logo, for the corner of what the player makes.</summary>
+    public static RgbaImage Logo => Picture.Value;
+
+    /// <summary>«Agradéceme aquí»: Eito's own page of PayPal (DU41). Null hides the buttons.</summary>
+    public static string? DonationUrl => "https://paypal.me/javierhernandez1886";
 
     /// <summary>Public feedback channel (an https invite to the beta channel). Null: the Feedback page asks to send it to Eito directly.</summary>
     public static string? FeedbackUrl => null;
@@ -106,14 +112,27 @@ public static class SocialIcons
         return geometry;
     }
 
-    public static Brush? Brand(string name)
-    {
-        if (!Known.TryGetValue(name, out var known))
-        {
-            return null;
-        }
+    public static Brush? Brand(string name) => Known.TryGetValue(name, out var known) ? Paint(known.Color) : null;
 
-        var brush = new SolidColorBrush((Color)ColorConverter.ConvertFromString(known.Color));
+    /// <summary>The colour of the edge of its button: the brand's, also for the ones with a white logo.</summary>
+    public static Brush? Edge(string name) => name switch
+    {
+        "TikTok" => Paint("#25F4EE"),
+        "X" => Paint("#000000"),
+        _ => Brand(name),
+    };
+
+    /// <summary>A second line inside the edge, for the two brands that are black; none for the rest.</summary>
+    public static Brush Inner(string name) => name switch
+    {
+        "TikTok" => Paint("#000000"),
+        "X" => Paint("#5A5A66"),
+        _ => Brushes.Transparent,
+    };
+
+    private static SolidColorBrush Paint(string color)
+    {
+        var brush = new SolidColorBrush((Color)ColorConverter.ConvertFromString(color));
         brush.Freeze();
         return brush;
     }

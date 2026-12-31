@@ -1,5 +1,6 @@
 using ModLoader.Backgrounds;
 using ModLoader.Services;
+using ModLoader.Services.Opening;
 using ModLoader.Tests.Install;
 
 namespace ModLoader.Tests.Services;
@@ -20,6 +21,6 @@ public sealed class MenuRivalsTests : IDisposable
         var mods = _f.Scan().Select(m => m with { EnabledInAddonList = m.FileName != "apagado.vpk" }).ToList();
 
         Assert.Equal(["rola.vpk"], MenuRivals.Find(mods, MenuLookService.Song).Select(m => m.FileName));
-        Assert.Empty(MenuRivals.Find(mods, MenuLookService.Opening));
+        Assert.Empty(MenuRivals.Find(mods, OpeningService.Part));
     }
 }

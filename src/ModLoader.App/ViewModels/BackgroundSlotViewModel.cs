@@ -23,15 +23,15 @@ public sealed partial class BackgroundSlotViewModel : ObservableObject
     private int _renderVersion;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasSource), nameof(IsPicture), nameof(CanEditFrame), nameof(CanDarkenAndBlur))]
+    [NotifyPropertyChangedFor(nameof(HasSource), nameof(IsEmpty), nameof(IsKept), nameof(Caption), nameof(IsPicture), nameof(HasMark), nameof(CanEditFrame), nameof(CanDarkenAndBlur))]
     private string? _sourcePath;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsPicture), nameof(CanEditFrame), nameof(CanDarkenAndBlur))]
+    [NotifyPropertyChangedFor(nameof(IsPicture), nameof(HasMark), nameof(CanEditFrame), nameof(CanDarkenAndBlur))]
     private bool _isVideo;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsPicture), nameof(CanEditFrame), nameof(CanDarkenAndBlur))]
+    [NotifyPropertyChangedFor(nameof(IsPicture), nameof(HasMark), nameof(CanEditFrame), nameof(CanDarkenAndBlur))]
     private bool _isBink;
 
     [ObservableProperty]
@@ -39,7 +39,37 @@ public sealed partial class BackgroundSlotViewModel : ObservableObject
 
     /// <summary>The game's own background of this place, to see what is being changed.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Behind))]
     private BitmapSource? _original;
+
+    /// <summary>What the menu already has from this square, put another day: the file it came from may no longer be there.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsEmpty), nameof(IsKept), nameof(Caption), nameof(BehindTitle), nameof(InviteText))]
+    private MenuBackgroundSource? _inMenu;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Behind))]
+    private BitmapSource? _inMenuPicture;
+
+    /// <summary>The menu has backgrounds of the player: the game's own is not seen.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Caption), nameof(BehindTitle))]
+    private bool _isOriginalOut;
+
+    /// <summary>Nothing of the player's here, neither open nor in the menu.</summary>
+    public bool IsEmpty => !HasSource && InMenu is null;
+
+    /// <summary>In the menu and not open to be changed.</summary>
+    public bool IsKept => !HasSource && InMenu is not null;
+
+    /// <summary>What is seen while nothing is open here.</summary>
+    public BitmapSource? Behind => InMenu is null ? Original : InMenuPicture;
+
+    public string Caption => HasSource ? $"{Label} · tuyo" : InMenu is not null ? $"{Label} · puesto" : IsOriginalOut ? $"{Label} · libre" : $"{Label} · original";
+
+    public string BehindTitle => InMenu is not null ? "Este es el tuyo, ya puesto" : IsOriginalOut ? "Esta casilla está libre" : "Este es el fondo original";
+
+    public string InviteText => InMenu is not null ? "Arrastra aquí otro" : "Arrastra aquí el tuyo";
 
     [ObservableProperty]
     private string _info = string.Empty;
@@ -67,6 +97,9 @@ public sealed partial class BackgroundSlotViewModel : ObservableObject
 
     [ObservableProperty]
     private int _blur;
+
+    /// <summary>Below it, stretched to the screen, it shows.</summary>
+    private const int SmallWidth = 1000;
 
     public int SourceWidth { get; private set; }
     public int SourceHeight { get; private set; }
@@ -98,7 +131,7 @@ public sealed partial class BackgroundSlotViewModel : ObservableObject
     /// <summary>The longest part the chosen level takes.</summary>
     public double MaxPartSeconds => VideoQualityLevel.Of(Quality).MaxSeconds;
 
-    /// <summary>«Del 0:20 al 0:35 · 15 s · unos 37 MB», updated while the handles move.</summary>
+    /// <summary>«Del 0:20 al 0:35 · 15 segundos», updated while the handles move.</summary>
     public string TrimText
     {
         get
@@ -110,7 +143,7 @@ public sealed partial class BackgroundSlotViewModel : ObservableObject
 
             var plan = PlanVideo(crossfade: false);
             return string.Create(CultureInfo.CurrentCulture,
-                $"Del {FormatDuration(plan.Start)} al {FormatDuration(plan.End)} · {plan.Seconds:0.#} s · unos {plan.EstimatedBytes / 1024d / 1024:0} MB");
+                $"Del {FormatDuration(plan.Start)} al {FormatDuration(plan.End)} · {plan.Seconds:0.#} segundos");
         }
     }
 
@@ -154,6 +187,10 @@ public sealed partial class BackgroundSlotViewModel : ObservableObject
     }
 
     public bool HasSource => SourcePath is not null;
+
+    /// <summary>What is kept of it; null when it is empty.</summary>
+    public SavedBackground? Saved => SourcePath is { } path ? new SavedBackground(path, Edits, IsVideo ? TrimStart : null, IsVideo ? TrimEnd : null) : null;
+
     public bool IsPicture => HasSource && !IsVideo && !IsBink;
 
     /// <summary>Frame, light and colour: pictures and videos (a ready-made .bik is applied as it is).</summary>
@@ -226,12 +263,9 @@ public sealed partial class BackgroundSlotViewModel : ObservableObject
         ApplyEdits(edits ?? BackgroundEdits.None);
         if (!bink)
         {
-            var plan = StillPlan.For(width, height);
-            var kind = video
-                ? string.Create(CultureInfo.CurrentCulture, $"{FormatDuration(seconds)} · sin sonido")
-                : "imagen";
-            Info = string.Create(CultureInfo.CurrentCulture,
-                $"{Path.GetFileName(file)} · {width}x{height} · {kind} · sale a {plan.OutputWidth}x{plan.OutputHeight}");
+            Info = Path.GetFileName(file)
+                + (video ? $" · dura {FormatDuration(seconds)} · sin sonido" : string.Empty)
+                + (width < SmallWidth ? " · es pequeño: puede verse borroso" : string.Empty);
         }
     }
 
@@ -299,6 +333,14 @@ public sealed partial class BackgroundSlotViewModel : ObservableObject
 
     private bool _suspendRender;
 
+    /// <summary>The logo of the corner; null without it. Only on pictures: a video is converted as it is.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasMark))]
+    private RgbaImage? _mark;
+
+    public bool HasMark => Mark is not null && IsPicture;
+
+    partial void OnMarkChanged(RgbaImage? value) => _ = RenderAsync();
     partial void OnZoomChanged(double value) => _ = RenderAsync();
     partial void OnPanXChanged(double value) => _ = RenderAsync();
     partial void OnPanYChanged(double value) => _ = RenderAsync();
@@ -317,12 +359,12 @@ public sealed partial class BackgroundSlotViewModel : ObservableObject
         }
 
         var version = ++_renderVersion;
-        var edits = Edits;
+        var (edits, mark) = (Edits, HasMark ? Mark : null);
         var plan = StillPlan.For(SourceWidth, SourceHeight);
         var height = (int)Math.Round(PreviewWidth * plan.OutputHeight / (double)plan.OutputWidth);
         var bitmap = await Task.Run(() =>
         {
-            var img = BackgroundRenderer.Render(source, edits, PreviewWidth, height);
+            var img = BackgroundRenderer.Render(source, edits, PreviewWidth, height, mark);
             var bmp = WicImageLoader.ToBitmap(img);
             bmp.Freeze();
             return bmp;

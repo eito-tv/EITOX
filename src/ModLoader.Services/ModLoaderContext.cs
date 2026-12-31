@@ -9,13 +9,17 @@ using ModLoader.Install;
 using ModLoader.Library;
 using ModLoader.Logging;
 using ModLoader.Modpacks;
+using ModLoader.Services.Crosshair;
+using ModLoader.Services.Flashlight;
+using ModLoader.Services.Opening;
+using ModLoader.Services.SteamLook;
 using ModLoader.Sprays;
 using ModLoader.Steam;
 
 namespace ModLoader.Services;
 
-/// <summary>Where the main window was last closed, so it comes back there (only if that place is still on a screen).</summary>
-public sealed record WindowPlacement(double Left, double Top, double Width, double Height, bool Maximized);
+/// <summary>Size and place of the main window when it does not fill the screen (only if that place is still on a screen).</summary>
+public sealed record WindowPlacement(double Left, double Top, double Width, double Height);
 
 public sealed class AppSettings
 {
@@ -27,6 +31,12 @@ public sealed class AppSettings
     public string? BetaWelcomeVersion { get; set; }
 
     public WindowPlacement? Window { get; set; }
+
+    /// <summary>EITOX opens in a window. Otherwise it always fills the screen (the taskbar stays), whatever it was when it closed.</summary>
+    public bool OpenInWindow { get; set; }
+
+    /// <summary>When the pictures of Steam were last changed: until Steam starts again they may not be seen.</summary>
+    public DateTimeOffset? SteamArtChanged { get; set; }
 
     // ---------- Configuración ----------
 
@@ -126,7 +136,10 @@ public sealed class AppSettings
     /// <summary>The sprays are covered: many players carry pictures that are not for every eye.</summary>
     public bool HideSprays { get; set; }
 
-    /// <summary>Personalizar opens with every option instead of the simple questions.</summary>
+    /// <summary>The player took the logo of EITO off what they make. Once off, it stays off.</summary>
+    public bool HideMark { get; set; }
+
+    /// <summary>«Autoexec» opens with every option instead of the simple questions.</summary>
     public bool AllToolOptions { get; set; }
 
     /// <summary>The navigation rail folded by the user (a narrow window folds it anyway).</summary>
@@ -222,6 +235,10 @@ public sealed class GameServices
         Backgrounds = new MenuBackgroundService(game, ctx.Paths, ctx.Backups, ctx.Monitor.IsGameRunning, ctx.Log);
         MenuIcons = new MenuIconService(game, ctx.Paths, ctx.Journal, ctx.Monitor.IsGameRunning, ctx.Log);
         MenuLook = new MenuLookService(game, ctx.Paths, ctx.Journal, ctx.Monitor.IsGameRunning, ctx.Log);
+        Flashlight = new FlashlightService(game, Engine, ctx.Journal, () => ctx.ScanLibraryAsync(), ctx.Log);
+        Crosshair = new CrosshairService(game, Engine, ctx.Journal, () => ctx.ScanLibraryAsync(), Autoexec, ctx.Log);
+        Opening = new OpeningService(game, Engine, ctx.Journal, () => ctx.ScanLibraryAsync(), ctx.Log);
+        FreshStart = new FreshStart(this, ctx.Log);
     }
 
     public GameInstallation Game { get; }
@@ -251,8 +268,20 @@ public sealed class GameServices
     /// <summary>«Menú principal › Íconos»: the player's own icons for the game modes (an addon of EITOX's own).</summary>
     public MenuIconService MenuIcons { get; }
 
-    /// <summary>«Menú del juego»: the picture of the start, the song and the sounds of the menu (another addon of EITOX's own).</summary>
+    /// <summary>«Menú del juego»: the song and the sounds of the menu (another addon of EITOX's own).</summary>
     public MenuLookService MenuLook { get; }
+
+    /// <summary>«Linterna»: which flashlight the game has and putting another one into the package.</summary>
+    public FlashlightService Flashlight { get; }
+
+    /// <summary>«Mira»: the same with the crosshair.</summary>
+    public CrosshairService Crosshair { get; }
+
+    /// <summary>«Menú del juego › Al abrir»: the picture of when the game opens, inside the package.</summary>
+    public OpeningService Opening { get; }
+
+    /// <summary>«Reparar › Volver al juego original».</summary>
+    public FreshStart FreshStart { get; }
 }
 
 /// <summary>
@@ -279,6 +308,12 @@ public sealed class ModLoaderContext : IDisposable
         LibraryStore = new LibraryStore(paths, Log);
         Scanner = new LibraryScanner(paths, Log);
         Profiles = new ProfileStore(paths, Log);
+        Flashlights = new FlashlightStore(paths, Trash, Log);
+        Crosshairs = new CrosshairStore(paths, Trash, Log);
+        SteamArts = new SteamArtStore(paths, Trash, Log);
+        SteamArt = new SteamArtService(Steam, paths, Journal, Log);
+        SteamClient = new SteamClient(Steam);
+        SteamIntro = new SteamIntro(Steam, SteamClient, paths, Log);
         _ownsHttp = http is null;
         _http = http ?? CreateHttp();
         Workshop = new WorkshopClient(_http, paths, Log);
@@ -304,6 +339,21 @@ public sealed class ModLoaderContext : IDisposable
     public LibraryStore LibraryStore { get; }
     public LibraryScanner Scanner { get; }
     public ProfileStore Profiles { get; }
+
+    /// <summary>«Mis linternas»: the ones the player made.</summary>
+    public FlashlightStore Flashlights { get; }
+
+    /// <summary>«Mis miras»: the ones made here.</summary>
+    public CrosshairStore Crosshairs { get; }
+
+    /// <summary>What the player made for each picture of the game in Steam.</summary>
+    public SteamArtStore SteamArts { get; }
+
+    /// <summary>Those pictures, in the player's Steam.</summary>
+    public SteamArtService SteamArt { get; }
+
+    public SteamClient SteamClient { get; }
+    public SteamIntro SteamIntro { get; }
     public WorkshopClient Workshop { get; }
     public WorkshopDownloader Downloader { get; }
 

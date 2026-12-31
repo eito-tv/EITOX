@@ -1,0 +1,83 @@
+<UserControl x:Class="ModLoader.App.Views.LayerBoard"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:ModLoader.App.ViewModels"
+             xmlns:inf="clr-namespace:ModLoader.App.Infrastructure"
+             xmlns:ed="clr-namespace:ModLoader.Services.Editing;assembly=ModLoader.Services"
+             x:Name="Root" Focusable="False">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="ToolResources.xaml"/>
+                <ResourceDictionary Source="OwnResources.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+            <Style x:Key="Handle" TargetType="Thumb">
+                <Setter Property="Width" Value="11"/>
+                <Setter Property="Height" Value="11"/>
+                <Setter Property="RenderTransform">
+                    <Setter.Value>
+                        <TranslateTransform X="-5.5" Y="-5.5"/>
+                    </Setter.Value>
+                </Setter>
+                <EventSetter Event="DragStarted" Handler="OnHandleStarted"/>
+                <EventSetter Event="DragDelta" Handler="OnHandleDelta"/>
+                <EventSetter Event="DragCompleted" Handler="OnHandleCompleted"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Thumb">
+                            <!-- Amber while it cuts. -->
+                            <Border x:Name="Bd" Background="{DynamicResource Accent}" BorderBrush="{StaticResource Bg}" BorderThickness="1.5"/>
+                            <ControlTemplate.Triggers>
+                                <DataTrigger Binding="{Binding IsCutting}" Value="True">
+                                    <Setter TargetName="Bd" Property="Background" Value="{StaticResource Warn}"/>
+                                </DataTrigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <Style x:Key="SnapGuide" TargetType="Line">
+                <Setter Property="Stroke" Value="{DynamicResource Accent}"/>
+                <Setter Property="StrokeThickness" Value="1.25"/>
+                <Setter Property="IsHitTestVisible" Value="False"/>
+            </Style>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <Viewbox Stretch="Uniform">
+        <!-- A little more than the canvas, so the handles on its edge can be caught. -->
+        <Canvas Width="{Binding FrameWidth}" Height="272" ClipToBounds="True" Background="Transparent" MouseWheel="OnWheel">
+            <Canvas x:Name="Board" Canvas.Left="8" Canvas.Top="8" Width="{Binding BoardWidth}" Height="256">
+                <Rectangle Width="{Binding BoardWidth}" Height="256" Fill="Black"/>
+                <Image Source="{Binding Picture}" Width="{Binding BoardWidth}" Height="256" Stretch="Fill" RenderOptions.BitmapScalingMode="HighQuality" AutomationProperties.Name="Tu imagen"/>
+                <Rectangle Width="{Binding BoardWidth}" Height="256" Stroke="{DynamicResource Accent}" StrokeThickness="1.5" IsHitTestVisible="False"/>
+                <Line X1="{Binding GuideX}" X2="{Binding GuideX}" Y1="0" Y2="256" Style="{StaticResource SnapGuide}" Visibility="{Binding ShowGuideX, Converter={StaticResource BoolVis}}"/>
+                <Line Y1="{Binding GuideY}" Y2="{Binding GuideY}" X1="0" X2="{Binding BoardWidth}" Style="{StaticResource SnapGuide}" Visibility="{Binding ShowGuideY, Converter={StaticResource BoolVis}}"/>
+                <!-- Drag to move (hold Alt to move freely); a click chooses the layer under it. -->
+                <Thumb Width="{Binding BoardWidth}" Height="256" Cursor="SizeAll" DragStarted="OnMoveStarted" DragDelta="OnMoveDelta" DragCompleted="OnMoveCompleted" AutomationProperties.Name="Mover"
+                       IsEnabled="{Binding HasLayers}" Visibility="{Binding CanEdit, Converter={StaticResource BoolVis}}">
+                    <Thumb.Template>
+                        <ControlTemplate TargetType="Thumb">
+                            <Border Background="Transparent"/>
+                        </ControlTemplate>
+                    </Thumb.Template>
+                </Thumb>
+                <Canvas Visibility="{Binding ShowHandles, Converter={StaticResource BoolVis}}">
+                    <Rectangle Canvas.Left="{Binding SelLeft}" Canvas.Top="{Binding SelTop}" Width="{Binding SelWidth}" Height="{Binding SelHeight}"
+                               Stroke="White" StrokeThickness="1" StrokeDashArray="4 3" Opacity="0.7" IsHitTestVisible="False"/>
+                    <Thumb Tag="{x:Static ed:CanvasHandle.TopLeft}" Style="{StaticResource Handle}" Cursor="SizeNWSE" Canvas.Left="{Binding SelLeft}" Canvas.Top="{Binding SelTop}"/>
+                    <Thumb Tag="{x:Static ed:CanvasHandle.TopRight}" Style="{StaticResource Handle}" Cursor="SizeNESW" Canvas.Left="{Binding SelRight}" Canvas.Top="{Binding SelTop}"/>
+                    <Thumb Tag="{x:Static ed:CanvasHandle.BottomRight}" Style="{StaticResource Handle}" Cursor="SizeNWSE" Canvas.Left="{Binding SelRight}" Canvas.Top="{Binding SelBottom}"/>
+                    <Thumb Tag="{x:Static ed:CanvasHandle.BottomLeft}" Style="{StaticResource Handle}" Cursor="SizeNESW" Canvas.Left="{Binding SelLeft}" Canvas.Top="{Binding SelBottom}"/>
+                    <Thumb Tag="{x:Static ed:CanvasHandle.Top}" Style="{StaticResource Handle}" Cursor="SizeNS" Canvas.Left="{Binding SelMiddleX}" Canvas.Top="{Binding SelTop}"/>
+                    <Thumb Tag="{x:Static ed:CanvasHandle.Right}" Style="{StaticResource Handle}" Cursor="SizeWE" Canvas.Left="{Binding SelRight}" Canvas.Top="{Binding SelMiddleY}"/>
+                    <Thumb Tag="{x:Static ed:CanvasHandle.Bottom}" Style="{StaticResource Handle}" Cursor="SizeNS" Canvas.Left="{Binding SelMiddleX}" Canvas.Top="{Binding SelBottom}"/>
+                    <Thumb Tag="{x:Static ed:CanvasHandle.Left}" Style="{StaticResource Handle}" Cursor="SizeWE" Canvas.Left="{Binding SelLeft}" Canvas.Top="{Binding SelMiddleY}"/>
+                </Canvas>
+                <Button Style="{StaticResource MarkOff}" Canvas.Left="{Binding MarkLeft}" Canvas.Top="{Binding MarkTop}" Width="{Binding MarkSide}" Height="{Binding MarkSide}"
+                        Command="{Binding TakeMarkOffCommand}" Visibility="{Binding HasMark, Converter={StaticResource BoolVis}}"/>
+            </Canvas>
+        </Canvas>
+    </Viewbox>
+</UserControl>

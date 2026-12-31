@@ -6,10 +6,9 @@ using ModLoader.Vpk;
 
 namespace ModLoader.Tests.Backgrounds;
 
-/// <summary>The picture of the start, the song and the sounds of the menu: one addon of EITOX's own, and always a way back.</summary>
+/// <summary>The song and the sounds of the menu: one addon of EITOX's own, and always a way back.</summary>
 public sealed class MenuLookServiceTests : IDisposable
 {
-    private const string Normal = "materials/console/background03.vtf", Wide = "materials/console/background03_widescreen.vtf";
     private static readonly byte[] Song = [1, 2, 3], Click = [4, 5];
 
     private readonly EngineFixture _f = new();
@@ -18,7 +17,6 @@ public sealed class MenuLookServiceTests : IDisposable
     {
         VpkWriter.Write(_f.Game.Root + "/left4dead2/pak01_dir.vpk",
         [
-            .. MenuLookService.Opening.Files.Select(p => VpkSourceFile.FromBytes(p, Texture(200))),
             VpkSourceFile.FromBytes("materials/vgui/maps/background02_exit_widescreen.vtf", Texture(90)),
         ]);
         Service = new MenuLookService(_f.Game, _f.Paths, _f.Journal, () => _f.Monitor.Running, _f.Log);
@@ -64,35 +62,8 @@ public sealed class MenuLookServiceTests : IDisposable
     [Fact]
     public void TheOriginalPicturesAreReadFromTheGame()
     {
-        Assert.InRange(Service.OriginalOpening()!.Get(9, 9).R, 194, 206);
         Assert.InRange(Service.OriginalBackground(1)!.Get(9, 9).R, 84, 96);
         Assert.Null(Service.OriginalBackground(0));
-    }
-
-    [Fact]
-    public void TheOpeningPictureKeepsItsShapeOnNormalAndWideScreens()
-    {
-        // Red in the middle, blue at both sides: a 4:3 screen cuts more of the sides than a wide one.
-        var picture = RgbaImage.Solid(1600, 900, 0, 0, 255);
-        for (var y = 0; y < 900; y++)
-        {
-            for (var x = 200; x < 1400; x++)
-            {
-                picture.Set(x, y, 255, 0, 0, 255);
-            }
-        }
-
-        Service.SetOpening(picture, "mia.png");
-
-        var (normal, wide) = (VtfFile.ReadFrames(InAddon(Normal)!)[0], VtfFile.ReadFrames(InAddon(Wide)!)[0]);
-        Assert.Equal((256, 256), (normal.Width, normal.Height));
-        Assert.True(normal.Get(3, 100).R > 200);
-        Assert.True(wide.Get(3, 100).B > 200);
-        Assert.True(wide.Get(128, 100).R > 200);
-        Assert.Equal("mia.png", Service.NameOf(MenuLookService.Opening));
-        Assert.NotNull(Service.CurrentOpening());
-        Assert.True(AddonListEntry());
-        Assert.True(Service.IsAddonActive());
     }
 
     [Fact]
@@ -144,9 +115,8 @@ public sealed class MenuLookServiceTests : IDisposable
     [Fact]
     public void ThePartsDoNotStepOnEachOther()
     {
-        var files = MenuLookService.Sounds.Append(MenuLookService.Song).Append(MenuLookService.Opening).SelectMany(p => p.Files).ToList();
+        var files = MenuLookService.Sounds.Append(MenuLookService.Song).SelectMany(p => p.Files).ToList();
 
         Assert.Equal(files.Count, files.Distinct(StringComparer.OrdinalIgnoreCase).Count());
-        Assert.Equal(10, MenuLookService.Opening.Files.Count);
     }
 }

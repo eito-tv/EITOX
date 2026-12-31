@@ -300,6 +300,23 @@ public class VpkMergerTests
     }
 
     [Fact]
+    public void OneThatBlendsWorksOnTheFilesUnderItAndNotOnTheOnesOver()
+    {
+        using var t = new TempDir();
+        string Input(string name, params string[] paths) => paths.Aggregate(new RawVpkBuilder(), (b, p) => b.AddText(p, $"{name}:{p}")).Build(t.Combine(name + ".vpk"));
+        string[] inputs = [Input("over", "ui/a.res"), Input("mine", "ui/a.res", "ui/b.res"), Input("under", "ui/a.res", "ui/b.res", "ui/c.res", "models/c.mdl"), Input("last", "ui/b.res", "ui/c.res")];
+        var blend = new VpkBlend("mine.vpk", p => p.EndsWith(".res", StringComparison.Ordinal),
+            (first, under) => Encoding.UTF8.GetBytes($"[{(first is null ? "-" : Encoding.UTF8.GetString(first))}+{Encoding.UTF8.GetString(under)}]"));
+
+        var result = VpkMerger.Merge(inputs, t.Combine("out_dir.vpk"), blend: blend);
+
+        var merged = VpkArchive.Open(t.Combine("out_dir.vpk"));
+        string Read(string path) => Encoding.UTF8.GetString(merged.ReadEntry(merged.Find(path)!, VpkArchive.MaxTextBytes));
+        Assert.Equal("over:ui/a.res [mine:ui/b.res+under:ui/b.res] [-+under:ui/c.res] under:models/c.mdl", $"{Read("ui/a.res")} {Read("ui/b.res")} {Read("ui/c.res")} {Read("models/c.mdl")}");
+        Assert.Equal(VpkMerger.Plan(inputs, blend: blend).TotalBytes, result.TotalBytes);
+    }
+
+    [Fact]
     public void PlanDoesNotWrite()
     {
         using var t = new TempDir();

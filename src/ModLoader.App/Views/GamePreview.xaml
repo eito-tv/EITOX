@@ -29,7 +29,7 @@
         <Style x:Key="Meter" TargetType="ProgressBar" BasedOn="{StaticResource Thin}">
             <Setter Property="Width" Value="180"/>
             <Setter Property="Height" Value="10"/>
-            <Setter Property="Foreground" Value="{StaticResource Accent}"/>
+            <Setter Property="Foreground" Value="{DynamicResource Accent}"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
         </Style>
 
@@ -107,8 +107,8 @@
                                             </Trigger>
                                             <Trigger Property="IsSelected" Value="True">
                                                 <Setter Property="Foreground" Value="{StaticResource Text}"/>
-                                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource AccentSoft}"/>
-                                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Accent}"/>
+                                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource AccentSoft}"/>
+                                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Accent}"/>
                                             </Trigger>
                                         </ControlTemplate.Triggers>
                                     </ControlTemplate>
@@ -124,7 +124,7 @@
         </DataTemplate>
     </UserControl.Resources>
 
-    <Border Background="{StaticResource Bg}" BorderBrush="{StaticResource Border}" BorderThickness="2" inf:Pixel.Cut="2" ClipToBounds="True">
+    <Border Background="{StaticResource Bg}" BorderBrush="{DynamicResource Border}" BorderThickness="2" inf:Pixel.Cut="2" ClipToBounds="True">
         <Grid>
             <scenes:SceneView Scene="{Binding Scenes.Scene}" Guest="{Binding SelectedModule.Guest}" Gamma="{Binding Image.Light}">
                 <scenes:SceneView.Style>

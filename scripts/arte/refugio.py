@@ -27,6 +27,22 @@ BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]
 COLORES = dict(k='#05070d', w='#f4f7fd', g='#a3b0c2', d='#64718a', m='#35415a', r='#ff4d5e', R='#a32633', y='#ffb020', Y='#a86a10',
                c='#00e5ff', C='#0b7f92', G='#3ddc84', V='#1f8a50', b='#9a6236', B='#5e3a20', e='#d9c9a3', E='#a08f69', l='#fff0c0')
 
+# La pantalla con la portada, para "L4D2 en Steam"
+CUADRO = """
+................ .GGGGGGGGGGGGGG. .GbbbbbbbbbbbbG. .GbbbbbbbbbbbbG. .GbwwbbbbbrrbbG. .GbwwbbbbrrrrbG. .GbbbbkbbbrrbbG. .GbbbkkkbbbbbbG.
+.GbbkkkkkbbkbbG. .GbkkkkkkkkkkbG. .GkkkkkkkkkkkkG. .GGGGGGGGGGGGGG. ......GGGG...... ....vvvvvvvv.... ....vvvvvvvv.... ................"""
+# Cada portada: el cielo, la luna, la montana y el sello
+PORTADAS = (('#2f5fa8', '#f4f7fd', '#10182c', '#ff4d5e'), ('#7a2f5c', '#ffd166', '#1d0f24', '#00e5ff'), ('#1f6f5b', '#fff0c0', '#0d201c', '#ffb020'),
+            ('#a8552f', '#fff0c0', '#2a120d', '#3ddc84'))
+
+
+def cuadro(n):
+    return dibujo(CUADRO, dict(zip('bwkr', PORTADAS[n]), G='#a3b0c2', v='#3ddc84'))
+
+
+# La linterna del menu, con la luz calida
+LUZ = dict(k='#0c111b', g='#64718a', G='#a3b0c2', w='#f4f7fd', y='#ffd65a', r='#ff4d5e')
+
 
 def rgb(texto):
     return tuple(int(texto[i:i + 2], 16) for i in (1, 3, 5))
@@ -53,14 +69,14 @@ def guardar(im, nombre):
 
 # ---------- Menu: 16x16 ----------
 
-def rejilla(texto):
+def rejilla(texto, colores=COLORES):
     filas = texto.split()
     assert len(filas) == 16 and all(len(f) == 16 for f in filas), filas
     im = Image.new('RGBA', (16, 16))
     for y, fila in enumerate(filas):
         for x, c in enumerate(fila):
             if c != '.':
-                im.putpixel((x, y), rgb(COLORES[c]) + (255,))
+                im.putpixel((x, y), rgb(colores[c]) + (255,))
     return im
 
 
@@ -100,6 +116,9 @@ MIRA = rejilla("""
 MIRA_ANCHA = rejilla("""
 .......rr....... .......rr....... ................ ....ggg..ggg.... ...g........g... ..g..........g.. ..g..........g.. rr.....ww.....rr
 rr.....ww.....rr ..g..........g.. ..g..........g.. ...g........g... ....ggg..ggg.... ................ .......rr....... .......rr.......""")
+PERILLAS = rejilla("""
+................ ..gg....gg....gg ..gg....gg....gg ..gg....cc....gg ..gg...cwwc...gg ..gg...cwwc...gg ..gg....cc....gg ..rr....gg....gg
+.rwwr...gg....gg .rwwr...gg...yy. ..rr....gg..ywwy ..gg....gg..ywwy ..gg....gg...yy. ..gg....gg....gg ..gg....gg....gg ................""")
 BOTIQUIN = rejilla("""
 ................ .....gggggg..... .....g....g..... .rrrrrrrrrrrrrr. .rrrrrrwwrrrrrR. .rrrrrrwwrrrrrR. .rrrrwwwwwwrrrR. .rrrrwwwwwwrrrR.
 .rrrrrrwwrrrrrR. .rrrrrrwwrrrrrR. .rrrrrrrrrrrrrR. .rRRRRRRRRRRRRR. .dd..........dd. ................ ................ ................""")
@@ -172,6 +191,31 @@ def monitor(x):
     im = con(MONITOR, (1, 7, 14, 9, 'V'), (3, 6, 6, 6, 'V'), (10, 5, 12, 6, 'V'))
     return con(im, (x, 3, x + 1, 4, 'y'))
 
+LINTERNA = rejilla("""
+................ ..............yy ............yyyy .......gg.yyyyyy ......gGgyyyyyyw .kkkkkgGwyyyyyww kggggggGwyyyywww kGGGrrgGwyyywwww
+kGGGrrgGwyyywwww kggggggGwyyyywww .kkkkkgGwyyyyyww ......gGgyyyyyyw .......gg.yyyyyy ............yyyy ..............yy ................""", LUZ)
+
+
+def perilla(im, x, sube):
+    """Mueve la perilla de una de las tres barras (0, 6 o 11): lo que deja libre vuelve a ser barra."""
+    tramo = im.crop((x + 1, 1, x + 5, 15)) if x < 11 else im.crop((12, 1, 16, 15))
+    fila = [y for y in range(14) if any(p[3] and p[:3] != rgb(COLORES['g']) for p in (tramo.getpixel((c, y)) for c in range(4)))]
+    boton = tramo.crop((0, fila[0], 4, fila[-1] + 1))
+    r = im.copy()
+    izq = x + 1 if x < 11 else 12
+    r.paste((0, 0, 0, 0), (izq, 1, izq + 4, 15))
+    barra = 2 + x if x == 0 else 8 if x == 6 else 14
+    r.paste(rgb(COLORES['g']) + (255,), (barra, 1, barra + 2, 15))
+    r.paste(boton, (izq, 1 + fila[0] + sube), boton)
+    return r
+
+
+def haz(n):
+    """La linterna apagada (0) y como se abre su luz hasta la derecha (4)."""
+    im = LINTERNA.copy()
+    im.paste((0, 0, 0, 0), (9 + n * 2, 0, 16, 16))
+    return con(im, (9, 5, 9, 10, 'g')) if n == 0 else im
+
 
 def menu():
     chorro = [(11, 1, 'r'), (13, 0, 'r'), (12, 3, 'y'), (14, 2, 'c'), (15, 4, 'r'), (13, 5, 'c'), (15, 1, 'y')]
@@ -184,11 +228,14 @@ def menu():
         'paquetes': [CAJA] + [abrir_caja(n) for n in (1, 2, 3, 3, 2, 1)],
         'sprays': [LATA] + [con(LATA, *[(x, y, x, y, c) for i, (x, y, c) in enumerate(chorro) if (i + n) % 3 != 0 and i < n * 3])
                             for n in (1, 2, 3, 4, 5)],
+        'linterna': [LINTERNA] + [haz(n) for n in (0, 0, 1, 2, 3)],
+        'steam': [cuadro(n) for n in (0, 1, 2, 3, 0)],
         'fondos': [TELE] + [estatica(n) for n in (1, 2, 3, 4)],
         'iconos': [MODOS] + [con(MODOS, (x, y, x + 5, y, 'w'), (x, y + 5, x + 5, y + 5, 'w'), (x, y, x, y + 5, 'w'), (x + 5, y, x + 5, y + 5, 'w'))
                              for x, y in ((1, 1), (9, 1), (9, 9), (1, 9))],
         'abrir': [con(PORTADA, (3, 12, 3 + n, 12, 'c')) if n else PORTADA for n in (0, 2, 4, 6, 8, 9)],
-        'personalizar': [MIRA, MIRA_ANCHA, MIRA_ANCHA, MIRA, con(MIRA, (7, 7, 8, 8, 'y'))],
+        'mira': [MIRA, MIRA_ANCHA, MIRA_ANCHA, MIRA, con(MIRA, (7, 7, 8, 8, 'y'))],
+        'personalizar': [PERILLAS, perilla(PERILLAS, 0, -2), perilla(perilla(PERILLAS, 0, -4), 6, 3), perilla(perilla(PERILLAS, 6, 5), 11, -3), perilla(PERILLAS, 11, -4)],
         'reparar': [BOTIQUIN, mover(BOTIQUIN, 0, -1), con(mover(BOTIQUIN, 0, -1), (7, 3, 8, 8, 'G'), (5, 5, 10, 6, 'G')),
                     con(BOTIQUIN, (7, 4, 8, 9, 'G'), (5, 6, 10, 7, 'G')), BOTIQUIN],
         'ajustes': [ENGRANE, ENGRANE_GIRO, ENGRANE, ENGRANE_GIRO],
@@ -288,6 +335,76 @@ def estatica(n):
     return im
 
 
+# ---------- Que cambia cada mod: un dibujo por categoria (Infrastructure/ModGroupLook.cs) ----------
+
+CLASES = {
+    'armas': """
+................ ................ ................ .............g.. .ddddddddddddggg .dggggggggggggg. .dgggggggggdddd. .ddddddddddbbb..
+.bbbbddddmmd.... bbbbb.dd.mmm.... bbbb..dd..mmm... bbb..........mm. ................ ................ ................ ................""",
+    'personajes': """
+................ .....bbbbbb..... ....bbbbbbbb.... ....beeeeeeb.... ....ekeeeeke.... ....eeeeeeee.... ....eeerreee.... .....eeeeee.....
+......EEEE...... ...rrrreerrrr... ..rrrrrrrrrrrr.. ..rrRrwwwwrRrr.. ..rrRrwwwwrRrr.. ..eeRrrrrrrRee.. ..eeRrrrrrrRee.. ................""",
+    'infectados': """
+................ ....GGGGGGGG.... ...GGGGGGGGGG... ..GGGGGGGGGGGG.. ..GGGGGGGGGGGG.. ..GrrGGGGGGrrG.. ..GrkGGGGGGkrG.. ..GGGGGVVGGGGG..
+..VGGGGGGGGGGV.. ...GkkkkkkkkG... ...GwkwkwkwkG... ...GkkkkkkkkG... ....GkwkwkwG.... ....VGGGGGGV.... .....VVVVVV..... ................""",
+    'aspecto': """
+................ .....eeeeee..... ...eeeeeeeeee... ..eerreeeyyeeee. ..eerreeeyyeeee. .eeeeeeeeeeeeeee .eGGeeeeeeeeccee .eGGeeeeeeeeccee
+.eeeeeeeE..Eeeee .eeeeeee....eee. ..errreeE..Eee.. ..errreeeeeee... ...eeeeeeee..... ....EEEEE....... ................ ................""",
+    'objetos': """
+................ .......yy....... .....yyyyyy..... ...yyyyyyyyyy... .yyyyyyyyyyyyyy. .YYyyyyyyyyyybb. .YYYYyyyyyybbbb. .YYYYYYyybbbbbb.
+.YYYYYYYbbbbbbb. .YYYYYYYbbbbbbb. .YYYYYYYbbbbbbb. ..YYYYYYbbbbbb.. ....YYYYbbbb.... ......YYbb...... ................ ................""",
+    'pantalla': """
+................ .gggggggggggggg. .gmmmmmmmmmmmmg. .gmrrrrrrmmmmmg. .gmrrrrrrmmmmmg. .gmmmmmmmmmmmmg. .gmmmmmccmmmmmg. .gmmmmccccmmmmg.
+.gmmmmmccmmmmmg. .gmmmmmmmmmmmmg. .gmyyymmmmGGGmg. .gmyyymmmmGGGmg. .gmmmmmmmmmmmmg. .gggggggggggggg. ................ ................""",
+    'efectos': """
+.......y........ .r.....y.....r.. ..yy..yyy..yy... ..yyyyylyyyyy... ...yylllllyy.... ...yllwwwlly.... .yyyllwwwllyyy.. yyylllwwwlllyyy.
+.yyyllwwwllyyy.. ...yllwwwlly.... ...yylllllyy.... ..yyyyylyyyyy... ..yy..yyy..yy... .r.....y.....r.. .......y........ ................""",
+    'mapas': """
+................ .GGGG......GGGG. .GGGGeeeeeeGGGG. .GcGGeeeeeeGrGG. .GccGeeeeeerrrG. .GGccceeeeeGrGG. .GGGGcceeeeGYGG. .GGGGeccceeGYGG.
+.GVGGeeeccyYYGG. .VVVGeeeeeeGGGG. .GVGGeeeeeeGGcG. .GGGGeeeeeeGccG. .GGGGeeeeeecccG. .GGGG......GGGG. ................ ................""",
+}
+
+
+def clases():
+    r = {nombre: [rejilla(filas)] for nombre, filas in CLASES.items()}
+    r['sonidos'] = [con(BOCINA, *[(x, y, x, y, 'c') for onda in ONDAS for x, y in onda])]
+    r['reglas'], r['otros'] = [ENGRANE], [CAJA]
+    return r
+
+
+# ---------- Las herramientas de los editores (Infrastructure/ToolTile.cs) ----------
+
+VACIO = Image.new('RGBA', (16, 16))
+EDITOR = {
+    'imagen': ((1, 2, 14, 13, 'w'), (2, 3, 13, 12, 'c'), (10, 4, 11, 5, 'y'), (4, 8, 6, 12, 'V'), (3, 9, 7, 12, 'V'), (2, 11, 9, 12, 'V'), (9, 9, 10, 12, 'G'),
+               (8, 10, 12, 12, 'G'), (7, 11, 13, 12, 'G')),
+    'texto': ((1, 2, 11, 4, 'y'), (1, 5, 2, 6, 'y'), (10, 5, 11, 6, 'y'), (5, 5, 7, 13, 'y'), (4, 12, 8, 13, 'y'), (1, 4, 4, 4, 'Y'), (8, 4, 11, 4, 'Y'), (7, 5, 7, 12, 'Y'),
+              (13, 2, 15, 2, 'c'), (14, 3, 14, 12, 'c'), (13, 13, 15, 13, 'c')),
+    'formas': ((5, 1, 6, 1, 'r'), (9, 1, 10, 1, 'r'), (4, 2, 11, 3, 'r'), (5, 4, 10, 4, 'r'), (6, 5, 9, 5, 'r'), (7, 6, 8, 6, 'r'), (5, 2, 5, 2, 'w'), (1, 9, 6, 14, 'c'),
+               (1, 14, 6, 14, 'C'), (6, 9, 6, 14, 'C'), (10, 8, 13, 8, 'y'), (9, 9, 14, 13, 'y'), (10, 14, 13, 14, 'Y')),
+    'marco': ((1, 1, 7, 2, 'r'), (8, 1, 14, 2, 'y'), (13, 3, 14, 8, 'y'), (13, 9, 14, 12, 'G'), (8, 13, 14, 14, 'G'), (1, 13, 7, 14, 'c'), (1, 9, 2, 12, 'c'), (1, 3, 2, 8, 'r'),
+              (5, 5, 10, 10, 'm'), (6, 6, 7, 7, 'w'), (7, 9, 10, 10, 'g'), (8, 8, 9, 8, 'g')),
+    'varita': (*((n, 15 - n, n + 1, 15 - n, 'b') for n in range(1, 8)), (8, 7, 9, 7, 'w'), (9, 6, 10, 6, 'w'), (12, 1, 12, 5, 'y'), (10, 3, 14, 3, 'y'), (12, 3, 12, 3, 'w'),
+               (4, 1, 4, 3, 'c'), (3, 2, 5, 2, 'c'), (13, 9, 13, 11, 'r'), (12, 10, 14, 10, 'r'), (7, 3, 7, 3, 'w'), (14, 7, 14, 7, 'w')),
+    'pintura': ((4, 1, 8, 1, 'g'), (3, 2, 3, 4, 'g'), (9, 2, 9, 4, 'g'), (1, 4, 11, 13, 'g'), (1, 4, 11, 5, 'r'), (2, 6, 3, 8, 'r'), (2, 9, 10, 12, 'w'), (4, 6, 10, 8, 'w'),
+                (6, 6, 7, 7, 'r'), (11, 6, 11, 13, 'd'), (2, 13, 11, 13, 'd'), (12, 5, 14, 6, 'r'), (13, 7, 14, 11, 'r'), (13, 13, 14, 14, 'r')),
+    'colores': ((1, 3, 14, 4, 'd'), (1, 3, 9, 4, 'r'), (9, 2, 11, 5, 'w'), (1, 7, 14, 8, 'd'), (1, 7, 4, 8, 'G'), (4, 6, 6, 9, 'w'), (1, 11, 14, 12, 'd'), (1, 11, 11, 12, 'c'),
+                (11, 10, 13, 13, 'w')),
+    'cambiar': ((3, 3, 10, 4, 'c'), (2, 4, 3, 7, 'c'), (10, 1, 10, 6, 'c'), (11, 2, 11, 5, 'c'), (12, 3, 12, 4, 'c'), (5, 11, 12, 12, 'y'), (12, 8, 13, 11, 'y'), (5, 9, 5, 14, 'y'),
+                (4, 10, 4, 13, 'y'), (3, 11, 3, 12, 'y')),
+    'tijeras': (*((n, n - 2, n + 1, n - 2, 'w') for n in range(3, 10)), *((n, 12 - n, n + 1, 12 - n, 'g') for n in range(5, 12)), (1, 8, 5, 9, 'r'), (0, 10, 1, 12, 'r'), (1, 13, 4, 14, 'r'),
+                (5, 10, 6, 12, 'r'), (9, 8, 13, 9, 'r'), (8, 10, 9, 12, 'r'), (10, 13, 13, 14, 'r'), (13, 10, 14, 12, 'r'), (7, 6, 7, 6, 'k')),
+    'animado': ((1, 2, 14, 13, 'm'), *((n, y, n + 1, y, 'w') for n in (2, 6, 9, 13) for y in (3, 12) if n < 13), (13, 3, 13, 3, 'w'), (13, 12, 13, 12, 'w'), (2, 5, 5, 10, 'r'), (6, 5, 9, 10, 'y'),
+                (10, 5, 13, 10, 'c')),
+    'distancia': ((1, 6, 6, 12, 'w'), (2, 7, 5, 11, 'c'), (3, 10, 4, 11, 'G'), (9, 1, 14, 4, 'd'), (10, 2, 13, 3, 'y'), (8, 10, 8, 10, 'g'), (9, 8, 10, 9, 'g'), (11, 6, 12, 7, 'g')),
+    'lista': ((1, 3, 13, 13, 'Y'), (1, 2, 6, 3, 'Y'), (2, 5, 14, 13, 'y'), (7, 6, 8, 6, 'w'), (6, 7, 9, 8, 'w'), (4, 8, 11, 9, 'w'), (5, 10, 10, 10, 'w'), (5, 11, 6, 11, 'w'), (9, 11, 10, 11, 'w')),
+    'piezas': ((7, 1, 8, 5, 'c'), (7, 10, 8, 14, 'c'), (1, 7, 5, 8, 'c'), (10, 7, 14, 8, 'c'), (7, 7, 8, 8, 'r'), (12, 1, 13, 4, 'G'), (11, 2, 14, 3, 'G')),
+    'corazon': ((3, 3, 5, 3, 'r'), (10, 3, 12, 3, 'r'), (2, 4, 6, 4, 'r'), (9, 4, 13, 4, 'r'), (1, 5, 14, 7, 'r'), (2, 8, 13, 8, 'r'), (3, 9, 12, 9, 'r'), (4, 10, 11, 10, 'r'), (5, 11, 10, 11, 'R'), (6, 12, 9, 12, 'R'),
+                (7, 13, 8, 13, 'R'), (13, 5, 14, 7, 'R'), (12, 8, 13, 8, 'R'), (11, 9, 12, 9, 'R'), (10, 10, 11, 10, 'R'), (3, 5, 4, 6, 'w')),
+    'alarma': ((6, 1, 9, 9, 'r'), (6, 1, 6, 9, 'R'), (7, 10, 8, 10, 'r'), (6, 12, 9, 14, 'r'), (6, 14, 9, 14, 'R'), (7, 2, 7, 4, 'w')),
+}
+
+
 # ---------- Objetos grandes (60-80 px): mismo estilo que los de EITO Studio ----------
 
 def objeto(tam, partes):
@@ -348,14 +465,18 @@ def objetos():
         (rect(9, 18, 38, 68, 2), CIAN, 'x'), (rect(9, 30, 38, 50), ['#ffffff', '#eef2f8', '#c9d1dd', '#8f9aac'], 'x'),
         (poli((13, 40), (18, 34), (23, 40), (28, 33), (35, 41), (30, 46), (17, 46)), ROJO, 'x'), (rect(9, 66, 38, 70), METAL, 'x')])
     tele = objeto((84, 76), [
-        (poli((26, 4), (28, 3), (40, 18), (37, 18)), METAL, 'y'), (poli((56, 3), (58, 4), (47, 18), (44, 18)), METAL, 'y'),
-        (rect(5, 18, 78, 66, 2), MADERA, 'y'), (rect(10, 23, 58, 61, 3), OSCURO, 'd'), (rect(13, 26, 55, 58, 3), ['#1c3a52', '#173248', '#11263a', '#0b1a29'], 'd'),
-        (oval(63, 25, 73, 35), METAL, 'd'), (oval(63, 39, 73, 49), METAL, 'd'), (rect(63, 53, 73, 55), OSCURO, 'x'), (rect(63, 58, 73, 60), OSCURO, 'x'),
-        (rect(14, 67, 20, 72), OSCURO, 'x'), (rect(63, 67, 69, 72), OSCURO, 'x')])
+        (poli((28, 3), (30, 2), (41, 14), (38, 14)), METAL, 'y'), (poli((54, 2), (56, 3), (46, 14), (43, 14)), METAL, 'y'),
+        (rect(4, 14, 79, 69, 2), MADERA, 'y'), (rect(7, 17, 76, 58, 2), OSCURO, 'd'), (rect(9, 19, 74, 56, 2), ['#1c3a52', '#173248', '#11263a', '#0b1a29'], 'd'),
+        (oval(63, 60, 70, 67), METAL, 'd'), (oval(53, 60, 60, 67), METAL, 'd'), (rect(12, 62, 34, 63), OSCURO, 'x'), (rect(12, 65, 34, 66), OSCURO, 'x'),
+        (rect(14, 70, 20, 73), OSCURO, 'x'), (rect(63, 70, 69, 73), OSCURO, 'x')])
     d = ImageDraw.Draw(tele)
-    for y in range(29, 57, 3):  # barras de colores en la pantalla
+    for y in range(23, 54, 3):  # barras de colores en la pantalla
         for n, c in enumerate(('#ff4d5e', '#ffb020', '#3ddc84', '#00e5ff', '#8b7bff')):
-            d.rectangle((16 + n * 7, y, 21 + n * 7, y + 1), fill=rgb(c) + (255,))
+            d.rectangle((14 + n * 11, y, 23 + n * 11, y + 1), fill=rgb(c) + (255,))
+    linterna = objeto((62, 34), [  # acostada en el suelo; alumbra hacia la izquierda
+        (rect(26, 10, 57, 23), OSCURO, 'y'), (rect(33, 10, 35, 23), METAL, 'y'), (rect(47, 10, 49, 23), METAL, 'y'), (rect(56, 11, 59, 22, 1), METAL, 'y'),
+        (poli((8, 4), (15, 4), (27, 9), (27, 24), (15, 29), (8, 29)), METAL, 'y'), (rect(4, 3, 8, 30, 1), ['#fff6dc', '#ffe08a', '#ffd166', '#ffb020'], 'y'),
+        (rect(38, 7, 44, 11, 1), ROJO, 'y')])
     libreta = objeto((64, 76), [
         (rect(6, 8, 52, 70, 1), MADERA, 'd'), (rect(10, 14, 48, 66), PAPEL, 'd'), (rect(20, 4, 38, 13, 2), METAL, 'x'), (rect(25, 2, 33, 6, 1), METAL, 'x')])
     d = ImageDraw.Draw(libreta)
@@ -381,7 +502,7 @@ def objetos():
         d.rectangle((x, y0 + 2, x + 2, y1), fill=rgb('#54331b') + (255,))
         d.point((x + 1, y0 + 1), fill=rgb('#54331b') + (255,))
 
-    return {'spray': lata, 'tele': tele, 'libreta': libreta, 'libreta-hoja': hoja, 'libreta-lapiz': lapiz, 'diana': diana, 'caja': caja}
+    return {'spray': lata, 'tele': tele, 'libreta': libreta, 'libreta-hoja': hoja, 'libreta-lapiz': lapiz, 'diana': diana, 'caja': caja, 'linterna': linterna}
 
 
 def arma():
@@ -423,6 +544,35 @@ def ventana_de(im):
     lado = max(x1 - x0, y1 - y0)
     x = x0 - (lado - (x1 - x0)) // 2
     return x, y1 - lado, x + lado, y1
+
+
+def emergencia():
+    """Los dos botones de «Reparar»: la alarma que late en rojo y el disco del juego, como recien salido de la caja."""
+    lado = 84
+    señal = objeto((lado, lado), [
+        (poli((30, 12), (53, 12), (71, 30), (71, 53), (53, 71), (30, 71), (12, 53), (12, 30)), ['#eef2f8', '#c9d1dd', '#8f9aac', '#5b667c'], 'd'),
+        (poli((32, 16), (51, 16), (67, 32), (67, 51), (51, 67), (32, 67), (16, 51), (16, 32)), ROJO, 'd'),
+        (rect(37, 24, 46, 47), ['#ffffff', '#ffffff', '#eef2f8', '#c9d1dd'], 'y'), (rect(37, 52, 46, 60), ['#ffffff', '#eef2f8', '#c9d1dd', '#c9d1dd'], 'y')])
+    alarma = []
+    for n in range(16):
+        brillo = (1 - math.cos(n / 16 * 2 * math.pi)) / 2
+        c = Image.new('RGBA', señal.size)
+        q = c.load()
+        for y in range(lado):
+            for x in range(lado):
+                dx, dy = abs(x - 41.5), abs(y - 41.5)
+                lejos = max(dx, dy, (dx + dy) * .7072) - 30
+                if 0 <= lejos <= 11 and trama(x, y, brillo * (1 - lejos / 12)):
+                    q[x, y] = rgb('#ff4d5e' if lejos < 6 else '#a32633') + (255,)
+        c.alpha_composite(señal)
+        alarma.append(c)
+    disco = objeto((lado, lado), [
+        (rect(8, 12, 60, 72, 1), ['#3ddc84', '#2bb56a', '#1d8a50', '#125c35'], 'd'), (rect(14, 18, 56, 54), ['#1c3a52', '#173248', '#11263a', '#0b1a29'], 'd'), (rect(14, 59, 44, 65), PAPEL, 'x'),
+        (oval(28, 26, 78, 76), METAL, 'd'), (oval(45, 43, 61, 59), ['#ffffff', '#eef2f8', '#c9d1dd', '#8f9aac'], 'd'), (oval(50, 48, 56, 54), OSCURO, 'd')])
+    d = ImageDraw.Draw(disco)
+    for n, tono in enumerate(('#ff5cc8', '#8b7bff', '#00e5ff', '#3ddc84')):
+        d.arc((32 + n * 2, 30 + n * 2, 74 - n * 2, 72 - n * 2), 205, 250, fill=rgb(tono) + (255,), width=2)
+    return {'alarma': alarma, 'disco': con_reflejo(cuadrado(disco))}
 
 
 def cuadrado(im):
@@ -467,18 +617,18 @@ def acciones(objetos_, municion, studio):
     # La tele cambia de canal: nieve, el carnaval, nieve, el hospital
     tele = objetos_['tele']
     cristal = Image.new('1', tele.size)
-    rect(14, 27, 54, 57, 3)(ImageDraw.Draw(cristal))
-    canales = [Image.open(studio / f'fondos/{f}.png').convert('RGB').crop((x, y, x + 41, y + 31)) for f, x, y in (('dark_carnival', 196, 30), ('no_mercy', 184, 50))]
+    rect(10, 20, 73, 55, 2)(ImageDraw.Draw(cristal))  # la misma medida, en Infrastructure/TvScreen.cs
+    canales = [Image.open(studio / f'fondos/{f}.png').convert('RGB').crop((x, y, x + 64, y + 36)) for f, x, y in (('dark_carnival', 184, 28), ('no_mercy', 172, 48))]
 
     def en_pantalla(que):
         im = tele.copy()
-        im.paste(que, (14, 27), cristal.crop((14, 27, 55, 58)))
+        im.paste(que, (10, 20), cristal.crop((10, 20, 74, 56)))
         return im
 
     def nieve(n):
         random.seed(n)
-        im = Image.new('RGB', (41, 31))
-        im.putdata([rgb(random.choice(('#1b2230', '#5b667c', '#94a0b3', '#e9eef6'))) for _ in range(41 * 31)])
+        im = Image.new('RGB', (64, 36))
+        im.putdata([rgb(random.choice(('#1b2230', '#5b667c', '#94a0b3', '#e9eef6'))) for _ in range(64 * 36)])
         return im
 
     tele_ = [en_pantalla(c) for c in [nieve(1), nieve(2)] + [canales[0]] * 7 + [nieve(3), nieve(4)] + [canales[1]] * 7 + [nieve(5)]]
@@ -553,7 +703,6 @@ def con_reflejo(im, cuadros=22):
 
 ALTO_ESCENA = 44
 NOCHE = .82  # algo mas oscuras que en los videos: encima van textos y botones
-PANEL = '#0c111b'  # el mismo color que «Surface» en Theme.xaml
 ESCENAS = {  # seccion: (fondo de EITO Studio, primera fila, colores del cielo)
     'mods': ('blood_harvest', 24, ('#5b375a', '#b45150')),
     'paquetes': ('the_parish', 40, ('#657da0', '#ed955a', '#ffdb89')),
@@ -735,13 +884,111 @@ def escalera(base):
     return r
 
 
+BLANCOS = (150, 208, 272)  # donde se paran los blancos de «Mira» (PixelScene los sigue)
+CARTELES = (126, 162, 198, 234, 270)  # donde empieza cada cartel de "steam" (tambien en PixelScene.cs)
+
+
+def tunel():
+    """La pared del metro: a oscuras y, la misma, bajo la linterna. Ladrillo, una tuberia, una caja de luz y la flecha del refugio."""
+    random.seed(11)
+    im = Image.new('RGB', (320, ALTO_ESCENA), rgb('#4b2f2b'))
+    d = ImageDraw.Draw(im)
+    for fila in range(ALTO_ESCENA // 6 + 1):
+        for n in range(-1, 24):
+            x = n * 14 + (7 if fila % 2 else 0)
+            c = rgb(random.choice(('#a5604a', '#9a5745', '#b06a50', '#8f4f40')))
+            d.rectangle((x + 1, fila * 6 + 1, x + 13, fila * 6 + 5), fill=c)
+            d.line((x + 1, fila * 6 + 1, x + 13, fila * 6 + 1), fill=tuple(min(255, v + 22) for v in c))
+    for x0, y0, x1, y1, c in ((0, 13, 319, 13, '#d9c9a3'), (0, 14, 319, 15, '#8d9bb0'), (0, 16, 319, 16, '#4a5568')):  # tuberia
+        d.rectangle((x0, y0, x1, y1), fill=rgb(c))
+    for x in range(20, 320, 60):
+        d.rectangle((x, 12, x + 3, 17), fill=rgb('#64718a'))
+    d.rectangle((268, 20, 288, 36), fill=rgb('#64718a'))  # caja de luz
+    d.rectangle((269, 21, 287, 35), fill=rgb('#a3b0c2'))
+    d.rectangle((271, 23, 285, 29), fill=rgb('#ffb020'))
+    for x, y in ((279, 24), (278, 25), (277, 26), (278, 26), (279, 26), (280, 26), (279, 27), (278, 28)):
+        d.point((x, y), fill=rgb('#05070d'))
+    casa, rojo = ((150, 27), (158, 20), (166, 27)), rgb('#f4f7fd')  # la casa y la flecha pintadas a mano
+    d.line(casa, fill=rojo, width=2)
+    d.rectangle((152, 28, 164, 37), outline=rojo, width=2)
+    d.line((172, 31, 192, 31), fill=rojo, width=2)
+    d.line((187, 26, 192, 31, 187, 36), fill=rojo, width=2)
+    luz = im.copy()
+    p = luz.load()
+    for y in range(luz.height):
+        for x in range(luz.width):
+            r, g, b = p[x, y]
+            p[x, y] = (min(255, int(r * 1.05)), min(255, int(g * .98)), int(b * .82))
+    return im.point(lambda v: int(v * .16) + 6), luz
+
+
+def cartelera():
+    """La pared de un cine de barrio con sus carteles: uno se ilumina cada vez (PixelScene)."""
+    random.seed(11)
+    im = Image.new('RGB', (320, ALTO_ESCENA), rgb('#1a1626'))
+    d = ImageDraw.Draw(im)
+    for fila in range(10):
+        for n in range(-1, 28):
+            x = n * 12 + (6 if fila % 2 else 0)
+            d.rectangle((x, fila * 4, x + 10, fila * 4 + 2), fill=rgb(random.choice(('#2c2438', '#30283d', '#292134', '#342b40'))))
+    d.rectangle((0, 38, 319, 43), fill=rgb('#221f33'))
+    d.line((0, 38, 319, 38), fill=rgb('#4a4160'))
+    for n, x in enumerate(CARTELES):
+        cielo, luna, monte, sello = (rgb(c) for c in PORTADAS[n % len(PORTADAS)])
+        d.rectangle((x - 2, 2, x + 23, 35), fill=rgb('#0b0e16'))
+        d.rectangle((x - 1, 3, x + 22, 34), fill=rgb('#6b5a48'))
+        d.rectangle((x, 4, x + 21, 33), fill=cielo)
+        d.ellipse((x + 3 + n * 2 % 9, 7, x + 8 + n * 2 % 9, 12), fill=luna)
+        for k in range(22):
+            alto = 20 + abs((k * (3 + n % 2)) % 16 - 8) // 2 - (3 if (k // 5 + n) % 2 else 0)
+            d.line((x + k, alto, x + k, 33), fill=monte)
+        d.rectangle((x + 5, 27, x + 16, 29), fill=sello)
+        d.rectangle((x + 7, 31, x + 14, 31), fill=luna)
+    return im
+
+
+def tiro():
+    """La cerca donde practican: tablas, tres blancos de papel y botellas."""
+    random.seed(5)
+    im = Image.new('RGB', (320, ALTO_ESCENA), rgb('#15131f'))
+    d = ImageDraw.Draw(im)
+    for n in range(0, 320, 11):
+        c = rgb(random.choice(('#4a3a34', '#54413a', '#403230', '#4d3b32')))
+        alto = random.choice((0, 0, 1, 2))
+        d.rectangle((n, alto, n + 9, 36), fill=c)
+        d.line((n, alto, n, 36), fill=tuple(v + 16 for v in c))
+        for _ in range(3):
+            y = random.randrange(4, 34)
+            d.line((n + 3, y, n + 3 + random.randrange(1, 5), y), fill=tuple(v - 12 for v in c))
+    for y in (7, 27):  # travesanos
+        d.rectangle((0, y, 319, y + 2), fill=rgb('#6b5145'))
+        d.line((0, y, 319, y), fill=rgb('#80624f'))
+        d.line((0, y + 3, 319, y + 3), fill=rgb('#2c2226'))
+    d.rectangle((0, 37, 319, 43), fill=rgb('#262338'))
+    for _ in range(40):
+        x, y = random.randrange(320), random.randrange(38, 44)
+        d.line((x, y, x + random.randrange(2, 9), y), fill=rgb(random.choice(('#322e49', '#1d1a2c'))))
+    for x in BLANCOS:
+        d.rectangle((x - 13, 4, x + 13, 31), fill=rgb('#c9bc9a'))
+        d.rectangle((x - 13, 30, x + 13, 31), fill=rgb('#8f8468'))
+        for r, c in ((11, '#a8423f'), (8, '#e0d5b4'), (5, '#a8423f'), (2, '#f4e9c8')):
+            d.ellipse((x - r, 17 - r, x + r, 17 + r), fill=rgb(c))
+        for a, b in ((-6, 12), (4, 22), (-9, 24), (8, 9)):  # agujeros de bala
+            d.point((x + a + x % 3, b), fill=rgb('#1a1722'))
+    for x, c in ((172, '#4f8f6a'), (178, '#8a5a33'), (236, '#4f8f6a'), (243, '#5b86a8')):  # botellas
+        d.rectangle((x, 30, x + 2, 36), fill=rgb(c))
+        d.rectangle((x + 1, 27, x + 1, 30), fill=rgb(c))
+        d.line((x, 31, x, 34), fill=rgb('#d9e4d4'))
+    return im
+
+
 def velo():
     """La escena se funde con el panel por la izquierda y por abajo, con trama."""
     im = Image.new('RGBA', (320, ALTO_ESCENA))
     for y in range(ALTO_ESCENA):
         for x in range(320):
             if not (trama(x, y, min(1, x / 150)) and (y < ALTO_ESCENA - 6 or trama(x, y, (ALTO_ESCENA - y) / 7))):
-                im.putpixel((x, y), rgb(PANEL) + (255,))
+                im.putpixel((x, y), (0, 0, 0, 255))  # la aplicacion lo pinta del color del panel de cada seccion
     return im
 
 
@@ -755,6 +1002,9 @@ def escenas(studio):
         r[seccion + '-frente'] = [noche(c) for c in con_luces(frente(base, cielo), n)]
     tren, pilares = metro(Image.open(studio / 'fondos/subway.png').convert('RGB'))
     r['sprays'], r['sprays-frente'] = [noche(tren)], [noche(pilares)]
+    r['linterna'], r['linterna-luz'] = ([capa] for capa in tunel())
+    r['mira'] = [noche(tiro(), .8)]
+    r['steam'], r['steam-luz'] = [noche(cartelera(), .55)], [cartelera()]
     cielo, giros, luces = noria(franja(studio, 'dark_carnival', 18), 18)
     r['fondos'], r['fondos-noria'], r['fondos-frente'] = [noche(cielo)], [noche(c) for c in giros], [noche(c) for c in luces]
     centro = franja(studio, 'dead_center', 40).transpose(Image.Transpose.FLIP_LEFT_RIGHT)  # asi la escalera queda a la derecha, sin velo
@@ -851,12 +1101,18 @@ def main():
         guardar(tira(cuadros), f'menu/{nombre}.png')
     for nombre, cuadros in temas().items():
         guardar(tira(cuadros), f'temas/{nombre}.png')
+    for nombre, cuadros in clases().items():
+        guardar(tira(cuadros), f'clases/{nombre}.png')
+    for nombre, puntos in EDITOR.items():
+        guardar(tira([con(VACIO, *puntos)]), f'editor/{nombre}.png')
     piezas_ = objetos()
     propios = {n: con_reflejo(cuadrado(im)) for n, im in piezas_.items() if '-' not in n}
     for nombre, cuadros in propios.items():
         guardar(tira(cuadros), f'objetos/{nombre}.png')
     for nombre, archivo in (('botiquin', 'medkit'), ('municion', 'ammo_pile'), ('pastillas', 'pills'), ('molotov', 'molotov'), ('bomba', 'pipe_bomb')):
         guardar(Image.open(studio / f'objetos/items/items_{archivo}.png').convert('RGBA'), f'objetos/{nombre}.png')
+    for nombre, cuadros in emergencia().items():
+        guardar(tira(cuadros), f'objetos/{nombre}.png')
     for nombre, im in arma().items():
         guardar(im, f'objetos/{nombre}.png')
     municion = Image.open(studio / 'objetos/items/items_ammo_pile.png').convert('RGBA')

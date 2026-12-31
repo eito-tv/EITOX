@@ -69,6 +69,9 @@ public sealed class ModPackageService(ProfileStore store, InstallEngine engine, 
     /// <summary>Active when it was the last package applied and the game still has exactly those mods, or when the mods match.</summary>
     private bool IsActive(Profile profile, List<string> usableIds, IReadOnlyList<string> mountedIds)
     {
+        // The player's own flashlight goes along with every package: it does not make it another one.
+        List<string> OfThePackage(IEnumerable<string> ids) => [.. ids.Where(id => !EitoxAddons.IsCompanion(id) || usableIds.Contains(id))];
+        mountedIds = OfThePackage(mountedIds);
         if (mountedIds.Count == 0)
         {
             return false;
@@ -76,7 +79,7 @@ public sealed class ModPackageService(ProfileStore store, InstallEngine engine, 
 
         if (ReadActive() is { } active && string.Equals(active.Name, profile.Name, StringComparison.Ordinal))
         {
-            return active.ModIds.SequenceEqual(mountedIds);
+            return OfThePackage(active.ModIds).SequenceEqual(mountedIds);
         }
 
         return usableIds.Count > 0 && usableIds.ToHashSet(StringComparer.Ordinal).SetEquals(mountedIds);
@@ -84,15 +87,18 @@ public sealed class ModPackageService(ProfileStore store, InstallEngine engine, 
 
     /// <summary>
     /// What activating <paramref name="profile"/> would do, without writing anything: its mods in its order replace the ones
-    /// installed now (those go back to how they loaded before). Blocked and missing mods are reported, never forced in.
+    /// installed now (those go back to how they loaded before). Blocked and missing mods are reported, never forced in. What the
+    /// player made in EITOX and has in the game (<see cref="EitoxAddons.IsCompanion"/>) goes along, over the rest; and also when it
+    /// went out with the package before this one.
     /// </summary>
     public VersusPlan PlanActivation(Profile profile, IReadOnlyList<ModRecord> library)
     {
         ArgumentNullException.ThrowIfNull(profile);
         ArgumentNullException.ThrowIfNull(library);
-        var present = ProfileStore.Resolve(profile, library).Present;
-        var wanted = present.Select(m => m.Id).ToHashSet(StringComparer.Ordinal);
         var mounted = MountedIds();
+        var chosen = ProfileStore.Resolve(profile, library).Present;
+        IReadOnlyList<ModRecord> present = [.. library.Where(m => EitoxAddons.IsCompanion(m.Id) && (mounted.Count == 0 || mounted.Contains(m.Id)) && !chosen.Contains(m)), .. chosen];
+        var wanted = present.Select(m => m.Id).ToHashSet(StringComparer.Ordinal);
         var release = library.Where(m => mounted.Contains(m.Id) && !wanted.Contains(m.Id)).ToList();
         return engine.PlanVersus(present, [], library, [.. present.Select(m => m.Id)], null, release);
     }
@@ -138,6 +144,7 @@ public sealed class ModPackageService(ProfileStore store, InstallEngine engine, 
     {
         ArgumentNullException.ThrowIfNull(mounted);
         ArgumentNullException.ThrowIfNull(library);
+        mounted = [.. mounted.Where(m => !EitoxAddons.IsCompanion(m.Id))];
         var ids = mounted.Select(m => m.Id).ToList();
         var existing = store.List().FirstOrDefault(p => IsVersusPackage(p) && ProfileStore.Resolve(p, library).Present.Select(m => m.Id).SequenceEqual(ids));
         if (existing is not null)

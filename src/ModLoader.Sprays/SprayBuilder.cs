@@ -123,7 +123,7 @@ public static partial class SprayBuilder
             {
                 frames = [.. Enumerable.Range(0, plan.Frames).Select(i => canvasFrames[(int)((long)i * canvasFrames.Count / plan.Frames)])];
                 fps = Math.Max(1, (int)Math.Round(framesPerSecond * (double)plan.Frames / canvasFrames.Count));
-                warnings.Add($"Se usaron {frames.Count} de {canvasFrames.Count} cuadros para no pasar de 510 KB.");
+                warnings.Add($"Solo caben {frames.Count} de las {canvasFrames.Count} imágenes.");
             }
 
             var result = Build(name, frames, new SprayOptions { Size = plan.Size, Mipmaps = plan.Mipmaps, FramesPerSecond = fps, MaxFrames = frames.Count });
@@ -192,14 +192,14 @@ public static partial class SprayBuilder
         var frames = sourceFrames.Take(options.MaxFrames).Select(f => ImageOps.Fit(f, options.Size, options.Size, options.Fit)).ToList();
         if (sourceFrames.Count > options.MaxFrames)
         {
-            warnings.Add($"Se usaron solo los primeros {options.MaxFrames} cuadros.");
+            warnings.Add($"Se usaron solo las primeras {options.MaxFrames} imágenes.");
         }
 
         var format = ChooseFormat(frames);
         var vtf = VtfFile.Write(frames, format, options.Mipmaps);
         if (vtf.Length > options.WarnAboveBytes)
         {
-            warnings.Add($"El VTF ocupa {vtf.Length / 1024} KB, por encima del límite orientativo de {options.WarnAboveBytes / 1024} KB; el juego podría rechazarlo.");
+            warnings.Add("Es demasiado grande: el juego podría no mostrarlo.");
         }
 
         int? fps = frames.Count > 1 ? options.FramesPerSecond : null;

@@ -39,8 +39,8 @@
                                 <Style TargetType="Button" BasedOn="{StaticResource BaseButton}">
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding IsUsed}" Value="True">
-                                            <Setter Property="Background" Value="{StaticResource AccentSoft}"/>
-                                            <Setter Property="BorderBrush" Value="{StaticResource Accent}"/>
+                                            <Setter Property="Background" Value="{DynamicResource AccentSoft}"/>
+                                            <Setter Property="BorderBrush" Value="{DynamicResource Accent}"/>
                                             <Setter Property="AutomationProperties.ItemStatus" Value="Ya tiene tecla"/>
                                         </DataTrigger>
                                     </Style.Triggers>

@@ -22,7 +22,7 @@ public enum ToolTone
 }
 
 /// <summary>
-/// One theme of «Personalizar». Its controls edit a draft (the preview follows it at once) and nothing reaches the game until the
+/// One theme of «Autoexec». Its controls edit a draft (the preview follows it at once) and nothing reaches the game until the
 /// page saves. The easy view shows <see cref="Questions"/>; «Todas las opciones», every control. Both move the same draft.
 /// </summary>
 public abstract partial class ToolModuleViewModel : ObservableObject
@@ -341,6 +341,13 @@ public sealed partial class CrosshairToolModule : AutoexecToolModule
     public SettingField Thickness { get; }
     public SettingField Dynamic { get; }
     public ColorChoice Color { get; }
+
+    /// <summary>The one of «Mira» or of a mod that is seen instead; null while it is the game's own.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Summary))]
+    private string? _instead;
+
+    public override string Summary => Instead is null ? base.Summary : $"Ahora se ve «{Instead}», y la del juego está apagada. Para volver a esta, ve a «Mira».";
 
     /// <summary>Extra gap while the shot runs.</summary>
     [ObservableProperty]

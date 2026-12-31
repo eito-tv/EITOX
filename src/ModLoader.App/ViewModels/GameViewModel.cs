@@ -101,7 +101,7 @@ public sealed partial class GameViewModel(AppState state) : PageViewModel(state)
 
             if (backups.FirstOrDefault(b => b.IsBaseline && b.Entries.Any(e => e.OriginalPath.EndsWith("gameinfo.txt", StringComparison.OrdinalIgnoreCase))) is { } original)
             {
-                mountText += $"\nCopia del gameinfo.txt original: guardada el {original.CreatedAt:g} («Empezar de cero» la devuelve).";
+                mountText += $"\nCopia del gameinfo.txt original: guardada el {original.CreatedAt:g} («Volver al juego original» la devuelve).";
             }
         }
 
@@ -191,22 +191,6 @@ public sealed partial class GameViewModel(AppState state) : PageViewModel(state)
         await RefreshAsync();
         ResultSound = UiSound.Unload;
         Status = "✓ Listo: el juego quedó sin mods.";
-    });
-
-    [RelayCommand]
-    private Task RestoreOriginals() => RunAsync("Dejando el juego como estaba", async () =>
-    {
-        if (!Dialogs.Confirm("Empezar de cero",
-                "Left 4 Dead 2 vuelve a estar como antes de EITOX, sin mods. Tus mods no se borran.", danger: true))
-        {
-            return;
-        }
-
-        await Task.Run(() => Context.RequireGame().Engine.RestoreOriginals(userConfirmed: true));
-        await State.ReloadLibraryAsync();
-        await RefreshAsync();
-        ResultSound = UiSound.Heal;
-        Status = "✓ Left 4 Dead 2 quedó como antes de EITOX.";
     });
 
     [RelayCommand]
@@ -372,6 +356,70 @@ public sealed partial class DiagnosticsViewModel(AppState state) : PageViewModel
         };
         StateText = Issues.Count == 0 ? "No hay nada que arreglar. ¡A jugar!" : "Están aquí abajo, con lo que puedes hacer.";
         NotesText = Notes.Count == 0 ? string.Empty : $"Para que lo sepas ({Notes.Count})";
+    }
+
+    /// <summary>«Revisar y arreglar»: looks, and repairs by itself what can be undone. The rest stays below, with its button.</summary>
+    [RelayCommand]
+    private async Task AnalyzeAndRepair()
+    {
+        await Analyze();
+        if (Issues.All(i => !i.IsEasy))
+        {
+            if (_lastLook != default)
+            {
+                State.Notify(Issues.Count == 0 ? "Tu juego está bien: no hay nada que arreglar." : "Lo que encontramos te lo dejamos abajo, con lo que puedes hacer.",
+                    Issues.Count == 0 ? ToastKind.Success : ToastKind.Info);
+            }
+
+            return;
+        }
+
+        await RunAsync("Arreglando tu juego", async () =>
+        {
+            var game = Context.RequireGame();
+            await Task.Run(game.Engine.EnsureGameClosed);
+            var repaired = await Task.Run(() => game.Diagnostics.RepairEasy(() => Context.ScanLibraryAsync().GetAwaiter().GetResult()));
+            await State.ReloadLibraryAsync();
+            Show(await Task.Run(() => game.Diagnostics.Run(State.Mods)));
+            ResultSound = UiSound.Heal;
+            Status = repaired == 0 ? "No pudimos arreglarlo solos. Mira abajo qué puedes hacer."
+                : $"✓ {(repaired == 1 ? "Arreglamos 1 cosa" : $"Arreglamos {repaired} cosas")}.{(Issues.Count > 0 ? " Lo que queda está abajo." : " Tu juego está sano.")}";
+        });
+    }
+
+    [RelayCommand]
+    private Task StartOver() => RunAsync("Dejando el juego como el original", async () =>
+    {
+        var game = Context.RequireGame();
+        await Task.Run(game.Engine.EnsureGameClosed);
+        if (!Dialogs.Confirm("Volver al juego original",
+                "Left 4 Dead 2 queda como recién instalado:\n\n• Se apagan todos los mods, también los de Steam.\n• Vuelven el menú, los sonidos y los ajustes originales.\n\nNo se borra nada: tus mods, paquetes y diseños siguen en EITOX para cuando quieras volver a ponerlos.",
+                danger: true, confirmText: "Volver al original"))
+        {
+            return;
+        }
+
+        var result = await Task.Run(() => game.FreshStart.Run(() => Context.ScanLibraryAsync().GetAwaiter().GetResult()));
+        await State.ReloadLibraryAsync();
+        Show(await Task.Run(() => game.Diagnostics.Run(State.Mods)));
+        ResultSound = UiSound.Heal;
+        Status = result.Whole ? "✓ Tu juego volvió a ser el original." : $"Casi todo volvió al original. Quedó pendiente: {string.Join(", ", result.Left)}.";
+        if (Dialogs.Confirm(result.Whole ? "Listo, tu juego es el original" : "Falta una parte",
+                (result.Whole ? "¿Quieres que Steam revise también los archivos del juego?" : "Steam puede terminar el trabajo.") + " Si alguno está roto, lo vuelve a bajar. Tarda unos minutos.",
+                confirmText: "Que lo revise Steam"))
+        {
+            Guard(ExternalApps.VerifyGame);
+        }
+    });
+
+    [RelayCommand]
+    private void Verify()
+    {
+        if (Dialogs.Confirm("Que lo revise Steam",
+                "Steam mira los archivos de Left 4 Dead 2 y vuelve a bajar los que estén rotos. Tarda unos minutos.\n\nSi pusiste un fondo en el menú, puede que vuelva el original: EITOX te ofrecerá ponerlo otra vez.", confirmText: "Revisar"))
+        {
+            Guard(ExternalApps.VerifyGame);
+        }
     }
 
     [RelayCommand]

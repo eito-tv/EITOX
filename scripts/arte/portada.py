@@ -1,6 +1,6 @@
 """Dibujos y capturas de la portada del repositorio (README.md).
 
-uso: python scripts/arte/portada.py <capturas> <capturas de Personalizar> <capturas de los fondos> [Assets/Pixel]
+uso: python scripts/arte/portada.py <capturas> <capturas de Autoexec> <capturas de los fondos> [Assets/Pixel]
 
 Las capturas salen de `EITOX.exe --screenshots` con datos de prueba (ver docs/screenshots/LEEME.md). La tercera carpeta
 lleva un PNG de Inicio por fondo, con el nombre del fondo. Escribe en docs/screenshots/ y docs/portada/.
@@ -16,12 +16,13 @@ ADORNOS = RAIZ / 'docs' / 'portada'
 PIXEL = RAIZ / 'src' / 'ModLoader.App' / 'Assets' / 'Pixel'
 
 PANTALLAS = {
-    'mis-mods': 'library-selected', 'paquetes': 'package-editor', 'sprays': '4-SprayCreator', 'menu-del-juego': 'menu-musica',
-    'reparar': '7-Repair', 'volver-atras': 'repair-1', 'ajustes': 'settings-Pantalla',
+    'mis-mods': 'library-detail', 'paquetes': '3-Packages', 'sprays': '4-SprayCreator', 'linterna': 'linterna-imagen',
+    'mira': 'mira-formas', 'menu-del-juego': 'menu-musica', 'steam': 'steam-Cover-1', 'reparar': '10-Repair',
+    'volver-atras': 'repair-1', 'ajustes': 'settings-Pantalla',
 }
-PERSONALIZAR = {'contornos': 'tools-glows-Easy', 'mira': 'tools-crosshair-Easy', 'frases': 'tools-binds-Easy'}
+AUTOEXEC = {'contornos': 'tools-glows-Easy', 'frases': 'tools-binds-Easy'}
 FONDOS = ['no_mercy', 'the_parish', 'dark_carnival', 'dead_center', 'swamp_fever', 'blood_harvest', 'hard_rain', 'last_stand', 'el_metro', 'dead_air']
-ICONOS = ['inicio', 'mods', 'paquetes', 'sprays', 'fondos', 'personalizar', 'reparar', 'ajustes', 'estrella']
+ICONOS = ['inicio', 'mods', 'paquetes', 'sprays', 'linterna', 'mira', 'fondos', 'steam', 'personalizar', 'reparar', 'ajustes', 'estrella']
 
 
 def ligera(im):
@@ -44,14 +45,14 @@ def animacion(destino, cuadros, tiempos, ancho=None):
     cuadros[0].save(destino, save_all=True, append_images=cuadros[1:], duration=tiempos, loop=0, optimize=True)
 
 
-def main(app, personalizar, fondos, pixel=PIXEL):
+def main(app, autoexec, fondos, pixel=PIXEL):
     FOTOS.mkdir(parents=True, exist_ok=True)
     ADORNOS.mkdir(parents=True, exist_ok=True)
     abre = lambda p: Image.open(p).convert('RGB')
     for destino, origen in PANTALLAS.items():
         ligera(abre(app / f'{origen}.png')).save(FOTOS / f'{destino}.png', optimize=True)
-    for destino, origen in PERSONALIZAR.items():
-        ligera(abre(personalizar / f'{origen}.png')).save(FOTOS / f'{destino}.png', optimize=True)
+    for destino, origen in AUTOEXEC.items():
+        ligera(abre(autoexec / f'{origen}.png')).save(FOTOS / f'{destino}.png', optimize=True)
     lugares = [abre(fondos / f'{n}.png') for n in FONDOS]
     puerta = [abre(app / f'door-{n}.png') for n in ('cerrada', 'verde', 'abriendo', 'abierta')]
     animacion(ADORNOS / 'entrada.gif', puerta + lugares[:1], [1800, 700, 250, 700, 3500])

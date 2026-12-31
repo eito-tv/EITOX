@@ -25,6 +25,10 @@ public sealed class MosaicImage : FrameworkElement
     public static readonly DependencyProperty FillsProperty = DependencyProperty.Register(nameof(Fills), typeof(bool), typeof(MosaicImage),
         new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsRender));
 
+    /// <summary>As wide as its place and as tall as its own shape asks for, up to its MaxHeight: seen whole.</summary>
+    public static readonly DependencyProperty KeepsShapeProperty = DependencyProperty.Register(nameof(KeepsShape), typeof(bool), typeof(MosaicImage),
+        new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsMeasure));
+
     /// <summary>0 hidden, 1 sharp; in between, the size of the blocks.</summary>
     private static readonly DependencyProperty DetailProperty = DependencyProperty.Register("Detail", typeof(double), typeof(MosaicImage),
         new PropertyMetadata(1d, (d, e) => ((MosaicImage)d).Step((double)e.NewValue)));
@@ -34,6 +38,7 @@ public sealed class MosaicImage : FrameworkElement
 
     private int _step = Blocks.Length;
     private double _wait;
+    private double _shape = 9 / 16d;
 
     public MosaicImage() => RenderOptions.SetBitmapScalingMode(this, BitmapScalingMode.HighQuality);
 
@@ -53,6 +58,12 @@ public sealed class MosaicImage : FrameworkElement
     {
         get => (bool)GetValue(FillsProperty);
         set => SetValue(FillsProperty, value);
+    }
+
+    public bool KeepsShape
+    {
+        get => (bool)GetValue(KeepsShapeProperty);
+        set => SetValue(KeepsShapeProperty, value);
     }
 
     /// <summary>A picture of the disk (the preview of a mod) instead of a <see cref="Source"/>.</summary>
@@ -78,6 +89,7 @@ public sealed class MosaicImage : FrameworkElement
     private async void Read()
     {
         var file = File;
+        InvalidateMeasure();
         if (string.IsNullOrEmpty(file))
         {
             Source = null;
@@ -96,6 +108,18 @@ public sealed class MosaicImage : FrameworkElement
                 Source = picture;
             }
         }
+    }
+
+    protected override Size MeasureOverride(Size availableSize)
+    {
+        if (!KeepsShape || string.IsNullOrEmpty(File) || !double.IsFinite(availableSize.Width))
+        {
+            return base.MeasureOverride(availableSize);
+        }
+
+        // While the next one is read, the place of the last one: what is under it does not jump up and down.
+        _shape = Source is { Width: > 0, Height: > 0 } picture ? picture.Height / picture.Width : _shape;
+        return new Size(availableSize.Width, Math.Min(availableSize.Width * _shape, availableSize.Height));
     }
 
     protected override void OnRender(DrawingContext drawingContext)

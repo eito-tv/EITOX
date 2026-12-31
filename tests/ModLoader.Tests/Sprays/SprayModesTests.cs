@@ -92,6 +92,15 @@ public class SprayModesTests
     }
 
     [Fact]
+    public void TheListReadsOnlyTheFirstPictureOfAnAnimatedOne()
+    {
+        var spray = SprayBuilder.BuildForGame("animado", [RgbaImage.Solid(128, 128, 255, 0, 0), RgbaImage.Solid(128, 128, 0, 255, 0), RgbaImage.Solid(128, 128, 0, 0, 255)], SprayBuilder.AnimationFps);
+
+        Assert.True(spray.Info.Frames > 1);
+        Assert.Equal(VtfFile.ReadFrames(spray.Vtf)[0].Pixels, VtfFile.ReadFirst(spray.Vtf).Pixels);
+    }
+
+    [Fact]
     public void LenticularWritesEachDistanceAsItsMipmap()
     {
         var near = RgbaImage.Solid(512, 512, 255, 0, 0);

@@ -11,14 +11,17 @@ namespace ModLoader.App.Infrastructure;
 /// </summary>
 public sealed class CardGrid : VirtualizingPanel, IScrollInfo
 {
-    private const double MinCard = 230, Line = 48, FirstGuess = 260;
+    private const double Line = 48, FirstGuess = 260;
+
+    /// <summary>The narrowest a card can be; what is left over is shared out.</summary>
+    public double MinCard { get; set; } = 230;
 
     private int _columns = 1;
-    private double _card = MinCard, _row = FirstGuess, _offset;
+    private double _card = 230, _row = FirstGuess, _offset;
     private Size _extent, _viewport;
 
     /// <summary>Cards side by side in a space this wide.</summary>
-    internal static int Columns(double width) => Math.Max(1, (int)(width / MinCard));
+    internal static int Columns(double width, double minCard = 230) => Math.Max(1, (int)(width / minCard));
 
     protected override Size MeasureOverride(Size availableSize)
     {
@@ -26,7 +29,7 @@ public sealed class CardGrid : VirtualizingPanel, IScrollInfo
         var count = ItemsControl.GetItemsOwner(this)?.Items.Count ?? 0;
         var width = double.IsInfinity(availableSize.Width) ? MinCard : availableSize.Width;
         var height = double.IsInfinity(availableSize.Height) ? _row * 3 : availableSize.Height;
-        _columns = Columns(width);
+        _columns = Columns(width, MinCard);
         _card = Math.Floor(width / _columns);
 
         // The cards say how tall a row is; if it was not what was thought, once more with the right one.

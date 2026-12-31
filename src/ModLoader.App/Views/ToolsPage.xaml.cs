@@ -1,17 +1,25 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using ModLoader.App.Infrastructure;
 using ModLoader.App.ViewModels;
 
 namespace ModLoader.App.Views;
 
-/// <summary>«Personalizar» (<see cref="ToolsViewModel"/>): the themes, the preview, the options, the autoexec and the bar that saves.</summary>
+/// <summary>«Autoexec» (<see cref="ToolsViewModel"/>): the themes, the preview, the options, the autoexec and the bar that saves.</summary>
 public partial class ToolsPage : UserControl
 {
     public ToolsPage() => InitializeComponent();
 
     /// <summary>Another theme starts from its top.</summary>
-    private void OnThemeChanged(object sender, SelectionChangedEventArgs e) => Options.ScrollToTop();
+    private void OnThemeChanged(object sender, SelectionChangedEventArgs e)
+    {
+        Options.ScrollToTop();
+        if (IsLoaded)
+        {
+            Motion.Enter(Options);
+        }
+    }
 
     // ---------- a cfg dropped on the page ----------
 

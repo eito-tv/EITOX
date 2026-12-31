@@ -36,19 +36,19 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="RadioButton">
-                        <Border x:Name="Bd" Height="36" Background="{StaticResource Surface2}" BorderBrush="{StaticResource Border}" BorderThickness="2" inf:Pixel.Cut="2">
+                        <Border x:Name="Bd" Height="36" Background="{DynamicResource Surface2}" BorderBrush="{DynamicResource Border}" BorderThickness="2" inf:Pixel.Cut="2">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource Surface3}"/>
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Surface3}"/>
                             </Trigger>
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource Surface3}"/>
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Accent}"/>
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Surface3}"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Accent}"/>
                             </Trigger>
                             <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Accent}"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Accent}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -69,18 +69,18 @@
                     <ControlTemplate TargetType="RadioButton">
                         <Grid Background="Transparent">
                             <inf:RainbowEdge x:Name="Edge" inf:Pixel.Cut="2"/>
-                            <Border x:Name="Bd" Margin="4" Background="{StaticResource Surface2}">
+                            <Border x:Name="Bd" Margin="4" Background="{DynamicResource Surface2}">
                                 <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}"/>
                             </Border>
                         </Grid>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource Surface3}"/>
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Surface3}"/>
                                 <Setter TargetName="Edge" Property="Running" Value="True"/>
                             </Trigger>
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource Surface3}"/>
-                                <Setter Property="Foreground" Value="{StaticResource Accent}"/>
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Surface3}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource Accent}"/>
                             </Trigger>
                             <Trigger Property="IsKeyboardFocused" Value="True">
                                 <Setter TargetName="Edge" Property="Running" Value="True"/>
@@ -105,18 +105,18 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ToggleButton">
-                        <Border x:Name="Bd" Height="36" Background="{StaticResource Surface2}" BorderBrush="{StaticResource Border}" BorderThickness="2" inf:Pixel.Cut="2">
+                        <Border x:Name="Bd" Height="36" Background="{DynamicResource Surface2}" BorderBrush="{DynamicResource Border}" BorderThickness="2" inf:Pixel.Cut="2">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}"/>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource Surface3}"/>
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Surface3}"/>
                             </Trigger>
                             <Trigger Property="IsChecked" Value="True">
                                 <Setter Property="Foreground" Value="{StaticResource Text}"/>
                             </Trigger>
                             <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Accent}"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Accent}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -134,7 +134,7 @@
         <Rectangle Grid.ColumnSpan="2" Fill="{StaticResource Bricks}" RenderOptions.BitmapScalingMode="NearestNeighbor" IsHitTestVisible="False"/>
 
         <!-- ===== Sidebar: a wall of the place that is behind Inicio ===== -->
-        <Border Background="{StaticResource Surface}">
+        <Border Background="{DynamicResource Surface}">
             <Border.Style>
                 <Style TargetType="Border">
                     <Setter Property="Width" Value="244"/>
@@ -306,7 +306,7 @@
                                        Visibility="{Binding DataContext.IsRailNarrow, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource Vis}, ConverterParameter=invert}"/>
                         </StackPanel>
                     </RadioButton>
-                    <Border Background="{StaticResource Surface2}" BorderBrush="{StaticResource Border}" BorderThickness="2" inf:Pixel.Cut="2" Padding="10"
+                    <Border Background="{DynamicResource Surface2}" BorderBrush="{DynamicResource Border}" BorderThickness="2" inf:Pixel.Cut="2" Padding="10"
                             ToolTip="{Binding State.GameSourceText}" Style="{StaticResource WideOnly}">
                         <StackPanel>
                             <DockPanel>
@@ -324,23 +324,34 @@
                                                Visibility="{Binding State.PackageSummary, Converter={StaticResource Vis}}"/>
                                 </StackPanel>
                             </DockPanel>
-                            <Button Style="{StaticResource Cta}" Command="{Binding State.LaunchGameCommand}" Margin="0,10,0,0" Padding="8,4" HorizontalContentAlignment="Center"
+                            <Button Style="{StaticResource Cta}" inf:Sfx.Click="Play" Command="{Binding State.LaunchGameCommand}" Margin="0,10,0,0" Padding="8,4" HorizontalContentAlignment="Center"
                                     AutomationProperties.Name="Jugar Left 4 Dead 2" ToolTip="{Binding State.LaunchHint}" ToolTipService.ShowOnDisabled="True">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="&#xE768;" Style="{StaticResource Icon}" Margin="0,0,10,0"/>
                                     <TextBlock Text="Jugar" Style="{StaticResource Title}" Foreground="{StaticResource ActionText}"/>
                                 </StackPanel>
                             </Button>
-                            <Border Background="Transparent" Margin="0,10,0,0" ToolTip="{Binding State.SkipIntroHint}">
+                            <StackPanel Margin="0,10,0,0" ToolTip="{Binding State.SkipIntroHint}">
                                 <ToggleButton Style="{StaticResource ToggleSwitch}" IsChecked="{Binding State.SkipIntro}"
-                                              IsEnabled="{Binding State.CanSkipIntro}" AutomationProperties.Name="Saltar la intro del juego">
-                                    <TextBlock Text="Saltar la intro"/>
+                                              IsEnabled="{Binding State.CanSkipIntro}" AutomationProperties.Name="Saltar la intro del juego" AutomationProperties.HelpText="{Binding State.SkipIntroHint}">
+                                    <TextBlock Text="Saltar la intro" FontWeight="SemiBold"/>
                                 </ToggleButton>
-                            </Border>
+                                <ContentControl Content="{Binding State}" ContentTemplate="{StaticResource SkipIntroNote}" Focusable="False" Margin="0,4,0,0">
+                                    <ContentControl.Style>
+                                        <Style TargetType="ContentControl">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding State.IsRailShort}" Value="True">
+                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </ContentControl.Style>
+                                </ContentControl>
+                            </StackPanel>
                         </StackPanel>
                     </Border>
                     <Grid Style="{StaticResource NarrowOnly}" HorizontalAlignment="Center">
-                        <Button Style="{StaticResource Cta}" Command="{Binding State.LaunchGameCommand}" Width="48" Height="44" Padding="0" Margin="0" HorizontalContentAlignment="Center"
+                        <Button Style="{StaticResource Cta}" inf:Sfx.Click="Play" Command="{Binding State.LaunchGameCommand}" Width="48" Height="44" Padding="0" Margin="0" HorizontalContentAlignment="Center"
                                 AutomationProperties.Name="Jugar Left 4 Dead 2" ToolTip="{Binding State.LaunchHint}" ToolTipService.ShowOnDisabled="True">
                             <TextBlock Text="&#xE768;" Style="{StaticResource Icon}"/>
                         </Button>
@@ -351,6 +362,16 @@
 
                 <ScrollViewer DockPanel.Dock="Top" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
                     <ItemsControl ItemsSource="{Binding NavPages}" Focusable="False">
+                        <!-- In a low window the bar goes over the margin of the sections: their names are not cut. -->
+                        <ItemsControl.Style>
+                            <Style TargetType="ItemsControl">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding ComputedVerticalScrollBarVisibility, RelativeSource={RelativeSource AncestorType=ScrollViewer}}" Value="Visible">
+                                        <Setter Property="Margin" Value="0,0,-8,0"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </ItemsControl.Style>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
                                 <RadioButton Style="{StaticResource NavItem}" GroupName="nav"
@@ -389,25 +410,30 @@
 
         <!-- ===== Page ===== -->
         <Grid Grid.Column="1" ClipToBounds="True">
-            <!-- Each page appears in blocks (PageHost_TargetUpdated), unless Ajustes asks for fewer animations. -->
-            <ContentControl x:Name="PageHost" Content="{Binding Current, NotifyOnTargetUpdated=True}" Focusable="False" IsEnabled="{Binding State.IsIdle}"
+            <!-- The place of the section, alive and in the shade: what is over it is read first. «Inicio» and «Eito» bring their own. -->
+            <Grid IsHitTestVisible="False" Visibility="{Binding Current.Look.Scene, Converter={StaticResource Vis}}">
+                <scenes:SceneView Scene="{Binding Current.Look.Scene}" Pace="8"/>
+                <Rectangle Fill="{StaticResource PlaceShade}"/>
+            </Grid>
+            <!-- Each page comes in softly (PageHost_TargetUpdated), unless Ajustes asks for fewer animations. -->
+            <ContentControl x:Name="PageHost" inf:SectionLook.Of="{Binding Current.Look}" Content="{Binding Current, NotifyOnTargetUpdated=True}" Focusable="False" IsEnabled="{Binding State.IsIdle}"
                             Binding.TargetUpdated="PageHost_TargetUpdated"/>
 
             <!-- Working. With a known end (a package, a background) the shelf fills up and the blocks count; without it, one line. -->
-            <Border VerticalAlignment="Center" HorizontalAlignment="Center" Padding="24,20" Background="{StaticResource Surface}" BorderBrush="{StaticResource ControlBorder}" BorderThickness="4" inf:Pixel.Cut="4"
+            <Border VerticalAlignment="Center" HorizontalAlignment="Center" Padding="24,20" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource ControlBorder}" BorderThickness="4" inf:Pixel.Cut="4"
                     Visibility="{Binding Current.Active.HasProgress, Converter={StaticResource BoolVis}}">
                 <StackPanel>
                     <inf:SupplyShelf Percent="{Binding Current.Active.ProgressPercent, Mode=OneWay}" HorizontalAlignment="Center"/>
                     <ProgressBar Style="{StaticResource Thin}" Height="16" Margin="0,18,0,0" Maximum="100" Foreground="{StaticResource Ok}" Value="{Binding Current.Active.ProgressPercent, Mode=OneWay}"/>
                     <TextBlock Text="{Binding Current.Active.Status}" Margin="0,12,0,0" HorizontalAlignment="Center" MaxWidth="640" TextWrapping="Wrap" TextAlignment="Center"/>
-                    <!-- Only the sprays page has it: the AI model download (E-13). -->
+                    <!-- Only the pages with «Quitar fondo» have it: the AI model download (E-13). -->
                     <Button Margin="0,12,0,0" HorizontalAlignment="Center" Content="Cancelar" Command="{Binding Current.CancelModelDownloadCommand, FallbackValue={x:Null}}"
                             Visibility="{Binding Current.IsDownloadingModel, Converter={StaticResource BoolVis}, FallbackValue=Collapsed}"
                             AutomationProperties.Name="Cancelar la descarga del modelo"/>
                 </StackPanel>
             </Border>
             <Border VerticalAlignment="Top" HorizontalAlignment="Center" Margin="0,14,0,0" Padding="14,10"
-                    Background="{StaticResource Surface3}" BorderBrush="{StaticResource ControlBorder}" BorderThickness="2" inf:Pixel.Cut="2">
+                    Background="{DynamicResource Surface3}" BorderBrush="{DynamicResource ControlBorder}" BorderThickness="2" inf:Pixel.Cut="2">
                 <Border.Style>
                     <Style TargetType="Border">
                         <Setter Property="Visibility" Value="Collapsed"/>
@@ -464,7 +490,7 @@
                     <TextBlock x:Name="DoorStatus" Text="Revisando tus mods…" Style="{StaticResource Subtitle}" HorizontalAlignment="Center" Margin="0,4,0,10"/>
                     <ProgressBar x:Name="DoorBar" Style="{StaticResource Thin}" IsIndeterminate="True" Height="16" Width="360" Foreground="{StaticResource Ok}"/>
                     <!-- Once, when Windows has its animations off (AppSettings.ShouldAskMotion): the door waits for the answer. -->
-                    <Border x:Name="MotionQuestion" Visibility="Collapsed" Margin="0,8,0,0" Padding="24,18" Background="{StaticResource Surface}" BorderBrush="{StaticResource ControlBorder}" BorderThickness="2" inf:Pixel.Cut="2">
+                    <Border x:Name="MotionQuestion" Visibility="Collapsed" Margin="0,8,0,0" Padding="24,18" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource ControlBorder}" BorderThickness="2" inf:Pixel.Cut="2">
                         <StackPanel>
                             <TextBlock x:Name="MotionTitle" Text="¿Quieres ver las animaciones?" Style="{StaticResource Title}" HorizontalAlignment="Center"/>
                             <TextBlock x:Name="MotionText" Text="Tu Windows las tiene apagadas. Puedes cambiarlo luego en Ajustes." Foreground="{StaticResource TextDim}" Margin="0,8,0,14" HorizontalAlignment="Center"/>

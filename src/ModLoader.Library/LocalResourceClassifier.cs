@@ -7,7 +7,6 @@ public enum LocalResourceKind
 {
     LoadingScreen,
     LoadingBar,
-    MenuBackground,
     MenuMusic,
     MenuSound,
 }
@@ -19,7 +18,7 @@ public enum LocalResourceKind
 public sealed record LocalResourceAssessment(bool Eligible, IReadOnlyList<LocalResourceKind> Kinds, string? Blocker)
 {
     /// <summary>Format of the cached analysis; bump when the rules change so caches are recomputed.</summary>
-    public const int RulesVersion = 1;
+    public const int RulesVersion = 2;
 
     public int Rules { get; init; } = RulesVersion;
 
@@ -28,8 +27,9 @@ public sealed record LocalResourceAssessment(bool Eligible, IReadOnlyList<LocalR
 
 /// <summary>
 /// Recognises menu and loading resources by their exact path, using only names the game itself loads: engine.dll asks for
-/// <c>music/l4d2/l4d2_c%d_pc.mp3</c>, <c>console/background%02d</c> and <c>console/startup_loading</c>; GameUI.dll for
-/// <c>loadingbar</c>, <c>UI/menu_*.wav</c> and <c>UI/buttonclick.wav</c>; the stock paks ship <c>vgui/loadingscreen_*</c>.
+/// <c>music/l4d2/l4d2_c%d_pc.mp3</c>; GameUI.dll for <c>loadingbar</c>, <c>UI/menu_*.wav</c> and <c>UI/buttonclick.wav</c>; the
+/// stock paks ship <c>vgui/loadingscreen_*</c>. The picture of when the game opens (<c>materials/console</c>) is not one of them:
+/// the game shows it before it loads the loose mods, so it only works inside the package (H31).
 /// A mod qualifies only when every file is one of these (addon metadata aside). Anything else, even a single model or
 /// HUD file, keeps it out: the evidence would not cover it.
 /// </summary>
@@ -76,7 +76,6 @@ public static partial class LocalResourceClassifier
         var p = path.Replace('\\', '/').ToLowerInvariant();
         return LoadingScreen().IsMatch(p) ? LocalResourceKind.LoadingScreen
             : LoadingBar().IsMatch(p) ? LocalResourceKind.LoadingBar
-            : MenuBackground().IsMatch(p) ? LocalResourceKind.MenuBackground
             : MenuMusic().IsMatch(p) ? LocalResourceKind.MenuMusic
             : MenuSound().IsMatch(p) ? LocalResourceKind.MenuSound
             : null;
@@ -86,7 +85,6 @@ public static partial class LocalResourceClassifier
     {
         LocalResourceKind.LoadingScreen => "pantallas de carga",
         LocalResourceKind.LoadingBar => "barra de carga",
-        LocalResourceKind.MenuBackground => "fondo del menú",
         LocalResourceKind.MenuMusic => "música del menú",
         _ => "sonidos del menú",
     };
@@ -99,9 +97,6 @@ public static partial class LocalResourceClassifier
 
     [GeneratedRegex(@"^materials/vgui/loadingbar[a-z0-9_]*\.(vtf|vmt)$")]
     private static partial Regex LoadingBar();
-
-    [GeneratedRegex(@"^materials/console/(background\d{2}(_widescreen)?|background_menu(_widescreen)?|startup_loading)\.(vtf|vmt)$")]
-    private static partial Regex MenuBackground();
 
     [GeneratedRegex(@"^sound/music/l4d2/l4d2_c\d+_pc\.mp3$")]
     private static partial Regex MenuMusic();

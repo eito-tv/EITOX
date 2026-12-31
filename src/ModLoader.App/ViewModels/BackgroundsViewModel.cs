@@ -21,7 +21,7 @@ namespace ModLoader.App.ViewModels;
 public sealed partial class BackgroundsViewModel : PageViewModel
 {
     public const string MediaFilter =
-        "Imágenes, videos y Bink|*.png;*.jpg;*.jpeg;*.bmp;*.mp4;*.m4v;*.mov;*.wmv;*.avi;*.bik|Imágenes|*.png;*.jpg;*.jpeg;*.bmp|Videos|*.mp4;*.m4v;*.mov;*.wmv;*.avi|Video Bink ya convertido|*.bik";
+        "Imágenes y videos|*.png;*.jpg;*.jpeg;*.bmp;*.mp4;*.m4v;*.mov;*.wmv;*.avi;*.bik|Imágenes|*.png;*.jpg;*.jpeg;*.bmp|Videos|*.mp4;*.m4v;*.mov;*.wmv;*.avi";
 
     private CancellationTokenSource? _applying;
     private bool _restored;
@@ -32,25 +32,46 @@ public sealed partial class BackgroundsViewModel : PageViewModel
         Slots = [.. Enumerable.Range(0, MenuBackgroundService.FileCount).Select(i => new BackgroundSlotViewModel { Index = i })];
         _slot = Slots[0];
         _section = Sections[0];
+        ShowMark();
+        State.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(AppState.ShowMark))
+            {
+                ShowMark();
+            }
+        };
     }
+
+    /// <summary>The logo of the corner, on every background the player puts.</summary>
+    private void ShowMark()
+    {
+        foreach (var slot in Slots)
+        {
+            slot.Mark = State.Mark;
+        }
+    }
+
+    [RelayCommand]
+    private void TakeMarkOff() => State.ShowMark = false;
 
     public override string Title => "Menú del juego";
     public override string Sprite => "menu/fondos";
     public override string Glyph => ""; // TV monitor (Segoe Fluent / MDL2)
+    public override SectionLook Look => SectionLooks.Menu;
 
     private const string BackgroundId = "fondo", OpeningId = "abrir", IconsId = "iconos", SongId = "musica", SoundsId = "sonidos";
 
     public IReadOnlyList<MenuSection> Sections { get; } =
     [
-        new(BackgroundId, "Fondo", "Lo que se ve detrás del menú", "menu/fondos"),
-        new(OpeningId, "Al abrir", "La imagen mientras carga el juego", "menu/abrir"),
-        new(IconsId, "Íconos", "Los cuadros de cada modo", "menu/iconos"),
-        new(SongId, "Música", "La canción del menú", "menu/musica"),
-        new(SoundsId, "Sonidos", "Lo que suena al moverte y elegir", "temas/sonido"),
+        new(BackgroundId, "Fondo", "Lo que se ve detrás del menú", "menu/fondos", SectionLooks.Menu),
+        new(OpeningId, "Al abrir", "La imagen mientras carga el juego", "menu/abrir", SectionLooks.MenuOpening),
+        new(IconsId, "Íconos", "Los cuadros de cada modo", "menu/iconos", SectionLooks.MenuIcons),
+        new(SongId, "Música", "La canción del menú", "menu/musica", SectionLooks.MenuSong),
+        new(SoundsId, "Sonidos", "Lo que suena al moverte y elegir", "temas/sonido", SectionLooks.MenuSounds),
     ];
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsBackgroundTab), nameof(IsOpeningTab), nameof(IsIconsTab), nameof(IsSongTab), nameof(IsSoundsTab))]
+    [NotifyPropertyChangedFor(nameof(IsBackgroundTab), nameof(IsOpeningTab), nameof(IsIconsTab), nameof(IsSongTab), nameof(IsSoundsTab), nameof(HeadTitle), nameof(HeadText), nameof(HeadWarns))]
     private MenuSection _section;
 
     public bool IsBackgroundTab => Section.Id == BackgroundId;
@@ -58,6 +79,27 @@ public sealed partial class BackgroundsViewModel : PageViewModel
     public bool IsIconsTab => Section.Id == IconsId;
     public bool IsSongTab => Section.Id == SongId;
     public bool IsSoundsTab => Section.Id == SoundsId;
+
+    /// <summary>What is said on top of the section: how it is now, or what it is for.</summary>
+    public string HeadTitle => Section.Id switch
+    {
+        BackgroundId => StateTitle,
+        OpeningId => "Lo que ves mientras abre el juego",
+        IconsId => "Los cuadros para elegir partida",
+        SongId => "La canción del menú",
+        _ => "Lo que suena en el menú",
+    };
+
+    public string HeadText => Section.Id switch
+    {
+        BackgroundId => StateText,
+        OpeningId => "Sale justo antes del menú. Pon la imagen que quieras: EITOX la acomoda.",
+        IconsId => IconsStateText,
+        SongId => "Suena cada vez que estás en el menú, en lugar de las del juego.",
+        _ => "Elige un sonido corto para cada momento. EITOX lo deja al volumen correcto.",
+    };
+
+    public bool HeadWarns => IsBackgroundTab && StateTone is Tone.Warn or Tone.Bad;
 
     partial void OnSectionChanged(MenuSection value) => _listening?.Stop();
 
@@ -69,6 +111,7 @@ public sealed partial class BackgroundsViewModel : PageViewModel
     public ObservableCollection<MenuIconItemViewModel> Icons { get; } = [];
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HeadText))]
     private string _iconsStateText = string.Empty;
 
     [ObservableProperty]
@@ -85,7 +128,7 @@ public sealed partial class BackgroundsViewModel : PageViewModel
 
         var (states, active) = await Task.Run(() => (service.GetIcons(), service.IsAddonActive()));
         Icons.Clear();
-        foreach (var s in states)
+        foreach (var s in states.Where(s => s.Original is not null || s.Replacement is not null))
         {
             Icons.Add(new MenuIconItemViewModel(s));
         }
@@ -175,12 +218,15 @@ public sealed partial class BackgroundsViewModel : PageViewModel
     private bool _showMenuOverlay = true;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HeadTitle))]
     private string _stateTitle = string.Empty;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HeadText))]
     private string _stateText = string.Empty;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HeadWarns))]
     private Tone _stateTone = Tone.Info;
 
     [ObservableProperty]
@@ -192,13 +238,18 @@ public sealed partial class BackgroundsViewModel : PageViewModel
     private bool _canReapply;
 
     [ObservableProperty]
-    private string _details = string.Empty;
-
-    [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(CancelApplyCommand))]
     private bool _isApplying;
 
-    public int ChosenCount => Slots.Count(s => s.HasSource);
+    /// <summary>One that was in the menu has been taken away here, and the game does not know yet.</summary>
+    private bool _isOneOut;
+
+    private int ChosenCount => Slots.Count(s => !s.IsEmpty);
+
+    /// <summary>There is something to put: a new one, or one less.</summary>
+    public bool HasChosen => Slots.Any(s => s.HasSource) || (_isOneOut && ChosenCount > 0);
+
+    public string ChosenText => ChosenCount == 1 ? "Saldrá siempre el tuyo. Cierra el juego antes de ponerlo." : $"Saldrán tus {ChosenCount} fondos, uno distinto cada vez. Cierra el juego antes de ponerlos.";
 
     public static bool IsSupported(string path) => BackgroundSlotViewModel.IsSupported(path);
 
@@ -259,11 +310,25 @@ public sealed partial class BackgroundsViewModel : PageViewModel
     }
 
     [RelayCommand]
-    private void ClearSlot(BackgroundSlotViewModel? slot)
+    private async Task ClearSlot(BackgroundSlotViewModel? slot)
     {
-        (slot ?? Slot).Clear();
-        NotifyChosen();
+        slot ??= Slot;
+        // Over the one that is in the menu there may be another, still not put: that one goes first.
+        var isAnother = slot.HasSource && slot.InMenu is { } old && old.SourceName != Path.GetFileName(slot.SourcePath);
+        slot.Clear();
         SaveEditor();
+        if (slot.InMenu is not null && !isAnother)
+        {
+            (slot.InMenu, slot.InMenuPicture, _isOneOut) = (null, null, true);
+            if (ChosenCount == 0)
+            {
+                // It was the only one: without it the game's own come back. If the player says no, it stays.
+                await RestoreCommand.ExecuteAsync(null);
+                await RefreshAsync(offerReapply: false);
+            }
+        }
+
+        NotifyChosen();
     }
 
     [RelayCommand]
@@ -299,7 +364,8 @@ public sealed partial class BackgroundsViewModel : PageViewModel
 
     private void NotifyChosen()
     {
-        OnPropertyChanged(nameof(ChosenCount));
+        OnPropertyChanged(nameof(HasChosen));
+        OnPropertyChanged(nameof(ChosenText));
         ApplyCommand.NotifyCanExecuteChanged();
     }
 
@@ -349,7 +415,7 @@ public sealed partial class BackgroundsViewModel : PageViewModel
             {
                 Quality = Quality.Quality,
                 Crossfade = Crossfade,
-                Slots = [.. Slots.Select(s => s.SourcePath is { } path ? new SavedBackground(path, s.Edits, s.IsVideo ? s.TrimStart : null, s.IsVideo ? s.TrimEnd : null) : null)],
+                Slots = [.. Slots.Select(s => s.Saved)],
             });
         }
         catch (IOException ex)
@@ -358,13 +424,13 @@ public sealed partial class BackgroundsViewModel : PageViewModel
         }
     }
 
-    private bool CanApply() => Slots.Any(s => s.HasSource) && !IsBusy;
+    private bool CanApply() => HasChosen && !IsBusy;
 
     [RelayCommand(CanExecute = nameof(CanApply))]
     private Task Apply() => RunAsync("Poniendo tus fondos", async () =>
     {
         var services = Context.RequireGame();
-        var chosen = Slots.Where(s => s.HasSource).ToList();
+        var chosen = Slots.Where(s => !s.IsEmpty).ToList();
         if (chosen.Count == 0)
         {
             return;
@@ -378,7 +444,7 @@ public sealed partial class BackgroundsViewModel : PageViewModel
 
         SaveEditor();
         string? rad = null;
-        if (chosen.Any(s => !s.IsBink) && (rad = await EnsureRadAsync()) is null)
+        if (chosen.Any(s => s.HasSource && !s.IsBink) && (rad = await EnsureRadAsync()) is null)
         {
             return;
         }
@@ -396,9 +462,15 @@ public sealed partial class BackgroundsViewModel : PageViewModel
                 var slot = chosen[k];
                 var where = chosen.Count > 1 ? $"{slot.Label} ({k + 1} de {chosen.Count})" : slot.Label;
                 Progress = null;
+                if (slot.IsKept)
+                {
+                    sources.Add(slot.InMenu! with { Place = slot.Index });
+                    continue;
+                }
+
                 if (slot.IsBink)
                 {
-                    sources.Add(new MenuBackgroundSource(slot.SourcePath!, Path.GetFileName(slot.SourcePath!)));
+                    sources.Add(new MenuBackgroundSource(slot.SourcePath!, Path.GetFileName(slot.SourcePath!), Place: slot.Index));
                     continue;
                 }
 
@@ -409,10 +481,10 @@ public sealed partial class BackgroundsViewModel : PageViewModel
                 {
                     Status = $"{where}: convirtiendo el video (puede tardar unos minutos)…";
                     var plan = slot.PlanVideo(Crossfade);
-                    var (size, recompressed) = await encoder.EncodeVideoAsync(slot.SourcePath!, plan, output, cancel.Token);
+                    var (_, recompressed) = await encoder.EncodeVideoAsync(slot.SourcePath!, plan, output, cancel.Token);
                     if (recompressed)
                     {
-                        notes.Add($"{slot.Label}: se comprimió más para no pasar de {plan.Level.MaxBytes / 1024 / 1024} MB ({FormatMb(size)})");
+                        notes.Add($"{slot.Label}: el video pesaba demasiado y le bajamos un poco la calidad, para que el juego no se trabe");
                     }
                 }
                 else
@@ -420,20 +492,23 @@ public sealed partial class BackgroundsViewModel : PageViewModel
                     Status = $"{where}: preparando la imagen…";
                     var edits = slot.Edits;
                     var source = slot.SourcePath!;
+                    var mark = State.Mark;
                     var frame = Path.Combine(Context.Paths.Cache, $"menu-background-frame-{slot.Index + 1}.bmp");
                     made.Add(frame);
                     var plan = await Task.Run(() =>
                     {
                         var image = WicImageLoader.Load(source).Frames[0];
                         var still = StillPlan.For(image.Width, image.Height, edits);
-                        BackgroundRenderer.WriteBmp(BackgroundRenderer.Render(image, edits, still.OutputWidth, still.OutputHeight), frame);
+                        BackgroundRenderer.WriteBmp(BackgroundRenderer.Render(image, edits, still.OutputWidth, still.OutputHeight, mark), frame);
                         return StillPlan.Rendered(still.OutputWidth, still.OutputHeight);
                     }, cancel.Token);
                     Status = $"{where}: convirtiendo la imagen…";
                     await encoder.EncodeStillAsync(frame, plan, output, cancel.Token);
                 }
 
-                sources.Add(new MenuBackgroundSource(output, Path.GetFileName(slot.SourcePath!)));
+                var picture = Path.Combine(Context.Paths.Cache, $"menu-background-{slot.Index + 1}.png");
+                made.Add(picture);
+                sources.Add(new MenuBackgroundSource(output, Path.GetFileName(slot.SourcePath!), await new MenuPictures(Context).SaveStillAsync(slot.Saved!, picture), slot.Index));
             }
 
             cancel.Token.ThrowIfCancellationRequested();
@@ -563,18 +638,7 @@ public sealed partial class BackgroundsViewModel : PageViewModel
         CanReapply = status.CanReapply && status.State is MenuBackgroundState.Replaced or MenuBackgroundState.Interrupted;
         Mark(BackgroundId, status.State == MenuBackgroundState.Applied);
         CanRestore = status.State is MenuBackgroundState.Applied or MenuBackgroundState.Replaced or MenuBackgroundState.Interrupted;
-        Details = string.Join('\n',
-            $"Carpeta: {service.MediaDir}",
-            $"Archivos: {string.Join(", ", MenuBackgroundService.FileNames)} (el juego elige uno al abrirse; con menos de 5 fondos se repiten)",
-            status.AppliedBytes is { } bytes ? $"Fondo más grande aplicado: {FormatMb(bytes)}, Bink 1 (BIKi), sin sonido" : "Fondos aplicados: ninguno",
-            $"Salida: lados múltiplos de {StillPlan.Block} (1080p sale a 1920x1088) para que el juego no muestre una franja verde abajo",
-            $"Imagen: {BinkEncoder.StillSeconds} s a {BinkEncoder.FrameRate} fps; video: siempre a 30 fps, el tramo elegido, sin sonido",
-            string.Join("; ", VideoQualityLevel.All.Select(l => string.Create(CultureInfo.CurrentCulture,
-                $"{l.Name}: hasta {l.MaxBytes / 1024 / 1024} MB, {l.MinRate / 1000}–{l.MaxRate / 1000} KB/s, tramo de hasta {l.MaxSeconds:0} s"))),
-            "Fundido en el bucle: el final funde a negro y el inicio vuelve desde negro (¼ s cada uno)",
-            "Video: encuadre, brillo, saturación y contraste (solo subirlo) se hacen en RAD; oscurecer y desenfoque son solo para imágenes",
-            $"Copia de los originales: {(status.HasOriginalBackup ? "sí" : "no")}",
-            $"RAD Video Tools: {Context.RadTools.FindExecutable() ?? "sin instalar (se descarga al aplicar el primer fondo)"}");
+        await ShowInMenuAsync(status.State == MenuBackgroundState.Applied ? service.InMenu : []);
 
         if (offerReapply && status is { State: MenuBackgroundState.Replaced, CanReapply: true })
         {
@@ -592,7 +656,32 @@ public sealed partial class BackgroundsViewModel : PageViewModel
         }
     }
 
-    private static string FormatMb(long bytes) => string.Create(CultureInfo.CurrentCulture, $"{bytes / 1024d / 1024:0.0} MB");
+    /// <summary>Each square shows what the menu has from it, also when the file it came from is no longer there.</summary>
+    private async Task ShowInMenuAsync(IReadOnlyList<MenuBackgroundSource> inMenu)
+    {
+        var pictures = await Task.Run(() => inMenu.Select(m => Still(m.Still)).ToList());
+        foreach (var slot in Slots)
+        {
+            var at = Enumerable.Range(0, inMenu.Count).FirstOrDefault(i => inMenu[i].Place == slot.Index, -1);
+            (slot.InMenu, slot.InMenuPicture, slot.IsOriginalOut) = (at < 0 ? null : inMenu[at], at < 0 ? null : pictures[at], inMenu.Count > 0);
+        }
+
+        _isOneOut = false;
+        NotifyChosen();
+    }
+
+    private System.Windows.Media.Imaging.BitmapSource? Still(string? file)
+    {
+        try
+        {
+            return file is null ? null : Bitmap(WicImageLoader.Load(file).Frames[0]);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException or FileFormatException or ArgumentException or ModLoaderException)
+        {
+            Context.Log.Warn("menu-background", $"No se pudo ver un fondo puesto: {ex.Message}");
+            return null;
+        }
+    }
 
     private static void TryDelete(string path)
     {

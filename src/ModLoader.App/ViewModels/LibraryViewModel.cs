@@ -26,6 +26,9 @@ public sealed partial class ModItemViewModel(ModRecord mod, LibraryStore store, 
     public string Author => KnownAuthor is { } a ? $"por {a}" : "Sin autor";
     public ModGroup Group => ModPresentation.Group(store.CategoryOf(Mod), Mod.Info?.Content ?? AddonContent.None);
     public string CategoryName => ModPresentation.GroupLabel(Group);
+
+    /// <summary>Its drawing and its colour.</summary>
+    public ModGroupLook Look => ModGroupLook.Of(Group);
     public bool IsLocal => Mod.Source == ModSource.Local;
     public string SourceLabel => IsLocal ? "De tu PC" : "Workshop";
     public string Subtitle => KnownAuthor is { } a ? $"{CategoryName} · {a}" : CategoryName;
@@ -62,7 +65,7 @@ public sealed partial class ModItemViewModel(ModRecord mod, LibraryStore store, 
 
     /// <summary>Titles of active mods that ship some of the same files with different content (set by the library page).</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Status), nameof(StatusLabel), nameof(StatusShort), nameof(StatusTone), nameof(Headline), nameof(CheckTip), nameof(Explanation), nameof(Points), nameof(Problems), nameof(Recommendation), nameof(Tags), nameof(NeedsAttention))]
+    [NotifyPropertyChangedFor(nameof(Status), nameof(StatusLabel), nameof(StatusShort), nameof(StatusTone), nameof(Headline), nameof(Advice), nameof(CheckTip), nameof(Explanation), nameof(Points), nameof(Problems), nameof(Recommendation), nameof(Tags), nameof(NeedsAttention))]
     private string? _conflictsWith;
 
     /// <summary>Another copy of this mod in the library (same file, or same Workshop number with other content).</summary>
@@ -85,6 +88,14 @@ public sealed partial class ModItemViewModel(ModRecord mod, LibraryStore store, 
     public IReadOnlyList<CompatPoint> Points => ModPresentation.Points(Mod, ConflictsWith);
     public IReadOnlyList<CompatPoint> Problems => ModPresentation.Problems(Mod, ConflictsWith, DuplicateNote);
     public string Recommendation => ModPresentation.Recommendation(Status);
+
+    /// <summary>The one thing to know before using it; null when there is nothing to say.</summary>
+    public string? Advice => InPackage ? null
+        : ConflictsWith is { } other && CanSelect ? $"Cambia lo mismo que «{other}». Al ponerlo eliges cuál se ve."
+        : LockReason ?? (Status == CompatStatus.Compatible ? null : Problems.Count > 0 ? Problems[0].Text : Recommendation);
+
+    /// <summary>What can be done with it from its card.</summary>
+    public bool CanPut => CanSelect && !InPackage;
 
     /// <summary>
     /// What makes the mod special (a warning, a map, VScript, a conflict, a repeated copy). Plain «compatible» is the normal
@@ -137,7 +148,6 @@ public sealed partial class ModItemViewModel(ModRecord mod, LibraryStore store, 
     }
 
     public string Size => FormatSize(Mod.SizeBytes);
-    public bool Enabled => Mod.IsActive;
     public bool InPackage => Mod.Mounted;
     public string? Preview => Mod.PreviewPath;
     public string Description => Mod.Workshop?.Description ?? Mod.Info?.Description ?? "Sin descripción.";
@@ -181,6 +191,10 @@ public sealed partial class ModItemViewModel(ModRecord mod, LibraryStore store, 
     [ObservableProperty]
     private IReadOnlyList<string> _changeAreas = [];
 
+    /// <summary>The same with drawings: «Armas», «Sonidos»…</summary>
+    [ObservableProperty]
+    private IReadOnlyList<ModGroupLook> _changes = [];
+
     [ObservableProperty]
     private string _fileCount = "—";
 
@@ -200,6 +214,8 @@ public sealed partial class ModItemViewModel(ModRecord mod, LibraryStore store, 
             var paths = await Task.Run(() => VpkArchive.Open(Mod.FullPath).Entries.Select(e => e.Path).Order(StringComparer.Ordinal).ToList());
             var areas = ModPresentation.DescribeFiles(paths);
             ChangeAreas = [.. areas.Take(6).Select(a => char.ToUpperInvariant(a[0]) + a[1..])];
+            var groups = ModPresentation.GroupsOf(paths);
+            Changes = [.. (groups.Count > 0 ? groups : [Group]).Take(6).Select(ModGroupLook.Of)];
             FileCount = paths.Count.ToString(CultureInfo.CurrentCulture);
             if (areas.Count > 0)
             {
@@ -247,11 +263,12 @@ public abstract partial class FilterOption(string label, bool isAll) : Observabl
 }
 
 /// <summary>A library category; Group null means «Todos».</summary>
-public sealed class CategoryFilter(ModGroup? group, string label, string glyph) : FilterOption(label, group is null)
+public sealed class CategoryFilter(ModGroup? group, string? label = null) : FilterOption(label ?? ModPresentation.GroupLabel(group!.Value), group is null)
 {
     public ModGroup? Group { get; } = group;
-    public string Glyph { get; } = glyph;
-    public bool IsCrosshair => Group == ModGroup.Weapons;
+
+    /// <summary>Its drawing; null for «Todos».</summary>
+    public ModGroupLook? Look { get; } = group is { } g ? ModGroupLook.Of(g) : null;
 }
 
 /// <summary>Where the mod comes from; Source null means «Todos».</summary>
@@ -326,18 +343,18 @@ public sealed partial class LibraryViewModel : PageViewModel
         };
         CategoryFilters =
         [
-            new(null, "Todos los mods", ""),
-            new(ModGroup.Weapons, "Armas", string.Empty),
-            new(ModGroup.Characters, "Personajes", ""),
-            new(ModGroup.Infected, "Infectados", ""),
-            new(ModGroup.Textures, "Texturas", ""),
-            new(ModGroup.Models, "Modelos", ""),
-            new(ModGroup.Sounds, "Sonidos", ""),
-            new(ModGroup.Interface, "HUD y menús", ""),
-            new(ModGroup.Effects, "Efectos", ""),
-            new(ModGroup.Maps, "Mapas", ""),
-            new(ModGroup.Scripts, "Scripts", ""),
-            new(ModGroup.Other, "Otros", ""),
+            new(null, "Todos los mods"),
+            new(ModGroup.Weapons),
+            new(ModGroup.Characters),
+            new(ModGroup.Infected),
+            new(ModGroup.Textures),
+            new(ModGroup.Models),
+            new(ModGroup.Sounds),
+            new(ModGroup.Interface),
+            new(ModGroup.Effects),
+            new(ModGroup.Maps),
+            new(ModGroup.Scripts),
+            new(ModGroup.Other),
         ];
         CompatFilters =
         [
@@ -371,6 +388,7 @@ public sealed partial class LibraryViewModel : PageViewModel
     public override string Title => "Mis mods";
     public override string Sprite => "menu/mods";
     public override string Glyph => "";
+    public override SectionLook Look => SectionLooks.Mods;
 
     public ObservableCollection<ModItemViewModel> Items { get; } = [];
 
@@ -876,6 +894,20 @@ public sealed partial class LibraryViewModel : PageViewModel
 
         await BuildPackageAsync([], mods, [], "Quitando mods");
     });
+
+    /// <summary>From its card: it is ticked and goes into the game with the ones already ticked.</summary>
+    [RelayCommand]
+    private async Task Put()
+    {
+        if (Selected is { CanPut: true } mod)
+        {
+            mod.IsSelected = true;
+            if (ApplyCommand.CanExecute(null))
+            {
+                await ApplyCommand.ExecuteAsync(null);
+            }
+        }
+    }
 
     /// <summary>Takes the highlighted mod out of the package and gives it back the loading it had before (separately, or off).</summary>
     [RelayCommand]

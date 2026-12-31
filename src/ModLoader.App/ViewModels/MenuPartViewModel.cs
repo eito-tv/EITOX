@@ -8,12 +8,13 @@ using ModLoader.Services;
 namespace ModLoader.App.ViewModels;
 
 /// <summary>One of the big buttons on top of «Menú del juego»: what can be changed there and whether it already is.</summary>
-public sealed partial class MenuSection(string id, string title, string summary, string sprite) : ObservableObject
+public sealed partial class MenuSection(string id, string title, string summary, string sprite, SectionLook look) : ObservableObject
 {
     public string Id { get; } = id;
     public string Title { get; } = title;
     public string Summary { get; } = summary;
     public string Sprite { get; } = sprite;
+    public SectionLook Look { get; } = look;
 
     /// <summary>The player has put something of theirs.</summary>
     [ObservableProperty]
@@ -39,7 +40,7 @@ public sealed partial class MenuPartViewModel(MenuPart part, string? originalPat
 
     /// <summary>What the player called their file; null while it is the game's own.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasMine), nameof(StateText), nameof(ChooseText))]
+    [NotifyPropertyChangedFor(nameof(HasMine), nameof(StateText), nameof(ChooseText), nameof(PictureText))]
     private string? _mine;
 
     [ObservableProperty]
@@ -47,7 +48,8 @@ public sealed partial class MenuPartViewModel(MenuPart part, string? originalPat
 
     public bool HasMine => Mine is not null;
 
-    public string ChooseText => HasMine ? "Cambiar…" : "Elegir…";
+    public string ChooseText => HasMine ? "Cambiar" : "Elegir el mío";
+    public string PictureText => HasMine ? "Cambiar mi imagen" : "Elegir mi imagen";
 
     public string StateText => Mine is { } mine ? $"Tuyo: {Path.GetFileNameWithoutExtension(mine)}"
         : Rivals.Count > 0 ? $"Lo cambia tu mod «{Rivals[0].DisplayTitle}»"

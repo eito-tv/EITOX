@@ -3,7 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace ModLoader.App.ViewModels;
 
-/// <summary>An answer to a question of «Personalizar». Pressing it moves the controls of its module, the same ones «Todas las opciones» shows.</summary>
+/// <summary>An answer to a question of «Autoexec». Pressing it moves the controls of its module, the same ones «Todas las opciones» shows.</summary>
 public sealed partial class EasyOption(string label, string detail, Func<bool> isChosen, Action choose) : ObservableObject
 {
     public string Label { get; } = label;

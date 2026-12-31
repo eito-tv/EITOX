@@ -1,6 +1,8 @@
 using ModLoader.Core;
 using ModLoader.Modpacks;
 using ModLoader.Services;
+using ModLoader.Services.Flashlight;
+using ModLoader.Services.OwnMods;
 using ModLoader.Tests.Install;
 using ModLoader.Tests.TestSupport;
 
@@ -42,21 +44,20 @@ public class LoadoutTests
         Assert.Equal(0, table.ModCount);
         Assert.Null(table.SprayName);
         Assert.Null(table.Crosshair);
-        Assert.Equal(0, table.Commands);
+        Assert.Null(table.Flashlight.Name);
         Assert.Null(table.BackgroundName);
         Assert.Empty(table.Warnings);
     }
 
     [Fact]
-    public async Task TheCrosshairAndTheCommandsComeFromTheAutoexec()
+    public async Task TheCrosshairComesFromTheAutoexec()
     {
         using var f = new EngineFixture();
         WriteAutoexec(f, "cl_crosshair_red 10\ncl_crosshair_green 200\ncl_crosshair_blue 30\ncl_crosshair_alpha 255\ncl_crosshair_thickness 2\n// nota\nvoice_enable 1\n");
 
         var table = await ReadAsync(f);
 
-        Assert.Equal(new CrosshairLook(10, 200, 30, 255, 2, Visible: true), table.Crosshair);
-        Assert.Equal(6, table.Commands);
+        Assert.Equal(new GameCrosshairLook(10, 200, 30, 255, 2, Visible: true), table.Crosshair);
     }
 
     [Fact]
@@ -125,6 +126,34 @@ public class LoadoutTests
         var packages = ctx.RequireGame().Packages;
         packages.Activate(night, packages.PlanActivation(night, mods));
 
-        Assert.Equal("Noche", LoadoutReader.Read(ctx, await ctx.ScanLibraryAsync()).PackageName);
+        var table = LoadoutReader.Read(ctx, await ctx.ScanLibraryAsync());
+        Assert.Equal("Noche", table.PackageName);
+        Assert.Null(table.PackageCover);
+
+        // Its own cover, or else the picture of the first of its mods that has one, as in «Paquetes».
+        var photo = Path.ChangeExtension(mods.First(m => m.FileName == "a.vpk").FullPath, ".jpg");
+        File.WriteAllBytes(photo, [1]);
+        Assert.Equal(photo, LoadoutReader.Read(ctx, await ctx.ScanLibraryAsync()).PackageCover);
+        var cover = f.Dir.Combine("mia.png");
+        File.WriteAllBytes(cover, [2]);
+        ctx.Profiles.SetCover(night, cover);
+        Assert.Equal(ctx.Profiles.CoverPath(night), LoadoutReader.Read(ctx, await ctx.ScanLibraryAsync()).PackageCover);
+    }
+
+    [Fact]
+    public async Task TheFlashlightInUseIsCalledByItsName()
+    {
+        using var f = new EngineFixture();
+        byte[] light = [7, 7, 7];
+        f.AddInstalled("faro.vpk", b => b.Add("vtf", "materials/effects", "flashlight001", light));
+        f.Engine.Mount(f.Scan());
+        using var ctx = ModLoaderContext.Create(f.Paths, new FakeSteam.FakeRegistry(null), f.Monitor);
+        ctx.SetCustomGamePath(f.Game.Root);
+        var mods = await ctx.ScanLibraryAsync();
+        Assert.Equal(mods.Single().DisplayTitle, LoadoutReader.Read(ctx, mods).Flashlight.Name);
+
+        // The same light, made here: it is called as the player called it.
+        ctx.Flashlights.Save(new FlashlightDesign { Id = OwnDesign.NewId(), Name = "Mi faro" }, new Dictionary<string, byte[]>(), light, [1]);
+        Assert.Equal("Mi faro", LoadoutReader.Read(ctx, mods).Flashlight.Name);
     }
 }
