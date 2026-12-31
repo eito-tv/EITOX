@@ -45,6 +45,13 @@ public class ModPresentationTests
     }
 
     [Fact]
+    public void WhatAModChangesIsSaidInKindsWithTheBiggestFirst()
+    {
+        Assert.Equal([ModGroup.Weapons, ModGroup.Sounds], ModPresentation.GroupsOf(["models/v_models/a.mdl", "models/v_models/b.mdl", "sound/weapons/a.wav", "addoninfo.txt"]).Take(2));
+        Assert.Empty(ModPresentation.GroupsOf(["addoninfo.txt", "readme.md"]));
+    }
+
+    [Fact]
     public void MapsAreLockedOutOfThePackageEvenWithAVersusMode()
     {
         var mod = Mod(Verdict(VersusVerdict.Compatible,

@@ -229,7 +229,7 @@ public sealed class CrosshairModule : AutoexecModule
     ];
 
     public override string Id => "crosshair";
-    public override string Name => "Mira";
+    public override string Name => "Mira del juego";
     public override string Summary => "Su color, su grosor y si se abre al disparar (crosshair).";
     public override IReadOnlyList<CvarDef> Cvars => AllCvars;
 }

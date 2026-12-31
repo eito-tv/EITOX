@@ -98,7 +98,7 @@ public sealed record ModRecord
     public string AddonListKey => Source == ModSource.Workshop ? $"workshop\\{FileName}" : FileName;
 
     public string DisplayTitle =>
-        Workshop?.Title ?? Info?.Title ?? (WorkshopId is { } id ? $"Workshop {id}" : Path.GetFileNameWithoutExtension(FileName));
+        Workshop?.Title?.Trim() ?? Info?.Title ?? (WorkshopId is { } id ? $"Workshop {id}" : Path.GetFileNameWithoutExtension(FileName));
 
     public ModCategory Category => Categorize(Info?.Content ?? AddonContent.None);
 

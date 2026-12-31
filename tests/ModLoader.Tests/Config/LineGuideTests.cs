@@ -10,8 +10,8 @@ public sealed class LineGuideTests
     private static readonly AutoexecCatalog Catalog = new();
 
     [Theory]
-    [InlineData("cl_crosshair_alpha 138", "Es de «Mira». Va de 0 a 255; el juego trae 255.")]
-    [InlineData("cl_crosshair_dynamic \"0\" // quieta", "Es de «Mira». 1 es sí y 0 es no; el juego trae 1.")]
+    [InlineData("cl_crosshair_alpha 138", "Es de «Mira del juego». Va de 0 a 255; el juego trae 255.")]
+    [InlineData("cl_crosshair_dynamic \"0\" // quieta", "Es de «Mira del juego». 1 es sí y 0 es no; el juego trae 1.")]
     [InlineData("cl_glow_survivor_g \"0.4\"", "Es de «Contornos»: el verde de «Compañeros». Va de 0 a 1; el juego trae 0.4.")]
     [InlineData("bind \"f3\" \"say_team ¡Gracias!\"", "Al pulsar F3: decir «¡Gracias!».")]
     [InlineData("bind space +jump", "Al pulsar Espacio: saltar.")]

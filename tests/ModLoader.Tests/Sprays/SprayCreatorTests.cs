@@ -113,7 +113,7 @@ public class SprayBuilderTests
         Assert.Equal((64, 127), (spray.Info.Width, spray.Info.Frames));
         Assert.Contains("\"animatedtextureframerate\"\t\"13\"", spray.Vmt, StringComparison.Ordinal);
         Assert.True(spray.Vtf.Length <= SprayBuilder.SafeLimitBytes);
-        Assert.Contains(spray.Warnings, w => w.Contains("127 de 200", StringComparison.Ordinal));
+        Assert.Contains(spray.Warnings, w => w.Contains("127 de las 200", StringComparison.Ordinal));
     }
 
     [Theory]

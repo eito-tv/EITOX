@@ -60,11 +60,15 @@ public class LocalResourceClassifierTests
     }
 
     [Fact]
-    public void MenuBackgroundsAndLoadingBarAreRecognised()
+    public void TheLoadingBarWorksLooseAndThePictureOfWhenTheGameOpensDoesNot()
     {
-        var r = LocalResourceClassifier.Classify(["materials/console/background01_widescreen.vtf", "materials/console/startup_loading.vmt", "materials/vgui/loadingbar_bg.vtf"]);
-        Assert.True(r.Eligible);
-        Assert.Equal([LocalResourceKind.LoadingBar, LocalResourceKind.MenuBackground], r.Kinds);
+        var bar = LocalResourceClassifier.Classify(["materials/vgui/loadingbar_bg.vtf"]);
+        Assert.True(bar.Eligible);
+        Assert.Equal([LocalResourceKind.LoadingBar], bar.Kinds);
+
+        var opening = LocalResourceClassifier.Classify(["materials/vgui/loadingbar_bg.vtf", "materials/console/background01_widescreen.vtf"]);
+        Assert.False(opening.Eligible);
+        Assert.Equal("materials/console/background01_widescreen.vtf", opening.Blocker);
     }
 }
 
@@ -326,6 +330,42 @@ public class ModPackageTests
         Assert.False(f.Engine.GetMountState().LinePresent);
         Assert.True(AddonListFile.Load(f.Game.AddonListPath).Get("c.vpk")); // loads on its own again, as before
         Assert.Equal(PackageState.Inactive, service.StatusOf(two, mods, service.MountedIds()).State);
+    }
+
+    /// <summary>A player with six packages going from one to another, back and forth, and to the one already in the game.</summary>
+    [Fact]
+    public void GoesBetweenSixPackagesInAnyOrderWithoutLeavingAnythingOfTheLastOne()
+    {
+        using var f = new EngineFixture();
+        for (var n = 0; n < 8; n++)
+        {
+            f.AddInstalled($"m{n}.vpk", b => b.AddText($"models/m{n}.mdl", $"{n}").AddText("models/shared.mdl", $"{n}"));
+        }
+
+        var mods = f.Scan().OrderBy(m => m.FileName).ToList();
+        var store = new ProfileStore(f.Paths);
+        var service = Service(f, store);
+        var before = File.ReadAllText(f.Game.GameInfoPath);
+        var packages = Enumerable.Range(0, 6).Select(n => new Profile
+        {
+            Name = $"Paquete {n}", Mode = LoadMode.SearchPath, Mods = [ModRef.From(mods[n]), ModRef.From(mods[n + 1]), ModRef.From(mods[7])],
+        }).ToList();
+        packages.ForEach(store.Create);
+
+        foreach (var chosen in "012345055241".Select(c => packages[c - '0']))
+        {
+            service.Activate(chosen, service.PlanActivation(chosen, mods));
+
+            Assert.Equal(chosen.Mods.Select(m => $"local/{m.FileName}"), service.MountedIds());
+            Assert.Equal(chosen.Name, Assert.Single(packages, p => service.StatusOf(p, mods, service.MountedIds()).State == PackageState.Active).Name);
+            Assert.Single(File.ReadAllLines(f.Game.GameInfoPath), l => l.Contains(InstallEngine.MountFolderName, StringComparison.Ordinal) && l.TrimStart().StartsWith("Game", StringComparison.Ordinal));
+        }
+
+        service.Deactivate(service.PlanDeactivation(mods));
+        Assert.Empty(service.MountedIds());
+        Assert.Equal(before, File.ReadAllText(f.Game.GameInfoPath));
+        Assert.Equal(6, store.List().Count);
+        Assert.All(mods, m => Assert.True(File.Exists(m.FullPath)));
     }
 
     [Fact]

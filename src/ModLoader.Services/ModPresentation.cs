@@ -360,35 +360,35 @@ public static class ModPresentation
     }
 
     /// <summary>Folder prefixes of the game and what they mean to a player (most specific first).</summary>
-    private static readonly (string Prefix, string Area)[] Areas =
+    private static readonly (string Prefix, string Area, ModGroup Group)[] Areas =
     [
-        ("models/weapons/arms/", "los brazos de los personajes"),
-        ("models/v_models/", "las armas que ves en primera persona"),
-        ("models/w_models/", "las armas que ven los demás"),
-        ("models/weapons/melee/", "las armas cuerpo a cuerpo"),
-        ("models/survivors/", "los supervivientes"),
-        ("models/infected/", "los infectados"),
-        ("models/props", "objetos del escenario"),
-        ("materials/models/weapons/", "las texturas de las armas"),
-        ("materials/models/survivors/", "las texturas de los supervivientes"),
-        ("materials/models/infected/", "las texturas de los infectados"),
-        ("materials/correction/", "los filtros de color de la pantalla"),
-        ("materials/vgui/", "imágenes del HUD y los menús"),
-        ("materials/particle", "texturas de efectos"),
-        ("materials/", "otras texturas"),
-        ("sound/player/survivor/voice/", "las voces de los supervivientes"),
-        ("sound/weapons/", "los sonidos de las armas"),
-        ("sound/music/", "la música"),
-        ("sound/", "otros sonidos"),
-        ("particles/", "los efectos visuales"),
-        ("resource/", "el HUD y los menús"),
-        ("scripts/hud", "el HUD"),
-        ("scripts/vscripts/", "scripts del juego"),
-        ("scripts/", "scripts del juego"),
-        ("maps/", "mapas"),
-        ("missions/", "campañas"),
-        ("models/", "otros modelos"),
-        ("cfg/", "ajustes del juego"),
+        ("models/weapons/arms/", "los brazos de los personajes", ModGroup.Characters),
+        ("models/v_models/", "las armas que ves en primera persona", ModGroup.Weapons),
+        ("models/w_models/", "las armas que ven los demás", ModGroup.Weapons),
+        ("models/weapons/melee/", "las armas cuerpo a cuerpo", ModGroup.Weapons),
+        ("models/survivors/", "los supervivientes", ModGroup.Characters),
+        ("models/infected/", "los infectados", ModGroup.Infected),
+        ("models/props", "objetos del escenario", ModGroup.Models),
+        ("materials/models/weapons/", "las texturas de las armas", ModGroup.Weapons),
+        ("materials/models/survivors/", "las texturas de los supervivientes", ModGroup.Characters),
+        ("materials/models/infected/", "las texturas de los infectados", ModGroup.Infected),
+        ("materials/correction/", "los filtros de color de la pantalla", ModGroup.Effects),
+        ("materials/vgui/", "imágenes del HUD y los menús", ModGroup.Interface),
+        ("materials/particle", "texturas de efectos", ModGroup.Effects),
+        ("materials/", "otras texturas", ModGroup.Textures),
+        ("sound/player/survivor/voice/", "las voces de los supervivientes", ModGroup.Sounds),
+        ("sound/weapons/", "los sonidos de las armas", ModGroup.Sounds),
+        ("sound/music/", "la música", ModGroup.Sounds),
+        ("sound/", "otros sonidos", ModGroup.Sounds),
+        ("particles/", "los efectos visuales", ModGroup.Effects),
+        ("resource/", "el HUD y los menús", ModGroup.Interface),
+        ("scripts/hud", "el HUD", ModGroup.Interface),
+        ("scripts/vscripts/", "scripts del juego", ModGroup.Scripts),
+        ("scripts/", "scripts del juego", ModGroup.Scripts),
+        ("maps/", "mapas", ModGroup.Maps),
+        ("missions/", "campañas", ModGroup.Maps),
+        ("models/", "otros modelos", ModGroup.Models),
+        ("cfg/", "ajustes del juego", ModGroup.Scripts),
     ];
 
     /// <summary>Plain list of the parts of the game a mod touches, from its file paths ("los brazos de los personajes").</summary>
@@ -399,6 +399,18 @@ public static class ModPresentation
             .Select(p => Areas.FirstOrDefault(a => p.StartsWith(a.Prefix, StringComparison.Ordinal)).Area)
             .OfType<string>()
             .GroupBy(a => a)
+            .OrderByDescending(g => g.Count())
+            .Select(g => g.Key)];
+    }
+
+    /// <summary>The same, in as few words as there can be: what kinds of things change, the ones with most files first.</summary>
+    public static IReadOnlyList<ModGroup> GroupsOf(IEnumerable<string> paths)
+    {
+        ArgumentNullException.ThrowIfNull(paths);
+        return [.. paths.Where(p => !VpkMerger.IsPerAddonMetadata(p))
+            .Select(p => Areas.FirstOrDefault(a => p.StartsWith(a.Prefix, StringComparison.Ordinal)))
+            .Where(a => a.Area is not null)
+            .GroupBy(a => a.Group)
             .OrderByDescending(g => g.Count())
             .Select(g => g.Key)];
     }
@@ -424,13 +436,13 @@ public static class ModPresentation
         ModGroup.Weapons => "Armas",
         ModGroup.Characters => "Personajes",
         ModGroup.Infected => "Infectados",
-        ModGroup.Textures => "Texturas",
-        ModGroup.Models => "Modelos",
+        ModGroup.Textures => "Aspecto",
+        ModGroup.Models => "Objetos",
         ModGroup.Sounds => "Sonidos",
-        ModGroup.Interface => "HUD y menús",
+        ModGroup.Interface => "Pantalla y menús",
         ModGroup.Effects => "Efectos",
         ModGroup.Maps => "Mapas",
-        ModGroup.Scripts => "Scripts y VScript",
+        ModGroup.Scripts => "Reglas del juego",
         _ => "Otros",
     };
 

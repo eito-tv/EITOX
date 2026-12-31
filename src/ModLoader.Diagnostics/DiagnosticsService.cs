@@ -52,6 +52,11 @@ public sealed record DiagnosticIssue(
         "crash" => HealthArea.Crashes,
         _ => HealthArea.Game,
     };
+
+    /// <summary>
+    /// «Arreglar todo» does it: it can be undone and takes nothing the player may have put. The rest is asked one by one.
+    /// </summary>
+    public bool IsEasy => Repair is not null && Severity is not Severity.Info && (!RequiresConfirmation || Id.StartsWith("tx:", StringComparison.Ordinal) || Id == "addonlist:orphans");
 }
 
 public sealed record DiagnosticReport(DateTimeOffset At, IReadOnlyList<DiagnosticIssue> Issues)
@@ -108,6 +113,32 @@ public sealed partial class DiagnosticsService(
 
         issue.Repair();
         log.Info("repair", $"Reparado: {issue.Title}");
+    }
+
+    /// <summary>
+    /// «Arreglar todo»: every <see cref="DiagnosticIssue.IsEasy"/>, looking again after each one because a repair can solve or
+    /// uncover another. One that fails is left for the player, and the rest go on.
+    /// </summary>
+    /// <returns>How many were repaired.</returns>
+    public int RepairEasy(Func<IReadOnlyList<ModRecord>> scan)
+    {
+        ArgumentNullException.ThrowIfNull(scan);
+        var (tried, repaired) = (new HashSet<string>(StringComparer.Ordinal), 0);
+        while (Run(scan()).Issues.FirstOrDefault(i => i.IsEasy && !tried.Contains(i.Id)) is { } issue)
+        {
+            tried.Add(issue.Id);
+            try
+            {
+                Repair(issue, userConfirmed: true);
+                repaired++;
+            }
+            catch (Exception ex) when (ex is ModLoaderException { Code: not ErrorCode.GameRunning } or IOException or UnauthorizedAccessException)
+            {
+                log.Error("repair", issue.Title, ex);
+            }
+        }
+
+        return repaired;
     }
 
     private void CheckInterrupted(List<DiagnosticIssue> issues)
@@ -318,7 +349,7 @@ public sealed partial class DiagnosticsService(
 
         issues.Add(new DiagnosticIssue("vision:disabled", Severity.Info, "Quitaste el filtro naranja de los infectados",
             $"{string.Join(", ", renamed.Select(r => Path.GetFileName(r.Moved!)))}: estos archivos del juego están apartados. " +
-            "Es lo normal si lo quitaste en «Personalizar». Aquí puedes devolverlo.",
+            "Es lo normal si lo quitaste en «Autoexec». Aquí puedes devolverlo.",
             "Restaurar archivos originales", () =>
             {
                 // Same journaled operation as Herramientas → Visión de infectado: verified copy first, reversible (A8).
@@ -375,13 +406,13 @@ public sealed partial class DiagnosticsService(
     {
         foreach (var bad in mods.Where(m => !m.IsValid))
         {
-            issues.Add(new DiagnosticIssue($"vpk:invalid:{bad.Id}", Severity.Warning, $"Mod dañado: {bad.FileName}",
-                string.Join(" ", bad.Errors) + (bad.Source == ModSource.Workshop ? " Cancela la suscripción en Steam y suscríbete otra vez." : string.Empty)));
+            issues.Add(new DiagnosticIssue($"vpk:invalid:{bad.Id}", Severity.Warning, $"Mod dañado: {bad.DisplayTitle}",
+                bad.Source == ModSource.Workshop ? "Su archivo llegó mal y el juego no lo usa. Cancela la suscripción en Steam y suscríbete otra vez." : "Su archivo está mal y el juego no lo usa. Bórralo y vuelve a bajarlo."));
         }
 
         foreach (var dup in ConflictDetector.FindDuplicates(mods))
         {
-            issues.Add(new DiagnosticIssue($"vpk:duplicate:{dup.Sha256[..12]}", Severity.Info, "Tienes mods repetidos", string.Join(", ", dup.ModIds)));
+            issues.Add(new DiagnosticIssue($"vpk:duplicate:{dup.Sha256[..12]}", Severity.Info, "Tienes mods repetidos", string.Join(", ", dup.ModIds.Select(id => mods.First(m => m.Id == id).DisplayTitle))));
         }
     }
 
@@ -448,10 +479,11 @@ public static partial class CrashAnalyzer
             }
         }
 
-        foreach (var dump in new DirectoryInfo(game.Root).EnumerateFiles("*.mdmp").Where(f => f.LastWriteTimeUtc >= since).OrderByDescending(f => f.LastWriteTime).Take(3))
+        var dumps = new DirectoryInfo(game.Root).EnumerateFiles("*.mdmp").Where(f => f.LastWriteTimeUtc >= since).OrderByDescending(f => f.LastWriteTime).ToList();
+        if (dumps.Count > 0)
         {
-            issues.Add(new DiagnosticIssue($"crash:dump:{dump.Name}", Severity.Warning, "El juego se cerró solo hace poco",
-                $"Fue el {dump.LastWriteTime:g} ({dump.Name}). Si se repite, quita los últimos mods que pusiste."));
+            issues.Add(new DiagnosticIssue($"crash:dump:{dumps[0].Name}", Severity.Warning, dumps.Count == 1 ? "El juego se cerró solo" : $"El juego se cerró solo {dumps.Count} veces",
+                $"La última vez, el {dumps[0].LastWriteTime:d}. Si se repite, quita los últimos mods que pusiste."));
         }
 
         return issues;

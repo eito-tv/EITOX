@@ -5,7 +5,7 @@ using ModLoader.Vpk;
 namespace ModLoader.Backgrounds;
 
 /// <summary>The game's own files, read from its pak01_dir.vpk with the priority of gameinfo.txt. Mods are left out on purpose.</summary>
-internal sealed class GamePaks
+public sealed class GamePaks
 {
     private static readonly string[] Folders = ["update", "left4dead2_dlc3", "left4dead2_dlc2", "left4dead2_dlc1", GameInstallation.GameFolderName];
 
@@ -17,6 +17,8 @@ internal sealed class GamePaks
 
     public static GamePaks Open(GameInstallation game, IOperationLog log)
     {
+        ArgumentNullException.ThrowIfNull(game);
+        ArgumentNullException.ThrowIfNull(log);
         var result = new GamePaks();
         foreach (var pak in Folders.Select(f => Path.Combine(game.Root, f, "pak01_dir.vpk")).Where(File.Exists))
         {
