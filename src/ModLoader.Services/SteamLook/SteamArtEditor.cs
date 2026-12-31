@@ -1,4 +1,3 @@
-using System.Runtime.CompilerServices;
 using ModLoader.Services.Editing;
 using ModLoader.Sprays;
 using ModLoader.Steam;
@@ -34,14 +33,6 @@ public sealed class SteamArtEditor(SteamArtKind kind) : LayerEditor(SteamArtStat
 /// <summary>Paints them with the measures that Valve asks for (partner.steamgames.com › «Library assets»).</summary>
 public static class SteamArtPainter
 {
-    /// <summary>A layer is shown from a copy of this side while it is being made: moving a big photo would not be smooth.</summary>
-    private const int ShownSide = 1280;
-
-    /// <summary>A picture enlarged more than this looks blurry.</summary>
-    private const double MostEnlarged = 1.5;
-
-    private static readonly ConditionalWeakTable<RgbaImage, RgbaImage> Reduced = [];
-
     public static (int Width, int Height) SizeOf(SteamArtKind kind) => kind switch
     {
         SteamArtKind.Cover => (600, 900),
@@ -52,19 +43,10 @@ public static class SteamArtPainter
 
     public static double Aspect(SteamArtKind kind) => SizeOf(kind) is var (w, h) ? w / (double)h : 1;
 
-    public static bool IsEmpty(SteamArtState state)
-    {
-        ArgumentNullException.ThrowIfNull(state);
-        return !state.Layers.Any(l => l.Design.Visible);
-    }
+    public static bool IsEmpty(SteamArtState state) => LayerPainter.IsEmpty(state);
 
-    /// <summary>Some picture is much smaller than the place it fills. Texts and shapes are drawn, not enlarged.</summary>
-    public static bool IsBlurry(SteamArtState state, SteamArtKind kind)
-    {
-        ArgumentNullException.ThrowIfNull(state);
-        var height = SizeOf(kind).Height;
-        return state.Layers.Any(l => l.Design is { Visible: true, File: not null, IsPixelArt: false } d && Math.Max(d.Width * height / l.Picture.Width, d.Height * height / l.Picture.Height) > MostEnlarged);
-    }
+    /// <summary>Some picture is much smaller than the place it fills.</summary>
+    public static bool IsBlurry(SteamArtState state, SteamArtKind kind) => LayerPainter.IsBlurry(state, SizeOf(kind).Height);
 
     /// <summary>Some picture is a whole square, without anything transparent.</summary>
     public static bool IsSolid(SteamArtState state)
@@ -75,12 +57,12 @@ public static class SteamArtPainter
 
     /// <summary>How it is going, at the size it is shown.</summary>
     /// <param name="mark">The logo of the corner; null without it. A logo of the game never has it.</param>
-    public static RgbaImage Preview(SteamArtState state, SteamArtKind kind, int height, RgbaImage? mark = null) => Marked(Paint(state, kind, height, Small), kind, mark);
+    public static RgbaImage Preview(SteamArtState state, SteamArtKind kind, int height, RgbaImage? mark = null) => Marked(Paint(state, kind, height, isFinal: false), kind, mark);
 
     /// <summary>The picture for Steam. A logo goes without its empty edges: Steam puts it in a corner by them.</summary>
     public static RgbaImage Finish(SteamArtState state, SteamArtKind kind, RgbaImage? mark = null)
     {
-        var image = Paint(state, kind, SizeOf(kind).Height, p => p);
+        var image = Paint(state, kind, SizeOf(kind).Height, isFinal: true);
         return kind is SteamArtKind.Logo ? Trimmed(image) : Marked(image, kind, mark);
     }
 
@@ -90,24 +72,9 @@ public static class SteamArtPainter
     public static RgbaImage Trimmed(RgbaImage image) =>
         ImageOps.VisibleBounds(image) is { } b && (b.Width < image.Width || b.Height < image.Height) ? ImageOps.Crop(image, b.X, b.Y, b.Width, b.Height) : image;
 
-    private static RgbaImage Paint(SteamArtState state, SteamArtKind kind, int height, Func<RgbaImage, RgbaImage> source)
+    private static RgbaImage Paint(SteamArtState state, SteamArtKind kind, int height, bool isFinal)
     {
         ArgumentNullException.ThrowIfNull(state);
-        var width = Math.Max(1, (int)Math.Round(height * Aspect(kind)));
-        var c = state.Color;
-        var canvas = kind is SteamArtKind.Logo ? new RgbaImage(width, height) : RgbaImage.Solid(width, height, (byte)(c >> 16), (byte)(c >> 8), (byte)c);
-        foreach (var layer in state.Layers.Where(l => l.Design is { Visible: true, Width: > 0, Height: > 0 }))
-        {
-            var (picture, d) = (source(layer.Picture), layer.Design);
-            canvas = ImageOps.Over(canvas, ImageOps.Place(picture, width, height, d.Width * height / picture.Width, d.Height * height / picture.Height, d.X * height, d.Y * height));
-        }
-
-        return canvas;
-    }
-
-    private static RgbaImage Small(RgbaImage picture)
-    {
-        var side = Math.Max(picture.Width, picture.Height);
-        return side <= ShownSide ? picture : Reduced.GetValue(picture, p => ImageOps.Fit(p, Math.Max(1, p.Width * ShownSide / side), Math.Max(1, p.Height * ShownSide / side), FitMode.Stretch));
+        return LayerPainter.Paint(state, kind is SteamArtKind.Logo ? null : state.Color, Math.Max(1, (int)Math.Round(height * Aspect(kind))), height, isFinal);
     }
 }
