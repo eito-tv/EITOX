@@ -40,6 +40,7 @@ Más fácil para quien nunca ha puesto un mod.
 - Los dibujos de «Reparar», de Inicio y del menú plegado ya no salen recortados.
 - Si borras a mano los mods que tenías puestos, EITOX ya no dice «Sin mods puestos»: avisa de que el juego aún los usa y los quita con un clic.
 - «Quitar fondo» ya no descarga la IA si a tu Windows le falta la pieza de Microsoft que necesita: te dice cuál es y te lleva a descargarla.
+- Si el antivirus no deja escribir en la carpeta del juego, EITOX lo dice claro antes de empezar y no cambia nada.
 - Los botones con ícono tienen nombre para los lectores de pantalla.
 
 ## v0.6.0 (diciembre de 2026)

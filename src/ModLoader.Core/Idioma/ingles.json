@@ -2477,6 +2477,7 @@
   "Vuelven los fondos que trae el juego. Tus imágenes y videos no se borran.": "The game's own backgrounds come back. Your pictures and videos aren't deleted.",
   "Watch": "Watch",
   "Windows no deja cambiar la carpeta del juego": "Windows doesn't allow changing the game folder",
+  "Windows no deja que EITOX escriba en la carpeta «{0}». Puede ser el antivirus: permite EITOX ahí y prueba otra vez. No se cambió nada.": "Windows isn't letting EITOX write to the “{0}” folder. It may be your antivirus: allow EITOX there and try again. Nothing was changed.",
   "Windows no dejó abrir el archivo o la carpeta. {0}": "Windows didn't allow opening the file or folder. {0}",
   "Windows no dejó ejecutar el instalador de RAD Video Tools ({0}).": "Windows didn't allow running the RAD Video Tools installer ({0}).",
   "Windows no puede abrir este video ({0}). Prueba con un MP4.": "Windows can't open this video ({0}). Try an MP4.",
