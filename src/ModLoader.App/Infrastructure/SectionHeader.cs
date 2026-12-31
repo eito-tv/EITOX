@@ -16,6 +16,15 @@ public sealed class SectionHeader : ContentControl
     public static readonly DependencyProperty TallProperty = DependencyProperty.Register(nameof(Tall), typeof(double), typeof(SectionHeader), new PropertyMetadata(88d));
     public static readonly DependencyProperty SceneProperty = DependencyProperty.Register(nameof(Scene), typeof(string), typeof(SectionHeader), new PropertyMetadata(string.Empty));
 
+    public static readonly DependencyProperty LightProperty = DependencyProperty.Register(nameof(Light), typeof(ImageSource), typeof(SectionHeader), new PropertyMetadata(null));
+
+    /// <summary>The player's flashlight, that goes along it (<see cref="LightSweep"/>).</summary>
+    public ImageSource? Light
+    {
+        get => (ImageSource?)GetValue(LightProperty);
+        set => SetValue(LightProperty, value);
+    }
+
     public string Title
     {
         get => (string)GetValue(TitleProperty);

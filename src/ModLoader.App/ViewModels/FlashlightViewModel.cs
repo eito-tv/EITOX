@@ -70,6 +70,10 @@ public sealed partial class FlashlightViewModel : OwnPartPage
 
     // ---------- The list ----------
 
+    /// <summary>The one in the game, for the top of the page; null while it is the game's own.</summary>
+    [ObservableProperty]
+    private BitmapSource? _worn;
+
     /// <summary>The mods are being looked at: the list is still short.</summary>
     [ObservableProperty]
     private bool _isReading;
@@ -107,7 +111,11 @@ public sealed partial class FlashlightViewModel : OwnPartPage
             if (service is not null && !ReferenceEquals(mods, _readFor))
             {
                 IsReading = true;
-                (InGame, _gamePicture) = await Task.Run(() => (service.Read(mods), service.GamePicture()));
+                (InGame, _gamePicture, Worn) = await Task.Run(() =>
+                {
+                    var now = service.Read(mods);
+                    return (now, service.GamePicture(), service.Worn(now) is { } worn ? LightSweep.From(worn) : null);
+                });
                 _gameLight = _gamePicture is { } own ? FlashlightPainter.LightOf(own) : FlashlightPainter.UsualGameLight;
                 _readFor = mods;
             }

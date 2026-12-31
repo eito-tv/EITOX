@@ -1181,6 +1181,7 @@
                     <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Border}" BorderThickness="2" inf:Pixel.Cut="2">
                         <Grid Height="{TemplateBinding Tall}" ClipToBounds="True">
                             <inf:PixelScene Place="{TemplateBinding Scene}" HorizontalAlignment="Right" VerticalAlignment="Bottom"/>
+                            <inf:LightSweep Light="{TemplateBinding Light}"/>
                             <DockPanel Margin="18,0,16,0">
                                 <ContentPresenter DockPanel.Dock="Right" VerticalAlignment="Center"/>
                                 <StackPanel VerticalAlignment="Center">
