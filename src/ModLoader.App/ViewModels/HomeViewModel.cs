@@ -283,6 +283,7 @@ public sealed partial class HomeViewModel : PageViewModel
         LoadoutWarning.PackageBroken => new("Tu paquete de mods quedó a medias.", "Reparar", Go(() => _shell.OpenRepair(RepairTab.Checkup))),
         LoadoutWarning.BackgroundInterrupted => new("El cambio de fondo quedó a medias.", "Arreglar", Go(() => _shell.Current = _shell.Backgrounds)),
         LoadoutWarning.NoCrosshair => new("Te quedaste sin mira: la tuya salió con tu paquete.", "Ponerla otra vez", Go(() => _shell.Current = _shell.Crosshair)),
+        LoadoutWarning.WeaponsOld => new("Steam cambió las armas del juego. Vuelve a poner tu linterna para que se vean bien.", "Ir a Linterna", Go(() => _shell.Current = _shell.Flashlight)),
         _ => new("Steam quitó tu fondo del menú.", "Ponerlo otra vez", Go(() => _shell.Current = _shell.Backgrounds)),
     };
 

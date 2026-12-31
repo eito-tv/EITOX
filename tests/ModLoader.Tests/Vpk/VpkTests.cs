@@ -308,12 +308,29 @@ public class VpkMergerTests
         var blend = new VpkBlend("mine.vpk", p => p.EndsWith(".res", StringComparison.Ordinal),
             (first, under) => Encoding.UTF8.GetBytes($"[{(first is null ? "-" : Encoding.UTF8.GetString(first))}+{Encoding.UTF8.GetString(under)}]"));
 
-        var result = VpkMerger.Merge(inputs, t.Combine("out_dir.vpk"), blend: blend);
+        var result = VpkMerger.Merge(inputs, t.Combine("out_dir.vpk"), blends: [blend]);
 
         var merged = VpkArchive.Open(t.Combine("out_dir.vpk"));
         string Read(string path) => Encoding.UTF8.GetString(merged.ReadEntry(merged.Find(path)!, VpkArchive.MaxTextBytes));
         Assert.Equal("over:ui/a.res [mine:ui/b.res+under:ui/b.res] [-+under:ui/c.res] under:models/c.mdl", $"{Read("ui/a.res")} {Read("ui/b.res")} {Read("ui/c.res")} {Read("models/c.mdl")}");
-        Assert.Equal(VpkMerger.Plan(inputs, blend: blend).TotalBytes, result.TotalBytes);
+        Assert.Equal(VpkMerger.Plan(inputs, blends: [blend]).TotalBytes, result.TotalBytes);
+    }
+
+    [Theory]
+    [InlineData(true, "[over:m/v_a.mdl] [under:m/v_b.mdl] mine:m/v_c.mdl [last:m/v_d.mdl]")]
+    [InlineData(false, "over:m/v_a.mdl mine:m/v_b.mdl mine:m/v_c.mdl last:m/v_d.mdl")] // without its mark it is a mod like the others
+    public void OneThatBlendsEverywhereNeverCoversTheFilesOfTheOthers(bool isMarked, string expected)
+    {
+        using var t = new TempDir();
+        string Input(string name, params string[] paths) => paths.Aggregate(new RawVpkBuilder(), (b, p) => b.AddText(p, $"{name}:{p}")).Build(t.Combine(name + ".vpk"));
+        string[] own = ["m/v_a.mdl", "m/v_b.mdl", "m/v_c.mdl"];
+        string[] inputs = [Input("over", "m/v_a.mdl"), Input("mine", isMarked ? [.. own, "mark.txt"] : own), Input("under", "m/v_a.mdl", "m/v_b.mdl"), Input("last", "m/v_b.mdl", "m/v_d.mdl")];
+        var blend = new VpkBlend("mine.vpk", p => p.EndsWith(".mdl", StringComparison.Ordinal), (_, theirs) => Encoding.UTF8.GetBytes($"[{Encoding.UTF8.GetString(theirs)}]")) { IsEverywhere = true, OnlyWith = "mark.txt" };
+
+        VpkMerger.Merge(inputs, t.Combine("out_dir.vpk"), blends: [blend]);
+
+        var merged = VpkArchive.Open(t.Combine("out_dir.vpk"));
+        Assert.Equal(expected, string.Join(' ', "abcd".Select(x => Encoding.UTF8.GetString(merged.ReadEntry(merged.Find($"m/v_{x}.mdl")!, VpkArchive.MaxTextBytes)))));
     }
 
     [Fact]

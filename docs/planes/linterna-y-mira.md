@@ -14,14 +14,14 @@ Idea de Eito, 2026-12-30. Orden: prueba en el juego (hecha), Linterna y Mira (he
 | Mira normal encendida (`crosshair 1`) | Se ven las dos: hay que apagarla |
 | Cambiarla con el juego abierto | No se ve hasta reabrirlo |
 
-La orientación se midió con los modelos del paquete de Eito; con los del juego se confirmó solo en el M16. `cfg/addonconfig.cfg` del juego bloquea los mods sueltos en Versus, Scavenge y Survival versus (leído, no probado).
+**Corregido el 2026-12-31 (H32):** la orientación depende del modelo de cada arma, y EITOX la arregla en todas. La de la tabla se midió con los modelos del paquete de Eito; con los del juego se confirmó solo en el M16. `cfg/addonconfig.cfg` del juego bloquea los mods sueltos en Versus, Scavenge y Survival versus (leído, no probado).
 
 **Sin comprobar:** la mira con el zoom del francotirador, y las dos en un servidor oficial.
 
 ## Reglas
 1. La linterna y la mira van **en el paquete**: es lo único que carga en todos los modos (DU14).
 2. Solo una linterna y una mira activas. Las demás se quedan guardadas, nunca se borran.
-3. La imagen se gira sola para el grupo de armas que elija el jugador (por defecto, rifles y escopetas).
+3. La imagen sale derecha con todas las armas: EITOX prepara las del jugador al poner la linterna (DU46).
 4. La luz puede ser más grande y más brillante que la original del juego (DU39).
 5. Al armar el paquete, la mira entra en el `itempickup.res` que ya gane (el de otro mod o el del juego), y los demás archivos del HUD pierden solo la mira que traigan (H29). Así convive con otros mods de interfaz, también al cambiar de paquete.
 6. Un solo aviso, antes de guardar, con lo que va a pasar. Se pregunta solo si hay que elegir.

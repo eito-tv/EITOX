@@ -42,14 +42,14 @@
     <DataTemplate x:Key="DialRow" DataType="{x:Type vm:Dial}">
         <Grid Margin="0,1">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="112"/>
+                <ColumnDefinition Width="100"/>
                 <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="54"/>
+                <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
             <TextBlock Text="{Binding Label}" VerticalAlignment="Center"/>
             <Slider Grid.Column="1" Minimum="{Binding From}" Maximum="{Binding To}" Value="{Binding Value}" SmallChange="1" LargeChange="5" TickFrequency="1" IsSnapToTickEnabled="True"
                     AutomationProperties.Name="{Binding Label}"/>
-            <TextBlock Grid.Column="2" Text="{Binding Display}" Style="{StaticResource Dim}" TextAlignment="Right" VerticalAlignment="Center"/>
+            <inf:NumberBox Grid.Column="2" Margin="8,0,0,0" From="{Binding From}" To="{Binding To}" Unit="{Binding Unit}" Value="{Binding Value}" AutomationProperties.Name="{Binding Label, StringFormat={}{0}: número}"/>
         </Grid>
     </DataTemplate>
 

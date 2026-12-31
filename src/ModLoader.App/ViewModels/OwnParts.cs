@@ -28,13 +28,12 @@ public sealed class Dial(string label, int from, int to, string unit, Action<int
         }
     }
 
-    public string Display => $"{_value}{unit}";
+    public string Unit { get; } = unit;
 
     public void Show(int value)
     {
         _value = value;
         OnPropertyChanged(nameof(Value));
-        OnPropertyChanged(nameof(Display));
     }
 }
 

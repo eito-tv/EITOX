@@ -70,6 +70,10 @@ public sealed partial class FlashlightViewModel : OwnPartPage
 
     // ---------- The list ----------
 
+    /// <summary>The one in the game, for the top of the page; null while it is the game's own.</summary>
+    [ObservableProperty]
+    private BitmapSource? _worn;
+
     /// <summary>The mods are being looked at: the list is still short.</summary>
     [ObservableProperty]
     private bool _isReading;
@@ -107,7 +111,11 @@ public sealed partial class FlashlightViewModel : OwnPartPage
             if (service is not null && !ReferenceEquals(mods, _readFor))
             {
                 IsReading = true;
-                (InGame, _gamePicture) = await Task.Run(() => (service.Read(mods), service.GamePicture()));
+                (InGame, _gamePicture, Worn) = await Task.Run(() =>
+                {
+                    var now = service.Read(mods);
+                    return (now, service.GamePicture(), service.Worn(now) is { } worn ? LightSweep.From(worn) : null);
+                });
                 _gameLight = _gamePicture is { } own ? FlashlightPainter.LightOf(own) : FlashlightPainter.UsualGameLight;
                 _readFor = mods;
             }
@@ -167,7 +175,7 @@ public sealed partial class FlashlightViewModel : OwnPartPage
         {
             if (service!.PictureOf(mod) is { } picture)
             {
-                var seen = FlashlightPainter.Upright(picture, WeaponGroup.Rifles);
+                var seen = FlashlightPainter.Upright(picture);
                 rows.Add(new OwnRow(mod.Mod.DisplayTitle, WhereIs(mod.Mod), Small(seen))
                 {
                     Mod = mod, Picture = seen, Crc = mod.Crc, Heading = rows.All(r => r.Mod is null) ? "De tus mods" : null,
@@ -177,7 +185,7 @@ public sealed partial class FlashlightViewModel : OwnPartPage
 
         if (game is not null)
         {
-            var seen = FlashlightPainter.Upright(game, WeaponGroup.Rifles);
+            var seen = FlashlightPainter.Upright(game);
             rows.Add(new OwnRow("La del juego", "La original", Small(seen)) { Picture = seen, Crc = state?.Game, Heading = "De Left 4 Dead 2" });
         }
 
@@ -377,7 +385,7 @@ public sealed partial class FlashlightViewModel : OwnPartPage
         {
             var pictures = DesignPictures.New(state.Layers.Select(l => (l.Design.File, (RgbaImage?)l.Source)).Append((state.LightFile, state.LightPicture)), _stored);
             var painted = FlashlightEditor.Paint(state, FlashlightPainter.TextureSide, light).Image;
-            var bytes = FlashlightPainter.Texture(painted, state.Look.Upright);
+            var bytes = FlashlightPainter.Texture(painted);
             store.Save(design, pictures, bytes, PictureFiles.ToPng(ImageOps.Fit(painted, 256, 256, FitMode.Stretch)));
             return bytes;
         });

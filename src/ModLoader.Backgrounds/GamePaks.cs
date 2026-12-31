@@ -35,6 +35,13 @@ public sealed class GamePaks
         return result;
     }
 
+    /// <summary>The files there are, in no order.</summary>
+    public IReadOnlyList<string> Find(Func<string, bool> wanted)
+    {
+        ArgumentNullException.ThrowIfNull(wanted);
+        return [.. _archives.SelectMany(a => a.Entries).Select(e => e.Path).Where(wanted).Distinct(StringComparer.Ordinal)];
+    }
+
     /// <summary>The picture or texture at <paramref name="path"/>; null when this version of the game does not have it.</summary>
     public byte[]? Read(string path)
     {

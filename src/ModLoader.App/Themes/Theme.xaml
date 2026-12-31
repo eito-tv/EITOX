@@ -944,50 +944,62 @@
         </Setter>
     </Style>
 
+    <!-- The two sides of a bar are only drawn: what is done with the mouse is in inf:DragBar. -->
     <Style TargetType="RepeatButton" x:Key="SliderSide">
         <Setter Property="Focusable" Value="False"/>
+        <Setter Property="IsHitTestVisible" Value="False"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="RepeatButton">
-                    <Border Background="Transparent">
-                        <Border Height="8" Background="{TemplateBinding Background}" OpacityMask="{StaticResource Blocks}"/>
-                    </Border>
+                    <Border Height="6" Background="{TemplateBinding Background}"/>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
     </Style>
     <Style TargetType="Slider">
         <Setter Property="Foreground" Value="{DynamicResource Accent}"/>
-        <Setter Property="IsMoveToPointEnabled" Value="True"/>
-        <Setter Property="MinHeight" Value="24"/>
+        <Setter Property="inf:DragBar.IsOn" Value="True"/>
+        <Setter Property="MinHeight" Value="30"/>
         <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Slider">
-                    <!-- Horizontal only, the way EITOX uses it: blocks filled up to a square knob. -->
-                    <Border Background="Transparent">
+                    <!-- Horizontal only, the way EITOX uses it: a groove filled up to a knob easy to take, with marks where it holds. -->
+                    <Grid Background="Transparent">
+                        <Border Height="10" Margin="6,0" VerticalAlignment="Center" Background="{StaticResource BarThumb}" BorderBrush="{DynamicResource ControlBorder}" BorderThickness="2"/>
+                        <inf:BarMarks From="{TemplateBinding Minimum}" To="{TemplateBinding Maximum}" Brush="{DynamicResource ControlBorder}" Height="4" VerticalAlignment="Center" Margin="0,18,0,0"/>
                         <Track x:Name="PART_Track" VerticalAlignment="Center">
                             <Track.DecreaseRepeatButton>
-                                <RepeatButton Style="{StaticResource SliderSide}" Command="Slider.DecreaseLarge" Background="{TemplateBinding Foreground}"/>
+                                <RepeatButton Style="{StaticResource SliderSide}" Margin="8,0,0,0" Background="{TemplateBinding Foreground}"/>
                             </Track.DecreaseRepeatButton>
                             <Track.IncreaseRepeatButton>
-                                <RepeatButton Style="{StaticResource SliderSide}" Command="Slider.IncreaseLarge" Background="{StaticResource BarThumb}"/>
+                                <RepeatButton Style="{StaticResource SliderSide}" Background="Transparent"/>
                             </Track.IncreaseRepeatButton>
                             <Track.Thumb>
-                                <Thumb Width="14" Height="22">
+                                <Thumb x:Name="Knob" Width="16" Height="24" Background="{StaticResource Action}">
                                     <Thumb.Template>
                                         <ControlTemplate TargetType="Thumb">
-                                            <Border Background="{StaticResource Action}" inf:Pixel.Cut="2">
-                                                <Border Height="4" VerticalAlignment="Bottom" Background="#4D000000"/>
+                                            <Border Background="{TemplateBinding Background}" inf:Pixel.Cut="2">
+                                                <Grid>
+                                                    <Border Height="3" VerticalAlignment="Bottom" Background="#4D000000"/>
+                                                    <Border Width="2" Height="10" Margin="0,0,4,2" Background="#66000000" HorizontalAlignment="Center"/>
+                                                    <Border Width="2" Height="10" Margin="4,0,0,2" Background="#66000000" HorizontalAlignment="Center"/>
+                                                </Grid>
                                             </Border>
                                         </ControlTemplate>
                                     </Thumb.Template>
                                 </Thumb>
                             </Track.Thumb>
                         </Track>
-                    </Border>
+                    </Grid>
                     <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Knob" Property="Background" Value="{StaticResource ActionHover}"/>
+                        </Trigger>
+                        <Trigger Property="inf:DragBar.IsDragging" Value="True">
+                            <Setter TargetName="Knob" Property="Background" Value="{DynamicResource Accent}"/>
+                        </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter Property="Opacity" Value="0.45"/>
                         </Trigger>
@@ -995,6 +1007,15 @@
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
+    </Style>
+
+    <!-- The number of a bar, to write it. -->
+    <Style TargetType="inf:NumberBox" BasedOn="{StaticResource {x:Type TextBox}}">
+        <Setter Property="Width" Value="58"/>
+        <Setter Property="Padding" Value="4,2"/>
+        <Setter Property="TextAlignment" Value="Right"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="ToolTip" Value="Escribe el número que quieras"/>
     </Style>
 
     <Style TargetType="ToolTip">
@@ -1160,6 +1181,7 @@
                     <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Border}" BorderThickness="2" inf:Pixel.Cut="2">
                         <Grid Height="{TemplateBinding Tall}" ClipToBounds="True">
                             <inf:PixelScene Place="{TemplateBinding Scene}" HorizontalAlignment="Right" VerticalAlignment="Bottom"/>
+                            <inf:LightSweep Light="{TemplateBinding Light}"/>
                             <DockPanel Margin="18,0,16,0">
                                 <ContentPresenter DockPanel.Dock="Right" VerticalAlignment="Center"/>
                                 <StackPanel VerticalAlignment="Center">

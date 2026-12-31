@@ -768,11 +768,19 @@ public sealed class InstallEngine(
     public VpkMergeResult PlanMount(IReadOnlyList<ModRecord> modsByPriority, IReadOnlyDictionary<string, IReadOnlySet<string>>? leftovers = null)
     {
         ArgumentNullException.ThrowIfNull(modsByPriority);
-        return VpkMerger.Plan([.. modsByPriority.Select(m => m.FullPath)], LeftOutByPath(modsByPriority, leftovers), Crosshair);
+        return VpkMerger.Plan([.. modsByPriority.Select(m => m.FullPath)], LeftOutByPath(modsByPriority, leftovers), Blends);
     }
 
     /// <summary>The player's crosshair goes inside a file of the interface that other mods change too: theirs is kept, without their crosshair.</summary>
     private static readonly VpkBlend Crosshair = new(EitoxAddons.CrosshairFileName, HudCrosshair.IsLayout, HudCrosshair.Combine);
+
+    /// <summary>With the flashlight go the weapons, of the game or of the mods, so that it is upright with all of them.</summary>
+    private static readonly VpkBlend Weapons = new(EitoxAddons.FlashlightFileName, WeaponLight.IsHeld, (_, weapon) => WeaponLight.Free(weapon))
+    {
+        IsEverywhere = true, OnlyWith = WeaponLight.MarkPath, Largest = WeaponLight.LargestModel,
+    };
+
+    private static readonly VpkBlend[] Blends = [Crosshair, Weapons];
 
     private static Dictionary<string, IReadOnlySet<string>>? LeftOutByPath(IReadOnlyList<ModRecord> mods, IReadOnlyDictionary<string, IReadOnlySet<string>>? leftovers) =>
         leftovers is null ? null : mods.Where(m => leftovers.ContainsKey(m.Id)).ToDictionary(m => m.FullPath, m => leftovers[m.Id]);
@@ -840,7 +848,7 @@ public sealed class InstallEngine(
                 // thread pool, out of order and possibly after Mount returned. The caller's progress keeps its own context.
                 var total = plan.TotalBytes;
                 merged = VpkMerger.Merge([.. modsByPriority.Select(m => m.FullPath)], building, leftOut,
-                    progress is null ? null : new InlineProgress<long>(done => progress.Report(new MountProgress("combinando", done, total))), Crosshair);
+                    progress is null ? null : new InlineProgress<long>(done => progress.Report(new MountProgress("combinando", done, total))), Blends);
                 progress?.Report(new MountProgress("verificando", 0, total));
                 var v = VpkValidator.Validate(building, verifyCrc: true,
                     progress: progress is null ? null : new InlineProgress<long>(done => progress.Report(new MountProgress("verificando", done, total))));

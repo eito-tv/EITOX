@@ -20,19 +20,6 @@ public enum RingKind
     Color,
 }
 
-/// <summary>
-/// The game turns the light a quarter to the right with some weapons and leaves it upright with others (docs/hallazgos.md):
-/// a drawing can only be upright with one of the two groups.
-/// </summary>
-public enum WeaponGroup
-{
-    /// <summary>Most of them: submachine guns, M16, AK, every shotgun, M60, grenade launcher, military sniper and Magnum.</summary>
-    Rifles,
-
-    /// <summary>Pistol, MP5, hunting rifle, AWP, melee and what is carried in the hand.</summary>
-    Pistols,
-}
-
 /// <summary>Everything of a flashlight but its pictures.</summary>
 public sealed record FlashlightLook
 {
@@ -59,6 +46,4 @@ public sealed record FlashlightLook
     public RingKind Ring { get; init; }
 
     public int RingColor { get; init; } = 0x00E5FF;
-
-    public WeaponGroup Upright { get; init; }
 }

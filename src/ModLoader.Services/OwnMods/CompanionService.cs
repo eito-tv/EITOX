@@ -45,6 +45,9 @@ public abstract class CompanionService(
     /// <summary>The game also takes it from a mod that is on without package; if not, those mods do not count here.</summary>
     protected virtual bool SeesLoose => true;
 
+    /// <summary>It goes in the package even if a mod of it already shows the same one.</summary>
+    protected virtual bool AlwaysOurs(uint? wanted) => false;
+
     /// <summary>What is seen with these: usually one of them has it. Null when there is none of the files.</summary>
     private static uint? Whole(IEnumerable<uint> places)
     {
@@ -55,6 +58,9 @@ public abstract class CompanionService(
 
     protected static uint? Whole(IReadOnlyDictionary<string, uint> places) => Whole(places.OrderBy(p => p.Key, StringComparer.Ordinal).Select(p => p.Value));
 
+    /// <summary>What is in the game now; null without package.</summary>
+    protected VpkArchive? Package() => engine.GetMountState().IsMounted ? VpkArchive.Open(Path.Combine(engine.MountDir, InstallEngine.PakName)) : null;
+
     /// <summary>Reads the package and every mod: it takes a moment, outside the interface.</summary>
     public PartState Read(IReadOnlyList<ModRecord> mods)
     {
@@ -62,15 +68,15 @@ public abstract class CompanionService(
         var found = mods.AsParallel().AsOrdered().Where(m => m.IsValid && !IsOurs(m) && (SeesLoose || m.Mounted)).Select(Look).OfType<ModPart>().ToList();
         var mount = engine.GetMountState();
         var order = mount.IsMounted ? mount.ModIds.ToList() : [];
-        var places = mount.IsMounted ? PlacesIn(VpkArchive.Open(Path.Combine(engine.MountDir, InstallEngine.PakName))) : NoPlaces;
+        var places = Package() is { } package ? PlacesIn(package) : NoPlaces;
         IReadOnlyList<ModPart> parts = [.. found.OrderBy(f => order.IndexOf(f.Mod.Id) is var at and >= 0 ? at : f.Mod.IsActive ? int.MaxValue - 1 : int.MaxValue)];
 
         // The player can put another mod over ours in «Mis mods»: then it is not ours that is seen.
-        var package = Whole(places);
-        var isOurs = package is not null && order.Exists(IsOurs) && mods.FirstOrDefault(IsOurs) is { } own && Look(own)?.Crc == package;
+        var inPackage = Whole(places);
+        var isOurs = inPackage is not null && order.Exists(IsOurs) && mods.FirstOrDefault(IsOurs) is { } own && Look(own)?.Crc == inPackage;
         var seen = isOurs ? [] : places.Where(p => p.Value != PartState.None).Select(p => WhoseIs(p.Key, p.Value)).OfType<ModPart>().Distinct().OrderBy(m => order.IndexOf(m.Mod.Id)).ToList();
         // One that only has the place for the picture of another is not named next to that other.
-        return new PartState(GameCrc(), package, isOurs, parts, seen.Exists(m => m.Crc != PartState.None) ? [.. seen.Where(m => m.Crc != PartState.None)] : seen);
+        return new PartState(GameCrc(), inPackage, isOurs, parts, seen.Exists(m => m.Crc != PartState.None) ? [.. seen.Where(m => m.Crc != PartState.None)] : seen);
 
         // It can look different in the package: with the picture of another mod.
         ModPart? WhoseIs(string path, uint crc) => parts.FirstOrDefault(m => m.Mod.Mounted && m.Places.GetValueOrDefault(path) == crc)
@@ -117,7 +123,7 @@ public abstract class CompanionService(
         var mount = engine.GetMountState();
 
         // Without ours, would it be seen anyway? Then there is no need for it.
-        var needed = wanted is null || SeenWith(below, state.Game) != wanted;
+        var needed = wanted is null || AlwaysOurs(wanted) || SeenWith(below, state.Game) != wanted;
         var before = File.Exists(FilePath) ? await File.ReadAllBytesAsync(FilePath).ConfigureAwait(false) : null;
         var isWritten = false;
         if (needed)

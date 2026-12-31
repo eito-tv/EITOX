@@ -55,7 +55,20 @@
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
-        <inf:SectionHeader Title="Linterna" Text="Pon tu imagen en la luz de tu linterna. Se ve al encenderla con la F." Scene="linterna" Tall="64" Margin="0,0,0,12"/>
+        <inf:SectionHeader Title="Linterna" Text="Pon tu imagen en la luz de tu linterna. Se ve al encenderla con la F." Light="{Binding Worn}" Margin="0,0,0,12">
+            <inf:SectionHeader.Style>
+                <Style TargetType="inf:SectionHeader" BasedOn="{StaticResource {x:Type inf:SectionHeader}}">
+                    <Setter Property="Scene" Value="linterna-oscura"/>
+                    <Setter Property="Tall" Value="88"/>
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding Worn}" Value="{x:Null}">
+                            <Setter Property="Scene" Value="linterna"/>
+                            <Setter Property="Tall" Value="64"/>
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </inf:SectionHeader.Style>
+        </inf:SectionHeader>
 
         <Grid Grid.Row="1">
             <Grid.ColumnDefinitions>
@@ -169,11 +182,6 @@
                                     <ContentControl Content="{Binding LightColor}" ContentTemplate="{StaticResource Palette}" Focusable="False" Margin="0,4,0,0"/>
                                 </StackPanel>
 
-                                <StackPanel Visibility="{Binding AsksWeapons, Converter={StaticResource BoolVis}}">
-                                    <TextBlock Text="¿Con qué armas la quieres derecha?" Style="{StaticResource AskLabel}" Margin="0,12,0,2"/>
-                                    <TextBlock Text="El juego gira la luz según el arma: con las otras se verá de lado." Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="0,0,0,8"/>
-                                    <ItemsControl ItemsSource="{Binding Uprights}" Style="{StaticResource Choices}"/>
-                                </StackPanel>
                             </StackPanel>
                         </Grid>
                     </ScrollViewer>

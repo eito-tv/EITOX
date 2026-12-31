@@ -110,6 +110,9 @@ public sealed class PixelScene : PixelElement
 
                 on.Picture("escenas/sprays-frente");
                 break;
+            case "linterna-oscura": // The same, for the player's own flashlight (LightSweep)
+                on.Picture("escenas/linterna");
+                break;
             case "linterna": // The same tunnel without lights: a flashlight goes along the wall
                 on.Picture("escenas/linterna");
                 var (middle, height) = (196 + Wave(t, 34, 92), 26 + Wave(t, 13, 6));

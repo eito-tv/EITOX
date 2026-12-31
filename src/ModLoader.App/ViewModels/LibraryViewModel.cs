@@ -211,7 +211,7 @@ public sealed partial class ModItemViewModel(ModRecord mod, LibraryStore store, 
         WhatItChanges = ModPresentation.WhatItDoes(Mod.Info?.Content ?? AddonContent.None);
         try
         {
-            var paths = await Task.Run(() => VpkArchive.Open(Mod.FullPath).Entries.Select(e => e.Path).Order(StringComparer.Ordinal).ToList());
+            var paths = await Task.Run(() => WeaponLight.WithoutHelpers(VpkArchive.Open(Mod.FullPath).Entries.Select(e => e.Path).Order(StringComparer.Ordinal)));
             var areas = ModPresentation.DescribeFiles(paths);
             ChangeAreas = [.. areas.Take(6).Select(a => char.ToUpperInvariant(a[0]) + a[1..])];
             var groups = ModPresentation.GroupsOf(paths);

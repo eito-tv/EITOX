@@ -15,6 +15,14 @@ Aquí quedan las dos últimas semanas. Las entradas anteriores están, sin cambi
 
 ---
 
+## 2026-12-31 — Linterna derecha con todas las armas y barras que se arrastran
+Claude Code (Opus 5.6) para Eito · feat/linterna-derecha-y-barras
+- **La linterna sale derecha con todas las armas** (H32, DU46), sin VScripts. Lo que la giraba era cada arma, no la imagen: al poner la linterna, EITOX prepara las armas del juego del jugador y las de sus mods (`WeaponLight`) y las mete en el paquete. Se quita la pregunta «¿Con qué armas la quieres derecha?». Si Steam cambia las armas, Inicio avisa.
+- **Barras** de Sprays, Linterna, Mira y Menú del juego: se pulsa en cualquier punto y se arrastra, van de dos en dos, se detienen en los números redondos y al lado se puede escribir el número (`DragBar`, `NumberBox`, `BarScale`). Las de Autoexec y el volumen también se arrastran así, sin cuadro para escribir.
+- **Encabezado de Linterna:** la que llevas puesta se pasea por todo el banner (`LightSweep`). Con las animaciones apagadas se queda quieta.
+- Validación: `dotnet test` 1088/1088. En una copia del juego real, paquete hecho por EITOX con cuatro mods de armas: 19 armas derechas en un Versus local. Con el ratón de verdad: arrastrar, salirse de la barra, soltar y escribir en Linterna, Mira y «Colores» de Sprays.
+- Pendiente: probarla en un servidor oficial; ahí alguna arma, como la Uzi, puede seguir girada. Un mod de arma suelto, fuera del paquete, también puede girarla en campaña. Quien ya tenía una linterna puesta tiene que ponerla otra vez.
+
 ## 2026-12-31 — Foto del mod completa y «Autoexec»
 Claude Code (Opus 5.6) para Eito · feat/linterna-y-mira
 - **Mis mods**: la foto de la ficha se ve entera, sin recortes y más grande (`MosaicImage.KeepsShape`); la ficha es más ancha. Una foto cuadrada deja sitio al nombre y a si funciona.
