@@ -33,13 +33,6 @@ public static class ExternalApps
         }
     }
 
-    /// <summary>The player has already told Steam itself to skip the video: it is skipped whatever EITOX says.</summary>
-    public static bool SteamSkipsIntro(ModLoaderContext context)
-    {
-        ArgumentNullException.ThrowIfNull(context);
-        return SteamLaunch.SkipsIntro(SteamLaunch.OwnOptions(context.Steam.FindSteamRoot(), GameId));
-    }
-
     /// <summary>Steam compares the game with its own copy and downloads again what is missing or broken.</summary>
     public static void VerifyGame() =>
         Open("steam://validate/550", "No se pudo pedir a Steam que revise Left 4 Dead 2. Comprueba que Steam esté instalado y abierto.");

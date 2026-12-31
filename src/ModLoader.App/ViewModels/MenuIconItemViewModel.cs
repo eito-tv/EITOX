@@ -5,7 +5,7 @@ using ModLoader.Backgrounds;
 
 namespace ModLoader.App.ViewModels;
 
-/// <summary>One mode icon in «Menú principal › Íconos»: the game's picture and the player's replacement, side by side.</summary>
+/// <summary>One mode icon in «Menú principal › Íconos»: the game's picture or the player's in its place.</summary>
 public sealed partial class MenuIconItemViewModel(MenuIconState state) : ObservableObject
 {
     public MenuIcon Icon { get; } = state.Icon;
@@ -16,10 +16,13 @@ public sealed partial class MenuIconItemViewModel(MenuIconState state) : Observa
 
     public bool HasOriginal => Original is not null;
 
-    public string SizeText => state.OriginalInfo is { } i ? $"{i.Width}x{i.Height}" : "No está en esta versión del juego";
+    public string StateText => HasReplacement ? "Tuyo" : HasOriginal ? "Original" : "No está en esta versión del juego";
+
+    /// <summary>The one the menu shows.</summary>
+    public BitmapSource? Shown => Replacement ?? Original;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasReplacement))]
+    [NotifyPropertyChangedFor(nameof(HasReplacement), nameof(StateText), nameof(Shown))]
     private BitmapSource? _replacement = state.Replacement is { } r ? Freeze(WicImageLoader.ToBitmap(r)) : null;
 
     public bool HasReplacement => Replacement is not null;

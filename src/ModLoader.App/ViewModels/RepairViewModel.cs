@@ -48,6 +48,7 @@ public sealed partial class RepairViewModel : PageViewModel
 
     public override string Title => "Reparar";
     public override string Glyph => "\uE90F";
+    public override SectionLook Look => SectionLooks.Repair;
     public override string Sprite => "menu/reparar";
 
     public IReadOnlyList<string> Tabs { get; }

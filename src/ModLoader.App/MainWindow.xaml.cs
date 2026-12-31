@@ -15,6 +15,10 @@ public partial class MainWindow : Window
     /// <summary>The menu with its names (244) and the page as wide as the smallest window leaves it (1024 minus the folded menu).</summary>
     private const double RailWidth = 244 + 1024 - 72;
 
+    /// <summary>Lower than this the sections of the menu go closer together, so that all of them are seen.</summary>
+    private const double RailHeight = 800;
+    private const double RailShortHeight = 745;
+
     public MainWindow()
     {
         InitializeComponent();
@@ -151,15 +155,17 @@ public partial class MainWindow : Window
             var width = ActualWidth / Infrastructure.UiPrefs.Current.Scale;
             vm.State.IsCompact = width < CompactWidth;
             vm.State.IsRailTight = width < RailWidth;
+            vm.State.IsRailLow = ActualHeight / Infrastructure.UiPrefs.Current.Scale < RailHeight;
+            vm.State.IsRailShort = ActualHeight / Infrastructure.UiPrefs.Current.Scale < RailShortHeight;
         }
     }
 
-    /// <summary>The new page appears in blocks, unless Ajustes › Pantalla asks for fewer animations.</summary>
+    /// <summary>The new page comes in softly, unless Ajustes › Pantalla asks for fewer animations.</summary>
     private void PageHost_TargetUpdated(object? sender, System.Windows.Data.DataTransferEventArgs e)
     {
-        if (Infrastructure.UiPrefs.Current.Animate && PageHost.ActualWidth > 0)
+        if (PageHost.ActualWidth > 0)
         {
-            PageHost.BeginAnimation(ClipProperty, Infrastructure.PixelWipe.Across(PageHost.RenderSize));
+            Infrastructure.Motion.Enter(PageHost);
         }
     }
 
@@ -173,6 +179,7 @@ public partial class MainWindow : Window
         if (RememberPlacement && DataContext is MainViewModel vm)
         {
             ApplyPlacement(vm.State.Context.Settings.Window);
+            WindowState = vm.State.Context.Settings.OpenInWindow ? WindowState.Normal : WindowState.Maximized;
         }
     }
 
@@ -187,8 +194,8 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// Fits the window to the work area the first time (a 1080p screen at 150 % is only 1280×~672 logical pixels), and brings
-    /// back the saved size and position when that place is still on some screen.
+    /// The size out of the full screen. Fits the window to the work area the first time (a 1080p screen at 150 % is only
+    /// 1280×~672 logical pixels), and brings back the saved size and position when that place is still on some screen.
     /// </summary>
     private void ApplyPlacement(WindowPlacement? saved)
     {
@@ -201,11 +208,6 @@ public partial class MainWindow : Window
             Top = saved.Top;
             Width = Math.Min(saved.Width, SystemParameters.VirtualScreenWidth);
             Height = Math.Min(saved.Height, SystemParameters.VirtualScreenHeight);
-            if (saved.Maximized)
-            {
-                WindowState = WindowState.Maximized;
-            }
-
             return;
         }
 
@@ -232,7 +234,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        context.Settings.Window = new WindowPlacement(bounds.Left, bounds.Top, bounds.Width, bounds.Height, WindowState == WindowState.Maximized);
+        context.Settings.Window = new WindowPlacement(bounds.Left, bounds.Top, bounds.Width, bounds.Height);
         try
         {
             context.SettingsStore.Save(context.Settings);

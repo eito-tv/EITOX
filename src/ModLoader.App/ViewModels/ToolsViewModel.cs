@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using ModLoader.App.Infrastructure;
 using ModLoader.App.Infrastructure.Scenes;
 using ModLoader.Config;
 using ModLoader.Config.Autoexec;
@@ -23,7 +24,7 @@ public enum ToolsView
 }
 
 /// <summary>
-/// «Personalizar»: nine themes, the game as it will look and what can be changed of the chosen one. Everything is a draft until
+/// «Autoexec»: nine themes, the game as it will look and what can be changed of the chosen one. Everything is a draft until
 /// «Guardar y usar», which writes all of it as one change, with one copy to come back to.
 /// </summary>
 public sealed partial class ToolsViewModel : PageViewModel
@@ -66,9 +67,10 @@ public sealed partial class ToolsViewModel : PageViewModel
         };
     }
 
-    public override string Title => "Personalizar";
+    public override string Title => "Autoexec";
     public override string Sprite => "menu/personalizar";
     public override string Glyph => "\uE790";
+    public override SectionLook Look => SectionLooks.Tools;
     public override PageViewModel Active => IsFile ? File : this;
 
     /// <summary>The place of the home page: the preview is in it.</summary>
@@ -168,11 +170,15 @@ public sealed partial class ToolsViewModel : PageViewModel
 
         AutoexecState? file = null;
         InfectedVisionStatus? vision = null;
+        string? sight = null;
+        var mods = State.Mods;
         await RunAsync("Leyendo tus ajustes", () =>
         {
             file = AutoexecState.Of(gs.Autoexec, gs.Autoexec.Read());
             vision = gs.InfectedVision.Status();
+            sight = gs.Crosshair.Now(mods).Name;
         });
+        Crosshair.Instead = sight;
         if (file is not null)
         {
             Show(file);

@@ -31,6 +31,9 @@ public partial class App : Application
         AppDomain.CurrentDomain.UnhandledException += OnDomainUnhandled;
         TaskScheduler.UnobservedTaskException += OnUnobservedTask;
 
+        // What is outside a section: menu, dialogs and other windows. Before any of them: «ya está abierto» comes without a main window.
+        Resources.MergedDictionaries.Add(SectionLook.Plain.Brushes);
+
         // Only alone: a crafted package name must not be able to smuggle it into a shortcut's arguments (H-3).
         if (args is ["--render-icon", var icoPath])
         {
@@ -479,6 +482,101 @@ public static class ScreenshotMode
             await CaptureAsync(window, Path.Combine(dir, "sprays-loaded.png"));
         }
 
+        if (only is null || only.Contains("Flashlight"))
+        {
+            // Linterna: a drawing and a text with a ring, the game's own and a copy of it (nothing is saved nor put in the game).
+            var light = main.Flashlight;
+            main.Current = light;
+            await WaitIdleAsync(main);
+            if (Environment.GetEnvironmentVariable("EITOX_SCREENSHOT_SPRAY") is { Length: > 0 } drawing && File.Exists(drawing))
+            {
+                await light.Tools.LoadFileCommand.ExecuteAsync(drawing);
+            }
+            else
+            {
+                light.Shapes[0].ApplyCommand.Execute(null);
+            }
+
+            light.Rings[1].ChooseCommand.Execute(null);
+            await CaptureAsync(window, Path.Combine(dir, "linterna-imagen.png"));
+            light.Tools.AddTextCommand.Execute(null);
+            await CaptureAsync(window, Path.Combine(dir, "linterna-texto.png"));
+            light.Tools.UndoCommand.Execute(null);
+            light.Tools.UndoCommand.Execute(null);
+            light.Tools.UndoCommand.Execute(null);
+            if (light.Rows.FirstOrDefault(r => r.IsGame) is { } original)
+            {
+                await light.OpenCommand.ExecuteAsync(original);
+                await CaptureAsync(window, Path.Combine(dir, "linterna-original.png"));
+                light.MakeMineCommand.Execute(null);
+                light.Touches[0].ApplyCommand.Execute(null);
+                await CaptureAsync(window, Path.Combine(dir, "linterna-copia.png"));
+            }
+        }
+
+        if (only is null || only.Contains("Crosshair"))
+        {
+            // Mira: a shape, its pieces, a picture and the list (nothing is saved nor put in the game).
+            var sight = main.Crosshair;
+            main.Current = sight;
+            await WaitIdleAsync(main);
+            sight.Cards.First(c => c.Name == "Corazón").ChooseCommand.Execute(null);
+            sight.Color.Rgb = 0xFF4D6D;
+            await CaptureAsync(window, Path.Combine(dir, "mira-formas.png"));
+            sight.Cards.First(c => c.Name == "Tres líneas").ChooseCommand.Execute(null);
+            sight.TabIndex = 1;
+            sight.SelectPieceCommand.Execute(sight.Pieces[^1]);
+            sight.IsDay = true;
+            await CaptureAsync(window, Path.Combine(dir, "mira-piezas.png"));
+            if (Environment.GetEnvironmentVariable("EITOX_SCREENSHOT_SPRAY") is { Length: > 0 } own && File.Exists(own))
+            {
+                sight.TabIndex = 2;
+                await sight.LoadFileCommand.ExecuteAsync(own);
+                await CaptureAsync(window, Path.Combine(dir, "mira-imagen.png"));
+            }
+
+            sight.TabIndex = 3;
+            await CaptureAsync(window, Path.Combine(dir, "mira-mias.png"));
+        }
+
+        if (only is null || only.Contains("SteamLook"))
+        {
+            // L4D2 en Steam: the editor of each picture (nothing is saved nor put in Steam).
+            var steam = main.SteamLook;
+            main.Current = steam;
+            await WaitIdleAsync(main);
+            if (steam.IsFound)
+            {
+                steam.NeedsRestart = true; // as after a change, with Steam open
+                await CaptureAsync(window, Path.Combine(dir, "steam-reiniciar.png"));
+                steam.NeedsRestart = false;
+            }
+
+            foreach (var card in steam.Cards.Where(_ => steam.IsFound))
+            {
+                await steam.ChangeCommand.ExecuteAsync(card);
+                await CaptureAsync(window, Path.Combine(dir, $"steam-{card.Kind}-0.png"));
+                if (Environment.GetEnvironmentVariable("EITOX_SCREENSHOT_SPRAY") is { Length: > 0 } mine && File.Exists(mine) && steam.IsLogo)
+                {
+                    await steam.Tools!.LoadFileCommand.ExecuteAsync(mine);
+                }
+                else if (steam.HasBackdrop)
+                {
+                    await steam.PutPlaceCommand.ExecuteAsync(steam.Places[(int)card.Kind]);
+                }
+
+                steam.Tools!.AddTextCommand.Execute(null);
+                await Task.Delay(700); // painted aside
+                await CaptureAsync(window, Path.Combine(dir, $"steam-{card.Kind}-1.png"));
+                while (steam.Tools.UndoCommand.CanExecute(null))
+                {
+                    steam.Tools.UndoCommand.Execute(null);
+                }
+
+                await steam.LeaveCommand.ExecuteAsync(null);
+            }
+        }
+
         if (only is null || only.Contains("Backgrounds"))
         {
             // Menú del juego, section by section (the page capture above shows «Fondo»).
@@ -491,6 +589,12 @@ public static class ScreenshotMode
             }
 
             main.Backgrounds.Section = main.Backgrounds.Sections[0];
+            if (Environment.GetEnvironmentVariable("EITOX_SCREENSHOT_SPRAY") is { Length: > 0 } wallpaper && File.Exists(wallpaper))
+            {
+                await main.Backgrounds.LoadPictureCommand.ExecuteAsync(wallpaper);
+                await WaitIdleAsync(main);
+                await CaptureAsync(window, Path.Combine(dir, "menu-fondo-mio.png"));
+            }
         }
 
         if (only is null || only.Contains("Settings"))
@@ -505,6 +609,24 @@ public static class ScreenshotMode
             }
 
             main.Settings.CategoryIndex = 0;
+        }
+
+        if (only?.Contains("Library") == true)
+        {
+            // The card of a mod: in the game, one to put, one that only serves in campaign and one that cannot be used.
+            main.Current = main.Library;
+            var open = new Func<ModItemViewModel, bool>[] { i => i.InPackage, i => i.CanPut, i => i.Status == CompatStatus.CampaignOnly, i => i.Status == CompatStatus.Incompatible, i => !i.IsValid };
+            for (var n = 0; n < open.Length; n++)
+            {
+                if (main.Library.Items.FirstOrDefault(open[n]) is { } item)
+                {
+                    main.Library.Selected = item;
+                    await Task.Delay(400);
+                    await CaptureAsync(window, Path.Combine(dir, $"library-card-{n}.png"));
+                }
+            }
+
+            main.Library.Selected = null;
         }
 
         if (only is not null)
@@ -648,7 +770,7 @@ public static class ScreenshotMode
         window.Close();
     }
 
-    /// <summary>«Personalizar»: every theme in both views, how a change looks and the autoexec.</summary>
+    /// <summary>«Autoexec»: every theme in both views, how a change looks and the autoexec.</summary>
     private static async Task ToolsScreenshotsAsync(Window window, MainViewModel main, string dir, bool apply)
     {
         var tools = main.Tools;

@@ -27,9 +27,9 @@
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="ListBoxItem">
-                            <Border x:Name="Bd" Margin="3" Background="{StaticResource Surface}" BorderBrush="{StaticResource Border}" BorderThickness="2" inf:Pixel.Cut="2">
+                            <Border x:Name="Bd" Margin="3" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Border}" BorderThickness="2" inf:Pixel.Cut="2">
                                 <Grid>
-                                    <Border x:Name="Pip" Height="4" VerticalAlignment="Bottom" Background="{StaticResource Accent}" Visibility="Collapsed"/>
+                                    <Border x:Name="Pip" Height="4" VerticalAlignment="Bottom" Background="{DynamicResource Accent}" Visibility="Collapsed"/>
                                     <Grid VerticalAlignment="Center" Margin="4,2,4,4">
                                         <Grid.RowDefinitions>
                                             <RowDefinition Height="*"/>
@@ -47,13 +47,13 @@
                             </Border>
                             <ControlTemplate.Triggers>
                                 <Trigger Property="IsMouseOver" Value="True">
-                                    <Setter TargetName="Bd" Property="Background" Value="{StaticResource Surface2}"/>
-                                    <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource ControlBorder}"/>
+                                    <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Surface2}"/>
+                                    <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource ControlBorder}"/>
                                     <Setter TargetName="Icon" Property="Playing" Value="True"/>
                                 </Trigger>
                                 <Trigger Property="IsSelected" Value="True">
-                                    <Setter TargetName="Bd" Property="Background" Value="{StaticResource Surface3}"/>
-                                    <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Accent}"/>
+                                    <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Surface3}"/>
+                                    <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Accent}"/>
                                     <Setter TargetName="Pip" Property="Visibility" Value="Visible"/>
                                     <Setter TargetName="Icon" Property="Playing" Value="True"/>
                                 </Trigger>
@@ -122,7 +122,7 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <inf:SectionHeader Title="Personalizar" Text="Elige un dibujo, mira cómo queda y guarda. Nada se rompe." Scene="personalizar" Tall="64" Margin="0,0,0,12">
+        <inf:SectionHeader Title="Autoexec" Text="Elige un dibujo, mira cómo queda y guarda. Nada se rompe." Scene="personalizar" Tall="64" Margin="0,0,0,12">
             <ListBox Style="{StaticResource Segments}" SelectedIndex="{Binding ViewIndex}" IsEnabled="{Binding HasGame}" AutomationProperties.Name="Cómo quieres verlo">
                 <ListBoxItem Content="Fácil"/>
                 <ListBoxItem Content="Todas las opciones"/>

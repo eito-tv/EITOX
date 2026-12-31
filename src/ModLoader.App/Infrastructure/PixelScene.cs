@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 
 namespace ModLoader.App.Infrastructure;
 
@@ -15,8 +16,17 @@ public sealed class PixelScene : PixelElement
 
     private const int SceneWidth = 320, SceneTall = 44;
 
+    /// <summary>Radius of the light of «linterna».</summary>
+    private const int Beam = 17;
+
     private static readonly Brush Vapor = PixelArt.Paint("#E3B48F"), Rain = PixelArt.Paint("#516A7B"), Glow = PixelArt.Paint("#D9F27A"), GlowDim = PixelArt.Paint("#7D9A45"),
-        SignOff = PixelArt.Paint("#4F3D1C");
+        SignOff = PixelArt.Paint("#4F3D1C"), Sight = PixelArt.Paint("#00E5FF"), Ink = PixelArt.Paint("#0B0E16");
+
+    /// <summary>Where the targets of «mira» are (scripts/arte/refugio.py, BLANCOS).</summary>
+    private static readonly int[] Targets = [150, 208, 272];
+
+    /// <summary>Where each poster of «steam» starts (scripts/arte/refugio.py, CARTELES).</summary>
+    private static readonly int[] Posters = [126, 162, 198, 234, 270];
 
     /// <summary>Where each crow flies: behind the first one, and height.</summary>
     private static readonly (int Behind, int Y)[] Flock = [(0, 17), (10, 14), (13, 21), (24, 17), (31, 23), (44, 15)];
@@ -100,6 +110,40 @@ public sealed class PixelScene : PixelElement
 
                 on.Picture("escenas/sprays-frente");
                 break;
+            case "linterna": // The same tunnel without lights: a flashlight goes along the wall
+                on.Picture("escenas/linterna");
+                var (middle, height) = (196 + Wave(t, 34, 92), 26 + Wave(t, 13, 6));
+                for (var row = -Beam; row <= Beam; row++)
+                {
+                    var half = (int)Math.Sqrt((Beam * Beam) - (row * row));
+                    on.Piece("escenas/linterna-luz", middle - half, height + row, half * 2, 1);
+                }
+
+                break;
+            case "mira": // The fence where they practise: the sight goes from one target to the next and shoots
+                on.Picture("escenas/mira");
+                var (round, moment) = (t / 44 % Targets.Length, t % 44);
+                var going = Math.Min(moment, 16) / 16.0;
+                var aim = (int)Math.Round(Targets[round] + ((Targets[(round + 1) % Targets.Length] - Targets[round]) * going * going * (3 - (2 * going))));
+                var (high, open) = (17 + (moment < 16 ? Wave(moment, 16, 2) : 0), moment is >= 26 and < 30 ? 4 : 2);
+                foreach (var (x, y, w, h) in new[] { (aim - open - 5, high, 5, 1), (aim + open + 1, high, 5, 1), (aim, high - open - 5, 1, 5), (aim, high + open + 1, 1, 5) })
+                {
+                    on.Box(x - 1, y - 1, w + 2, h + 2, Ink);
+                    on.Box(x, y, w, h, Sight);
+                }
+
+                on.Box(aim, high, 1, 1, Sight);
+                break;
+            case "steam": // The posters of a cinema: one is lit and then the next
+                on.Picture("escenas/steam");
+                var poster = Posters[t / 26 % Posters.Length];
+                on.Piece("escenas/steam-luz", poster - 2, 2, 26, 34);
+                foreach (var (x, y, w, h) in new[] { (poster - 3, 1, 28, 1), (poster - 3, 36, 28, 1), (poster - 3, 1, 1, 36), (poster + 24, 1, 1, 36) })
+                {
+                    on.Box(x, y, w, h, Sight);
+                }
+
+                break;
             case "fondos": // Dark Carnival: the wheel turns and the lights run
                 on.Picture("escenas/fondos");
                 on.Picture("escenas/fondos-noria", 8, t / 5 % 8);
@@ -149,7 +193,31 @@ public sealed class PixelScene : PixelElement
                 break;
         }
 
-        on.Picture("escenas/velo");
+        context.DrawImage(VeilOf((TryFindResource("Surface") as SolidColorBrush)?.Color ?? Colors.Black), new Rect(0, 0, SceneWidth * pixel, SceneTall * pixel));
+    }
+
+    private static readonly Dictionary<Color, BitmapSource> Veils = [];
+
+    /// <summary>What joins the scene to its panel, in the colour of that panel.</summary>
+    private static BitmapSource VeilOf(Color panel)
+    {
+        if (Veils.TryGetValue(panel, out var known))
+        {
+            return known;
+        }
+
+        var art = new FormatConvertedBitmap(PixelArt.Load("escenas/velo", 1)[0], PixelFormats.Bgra32, null, 0);
+        var stride = art.PixelWidth * 4;
+        var pixels = new byte[stride * art.PixelHeight];
+        art.CopyPixels(pixels, stride, 0);
+        for (var i = 0; i < pixels.Length; i += 4)
+        {
+            (pixels[i], pixels[i + 1], pixels[i + 2]) = (panel.B, panel.G, panel.R);
+        }
+
+        var veil = BitmapSource.Create(art.PixelWidth, art.PixelHeight, 96, 96, PixelFormats.Bgra32, null, pixels, stride);
+        veil.Freeze();
+        return Veils[panel] = veil;
     }
 
     /// <summary>Art pixels the train has gone: 5 s stopped, it speeds up, runs, brakes, and four whole pictures later it stops.</summary>
@@ -169,6 +237,15 @@ public sealed class PixelScene : PixelElement
         {
             var art = PixelArt.Load(name, frames)[frame];
             context.DrawImage(art, new Rect(x * pixel, y * pixel, art.PixelWidth * pixel, art.PixelHeight * pixel));
+        }
+
+        /// <summary>Only that part of the picture, in its place.</summary>
+        public void Piece(string name, int x, int y, int width, int height)
+        {
+            var area = new Rect(x * pixel, y * pixel, width * pixel, height * pixel);
+            context.PushClip(new RectangleGeometry(area));
+            Picture(name);
+            context.Pop();
         }
 
         public void Box(int x, int y, int width, int height, Brush brush) =>

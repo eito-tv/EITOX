@@ -26,7 +26,7 @@
                     <Button.Template>
                         <ControlTemplate TargetType="Button">
                             <Grid Background="Transparent">
-                                <Border x:Name="Bd" Margin="2" Background="{Binding Swatch.Brush}" BorderBrush="{StaticResource ControlBorder}" BorderThickness="2" inf:Pixel.Cut="2"/>
+                                <Border x:Name="Bd" Margin="2" Background="{Binding Swatch.Brush}" BorderBrush="{DynamicResource ControlBorder}" BorderThickness="2" inf:Pixel.Cut="2"/>
                                 <Border x:Name="Number" Background="{StaticResource Bg}" HorizontalAlignment="Center" VerticalAlignment="Center" MinWidth="16" Padding="3,0" Visibility="{Binding Turn, Converter={StaticResource Vis}}">
                                     <TextBlock Text="{Binding Turn}" FontSize="{StaticResource FsXs}" FontWeight="SemiBold" TextAlignment="Center"/>
                                 </Border>
@@ -54,7 +54,7 @@
         <TextBlock Text="{Binding Looks.Text}" Style="{StaticResource Ask}"/>
         <ItemsControl ItemsSource="{Binding Looks.Options}" Style="{StaticResource Answers}" ItemTemplate="{StaticResource ShortAnswer}"/>
 
-        <Border BorderBrush="{StaticResource Border}" BorderThickness="0,2,0,0" Margin="0,6,0,0" Padding="0,12,0,0">
+        <Border BorderBrush="{DynamicResource Border}" BorderThickness="0,2,0,0" Margin="0,6,0,0" Padding="0,12,0,0">
             <StackPanel>
                 <DockPanel Margin="0,0,0,10">
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">

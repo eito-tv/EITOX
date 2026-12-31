@@ -17,7 +17,7 @@
                 <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
-            <Border Width="128" Height="72" ClipToBounds="True" Background="{StaticResource Surface2}" BorderBrush="{StaticResource Border}" BorderThickness="2" inf:Pixel.Cut="2">
+            <Border Width="128" Height="72" ClipToBounds="True" Background="{DynamicResource Surface2}" BorderBrush="{DynamicResource Border}" BorderThickness="2" inf:Pixel.Cut="2">
                 <Grid>
                     <Image Source="{StaticResource LogoWhite}" Opacity="0.12" Margin="30,12"/>
                     <inf:MosaicImage File="{Binding Cover}" ReadAt="256" Fills="True"/>
@@ -63,10 +63,10 @@
                                         <Button DockPanel.Dock="Right" Style="{StaticResource Ghost}" Content="&#xE70E;" FontFamily="{StaticResource IconFont}" FontSize="{DynamicResource IconSize}"
                                                 Command="{Binding DataContext.MoveUpCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" ToolTip="Subir" Margin="0"/>
                                         <TextBlock DockPanel.Dock="Left" Text="&#xE76F;" Style="{StaticResource Icon}" Foreground="{StaticResource TextDim}" Cursor="SizeAll" ToolTip="Arrastra para cambiar el orden"/>
-                                        <Border DockPanel.Dock="Left" Width="26" Height="22" Background="{StaticResource Surface3}" Margin="8,0,8,0">
+                                        <Border DockPanel.Dock="Left" Width="26" Height="22" Background="{DynamicResource Surface3}" Margin="8,0,8,0">
                                             <TextBlock Text="{Binding Position}" FontSize="{StaticResource FsXs}" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                         </Border>
-                                        <Border DockPanel.Dock="Left" Width="52" Height="34" ClipToBounds="True" Background="{StaticResource Surface3}" Margin="0,0,10,0">
+                                        <Border DockPanel.Dock="Left" Width="52" Height="34" ClipToBounds="True" Background="{DynamicResource Surface3}" Margin="0,0,10,0">
                                             <inf:MosaicImage File="{Binding Preview}" ReadAt="104" Fills="True"/>
                                         </Border>
                                         <StackPanel VerticalAlignment="Center">
@@ -122,11 +122,11 @@
                                     <Button DockPanel.Dock="Right" Command="{Binding DataContext.AddCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"
                                             IsEnabled="{Binding CanAdd}" Margin="6,0,0,0" Padding="10,5" AutomationProperties.Name="Añadir">
                                         <StackPanel Orientation="Horizontal">
-                                            <TextBlock Text="&#xE710;" Style="{StaticResource Icon}" Foreground="{StaticResource Accent}" Margin="0,0,6,0"/>
+                                            <TextBlock Text="&#xE710;" Style="{StaticResource Icon}" Foreground="{DynamicResource Accent}" Margin="0,0,6,0"/>
                                             <TextBlock Text="Añadir"/>
                                         </StackPanel>
                                     </Button>
-                                    <Border DockPanel.Dock="Left" Width="52" Height="34" ClipToBounds="True" Background="{StaticResource Surface3}" Margin="0,0,10,0">
+                                    <Border DockPanel.Dock="Left" Width="52" Height="34" ClipToBounds="True" Background="{DynamicResource Surface3}" Margin="0,0,10,0">
                                         <inf:MosaicImage File="{Binding Preview}" ReadAt="104" Fills="True"/>
                                     </Border>
                                     <StackPanel VerticalAlignment="Center">
@@ -157,7 +157,7 @@
                 </Button>
             </StackPanel>
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                <TextBlock Text="&#xE946;" Style="{StaticResource Icon}" Foreground="{StaticResource Accent}" Margin="0,0,8,0"/>
+                <TextBlock Text="&#xE946;" Style="{StaticResource Icon}" Foreground="{DynamicResource Accent}" Margin="0,0,8,0"/>
                 <TextBlock Text="{Binding Summary}" Foreground="{StaticResource TextDim}"/>
                 <TextBlock Text=" · El juego no cambia hasta que pulses «Usar»." Foreground="{StaticResource TextDim}"/>
             </StackPanel>

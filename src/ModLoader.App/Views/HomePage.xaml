@@ -22,6 +22,16 @@
                         <Grid x:Name="Thing" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,8">
                             <!-- It shines now and then, and does its thing when the pointer or the keyboard gets to it. -->
                             <inf:PixelSprite x:Name="Art" Source="{Binding Sprite}" Action="{Binding Sprite, StringFormat={}{0}-accion}" Rest="40" VerticalAlignment="Bottom"/>
+                            <inf:TvScreen Channels="{Binding Channels}" VerticalAlignment="Bottom"/>
+                            <!-- The cover of the package -->
+                            <Border x:Name="Poster" Width="176" Height="108" Background="{DynamicResource Surface2}" BorderBrush="{StaticResource Text}" BorderThickness="4" Visibility="Collapsed">
+                                <Image Source="{Binding Poster}" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality"/>
+                            </Border>
+                            <!-- The light of the flashlight on the wall -->
+                            <Border x:Name="Lit" Width="140" Height="140" BorderBrush="{StaticResource Text}" BorderThickness="4" Visibility="Collapsed">
+                                <Image Source="{Binding Light}" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"/>
+                            </Border>
+                            <inf:PixelSprite x:Name="Torch" Source="{Binding Sprite}" Rest="40" VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="0,0,-18,-8" Visibility="Collapsed"/>
                             <!-- The real spray, on a piece of wall, like in the game. -->
                             <Border x:Name="Photo" Width="140" Height="140" Background="{StaticResource PreviewWall}" BorderBrush="{StaticResource Text}" BorderThickness="4" Visibility="Collapsed" RenderOptions.BitmapScalingMode="NearestNeighbor">
                                 <Grid>
@@ -32,6 +42,7 @@
                                 </Grid>
                             </Border>
                             <!-- The player's crosshair over the bullseye -->
+                            <Image x:Name="Sight" Source="{Binding Sight}" Width="{Binding SightSize}" Height="{Binding SightSize}" Visibility="{Binding Sight, Converter={StaticResource Vis}}" RenderOptions.BitmapScalingMode="HighQuality"/>
                             <Grid x:Name="Cross" Width="56" Height="56" Visibility="{Binding Crosshair, Converter={StaticResource Vis}}">
                                 <Rectangle Fill="{Binding Crosshair}" Width="{Binding CrosshairThickness}" Height="16" VerticalAlignment="Top"/>
                                 <Rectangle Fill="{Binding Crosshair}" Width="{Binding CrosshairThickness}" Height="16" VerticalAlignment="Bottom"/>
@@ -40,9 +51,9 @@
                             </Grid>
                         </Grid>
                     </Grid>
-                    <Border x:Name="Card" Background="{StaticResource OverScene}" BorderBrush="{StaticResource Border}" BorderThickness="2" inf:Pixel.Cut="2" Padding="14,10,10,10">
+                    <Border x:Name="Card" Background="{DynamicResource OverScene}" BorderBrush="{DynamicResource Border}" BorderThickness="2" inf:Pixel.Cut="2" Padding="14,10,10,10">
                         <StackPanel>
-                            <TextBlock Text="{Binding Title}" Style="{StaticResource Subtitle}" Foreground="{StaticResource Accent}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock Text="{Binding Title}" Style="{StaticResource Subtitle}" Foreground="{DynamicResource Accent}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
                             <TextBlock x:Name="What" Text="{Binding Name}" FontWeight="SemiBold" FontSize="{StaticResource FsM}" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/>
                             <TextBlock x:Name="More" Text="{Binding Detail}" Foreground="{StaticResource TextDim}" FontSize="{StaticResource FsXs}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Detail}"/>
                             <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
@@ -68,6 +79,18 @@
                 <Setter TargetName="Art" Property="Visibility" Value="Collapsed"/>
                 <Setter TargetName="Eye" Property="Visibility" Value="Visible"/>
             </DataTrigger>
+            <DataTrigger Binding="{Binding Poster, Converter={StaticResource Vis}}" Value="Visible">
+                <Setter TargetName="Poster" Property="Visibility" Value="Visible"/>
+                <Setter TargetName="Art" Property="Visibility" Value="Collapsed"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Light, Converter={StaticResource Vis}}" Value="Visible">
+                <Setter TargetName="Lit" Property="Visibility" Value="Visible"/>
+                <Setter TargetName="Torch" Property="Visibility" Value="Visible"/>
+                <Setter TargetName="Art" Property="Visibility" Value="Collapsed"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Channels.Count, Converter={StaticResource Vis}}" Value="Visible">
+                <Setter TargetName="Art" Property="Opacity" Value="1"/>
+            </DataTrigger>
             <MultiDataTrigger>
                 <MultiDataTrigger.Conditions>
                     <Condition Binding="{Binding Picture, Converter={StaticResource Vis}}" Value="Visible"/>
@@ -75,7 +98,7 @@
                 </MultiDataTrigger.Conditions>
                 <Setter TargetName="Spray" Property="Covered" Value="True"/>
                 <Setter TargetName="Cover" Property="Visibility" Value="Visible"/>
-                <Setter TargetName="Photo" Property="Background" Value="{StaticResource Surface2}"/>
+                <Setter TargetName="Photo" Property="Background" Value="{DynamicResource Surface2}"/>
                 <Setter TargetName="What" Property="Text" Value="Oculto"/>
                 <Setter TargetName="More" Property="Text" Value="Sigue puesto en el juego"/>
                 <Setter TargetName="More" Property="ToolTip" Value="{x:Null}"/>
@@ -85,10 +108,10 @@
             </MultiDataTrigger>
             <!-- Picked up under the pointer or with the keyboard, and it wakes up. -->
             <Trigger SourceName="Slot" Property="IsMouseOver" Value="True">
-                <Setter TargetName="Card" Property="Background" Value="{StaticResource Surface3}"/>
-                <Setter TargetName="Card" Property="BorderBrush" Value="{StaticResource Accent}"/>
-                <Setter TargetName="Do" Property="Foreground" Value="{StaticResource Accent}"/>
-                <Setter TargetName="Arrow" Property="Foreground" Value="{StaticResource Accent}"/>
+                <Setter TargetName="Card" Property="Background" Value="{DynamicResource Surface3}"/>
+                <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                <Setter TargetName="Do" Property="Foreground" Value="{DynamicResource Accent}"/>
+                <Setter TargetName="Arrow" Property="Foreground" Value="{DynamicResource Accent}"/>
                 <Setter TargetName="Art" Property="Opacity" Value="1"/>
                 <Setter TargetName="Art" Property="Acting" Value="True"/>
                 <Setter TargetName="Thing" Property="inf:Motion.Raised" Value="True"/>
@@ -109,7 +132,7 @@
     <!-- One of the three first steps -->
     <DataTemplate x:Key="HomeStep" DataType="{x:Type vm:HomeStep}">
         <DockPanel Margin="0,0,16,0">
-            <Border x:Name="Badge" DockPanel.Dock="Left" Width="32" Height="32" Margin="0,0,10,0" VerticalAlignment="Top" Background="{StaticResource Surface3}" inf:Pixel.Cut="2">
+            <Border x:Name="Badge" DockPanel.Dock="Left" Width="32" Height="32" Margin="0,0,10,0" VerticalAlignment="Top" Background="{DynamicResource Surface3}" inf:Pixel.Cut="2">
                 <Grid>
                     <TextBlock x:Name="Num" Text="{Binding Number}" Style="{StaticResource Subtitle}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     <TextBlock x:Name="Tick" Text="&#xE73E;" Style="{StaticResource Icon}" Foreground="{StaticResource ActionText}" HorizontalAlignment="Center" Visibility="Collapsed"/>
@@ -153,7 +176,7 @@
                     </Grid.RowDefinitions>
 
                     <!-- How everything is, and what to fix before playing -->
-                    <Border Background="{StaticResource OverScene}" BorderBrush="{StaticResource Border}" BorderThickness="2" inf:Pixel.Cut="2" Padding="18,14" Margin="24,24,350,0" MaxWidth="560" HorizontalAlignment="Left"
+                    <Border Background="{DynamicResource OverScene}" BorderBrush="{DynamicResource Border}" BorderThickness="2" inf:Pixel.Cut="2" Padding="18,14" Margin="24,24,350,0" MaxWidth="560" HorizontalAlignment="Left"
                             inf:Motion.Arrive="0">
                         <StackPanel>
                             <StackPanel Visibility="{Binding IsReady, Converter={StaticResource BoolVis}}">
@@ -177,7 +200,7 @@
                     </Border>
 
                     <!-- Three steps, only until the first package is in the game -->
-                    <Border Grid.Row="1" Background="{StaticResource OverScene}" BorderBrush="{StaticResource Border}" BorderThickness="2" inf:Pixel.Cut="2" Margin="24,12,24,8" Padding="18,14" VerticalAlignment="Top"
+                    <Border Grid.Row="1" Background="{DynamicResource OverScene}" BorderBrush="{DynamicResource Border}" BorderThickness="2" inf:Pixel.Cut="2" Margin="24,12,24,8" Padding="18,14" VerticalAlignment="Top"
                             Visibility="{Binding ShowSteps, Converter={StaticResource BoolVis}}" inf:Motion.Arrive="1">
                         <StackPanel>
                             <TextBlock Text="Primeros pasos" Style="{StaticResource Subtitle}" Margin="0,0,0,10"/>
@@ -205,8 +228,8 @@
                                 </ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate DataType="{x:Type vm:SocialLink}">
-                                        <Button Content="{Binding}" ContentTemplate="{StaticResource SocialLabel}" AutomationProperties.Name="{Binding Name}" Margin="0,0,6,0" Padding="11,5"
-                                                Command="{Binding DataContext.OpenSocialCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" ToolTip="{Binding Url}"/>
+                                        <Button Content="{Binding}" Style="{StaticResource SocialButton}"
+                                                Command="{Binding DataContext.OpenSocialCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"/>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
@@ -222,7 +245,7 @@
             </ScrollViewer>
 
             <!-- Where we are. The arrows go to another place; the middle says when it changes by itself. -->
-            <Border HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,24,24,0" Background="{StaticResource OverScene}" BorderBrush="{StaticResource Border}" BorderThickness="2" inf:Pixel.Cut="2" inf:Motion.Arrive="0">
+            <Border HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,24,24,0" Background="{DynamicResource OverScene}" BorderBrush="{DynamicResource Border}" BorderThickness="2" inf:Pixel.Cut="2" inf:Motion.Arrive="0">
                 <StackPanel Orientation="Horizontal">
                     <Button Style="{StaticResource OverSceneIcon}" Command="{Binding Scenes.PreviousCommand}" AutomationProperties.Name="Escenario anterior" ToolTip="Escenario anterior">
                         <TextBlock Text="&#xE76B;" Style="{StaticResource Icon}"/>
@@ -233,13 +256,13 @@
                             <TextBlock Text="{Binding Scenes.Scene.Name}" FontWeight="SemiBold" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                                 <TextBlock Text="{Binding Scenes.Pace.Summary}" Foreground="{StaticResource TextDim}" FontSize="{StaticResource FsXs}"/>
-                                <TextBlock Text="&#xE70D;" Style="{StaticResource Icon}" FontSize="{DynamicResource IconSizeS}" Foreground="{StaticResource Accent}" Margin="6,0,0,0"/>
+                                <TextBlock Text="&#xE70D;" Style="{StaticResource Icon}" FontSize="{DynamicResource IconSizeS}" Foreground="{DynamicResource Accent}" Margin="6,0,0,0"/>
                             </StackPanel>
                         </StackPanel>
                     </ToggleButton>
                     <Popup PlacementTarget="{Binding ElementName=Keep}" Placement="Bottom" VerticalOffset="6" StaysOpen="False" AllowsTransparency="True"
                            IsOpen="{Binding Scenes.IsChoosing, Mode=TwoWay}">
-                        <Border Background="{StaticResource Surface}" BorderBrush="{StaticResource Accent}" BorderThickness="2" inf:Pixel.Cut="2" Padding="8,12,8,8">
+                        <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Accent}" BorderThickness="2" inf:Pixel.Cut="2" Padding="8,12,8,8">
                             <StackPanel>
                                 <TextBlock Text="¿Cuándo cambia el fondo?" Style="{StaticResource Subtitle}" Margin="8,0,8,8"/>
                                 <ListBox ItemsSource="{x:Static scenes:SceneChoice.Paces}" SelectedItem="{Binding Scenes.Pace}" DisplayMemberPath="Name" MinWidth="240"
@@ -250,7 +273,7 @@
                     <Button Style="{StaticResource OverSceneIcon}" Command="{Binding Scenes.NextCommand}" AutomationProperties.Name="Escenario siguiente" ToolTip="Escenario siguiente">
                         <TextBlock Text="&#xE76C;" Style="{StaticResource Icon}"/>
                     </Button>
-                    <Border Width="2" Background="{StaticResource Border}"/>
+                    <Border Width="2" Background="{DynamicResource Border}"/>
                     <ToggleButton x:Name="Watch" Style="{StaticResource PlainToggle}" Width="44" Height="44" IsChecked="{Binding IsWatching}" AutomationProperties.Name="Ver solo el escenario" ToolTip="Ver solo el escenario">
                         <TextBlock x:Name="WatchIcon" Text="&#xE7FB;" Style="{StaticResource Icon}" HorizontalAlignment="Center"/>
                     </ToggleButton>

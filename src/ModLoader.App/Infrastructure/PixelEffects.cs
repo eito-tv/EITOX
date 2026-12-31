@@ -4,58 +4,15 @@ using System.Windows.Media.Animation;
 
 namespace ModLoader.App.Infrastructure;
 
-/// <summary>The new page appears in blocks, from the menu to the right, like the screens of an 8-bit game.</summary>
-public static class PixelWipe
+public enum EdgeColors
 {
-    private const double Block = 32;
-    private const int Steps = 3;
+    Rainbow,
 
-    /// <summary>Which blocks of each 4×4 come first, so the front of the wipe is ragged.</summary>
-    private static readonly int[] Order = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+    /// <summary>«Volver al juego original»: the lights of an ambulance.</summary>
+    Alarm,
 
-    /// <summary>For the <see cref="UIElement.Clip"/> of a page of this size. It ends by itself and leaves the page whole.</summary>
-    public static ObjectAnimationUsingKeyFrames Across(Size page)
-    {
-        var animation = new ObjectAnimationUsingKeyFrames { Duration = Tick(Steps), FillBehavior = FillBehavior.Stop };
-        for (var step = 0; step < Steps; step++)
-        {
-            animation.KeyFrames.Add(new DiscreteObjectKeyFrame(Blocks(page, (step + 1d) / (Steps + 1)), Tick(step)));
-        }
-
-        return animation;
-    }
-
-    private static TimeSpan Tick(int step) => TimeSpan.FromSeconds((double)step / PixelClock.FramesPerSecond);
-
-    private static StreamGeometry Blocks(Size page, double done)
-    {
-        var (columns, rows) = ((int)Math.Ceiling(page.Width / Block), (int)Math.Ceiling(page.Height / Block));
-        var shape = new StreamGeometry();
-        using (var g = shape.Open())
-        {
-            for (var y = 0; y < rows; y++)
-            {
-                var from = -1;
-                for (var x = 0; x <= columns; x++)
-                {
-                    var shown = x < columns && ((x + 0.5) / columns) + ((Order[(y % 4 * 4) + (x % 4)] - 7.5) / 32) < done;
-                    if (shown && from < 0)
-                    {
-                        from = x;
-                    }
-                    else if (!shown && from >= 0)
-                    {
-                        g.BeginFigure(new Point(from * Block, y * Block), isFilled: true, isClosed: true);
-                        g.PolyLineTo([new(x * Block, y * Block), new(x * Block, (y + 1) * Block), new(from * Block, (y + 1) * Block)], isStroked: false, isSmoothJoin: false);
-                        from = -1;
-                    }
-                }
-            }
-        }
-
-        shape.Freeze();
-        return shape;
-    }
+    /// <summary>«Revisar y arreglar»: the green of the health bar.</summary>
+    Care,
 }
 
 /// <summary>The edge of «Jugar»: a rainbow in blocks that never stops going round, and hurries while <see cref="Running"/>.</summary>
@@ -72,6 +29,12 @@ public sealed class RainbowEdge : PixelElement
 
     private static readonly Brush[] Colors =
         [PixelArt.Paint("#FF4D5E"), PixelArt.Paint("#FF8A3D"), PixelArt.Paint("#FFC93D"), PixelArt.Paint("#3DDC84"), PixelArt.Paint("#00E5FF"), PixelArt.Paint("#4D9DFF"), PixelArt.Paint("#8B7BFF"), PixelArt.Paint("#FF5CC8")];
+
+    private static readonly Brush[] Alarm = [PixelArt.Paint("#FF4D5E"), PixelArt.Paint("#FF4D5E"), PixelArt.Paint("#FFFFFF"), PixelArt.Paint("#A32633")];
+    private static readonly Brush[] Care = [PixelArt.Paint("#3DDC84"), PixelArt.Paint("#3DDC84"), PixelArt.Paint("#D8FFE6"), PixelArt.Paint("#1D8A50")];
+
+    /// <summary>Which colours go round.</summary>
+    public EdgeColors Palette { get; set; }
 
     /// <summary>How far round it is (0-1).</summary>
     private double _turn;
@@ -110,9 +73,10 @@ public sealed class RainbowEdge : PixelElement
         // The last column and row reach the edge even when the button is not a whole number of blocks.
         var (right, bottom) = (ActualWidth - block, ActualHeight - block);
         var start = (int)(_turn * total);
+        var colors = Palette switch { EdgeColors.Alarm => Alarm, EdgeColors.Care => Care, _ => Colors };
         for (var n = 0; n < total; n++)
         {
-            var color = Colors[PixelArt.Wrap(n - start, total) * Colors.Length * Turns / total % Colors.Length];
+            var color = colors[PixelArt.Wrap(n - start, total) * colors.Length * Turns / total % colors.Length];
             var corner = n < columns ? new Point(n * block, 0)
                 : n < columns + rows ? new Point(right, (n - columns) * block)
                 : n < (2 * columns) + rows ? new Point(right - ((n - columns - rows) * block), bottom)

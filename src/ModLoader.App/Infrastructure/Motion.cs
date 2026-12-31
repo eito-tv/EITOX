@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using System.Windows.Threading;
 
 namespace ModLoader.App.Infrastructure;
 
@@ -27,12 +28,17 @@ public static class Motion
     public static readonly DependencyProperty CascadeProperty = DependencyProperty.RegisterAttached("Cascade", typeof(bool), typeof(Motion),
         new PropertyMetadata(false, (d, _) => ((ItemsControl)d).Loaded += (s, _) => WhenFilled((ItemsControl)s)));
 
-    private const double Between = 0.05, ArriveTime = 0.4, Height = 24, Lift = 12;
+    /// <summary>It comes in softly each time it is shown: the parts of a page that take turns under its tabs.</summary>
+    public static readonly DependencyProperty AppearProperty = DependencyProperty.RegisterAttached("Appear", typeof(bool), typeof(Motion),
+        new PropertyMetadata(false, (d, _) => ((FrameworkElement)d).IsVisibleChanged += (s, e) => Appear((FrameworkElement)s, (bool)e.NewValue)));
+
+    private const double Between = 0.035, ArriveTime = 0.45, Height = 16, Lift = 12, EnterTime = 0.42, EnterHeight = 12;
 
     /// <summary>From here on everything arrives together: a long list must not make anybody wait.</summary>
     private const int Longest = 14;
 
     private static readonly IEasingFunction Out = Frozen(new CubicEase { EasingMode = EasingMode.EaseOut });
+    private static readonly IEasingFunction Soft = Frozen(new QuarticEase { EasingMode = EasingMode.EaseOut });
     private static readonly IEasingFunction Bounce = Frozen(new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.7 });
 
     /// <summary>Everything in its place from the start: the captures of whole pages.</summary>
@@ -86,6 +92,36 @@ public static class Motion
     {
         ArgumentNullException.ThrowIfNull(element);
         element.SetValue(CascadeProperty, value);
+    }
+
+    public static bool GetAppear(DependencyObject element)
+    {
+        ArgumentNullException.ThrowIfNull(element);
+        return (bool)element.GetValue(AppearProperty);
+    }
+
+    public static void SetAppear(DependencyObject element, bool value)
+    {
+        ArgumentNullException.ThrowIfNull(element);
+        element.SetValue(AppearProperty, value);
+    }
+
+    /// <summary>Another page, or another part of one, takes the place of the one there was.</summary>
+    public static void Enter(FrameworkElement element)
+    {
+        ArgumentNullException.ThrowIfNull(element);
+        if (Allowed)
+        {
+            Move(element, TimeSpan.Zero, TimeSpan.FromSeconds(EnterTime), EnterHeight);
+        }
+    }
+
+    private static void Appear(FrameworkElement element, bool shown)
+    {
+        if (shown)
+        {
+            Enter(element);
+        }
     }
 
     /// <summary>Now, or as soon as the list has something: right after it is laid out, so it is never seen in its place before.</summary>
@@ -177,18 +213,43 @@ public static class Motion
         }
 
         var wait = TimeSpan.FromSeconds(Math.Min(Longest, order) * Between);
-        var end = wait + TimeSpan.FromSeconds(ArriveTime);
-        element.BeginAnimation(UIElement.OpacityProperty, Late(0, 1, wait, end));
+        Move(element, wait, wait + TimeSpan.FromSeconds(ArriveTime), Height);
+    }
+
+    /// <summary>
+    /// Out of sight until it has been drawn once, and only then does it start: making a page takes a while, and that while used
+    /// to be taken from the movement, which was then seen half way or not at all.
+    /// </summary>
+    private static void Move(FrameworkElement element, TimeSpan wait, TimeSpan end, double height)
+    {
         var place = new TranslateTransform();
         element.RenderTransform = place;
-        place.BeginAnimation(TranslateTransform.YProperty, Late(Height, 0, wait, end));
+        element.BeginAnimation(UIElement.OpacityProperty, Hidden);
+        element.Dispatcher.InvokeAsync(() =>
+        {
+            // Asked to come in again meanwhile: that one starts it.
+            if (element.RenderTransform == place)
+            {
+                element.BeginAnimation(UIElement.OpacityProperty, Late(0, 1, wait, end, Out));
+                place.BeginAnimation(TranslateTransform.YProperty, Late(height, 0, wait, end, Soft));
+            }
+        }, DispatcherPriority.Loaded);
+    }
+
+    private static readonly DoubleAnimation Hidden = StillAt(0);
+
+    private static DoubleAnimation StillAt(double value)
+    {
+        var still = new DoubleAnimation(value, value, TimeSpan.Zero);
+        still.Freeze();
+        return still;
     }
 
     /// <summary>It waits at the start (and not where it will end), then moves; afterwards it leaves no trace.</summary>
-    private static DoubleAnimationUsingKeyFrames Late(double from, double to, TimeSpan wait, TimeSpan end) => new()
+    private static DoubleAnimationUsingKeyFrames Late(double from, double to, TimeSpan wait, TimeSpan end, IEasingFunction easing) => new()
     {
         FillBehavior = FillBehavior.Stop,
-        KeyFrames = { new DiscreteDoubleKeyFrame(from, TimeSpan.Zero), new DiscreteDoubleKeyFrame(from, wait), new EasingDoubleKeyFrame(to, end, Out) },
+        KeyFrames = { new DiscreteDoubleKeyFrame(from, TimeSpan.Zero), new DiscreteDoubleKeyFrame(from, wait), new EasingDoubleKeyFrame(to, end, easing) },
     };
 
     private static void Raise(FrameworkElement element, bool raised)

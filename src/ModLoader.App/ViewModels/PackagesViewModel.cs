@@ -1,9 +1,10 @@
 using System.Collections.ObjectModel;
-using System.Globalization;
 using System.IO;
+using System.Windows.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ModLoader.App.Infrastructure;
+using ModLoader.Core;
 using ModLoader.Library;
 using ModLoader.Modpacks;
 using ModLoader.Services;
@@ -14,8 +15,6 @@ namespace ModLoader.App.ViewModels;
 /// <summary>One saved package as a card: cover, name, description, mods, size, date and state.</summary>
 public sealed class PackageCardViewModel(PackagesViewModel owner, Profile profile, PackageStatus status, string? coverPath)
 {
-    private static readonly CultureInfo Es = CultureInfo.GetCultureInfo("es-ES");
-
     public PackagesViewModel Owner { get; } = owner;
     public Profile Profile { get; } = profile;
     public PackageStatus Status { get; } = status;
@@ -28,15 +27,10 @@ public sealed class PackageCardViewModel(PackagesViewModel owner, Profile profil
     public string? Cover { get; } = coverPath ?? status.Resolved.Present.Select(m => m.PreviewPath).FirstOrDefault(p => p is not null);
 
     /// <summary>Small previews of the next mods, as a hint of what is inside.</summary>
-    public IReadOnlyList<string> Thumbs => [.. Status.Resolved.Present.Select(m => m.PreviewPath).OfType<string>().Where(p => p != Cover).Take(4)];
+    public IReadOnlyList<string> Thumbs => [.. Status.Resolved.Present.Select(m => m.PreviewPath).OfType<string>().Where(p => p != Cover).Take(6)];
 
     public int ModCount => Profile.Mods.Count;
     public string ModsText => ModCount == 1 ? "1 mod" : $"{ModCount} mods";
-    public string SizeText => ModItemViewModel.FormatSize(Status.SizeBytes);
-
-    public string DateText => Profile.UpdatedAt is { } u
-        ? $"Editado {u.ToString("d MMM yyyy", Es)}"
-        : $"Creado {Profile.CreatedAt.ToString("d MMM yyyy", Es)}";
 
     public string StateLabel => Status.State switch
     {
@@ -53,8 +47,6 @@ public sealed class PackageCardViewModel(PackagesViewModel owner, Profile profil
         PackageState.Empty => Tone.Bad,
         _ => Tone.Info,
     };
-
-    public string ModeLabel => IsVersus ? "Sirve en Versus" : "Solo campaña";
 
     /// <summary>Plain notes about missing or blocked mods (empty when everything is fine).</summary>
     public string Notes
@@ -76,8 +68,18 @@ public sealed class PackageCardViewModel(PackagesViewModel owner, Profile profil
         }
     }
 
-    public string PrimaryLabel => IsActive ? "Quitar del juego" : "Usar";
-    public string PrimaryGlyph => IsActive ? "" : "";
+    /// <summary>Something of it cannot be used: it is said over the photo.</summary>
+    public bool NeedsNote => Status.State is PackageState.Incomplete or PackageState.Empty;
+
+    public string CampaignText => IsVersus ? string.Empty : ", solo campaña";
+
+    /// <summary>What the player wrote about it; null when they wrote nothing.</summary>
+    public string? OwnDescription => string.IsNullOrWhiteSpace(Profile.Description) ? null : Profile.Description;
+
+    /// <summary>The colour of its label: always the same for the same name, so each one is known by it.</summary>
+    public Brush Mark => Marks[(int)(Name.Aggregate(17u, (h, c) => (h * 31) + c) % (uint)Marks.Length)];
+
+    private static readonly Brush[] Marks = [PixelArt.Paint("#C9A2FF"), PixelArt.Paint("#FF9A4D"), PixelArt.Paint("#5FE3C8"), PixelArt.Paint("#FF77D0"), PixelArt.Paint("#FFD95A"), PixelArt.Paint("#6FB8FF"), PixelArt.Paint("#A4DD55")];
 }
 
 /// <summary>
@@ -103,8 +105,17 @@ public sealed partial class PackagesViewModel : PageViewModel
     public override string Title => "Paquetes";
     public override string Sprite => "menu/paquetes";
     public override string Glyph => "";
+    public override SectionLook Look => SectionLooks.Packages;
 
     public ObservableCollection<PackageCardViewModel> Packages { get; } = [];
+
+    /// <summary>The one in the game now, that goes first and bigger; null when it is none of them.</summary>
+    public PackageCardViewModel? InUse => Packages.FirstOrDefault(c => c.IsActive);
+
+    /// <summary>The ones waiting on the shelf.</summary>
+    public IReadOnlyList<PackageCardViewModel> Others => [.. Packages.Where(c => c != InUse)];
+
+    public string OthersTitle => InUse is null ? "Tus paquetes" : "Cambiar a otro";
 
     [ObservableProperty]
     private PackageCardViewModel? _selected;
@@ -158,6 +169,9 @@ public sealed partial class PackagesViewModel : PageViewModel
             Packages.Add(c);
         }
 
+        OnPropertyChanged(nameof(InUse));
+        OnPropertyChanged(nameof(Others));
+        OnPropertyChanged(nameof(OthersTitle));
         Selected = Packages.FirstOrDefault(c => c.Name == selectedName) ?? Packages.FirstOrDefault();
         var anyActive = all.Count > 0 && mounted.Count > 0 && Service is { } s && all.Any(p => s.StatusOf(p, mods, mounted).State == PackageState.Active);
         Summary = all.Count == 0 ? "Aún no tienes paquetes" : all.Count == 1 ? "1 paquete guardado" : $"{all.Count} paquetes guardados";
@@ -228,7 +242,7 @@ public sealed partial class PackagesViewModel : PageViewModel
     {
         var service = Context.RequireGame().Packages;
         var mounted = service.MountedIds();
-        var mods = mounted.Select(id => State.Mods.FirstOrDefault(m => m.Id == id)).OfType<ModRecord>().ToList();
+        var mods = mounted.Select(id => State.Mods.FirstOrDefault(m => m.Id == id)).OfType<ModRecord>().Where(m => !EitoxAddons.IsCompanion(m.Id)).ToList();
         if (mods.Count == 0)
         {
             Status = "Ahora no tienes mods puestos.";

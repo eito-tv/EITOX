@@ -1,0 +1,106 @@
+<UserControl x:Class="ModLoader.App.Views.SteamScene"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:st="clr-namespace:ModLoader.Steam;assembly=ModLoader.Steam"
+             x:Name="Root" Focusable="False" IsHitTestVisible="False">
+    <!-- A drawing of the part of Steam that each picture changes, with its names; the one that changes has the cyan edge. -->
+    <UserControl.Resources>
+        <SolidColorBrush x:Key="Page" Color="#1B2028"/>
+        <SolidColorBrush x:Key="Side" Color="#12161D"/>
+        <SolidColorBrush x:Key="Bone" Color="#2A313C"/>
+        <SolidColorBrush x:Key="Play" Color="#4C9A2A"/>
+        <Style TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#C3CBD6"/>
+            <Setter Property="FontSize" Value="9"/>
+        </Style>
+        <Style x:Key="Other" TargetType="Rectangle">
+            <Setter Property="Fill" Value="{StaticResource Bone}"/>
+        </Style>
+        <Style x:Key="Mark" TargetType="Border">
+            <Setter Property="BorderBrush" Value="{DynamicResource Accent}"/>
+            <Setter Property="BorderThickness" Value="2"/>
+            <Setter Property="Margin" Value="-3"/>
+        </Style>
+        <Style TargetType="Image">
+            <Setter Property="RenderOptions.BitmapScalingMode" Value="HighQuality"/>
+        </Style>
+    </UserControl.Resources>
+
+    <Viewbox Stretch="Uniform">
+        <Canvas Width="400" Height="190" Background="{StaticResource Page}" ClipToBounds="True">
+            <!-- The list of games on the left -->
+            <Rectangle Width="62" Height="190" Fill="{StaticResource Side}"/>
+            <StackPanel Canvas.Left="6" Canvas.Top="10" Width="50">
+                <Rectangle Height="5" Margin="0,0,14,7" Style="{StaticResource Other}"/>
+                <Rectangle Height="5" Margin="0,0,6,7" Style="{StaticResource Other}"/>
+                <Border Background="#3A4B66" Margin="-3,0,-3,5" Padding="3,2"><TextBlock Text="Left 4 Dead 2" FontSize="6.5" Foreground="White"/></Border>
+                <Rectangle Height="5" Margin="0,0,20,7" Style="{StaticResource Other}"/>
+                <Rectangle Height="5" Margin="0,0,8,7" Style="{StaticResource Other}"/>
+                <Rectangle Height="5" Margin="0,0,16,7" Style="{StaticResource Other}"/>
+                <Rectangle Height="5" Margin="0,0,4,7" Style="{StaticResource Other}"/>
+                <Rectangle Height="5" Margin="0,0,18,7" Style="{StaticResource Other}"/>
+            </StackPanel>
+
+            <!-- Tu biblioteca -->
+            <Canvas x:Name="Library" Visibility="Collapsed">
+                <TextBlock Canvas.Left="74" Canvas.Top="8" Text="TU BIBLIOTECA" FontWeight="SemiBold"/>
+                <Rectangle Canvas.Left="74" Canvas.Top="28" Width="88" Height="132" Style="{StaticResource Other}"/>
+                <Rectangle Canvas.Left="282" Canvas.Top="28" Width="88" Height="132" Style="{StaticResource Other}"/>
+                <Rectangle Canvas.Left="386" Canvas.Top="28" Width="88" Height="132" Style="{StaticResource Other}"/>
+                <TextBlock Canvas.Left="74" Canvas.Top="165" Text="Otro juego" Foreground="#6C7684"/>
+                <TextBlock Canvas.Left="282" Canvas.Top="165" Text="Otro juego" Foreground="#6C7684"/>
+                <Grid Canvas.Left="178" Canvas.Top="28" Width="88" Height="132" Background="{StaticResource Bone}">
+                    <Image Source="{Binding Pictures.Cover, ElementName=Root}" Stretch="UniformToFill"/>
+                    <Border Style="{StaticResource Mark}"/>
+                </Grid>
+                <TextBlock Canvas.Left="178" Canvas.Top="165" Text="Left 4 Dead 2" Foreground="White"/>
+            </Canvas>
+
+            <!-- The page of the game: the background and the logo -->
+            <Canvas x:Name="Game" Visibility="Collapsed">
+                <Grid Canvas.Left="62" Width="338" Height="109" ClipToBounds="True" Background="{StaticResource Bone}">
+                    <Image x:Name="HeroImage" Source="{Binding Pictures.Hero, ElementName=Root}" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    <Border x:Name="HeroMark" BorderBrush="{DynamicResource Accent}" BorderThickness="2"/>
+                    <!-- Steam gives it half of the width and half of the height, in the corner below. -->
+                    <Grid Width="152" Height="50" Margin="14,0,0,10" HorizontalAlignment="Left" VerticalAlignment="Bottom">
+                        <Image x:Name="LogoImage" Source="{Binding Pictures.Logo, ElementName=Root}" Stretch="Uniform" HorizontalAlignment="Left" VerticalAlignment="Bottom"/>
+                        <Border x:Name="LogoMark" BorderBrush="{DynamicResource Accent}" BorderThickness="2" Margin="-4"/>
+                    </Grid>
+                </Grid>
+                <Border Canvas.Left="76" Canvas.Top="119" Width="82" Height="24" Background="{StaticResource Play}" CornerRadius="2">
+                    <TextBlock Text="▶  JUGAR" FontSize="10.5" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+                <TextBlock Canvas.Left="172" Canvas.Top="119" Text="ÚLTIMA SESIÓN" FontSize="7" Foreground="#8A94A3"/>
+                <TextBlock Canvas.Left="172" Canvas.Top="129" Text="Hoy"/>
+                <TextBlock Canvas.Left="246" Canvas.Top="119" Text="TIEMPO DE JUEGO" FontSize="7" Foreground="#8A94A3"/>
+                <Rectangle Canvas.Left="246" Canvas.Top="132" Width="46" Height="6" Style="{StaticResource Other}"/>
+                <Rectangle Canvas.Left="76" Canvas.Top="156" Width="206" Height="34" Style="{StaticResource Other}"/>
+                <Rectangle Canvas.Left="294" Canvas.Top="156" Width="92" Height="34" Style="{StaticResource Other}"/>
+            </Canvas>
+
+            <!-- Jugados recientemente -->
+            <Canvas x:Name="Recent" Visibility="Collapsed">
+                <TextBlock Canvas.Left="74" Canvas.Top="8" Text="JUGADOS RECIENTEMENTE" FontWeight="SemiBold"/>
+                <Grid Canvas.Left="77" Canvas.Top="28" Width="186" Height="87" Background="{StaticResource Bone}">
+                    <Image Source="{Binding Pictures.Wide, ElementName=Root}" Stretch="UniformToFill"/>
+                    <Border Style="{StaticResource Mark}"/>
+                </Grid>
+                <Border Canvas.Left="77" Canvas.Top="119" Width="186" Height="33" Background="#262D38">
+                    <StackPanel Orientation="Horizontal">
+                        <Border Width="21" Height="21" Margin="6,0,8,0" Background="{StaticResource Play}"><TextBlock Text="▶" FontSize="10" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="Left 4 Dead 2" Foreground="White"/>
+                            <TextBlock Text="Última sesión: hoy" FontSize="7.5" Foreground="#8A94A3"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+                <Rectangle Canvas.Left="272" Canvas.Top="28" Width="82" Height="124" Style="{StaticResource Other}"/>
+                <Rectangle Canvas.Left="362" Canvas.Top="28" Width="82" Height="124" Style="{StaticResource Other}"/>
+                <TextBlock Canvas.Left="272" Canvas.Top="158" Text="Otro juego" Foreground="#6C7684"/>
+                <Rectangle Canvas.Left="77" Canvas.Top="174" Width="60" Height="16" Style="{StaticResource Other}"/>
+                <Rectangle Canvas.Left="143" Canvas.Top="174" Width="60" Height="16" Style="{StaticResource Other}"/>
+                <Rectangle Canvas.Left="209" Canvas.Top="174" Width="60" Height="16" Style="{StaticResource Other}"/>
+            </Canvas>
+        </Canvas>
+    </Viewbox>
+</UserControl>

@@ -258,9 +258,10 @@ public static class WicImageLoader
 /// </summary>
 public static class TextStamp
 {
-    public static RgbaImage Render(string text, string colorHex = "#FFFFFF")
+    public const double UsualSize = 96;
+
+    public static RgbaImage Render(string text, string colorHex = "#FFFFFF", double size = UsualSize)
     {
-        const double size = 96;
         var fill = TryParseColor(colorHex, out var c) ? c : Colors.White;
         var light = (0.299 * fill.R) + (0.587 * fill.G) + (0.114 * fill.B) > 90;
         var outlineColor = light ? Color.FromRgb(12, 12, 16) : Color.FromRgb(245, 245, 245);

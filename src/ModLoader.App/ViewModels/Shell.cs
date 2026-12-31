@@ -22,6 +22,7 @@ public sealed partial class AppState : ObservableObject
         Context = context;
         Dialogs = dialogs;
         _hideSprays = context.Settings.HideSprays;
+        _showMark = !context.Settings.HideMark;
         _skipIntro = context.Settings.SkipIntro;
     }
 
@@ -60,30 +61,87 @@ public sealed partial class AppState : ObservableObject
 
     /// <summary>«Saltar la intro», under «Jugar».</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SkipIntroHint))]
     private bool _skipIntro;
 
-    /// <summary>Steam already does it, because the player wrote it in the options of the game: here there is nothing to choose.</summary>
+    /// <summary>Steam does it too, because the player wrote it in the options of the game: switching it off changes it there.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(SkipIntroHint), nameof(CanSkipIntro))]
     private bool _steamSkipsIntro;
 
-    public bool CanSkipIntro => !SteamSkipsIntro;
+    /// <summary>It is being changed in Steam.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanSkipIntro), nameof(SkipIntroHint))]
+    private bool _isChangingIntro;
 
-    public string SkipIntroHint => SteamSkipsIntro ? "Ya lo tienes puesto en Steam, en las opciones del juego." : "El juego abre directo en el menú, sin el video del principio.";
+    public bool CanSkipIntro => !IsChangingIntro;
+
+    public string SkipIntroHint => IsChangingIntro ? "Cambiándolo en Steam. Tarda unos segundos."
+        : SkipIntro ? "No verás el video que sale al abrir Left 4 Dead 2." : "Esto salta el video que sale al abrir Left 4 Dead 2.";
+
+    private bool _isShowingIntro;
 
     partial void OnSkipIntroChanged(bool value)
     {
-        if (!SteamSkipsIntro)
+        if (_isShowingIntro)
         {
-            Context.Settings.SkipIntro = value;
-            SaveSettings();
+            return;
+        }
+
+        Context.Settings.SkipIntro = value;
+        SaveSettings();
+        if (!value && SteamSkipsIntro)
+        {
+            _ = ShowIntroAgainAsync();
         }
     }
 
-    partial void OnSteamSkipsIntroChanged(bool value) => SkipIntro = value || Context.Settings.SkipIntro;
+    partial void OnSteamSkipsIntroChanged(bool value) => ShowSkipIntro();
+
+    /// <summary>The switch as things are, without asking for anything.</summary>
+    private void ShowSkipIntro()
+    {
+        _isShowingIntro = true;
+        SkipIntro = SteamSkipsIntro || Context.Settings.SkipIntro;
+        _isShowingIntro = false;
+    }
+
+    /// <summary>The video comes back also when it was Steam who skipped it: that can only be written with Steam closed.</summary>
+    private async Task ShowIntroAgainAsync()
+    {
+        try
+        {
+            IsChangingIntro = true;
+            if (GameRunning)
+            {
+                Notify("Cierra Left 4 Dead 2 y vuelve a intentarlo.", ToastKind.Warning);
+                return;
+            }
+
+            var isOpen = await Task.Run(() => Context.SteamClient.OpenSince) is not null;
+            if (isOpen && !Dialogs.Confirm("Volver a ver la intro", "Steam también la está saltando. Para quitarlo, EITOX cierra Steam, lo cambia y lo vuelve a abrir. Si estás bajando algo, sigue después.",
+                    confirmText: "Cerrar y abrir Steam"))
+            {
+                return;
+            }
+
+            await Context.SteamIntro.ShowAgainAsync();
+            SteamSkipsIntro = false;
+            Notify("✓ Listo: verás la intro la próxima vez que juegues.", ToastKind.Success);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ModLoaderException)
+        {
+            Context.Log.Error("steam", "Volver a ver la intro", ex);
+            Dialogs.ShowError("No se pudo cambiar", ex.Message);
+        }
+        finally
+        {
+            IsChangingIntro = false;
+            ShowSkipIntro();
+        }
+    }
 
     /// <summary>What the player has in Steam, read in the background when EITOX starts.</summary>
-    public async Task ReadSteamAsync() => SteamSkipsIntro = await Task.Run(() => ExternalApps.SteamSkipsIntro(Context));
+    public async Task ReadSteamAsync() => SteamSkipsIntro = await Task.Run(() => Context.SteamIntro.IsSkipped);
 
     public void SetAfterLaunch(AfterLaunch value)
     {
@@ -150,6 +208,14 @@ public sealed partial class AppState : ObservableObject
     [ObservableProperty]
     private bool _isRailTight;
 
+    /// <summary>A low window: the sections of the menu go closer together.</summary>
+    [ObservableProperty]
+    private bool _isRailLow;
+
+    /// <summary>Lower still: the note under «Saltar la intro» leaves its place to the menu.</summary>
+    [ObservableProperty]
+    private bool _isRailShort;
+
     // ---------- Sprays ----------
 
     /// <summary>The player's sprays are covered on every page (<see cref="AppSettings.HideSprays"/>); in the game nothing changes.</summary>
@@ -161,6 +227,21 @@ public sealed partial class AppState : ObservableObject
         Context.Settings.HideSprays = value;
         SaveSettings();
     }
+
+    // ---------- The logo of the corner ----------
+
+    /// <summary>A small logo of EITO goes in the corner of the menu backgrounds and the Steam pictures (<see cref="AppSettings.HideMark"/>).</summary>
+    [ObservableProperty]
+    private bool _showMark;
+
+    partial void OnShowMarkChanged(bool value)
+    {
+        Context.Settings.HideMark = !value;
+        SaveSettings();
+    }
+
+    /// <summary>What is drawn in the corner; null when the player took it off.</summary>
+    public ModLoader.Sprays.RgbaImage? Mark => ShowMark ? Branding.Logo : null;
 
     // ---------- Sounds ----------
 
@@ -444,6 +525,9 @@ public abstract partial class PageViewModel(AppState state) : ObservableObject
     /// <summary>The section's pixel icon in Assets/Pixel/menu.</summary>
     public virtual string Sprite => string.Empty;
 
+    /// <summary>Its colour and the place behind it.</summary>
+    public virtual SectionLook Look => SectionLook.Plain;
+
     /// <summary>The page that is really working: this one, or the open tab of a page made of others («Reparar»).</summary>
     public virtual PageViewModel Active => this;
 
@@ -605,7 +689,10 @@ public sealed partial class MainViewModel : ObservableObject
         var scenes = new SceneChoice(state);
         Tools = new ToolsViewModel(state, scenes);
         Sprays = new SprayCreatorViewModel(state);
+        Flashlight = new FlashlightViewModel(state);
+        Crosshair = new CrosshairViewModel(state);
         Backgrounds = new BackgroundsViewModel(state);
+        SteamLook = new SteamLookViewModel(state);
         // The Beta hides the technical log (still reachable from «Opinar» → «Abrir registros»).
         Repair = new RepairViewModel(state, Game, AppEdition.IsBeta ? null : new ActivityViewModel(state), () => Current = Library);
         Home = new HomeViewModel(state, this, scenes);
@@ -613,7 +700,7 @@ public sealed partial class MainViewModel : ObservableObject
         Feedback = new FeedbackViewModel(state);
         Rate = new RateViewModel(state);
         Settings = new SettingsViewModel(state, Game, scenes);
-        NavPages = [Home, Library, Packages, Sprays, Backgrounds, Tools, Repair, Rate];
+        NavPages = [Home, Library, Packages, Sprays, Flashlight, Crosshair, Backgrounds, SteamLook, Tools, Repair, Rate];
         Pages = [.. NavPages, Settings, Feedback, Eito];
         _current = Home;
         _railCollapsed = state.Context.Settings.RailCollapsed;
@@ -632,7 +719,16 @@ public sealed partial class MainViewModel : ObservableObject
     public PackagesViewModel Packages { get; }
     public GameViewModel Game { get; }
     public ToolsViewModel Tools { get; }
+
+    /// <summary>«L4D2 en Steam»: how the game looks in the library of the player.</summary>
+    public SteamLookViewModel SteamLook { get; }
     public SprayCreatorViewModel Sprays { get; }
+
+    /// <summary>«Linterna»: a picture in the light of the flashlight.</summary>
+    public FlashlightViewModel Flashlight { get; }
+
+    /// <summary>«Mira»: a crosshair with the shape the player wants.</summary>
+    public CrosshairViewModel Crosshair { get; }
 
     /// <summary>«Menú del juego»: its background, opening picture, icons, song and sounds.</summary>
     public BackgroundsViewModel Backgrounds { get; }
@@ -646,7 +742,7 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>«Ajustes»: a small button at the foot of the rail (DU8, DU23).</summary>
     public SettingsViewModel Settings { get; }
 
-    /// <summary>The seven sections of the rail; Ajustes, Opinar and Eito are small buttons at its foot.</summary>
+    /// <summary>The sections of the rail; Ajustes, Opinar and Eito are small buttons at its foot.</summary>
     public IReadOnlyList<PageViewModel> NavPages { get; }
 
     /// <summary>Every page, in rail order (used by the screenshot mode).</summary>
@@ -695,7 +791,7 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void DismissToast(ToastItem toast) => toast?.Dismiss();
 
-    /// <summary>Opens Personalizar on a module («crosshair», «glows»…); null keeps the last one.</summary>
+    /// <summary>Opens «Autoexec» on a module («crosshair», «glows»…); null keeps the last one.</summary>
     public void OpenTools(string? moduleId)
     {
         Tools.Focus(moduleId);

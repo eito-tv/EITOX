@@ -4,21 +4,24 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ModLoader.App.Infrastructure;
 using ModLoader.Backgrounds;
+using ModLoader.Core;
 using ModLoader.Library;
+using ModLoader.Logging;
 using ModLoader.Services;
+using ModLoader.Services.Opening;
 using ModLoader.Services.Sounds;
 using ModLoader.Sprays;
 
 namespace ModLoader.App.ViewModels;
 
-/// <summary>«Menú del juego» › Al abrir, Música and Sonidos (<see cref="MenuLookService"/>), and the game's own pictures for every section.</summary>
+/// <summary>«Menú del juego» › Al abrir (<see cref="OpeningService"/>), Música and Sonidos (<see cref="MenuLookService"/>), and the game's own pictures for every section.</summary>
 public sealed partial class BackgroundsViewModel
 {
     private static readonly string AudioFilter = "Canciones, sonidos y videos|" + string.Join(';', SoundFile.Extensions.Select(e => "*" + e));
 
     private Listening? _listening;
 
-    public MenuPartViewModel? Opening => _parts.FirstOrDefault(p => p.Part.Id == MenuLookService.Opening.Id);
+    public MenuPartViewModel? Opening => _parts.FirstOrDefault(p => p.Part == OpeningService.Part);
 
     public MenuPartViewModel? Song => _parts.FirstOrDefault(p => p.Part.Id == MenuLookService.Song.Id);
 
@@ -29,11 +32,6 @@ public sealed partial class BackgroundsViewModel
     /// <summary>What the game shows while it opens: the player's picture or its own.</summary>
     [ObservableProperty]
     private BitmapSource? _openingPicture;
-
-    /// <summary>The menu's own background, behind the outline of the menu while the slot is empty.</summary>
-    public BitmapSource? OriginalPicture => Slot.Original;
-
-    partial void OnSlotChanged(BackgroundSlotViewModel value) => OnPropertyChanged(nameof(OriginalPicture));
 
     private async Task LoadOriginalsAsync()
     {
@@ -47,8 +45,6 @@ public sealed partial class BackgroundsViewModel
         {
             slot.Original = pictures[slot.Index];
         }
-
-        OnPropertyChanged(nameof(OriginalPicture));
     }
 
     private async Task LoadLookAsync()
@@ -67,19 +63,17 @@ public sealed partial class BackgroundsViewModel
 
         if (_parts.Count == 0)
         {
-            _parts = [.. MenuLookService.Sounds.Append(MenuLookService.Song).Append(MenuLookService.Opening).Select(p => new MenuPartViewModel(p, service.OriginalSound(p)))];
+            _parts = [.. MenuLookService.Sounds.Append(MenuLookService.Song).Append(OpeningService.Part).Select(p => new MenuPartViewModel(p, service.OriginalSound(p)))];
             OnPropertyChanged(nameof(Opening));
             OnPropertyChanged(nameof(Song));
             OnPropertyChanged(nameof(SoundParts));
         }
 
-        OpeningPicture = await Task.Run(() => Bitmap(service.CurrentOpening() ?? service.OriginalOpening()));
-        foreach (var part in _parts)
+        foreach (var part in _parts.Where(p => p != Opening))
         {
             (part.Mine, part.MinePath) = (service.NameOf(part.Part), service.FileOf(part.Part));
         }
 
-        Mark(OpeningId, Opening!.HasMine);
         Mark(SongId, Song!.HasMine);
         Mark(SoundsId, SoundParts.Any(p => p.HasMine));
         await FindRivalsAsync();
@@ -87,11 +81,35 @@ public sealed partial class BackgroundsViewModel
 
     private async Task FindRivalsAsync()
     {
-        var (mods, parts) = (State.Mods, _parts);
+        var (mods, parts) = (State.Mods, _parts.Where(p => p != Opening).ToList());
         var rivals = await Task.Run(() => parts.Select(p => MenuRivals.Find(mods, p.Part)).ToList());
         for (var i = 0; i < parts.Count; i++)
         {
             parts[i].Rivals = rivals[i];
+        }
+
+        await ShowOpeningAsync(mods);
+    }
+
+    /// <summary>What the game shows while it opens, and whose it is.</summary>
+    private async Task ShowOpeningAsync(IReadOnlyList<ModRecord> mods)
+    {
+        if (Opening is not { } part || Context.GameServices?.Opening is not { } service)
+        {
+            return;
+        }
+
+        try
+        {
+            var (state, picture) = await Task.Run(() => (service.Read(mods), Bitmap(service.Shown())));
+            OpeningPicture = picture;
+            part.Mine = state.IsOurs && state.Package != state.Game ? service.NameIn(mods) : null;
+            part.Rivals = state.IsOurs ? [] : [.. state.InPackage.Select(m => m.Mod)];
+            Mark(OpeningId, part.HasMine);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ModLoaderException)
+        {
+            Context.Log.Warn("menu", $"No se pudo ver la imagen al abrir: {ex.Message}");
         }
     }
 
@@ -123,22 +141,18 @@ public sealed partial class BackgroundsViewModel
     public static bool Takes(MenuPartViewModel part, string file)
     {
         ArgumentNullException.ThrowIfNull(part);
-        return part.Part.Id == MenuLookService.Opening.Id ? BackgroundSlotViewModel.IsSupportedImage(file) : SoundFile.IsSupported(file);
+        return part.Part == OpeningService.Part ? BackgroundSlotViewModel.IsSupportedImage(file) : SoundFile.IsSupported(file);
     }
 
     /// <summary>A file chosen or dropped: it is turned into what the game expects and put in its place.</summary>
-    public Task PutAsync(MenuPartViewModel part, string file) => RunAsync($"Poniendo «{Path.GetFileName(file)}»", async () =>
+    public Task PutAsync(MenuPartViewModel part, string file) => part == Opening ? PutOpeningAsync(file) : RunAsync($"Poniendo «{Path.GetFileName(file)}»", async () =>
     {
         var service = Context.RequireGame().MenuLook;
         _listening?.Stop();
         var name = Path.GetFileName(file);
         await Task.Run(() =>
         {
-            if (part.Part == MenuLookService.Opening)
-            {
-                service.SetOpening(WicImageLoader.Load(file).Frames[0], name);
-            }
-            else if (part.Part == MenuLookService.Song)
+            if (part.Part == MenuLookService.Song)
             {
                 service.Set(part.Part, SoundFile.ToMenuSong(file, Context.Paths.Cache), name);
             }
@@ -151,8 +165,35 @@ public sealed partial class BackgroundsViewModel
         Status = $"✓ «{part.Name}» cambiado. Abre Left 4 Dead 2 para comprobarlo.";
     });
 
+    /// <summary>The picture of when the game opens goes into the package.</summary>
+    /// <param name="file">Null: back to the game's own.</param>
+    private Task PutOpeningAsync(string? file) => RunAsync(file is null ? "Volviendo a la imagen del juego" : $"Poniendo «{Path.GetFileName(file)}»", async () =>
+    {
+        var service = Context.RequireGame().Opening;
+        // Making the package again leaves out the mods of it that are no longer here: that is said before.
+        var leaving = await Task.Run(() => service.Plan(State.Mods, null).Leaving);
+        if (leaving > 0 && !Dialogs.Confirm("Tu paquete ha cambiado", OwnPartPage.LeavingText(leaving), confirmText: "Continuar"))
+        {
+            Status = "Cancelado: no se ha cambiado nada.";
+            return;
+        }
+
+        var progress = MountProgressTo("Poniendo tu imagen");
+        var result = file is null ? await service.UseGameAsync(progress) : await Task.Run(async () =>
+        {
+            var picture = WicImageLoader.Load(file).Frames[0];
+            return await service.UseAsync(picture, Path.GetFileName(file), PictureFiles.ToPng(ImageOps.Fit(picture, 320, 180, FitMode.Cover)), progress);
+        });
+        Progress = null;
+        await State.ReloadLibraryAsync();
+        await ShowOpeningAsync(State.Mods);
+        Status = file is null ? "✓ Al abrir sale otra vez la imagen del juego."
+            : result.CreatedPackage ? "✓ Imagen puesta. Creamos tu paquete con ella: el juego solo la lee de ahí."
+            : "✓ Imagen puesta. Sale al abrir Left 4 Dead 2.";
+    });
+
     [RelayCommand]
-    private Task RevertPart(MenuPartViewModel? part) => part is null ? Task.CompletedTask : RunAsync($"Volviendo al original en «{part.Name}»", async () =>
+    private Task RevertPart(MenuPartViewModel? part) => part is null ? Task.CompletedTask : part == Opening ? PutOpeningAsync(null) : RunAsync($"Volviendo al original en «{part.Name}»", async () =>
     {
         var service = Context.RequireGame().MenuLook;
         _listening?.Stop();
@@ -186,7 +227,7 @@ public sealed partial class BackgroundsViewModel
     {
         if (picture is not null)
         {
-            var lighter = Enumerable.Range(0, 256).Select(v => (byte)Math.Round(Math.Pow(v / 255d, 0.65) * 255)).ToArray();
+            var lighter = Enumerable.Range(0, 256).Select(v => (byte)Math.Round(Math.Pow(v / 255d, 0.5) * 255)).ToArray();
             for (var i = 0; i < picture.Pixels.Length; i++)
             {
                 if (i % 4 != 3)

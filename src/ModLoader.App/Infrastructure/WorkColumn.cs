@@ -11,12 +11,15 @@ public sealed class WorkColumn : Panel
 {
     public double MinWork { get; set; } = 180;
 
+    /// <summary>In a big window it keeps at least this share of what the heading leaves.</summary>
+    public double WorkShare { get; set; }
+
     protected override Size MeasureOverride(Size availableSize)
     {
         var (heading, work, tools) = (InternalChildren[0], InternalChildren[1], InternalChildren[2]);
         heading.Measure(new Size(availableSize.Width, double.PositiveInfinity));
         var left = Math.Max(0, availableSize.Height - heading.DesiredSize.Height);
-        tools.Measure(new Size(availableSize.Width, Math.Max(0, left - MinWork)));
+        tools.Measure(new Size(availableSize.Width, Math.Max(0, left - Math.Max(MinWork, left * WorkShare))));
         work.Measure(new Size(availableSize.Width, Math.Max(0, left - tools.DesiredSize.Height)));
         return new Size(
             Math.Max(heading.DesiredSize.Width, Math.Max(work.DesiredSize.Width, tools.DesiredSize.Width)),

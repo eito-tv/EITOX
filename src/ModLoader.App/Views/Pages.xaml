@@ -14,7 +14,7 @@
 
     <!-- Toast: a short notice at the bottom right with the tone's colour; it slides in and closes on its own. -->
     <DataTemplate x:Key="ToastTemplate">
-        <Border Margin="0,0,0,8" MinWidth="300" MaxWidth="420" Background="{StaticResource Surface2}" BorderBrush="{StaticResource Border}" BorderThickness="2" inf:Pixel.Cut="2"
+        <Border Margin="0,0,0,8" MinWidth="300" MaxWidth="420" Background="{DynamicResource Surface2}" BorderBrush="{DynamicResource Border}" BorderThickness="2" inf:Pixel.Cut="2"
                 Padding="12,10" RenderTransformOrigin="1,1">
             <Border.RenderTransform>
                 <TranslateTransform x:Name="Slide"/>
@@ -61,6 +61,171 @@
         </Border>
     </DataTemplate>
 
+    <!-- The options of a package that are not needed every day -->
+    <Style TargetType="Button" x:Key="PackageMore" BasedOn="{StaticResource BaseButton}">
+        <Setter Property="Margin" Value="0"/>
+        <Setter Property="Padding" Value="0"/>
+        <Setter Property="Width" Value="40"/>
+        <Setter Property="HorizontalContentAlignment" Value="Center"/>
+        <Setter Property="ToolTip" Value="Más opciones"/>
+        <Setter Property="AutomationProperties.Name" Value="Más opciones del paquete"/>
+        <Setter Property="inf:DropDown.OpensMenu" Value="True"/>
+    </Style>
+
+    <!-- Its photo; without one, a crate over its colour -->
+    <DataTemplate x:Key="PackageCover">
+        <Grid>
+            <Rectangle Fill="{DynamicResource Surface3}"/>
+            <Rectangle Fill="{Binding Mark}" Opacity="0.25"/>
+            <Rectangle Fill="{Binding Mark}" Opacity="0.35" Height="32" VerticalAlignment="Bottom" OpacityMask="{StaticResource Dither}"/>
+            <inf:PixelSprite Source="objetos/caja" Pixel="1" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="{Binding Cover, Converter={StaticResource Vis}, ConverterParameter=invert}"/>
+            <inf:MosaicImage File="{Binding Cover}" ReadAt="720" Fills="True"/>
+        </Grid>
+    </DataTemplate>
+
+    <!-- Small photos of the mods inside -->
+    <DataTemplate x:Key="PackageThumb">
+        <Border Width="40" Height="40" Margin="0,0,6,0" BorderBrush="{StaticResource Text}" BorderThickness="2" Background="{DynamicResource Surface3}">
+            <inf:MosaicImage File="{Binding}" ReadAt="96" Fills="True"/>
+        </Border>
+    </DataTemplate>
+
+    <!-- The package in the game now: first and bigger than the rest. -->
+    <DataTemplate x:Key="PackageInUse" DataType="{x:Type vm:PackageCardViewModel}">
+        <Border Background="{DynamicResource OverScene}" BorderBrush="{StaticResource Ok}" BorderThickness="4" inf:Pixel.Cut="4" MinHeight="196">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Border Width="320" BorderBrush="{StaticResource Ok}" BorderThickness="0,0,4,0">
+                    <ContentControl Content="{Binding}" ContentTemplate="{StaticResource PackageCover}" Focusable="False" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
+                </Border>
+                <StackPanel Grid.Column="1" Margin="20,16,18,16" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal">
+                        <Border Background="{StaticResource Ok}" inf:Pixel.Cut="2" Padding="10,4">
+                            <TextBlock Text="En el juego" Style="{StaticResource Subtitle}" Foreground="{StaticResource ActionText}"/>
+                        </Border>
+                        <TextBlock Text="Solo campaña" Foreground="{StaticResource Orange}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="12,0,0,0" Visibility="{Binding IsVersus, Converter={StaticResource Vis}, ConverterParameter=invert}"/>
+                    </StackPanel>
+                    <TextBlock Text="{Binding Name}" FontSize="{StaticResource FsXl}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" Margin="0,10,0,0"/>
+                    <TextBlock Text="{Binding OwnDescription}" Style="{StaticResource Dim}" TextTrimming="CharacterEllipsis" MaxHeight="36" Margin="0,2,0,0" Visibility="{Binding OwnDescription, Converter={StaticResource Vis}}"/>
+                    <DockPanel Margin="0,10,0,0" LastChildFill="False">
+                        <ItemsControl ItemsSource="{Binding Thumbs}" ItemTemplate="{StaticResource PackageThumb}" Focusable="False">
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                        </ItemsControl>
+                        <TextBlock Text="{Binding ModsText}" FontWeight="SemiBold" FontSize="{StaticResource FsM}" VerticalAlignment="Center" Margin="6,0,0,0"/>
+                    </DockPanel>
+                    <Border Background="{StaticResource WarnSoft}" Padding="10,6" Margin="0,10,0,0" HorizontalAlignment="Left" Visibility="{Binding Notes, Converter={StaticResource Vis}}">
+                        <TextBlock Text="{Binding Notes}" Foreground="{StaticResource Warn}" FontSize="{StaticResource FsXs}" TextWrapping="Wrap"/>
+                    </Border>
+                    <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+                        <Button Command="{Binding Owner.EditCommand}" CommandParameter="{Binding}" ToolTip="Añadir, quitar u ordenar sus mods" AutomationProperties.Name="Editar">
+                            <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE70F;" Style="{StaticResource Icon}" Margin="0,0,8,0"/><TextBlock Text="Editar"/></StackPanel>
+                        </Button>
+                        <Button Command="{Binding Owner.ToggleCommand}" CommandParameter="{Binding}" AutomationProperties.Name="Quitar del juego" ToolTip="El paquete sigue guardado aquí">
+                            <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE738;" Style="{StaticResource Icon}" Margin="0,0,8,0"/><TextBlock Text="Quitar del juego"/></StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource PackageMore}">
+                            <TextBlock Text="&#xE712;" Style="{StaticResource Icon}"/>
+                            <Button.ContextMenu>
+                                <ContextMenu>
+                                    <MenuItem Header="Cambiar nombre…" Command="{Binding Owner.RenameCommand}" CommandParameter="{Binding}">
+                                        <MenuItem.Icon><TextBlock Text="&#xE8AC;" Style="{StaticResource Icon}"/></MenuItem.Icon>
+                                    </MenuItem>
+                                    <MenuItem Header="Cambiar portada…" Command="{Binding Owner.ChangeCoverCommand}" CommandParameter="{Binding}">
+                                        <MenuItem.Icon><TextBlock Text="&#xEB9F;" Style="{StaticResource Icon}"/></MenuItem.Icon>
+                                    </MenuItem>
+                                    <MenuItem Header="Compartir…" Command="{Binding Owner.ExportCommand}" CommandParameter="{Binding}">
+                                        <MenuItem.Icon><TextBlock Text="&#xEDE1;" Style="{StaticResource Icon}"/></MenuItem.Icon>
+                                    </MenuItem>
+                                    <MenuItem Header="Acceso directo en el escritorio" Command="{Binding Owner.CreateShortcutCommand}" CommandParameter="{Binding}">
+                                        <MenuItem.Icon><TextBlock Text="&#xE71B;" Style="{StaticResource Icon}"/></MenuItem.Icon>
+                                    </MenuItem>
+                                    <!-- Hidden on Versus packages in 0.6.0 (DU14): the Versus package is the main mode. Still shown on a
+                                         classic (addons) package so it can be switched back to Versus. The mode code is reviewed in 0.7. -->
+                                    <MenuItem Header="Dónde lo usas…" Command="{Binding Owner.ToggleModeCommand}" CommandParameter="{Binding}"
+                                              Visibility="{Binding IsVersus, Converter={StaticResource Vis}, ConverterParameter=invert}">
+                                        <MenuItem.Icon><TextBlock Text="&#xE8AB;" Style="{StaticResource Icon}"/></MenuItem.Icon>
+                                    </MenuItem>
+                                    <Separator/>
+                                    <MenuItem Header="Borrar…" Command="{Binding Owner.DeleteCommand}" CommandParameter="{Binding}" Foreground="{StaticResource Danger}">
+                                        <MenuItem.Icon><TextBlock Text="&#xE74D;" Style="{StaticResource Icon}" Foreground="{StaticResource Danger}"/></MenuItem.Icon>
+                                    </MenuItem>
+                                </ContextMenu>
+                            </Button.ContextMenu>
+                        </Button>
+                    </StackPanel>
+                </StackPanel>
+            </Grid>
+        </Border>
+    </DataTemplate>
+
+    <!-- One waiting on the shelf -->
+    <DataTemplate x:Key="PackageOnShelf" DataType="{x:Type vm:PackageCardViewModel}">
+        <Border x:Name="Box" Width="296" Margin="0,0,14,14" Background="{DynamicResource OverScene}" BorderBrush="{DynamicResource Border}" BorderThickness="2" inf:Pixel.Cut="2">
+            <StackPanel>
+                <Rectangle Height="6" Fill="{Binding Mark}"/>
+                <Rectangle Height="8" Fill="{Binding Mark}" OpacityMask="{StaticResource Dither}" Opacity="0.7"/>
+                <Border Height="132" Margin="12,6,12,0" BorderBrush="{StaticResource Text}" BorderThickness="3">
+                    <Grid>
+                        <ContentControl Content="{Binding}" ContentTemplate="{StaticResource PackageCover}" Focusable="False" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
+                        <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8" Padding="8,3" Background="{StaticResource Scrim}" Visibility="{Binding NeedsNote, Converter={StaticResource BoolVis}}">
+                            <TextBlock Text="{Binding StateLabel}" FontSize="{StaticResource FsXs}" FontWeight="SemiBold" Foreground="{Binding StateTone, Converter={StaticResource Tone}}"/>
+                        </Border>
+                    </Grid>
+                </Border>
+                <StackPanel Margin="14,10,14,14">
+                    <TextBlock Text="{Binding Name}" FontSize="{StaticResource FsL}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}"/>
+                    <TextBlock Foreground="{StaticResource TextDim}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding Notes}"><Run Text="{Binding ModsText, Mode=OneWay}"/><Run Text="{Binding CampaignText, Mode=OneWay}" Foreground="{StaticResource Orange}"/></TextBlock>
+                    <DockPanel Margin="0,12,0,0">
+                        <Button DockPanel.Dock="Right" Style="{StaticResource PackageMore}">
+                            <TextBlock Text="&#xE712;" Style="{StaticResource Icon}"/>
+                            <Button.ContextMenu>
+                                <ContextMenu>
+                                    <MenuItem Header="Cambiar nombre…" Command="{Binding Owner.RenameCommand}" CommandParameter="{Binding}">
+                                        <MenuItem.Icon><TextBlock Text="&#xE8AC;" Style="{StaticResource Icon}"/></MenuItem.Icon>
+                                    </MenuItem>
+                                    <MenuItem Header="Cambiar portada…" Command="{Binding Owner.ChangeCoverCommand}" CommandParameter="{Binding}">
+                                        <MenuItem.Icon><TextBlock Text="&#xEB9F;" Style="{StaticResource Icon}"/></MenuItem.Icon>
+                                    </MenuItem>
+                                    <MenuItem Header="Compartir…" Command="{Binding Owner.ExportCommand}" CommandParameter="{Binding}">
+                                        <MenuItem.Icon><TextBlock Text="&#xEDE1;" Style="{StaticResource Icon}"/></MenuItem.Icon>
+                                    </MenuItem>
+                                    <MenuItem Header="Acceso directo en el escritorio" Command="{Binding Owner.CreateShortcutCommand}" CommandParameter="{Binding}">
+                                        <MenuItem.Icon><TextBlock Text="&#xE71B;" Style="{StaticResource Icon}"/></MenuItem.Icon>
+                                    </MenuItem>
+                                    <!-- Hidden on Versus packages in 0.6.0 (DU14): the Versus package is the main mode. Still shown on a
+                                         classic (addons) package so it can be switched back to Versus. The mode code is reviewed in 0.7. -->
+                                    <MenuItem Header="Dónde lo usas…" Command="{Binding Owner.ToggleModeCommand}" CommandParameter="{Binding}"
+                                              Visibility="{Binding IsVersus, Converter={StaticResource Vis}, ConverterParameter=invert}">
+                                        <MenuItem.Icon><TextBlock Text="&#xE8AB;" Style="{StaticResource Icon}"/></MenuItem.Icon>
+                                    </MenuItem>
+                                    <Separator/>
+                                    <MenuItem Header="Borrar…" Command="{Binding Owner.DeleteCommand}" CommandParameter="{Binding}" Foreground="{StaticResource Danger}">
+                                        <MenuItem.Icon><TextBlock Text="&#xE74D;" Style="{StaticResource Icon}" Foreground="{StaticResource Danger}"/></MenuItem.Icon>
+                                    </MenuItem>
+                                </ContextMenu>
+                            </Button.ContextMenu>
+                        </Button>
+                        <Button DockPanel.Dock="Right" Command="{Binding Owner.EditCommand}" CommandParameter="{Binding}" Margin="0,0,8,0" Padding="0" Width="40" HorizontalContentAlignment="Center" ToolTip="Editar: añadir, quitar u ordenar sus mods" AutomationProperties.Name="Editar">
+                            <TextBlock Text="&#xE70F;" Style="{StaticResource Icon}"/>
+                        </Button>
+                        <Button Style="{StaticResource Primary}" Command="{Binding Owner.ToggleCommand}" CommandParameter="{Binding}" Margin="0,0,8,0" HorizontalContentAlignment="Center" AutomationProperties.Name="Usar este">
+                            <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE768;" Style="{StaticResource Icon}" Foreground="{StaticResource ActionText}" Margin="0,0,8,0"/><TextBlock Text="Usar este"/></StackPanel>
+                        </Button>
+                    </DockPanel>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+        <DataTemplate.Triggers>
+            <Trigger SourceName="Box" Property="IsMouseOver" Value="True">
+                <Setter TargetName="Box" Property="Background" Value="{DynamicResource Surface2}"/>
+                <Setter TargetName="Box" Property="BorderBrush" Value="{Binding Mark}"/>
+            </Trigger>
+        </DataTemplate.Triggers>
+    </DataTemplate>
+
     <!-- ===================== Paquetes de mods ===================== -->
     <DataTemplate DataType="{x:Type vm:PackagesViewModel}">
         <Grid Margin="24,20,24,20">
@@ -70,7 +235,7 @@
                 <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
 
-            <inf:SectionHeader Title="Paquetes" Text="Un paquete junta tus mods. Cambia de uno a otro con un clic." Scene="paquetes" Margin="0">
+            <inf:SectionHeader Title="Paquetes" Text="Cada paquete es un grupo de mods. Cambia de uno a otro con un clic." Scene="paquetes" Margin="0">
                 <StackPanel Orientation="Horizontal">
                     <Button Command="{Binding ImportCommand}" ToolTip="Abre un paquete que te hayan pasado (.mlpack)">
                         <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8B5;" Style="{StaticResource Icon}" Margin="0,0,8,0"/><TextBlock Text="Abrir uno"/></StackPanel>
@@ -101,137 +266,18 @@
                 </Grid>
             </StackPanel>
 
-            <!-- Cards -->
+            <!-- The one in the game, and the shelf with the others -->
             <Grid Grid.Row="2" Margin="0,14,0,0">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
-                    <ItemsControl ItemsSource="{Binding Packages}" Focusable="False" inf:Motion.Cascade="True">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <Border Width="330" Margin="0,0,16,16" Background="{StaticResource Surface}" BorderThickness="2" inf:Pixel.Cut="2" ClipToBounds="True">
-                                    <Border.Style>
-                                        <Style TargetType="Border">
-                                            <Setter Property="BorderBrush" Value="{StaticResource Border}"/>
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding IsActive}" Value="True">
-                                                    <Setter Property="BorderBrush" Value="{StaticResource Ok}"/>
-                                                </DataTrigger>
-                                                <Trigger Property="IsMouseOver" Value="True">
-                                                    <Setter Property="Background" Value="{StaticResource Surface2}"/>
-                                                </Trigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </Border.Style>
-                                    <StackPanel>
-                                        <!-- Cover -->
-                                        <Grid Height="150">
-                                            <Border Background="{StaticResource Surface2}">
-                                                <Image Source="{StaticResource LogoWhite}" Opacity="0.1" Margin="100,30" Stretch="Uniform"/>
-                                            </Border>
-                                            <inf:MosaicImage File="{Binding Cover}" ReadAt="660" Fills="True"/>
-                                            <Border VerticalAlignment="Bottom" Height="70" Background="{StaticResource FadeToSurface}"/>
-                                            <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10" Padding="8,2" BorderThickness="2" inf:Pixel.Cut="2"
-                                                    Background="{StaticResource Scrim}"
-                                                    BorderBrush="{Binding StateTone, Converter={StaticResource Tone}, ConverterParameter=line}">
-                                                <StackPanel Orientation="Horizontal">
-                                                    <TextBlock Text="{Binding StateTone, Converter={StaticResource Tone}, ConverterParameter=glyph}" FontFamily="{StaticResource IconFont}" FontSize="{DynamicResource IconSize}"
-                                                               Foreground="{Binding StateTone, Converter={StaticResource Tone}}" VerticalAlignment="Center" Margin="0,0,5,0"/>
-                                                    <TextBlock Text="{Binding StateLabel}" FontSize="{StaticResource FsXs}" FontWeight="SemiBold" Foreground="{Binding StateTone, Converter={StaticResource Tone}}"/>
-                                                </StackPanel>
-                                            </Border>
-                                            <Border HorizontalAlignment="Right" VerticalAlignment="Top" Margin="10" Padding="8,2" Background="{StaticResource Scrim}">
-                                                <TextBlock Text="{Binding ModeLabel}" FontSize="{StaticResource FsXs}" Foreground="{StaticResource TextDim}"/>
-                                            </Border>
-                                            <!-- Peek at the mods inside -->
-                                            <ItemsControl ItemsSource="{Binding Thumbs}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,10,8" Focusable="False">
-                                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                                                <ItemsControl.ItemTemplate>
-                                                    <DataTemplate>
-                                                        <Border Width="30" Height="30" Margin="-8,0,0,0" BorderBrush="{StaticResource Surface}" BorderThickness="2" Background="{StaticResource Surface3}">
-                                                            <inf:MosaicImage File="{Binding}" ReadAt="64" Fills="True"/>
-                                                        </Border>
-                                                    </DataTemplate>
-                                                </ItemsControl.ItemTemplate>
-                                            </ItemsControl>
-                                        </Grid>
-
-                                        <!-- Body -->
-                                        <StackPanel Margin="16,4,16,14">
-                                            <TextBlock Text="{Binding Name}" FontSize="{StaticResource FsL}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}"/>
-                                            <TextBlock Text="{Binding Description}" Style="{StaticResource Dim}" FontSize="{StaticResource FsXs}" Height="34" TextTrimming="CharacterEllipsis" Margin="0,2,0,8" ToolTip="{Binding Description}"/>
-                                            <StackPanel Orientation="Horizontal">
-                                                <TextBlock Text="&#xEA86;" Style="{StaticResource Icon}" Foreground="{StaticResource TextDim}" Margin="0,0,5,0"/>
-                                                <TextBlock Text="{Binding ModsText}" FontSize="{StaticResource FsXs}"/>
-                                                <TextBlock Text="&#xEDA2;" Style="{StaticResource Icon}" Foreground="{StaticResource TextDim}" Margin="12,0,5,0"/>
-                                                <TextBlock Text="{Binding SizeText}" FontSize="{StaticResource FsXs}"/>
-                                                <TextBlock Text="&#xE787;" Style="{StaticResource Icon}" Foreground="{StaticResource TextDim}" Margin="12,0,5,0"/>
-                                                <TextBlock Text="{Binding DateText}" FontSize="{StaticResource FsXs}" Foreground="{StaticResource TextDim}"/>
-                                            </StackPanel>
-                                            <Border Background="{StaticResource WarnSoft}" Padding="8,6" Margin="0,10,0,0" Visibility="{Binding Notes, Converter={StaticResource Vis}}">
-                                                <TextBlock Text="{Binding Notes}" Foreground="{StaticResource Warn}" FontSize="{StaticResource FsXs}" TextWrapping="Wrap"/>
-                                            </Border>
-
-                                            <!-- Actions -->
-                                            <DockPanel Margin="0,12,0,0">
-                                                <Button DockPanel.Dock="Right" Margin="0" Padding="9,7" inf:DropDown.OpensMenu="True" ToolTip="Más opciones" AutomationProperties.Name="Más opciones del paquete">
-                                                    <TextBlock Text="&#xE712;" Style="{StaticResource Icon}"/>
-                                                    <Button.ContextMenu>
-                                                        <ContextMenu>
-                                                            <MenuItem Header="Cambiar nombre…" Command="{Binding Owner.RenameCommand}" CommandParameter="{Binding}">
-                                                                <MenuItem.Icon><TextBlock Text="&#xE8AC;" Style="{StaticResource Icon}"/></MenuItem.Icon>
-                                                            </MenuItem>
-                                                            <MenuItem Header="Cambiar portada…" Command="{Binding Owner.ChangeCoverCommand}" CommandParameter="{Binding}">
-                                                                <MenuItem.Icon><TextBlock Text="&#xEB9F;" Style="{StaticResource Icon}"/></MenuItem.Icon>
-                                                            </MenuItem>
-                                                            <MenuItem Header="Compartir…" Command="{Binding Owner.ExportCommand}" CommandParameter="{Binding}">
-                                                                <MenuItem.Icon><TextBlock Text="&#xEDE1;" Style="{StaticResource Icon}"/></MenuItem.Icon>
-                                                            </MenuItem>
-                                                            <MenuItem Header="Acceso directo en el escritorio" Command="{Binding Owner.CreateShortcutCommand}" CommandParameter="{Binding}">
-                                                                <MenuItem.Icon><TextBlock Text="&#xE71B;" Style="{StaticResource Icon}"/></MenuItem.Icon>
-                                                            </MenuItem>
-                                                            <!-- Hidden on Versus packages in 0.6.0 (DU14): the Versus package is the main mode. Still shown on a
-                                                                 classic (addons) package so it can be switched back to Versus. The mode code is reviewed in 0.7. -->
-                                                            <MenuItem Header="Dónde lo usas…" Command="{Binding Owner.ToggleModeCommand}" CommandParameter="{Binding}"
-                                                                      Visibility="{Binding IsVersus, Converter={StaticResource Vis}, ConverterParameter=invert}">
-                                                                <MenuItem.Icon><TextBlock Text="&#xE8AB;" Style="{StaticResource Icon}"/></MenuItem.Icon>
-                                                            </MenuItem>
-                                                            <Separator/>
-                                                            <MenuItem Header="Borrar…" Command="{Binding Owner.DeleteCommand}" CommandParameter="{Binding}" Foreground="{StaticResource Danger}">
-                                                                <MenuItem.Icon><TextBlock Text="&#xE74D;" Style="{StaticResource Icon}" Foreground="{StaticResource Danger}"/></MenuItem.Icon>
-                                                            </MenuItem>
-                                                        </ContextMenu>
-                                                    </Button.ContextMenu>
-                                                </Button>
-                                                <Button DockPanel.Dock="Right" Command="{Binding Owner.EditCommand}" CommandParameter="{Binding}" Margin="0,0,6,0" ToolTip="Añadir, quitar u ordenar sus mods">
-                                                    <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE70F;" Style="{StaticResource Icon}" Margin="0,0,6,0"/><TextBlock Text="Editar"/></StackPanel>
-                                                </Button>
-                                                <Button Command="{Binding Owner.ToggleCommand}" CommandParameter="{Binding}" Margin="0,0,6,0" HorizontalContentAlignment="Center">
-                                                    <Button.Style>
-                                                        <Style TargetType="Button" BasedOn="{StaticResource Primary}">
-                                                            <Style.Triggers>
-                                                                <DataTrigger Binding="{Binding IsActive}" Value="True">
-                                                                    <Setter Property="Background" Value="{StaticResource Surface2}"/>
-                                                                    <Setter Property="BorderBrush" Value="{StaticResource Ok}"/>
-                                                                    <Setter Property="Foreground" Value="{StaticResource Ok}"/>
-                                                                </DataTrigger>
-                                                            </Style.Triggers>
-                                                        </Style>
-                                                    </Button.Style>
-                                                    <StackPanel Orientation="Horizontal">
-                                                        <!-- From the button: the Primary style darkens its text, unreadable on the dark «Desactivar». -->
-                                                        <TextBlock Text="{Binding PrimaryGlyph}" Style="{StaticResource Icon}" Margin="0,0,6,0" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
-                                                        <TextBlock Text="{Binding PrimaryLabel}" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
-                                                    </StackPanel>
-                                                </Button>
-                                            </DockPanel>
-                                        </StackPanel>
-                                    </StackPanel>
-                                </Border>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
+                    <StackPanel>
+                        <ContentControl Content="{Binding InUse}" ContentTemplate="{StaticResource PackageInUse}" Focusable="False" Visibility="{Binding InUse, Converter={StaticResource Vis}}" Margin="0,0,14,18"/>
+                        <TextBlock Text="{Binding OthersTitle}" Style="{StaticResource Subtitle}" Margin="0,0,0,10" Visibility="{Binding Others.Count, Converter={StaticResource Vis}}"/>
+                        <ItemsControl ItemsSource="{Binding Others}" ItemTemplate="{StaticResource PackageOnShelf}" Focusable="False" inf:Motion.Cascade="True">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                        </ItemsControl>
+                    </StackPanel>
                 </ScrollViewer>
                 <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="420" Visibility="{Binding EmptyText, Converter={StaticResource Vis}}">
                     <inf:PixelSprite Source="objetos/caja" Rest="40" HorizontalAlignment="Center"/>
@@ -257,11 +303,11 @@
             <inf:SectionHeader Title="Ajustes" Text="Cada cambio se guarda solo." Scene="ajustes"/>
             <Grid Grid.Row="1">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="190"/>
-                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="196"/>
+                    <ColumnDefinition Width="*" MaxWidth="800"/>
                 </Grid.ColumnDefinitions>
-                <ListBox ItemsSource="{Binding Categories}" SelectedIndex="{Binding CategoryIndex}" VerticalAlignment="Top" Margin="0,0,18,0"
-                         AutomationProperties.Name="Categorías de ajustes">
+                <Border Style="{StaticResource PanelCard}" Padding="6,20,6,8" VerticalAlignment="Top" Margin="0,0,14,0">
+                <ListBox ItemsSource="{Binding Categories}" SelectedIndex="{Binding CategoryIndex}" AutomationProperties.Name="Categorías de ajustes">
                     <ListBox.ItemTemplate>
                         <DataTemplate DataType="{x:Type vm:SettingsCategory}">
                             <StackPanel Orientation="Horizontal" Margin="0,3">
@@ -279,11 +325,12 @@
                         </DataTemplate>
                     </ListBox.ItemTemplate>
                 </ListBox>
+                </Border>
                 <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" Focusable="False">
-                    <StackPanel MaxWidth="780" HorizontalAlignment="Left">
+                    <StackPanel Margin="0,0,4,0">
 
                         <!-- Sonido -->
-                        <StackPanel Visibility="{Binding IsSound, Converter={StaticResource BoolVis}}">
+                        <StackPanel inf:Motion.Appear="True" Visibility="{Binding IsSound, Converter={StaticResource BoolVis}}">
                             <Border Style="{StaticResource Card}" Margin="0,0,0,12">
                                 <ToggleButton Style="{StaticResource ToggleSwitch}" IsChecked="{Binding MusicOn}" AutomationProperties.Name="Música">
                                     <StackPanel>
@@ -341,7 +388,7 @@
                         </StackPanel>
 
                         <!-- General -->
-                        <StackPanel Visibility="{Binding IsGeneral, Converter={StaticResource BoolVis}}">
+                        <StackPanel inf:Motion.Appear="True" Visibility="{Binding IsGeneral, Converter={StaticResource BoolVis}}">
                             <Border Style="{StaticResource Card}" Margin="0,0,0,12">
                                 <DockPanel>
                                     <ComboBox DockPanel.Dock="Right" ItemsSource="{Binding AfterLaunchOptions}" SelectedIndex="{Binding AfterLaunchIndex}" MinWidth="210"
@@ -352,10 +399,43 @@
                                     </StackPanel>
                                 </DockPanel>
                             </Border>
+                            <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                                <ToggleButton Style="{StaticResource ToggleSwitch}" IsChecked="{Binding State.SkipIntro}" IsEnabled="{Binding State.CanSkipIntro}" AutomationProperties.Name="Saltar la intro">
+                                    <StackPanel>
+                                        <TextBlock Text="Saltar la intro" Style="{StaticResource Subtitle}"/>
+                                        <ContentControl Content="{Binding State}" ContentTemplate="{StaticResource SkipIntroNote}" Focusable="False" Margin="0,6,0,0"/>
+                                    </StackPanel>
+                                </ToggleButton>
+                            </Border>
+                            <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                                <ToggleButton Style="{StaticResource ToggleSwitch}" IsChecked="{Binding State.HideSprays}" AutomationProperties.Name="Tapar mis sprays">
+                                    <StackPanel>
+                                        <TextBlock Text="Tapar mis sprays" Style="{StaticResource Subtitle}"/>
+                                        <TextBlock Text="No se ven en EITOX. Útil si transmites o grabas. En el juego siguen igual." Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                                    </StackPanel>
+                                </ToggleButton>
+                            </Border>
+                            <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                                <ToggleButton Style="{StaticResource ToggleSwitch}" IsChecked="{Binding State.ShowMark}" AutomationProperties.Name="Logo de EITO en lo que haces">
+                                    <StackPanel>
+                                        <TextBlock Text="Logo de EITO en lo que haces" Style="{StaticResource Subtitle}"/>
+                                        <TextBlock Text="Sale pequeño, en una esquina de tus fondos del menú y de tus portadas de Steam." Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                                    </StackPanel>
+                                </ToggleButton>
+                            </Border>
+                            <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Content="Restablecer" Command="{Binding ResetCommand}" VerticalAlignment="Center" Margin="16,0,0,0"/>
+                                    <StackPanel>
+                                        <TextBlock Text="Ajustes como vienen" Style="{StaticResource Subtitle}"/>
+                                        <TextBlock Text="Regresa estos ajustes a como estaban la primera vez. Tus mods y tu juego no se tocan." Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
                         </StackPanel>
 
                         <!-- Juego -->
-                        <StackPanel Visibility="{Binding IsGame, Converter={StaticResource BoolVis}}">
+                        <StackPanel inf:Motion.Appear="True" Visibility="{Binding IsGame, Converter={StaticResource BoolVis}}">
                             <Border Style="{StaticResource Card}" Margin="0,0,0,12">
                                 <StackPanel>
                                     <TextBlock Text="Carpeta de Left 4 Dead 2" Style="{StaticResource Subtitle}"/>
@@ -380,7 +460,29 @@
                         </StackPanel>
 
                         <!-- Carpetas -->
-                        <StackPanel Visibility="{Binding IsFolders, Converter={StaticResource BoolVis}}">
+                        <StackPanel inf:Motion.Appear="True" Visibility="{Binding IsFolders, Converter={StaticResource BoolVis}}">
+                            <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Content="Abrir" Command="{Binding OpenFolderCommand}" CommandParameter="mods" VerticalAlignment="Center" Margin="16,0,0,0" IsEnabled="{Binding State.GameFound}"
+                                            AutomationProperties.Name="Abrir la carpeta: Tus mods"/>
+                                    <StackPanel>
+                                        <TextBlock Text="Tus mods" Style="{StaticResource Subtitle}"/>
+                                        <TextBlock Text="{Binding ModsFolder}" Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                                        <TextBlock Text="Si bajaste un mod de internet, su archivo va aquí." Style="{StaticResource Dim}" FontSize="{StaticResource FsXs}" Margin="0,4,0,0"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                            <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Content="Abrir" Command="{Binding OpenFolderCommand}" CommandParameter="sprays" VerticalAlignment="Center" Margin="16,0,0,0" IsEnabled="{Binding State.GameFound}"
+                                            AutomationProperties.Name="Abrir la carpeta: Tus sprays"/>
+                                    <StackPanel>
+                                        <TextBlock Text="Tus sprays" Style="{StaticResource Subtitle}"/>
+                                        <TextBlock Text="{Binding SpraysFolder}" Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                                        <TextBlock Text="Los que hiciste o guardaste." Style="{StaticResource Dim}" FontSize="{StaticResource FsXs}" Margin="0,4,0,0"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
                             <Border Style="{StaticResource Card}" Margin="0,0,0,12">
                                 <DockPanel>
                                     <Button DockPanel.Dock="Right" Content="Abrir" Command="{Binding OpenFolderCommand}" CommandParameter="data" VerticalAlignment="Center" Margin="16,0,0,0"
@@ -417,7 +519,17 @@
                         </StackPanel>
 
                         <!-- Accesibilidad -->
-                        <StackPanel Visibility="{Binding IsAccessibility, Converter={StaticResource BoolVis}}">
+                        <StackPanel inf:Motion.Appear="True" Visibility="{Binding IsAccessibility, Converter={StaticResource BoolVis}}">
+                            <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                                <DockPanel>
+                                    <ComboBox DockPanel.Dock="Right" ItemsSource="{Binding OpenOptions}" SelectedIndex="{Binding OpenIndex}" MinWidth="210"
+                                              VerticalAlignment="Center" Margin="16,0,0,0" AutomationProperties.Name="Al abrir EITOX"/>
+                                    <StackPanel>
+                                        <TextBlock Text="Al abrir EITOX" Style="{StaticResource Subtitle}"/>
+                                        <TextBlock Text="También cambias con el cuadrito de arriba a la derecha, junto a la X." Style="{StaticResource Dim}" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
                             <Border Style="{StaticResource Card}" Margin="0,0,0,12">
                                 <StackPanel>
                                     <DockPanel>
@@ -444,7 +556,7 @@
                                                     <Setter.Value>
                                                         <ControlTemplate TargetType="ListBoxItem">
                                                             <StackPanel Background="Transparent" Margin="4,0,4,10">
-                                                                <Border x:Name="Frame" BorderBrush="{StaticResource Border}" BorderThickness="2" inf:Pixel.Cut="2" Background="{StaticResource Surface2}">
+                                                                <Border x:Name="Frame" BorderBrush="{DynamicResource Border}" BorderThickness="2" inf:Pixel.Cut="2" Background="{DynamicResource Surface2}">
                                                                     <Viewbox Stretch="Uniform"><scenes:ScenePicture Scene="{Binding}" Width="240" Height="135"/></Viewbox>
                                                                 </Border>
                                                                 <TextBlock x:Name="Words" Text="{Binding Name}" Foreground="{StaticResource TextDim}" FontSize="{StaticResource FsXs}" TextTrimming="CharacterEllipsis" HorizontalAlignment="Center" Margin="0,5,0,0"/>
@@ -455,8 +567,8 @@
                                                                     <Setter TargetName="Words" Property="Foreground" Value="{StaticResource Text}"/>
                                                                 </Trigger>
                                                                 <Trigger Property="IsSelected" Value="True">
-                                                                    <Setter TargetName="Frame" Property="BorderBrush" Value="{StaticResource Accent}"/>
-                                                                    <Setter TargetName="Words" Property="Foreground" Value="{StaticResource Accent}"/>
+                                                                    <Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                                                                    <Setter TargetName="Words" Property="Foreground" Value="{DynamicResource Accent}"/>
                                                                 </Trigger>
                                                             </ControlTemplate.Triggers>
                                                         </ControlTemplate>
@@ -518,7 +630,7 @@
                 <!-- The version and the way back -->
                 <Border Grid.Row="1" Style="{StaticResource Card}" Margin="0,12,0,0">
                     <DockPanel>
-                        <Border DockPanel.Dock="Left" Padding="8,3" Background="{StaticResource Surface2}" BorderBrush="{StaticResource ControlBorder}" BorderThickness="2" inf:Pixel.Cut="2"
+                        <Border DockPanel.Dock="Left" Padding="8,3" Background="{DynamicResource Surface2}" BorderBrush="{DynamicResource ControlBorder}" BorderThickness="2" inf:Pixel.Cut="2"
                                 VerticalAlignment="Top" Margin="0,2,14,0">
                             <TextBlock Text="{Binding VersionText}" FontWeight="SemiBold"/>
                         </Border>
@@ -557,8 +669,8 @@
                                                                     <Binding Path="DataContext.Kind" RelativeSource="{RelativeSource AncestorType=ItemsControl}"/>
                                                                 </MultiBinding>
                                                             </DataTrigger.Binding>
-                                                            <Setter Property="BorderBrush" Value="{StaticResource Accent}"/>
-                                                            <Setter Property="Background" Value="{StaticResource AccentSoft}"/>
+                                                            <Setter Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                                                            <Setter Property="Background" Value="{DynamicResource AccentSoft}"/>
                                                         </DataTrigger>
                                                     </Style.Triggers>
                                                 </Style>
@@ -611,7 +723,7 @@
                                                 <TextBlock TextWrapping="Wrap">
                                                     <Run Text="{Binding Name, Mode=OneWay}" FontWeight="SemiBold"/>
                                                     <Run Text="·" Foreground="{StaticResource TextDim}"/>
-                                                    <Run Text="{Binding Role, Mode=OneWay}" Foreground="{StaticResource Accent}"/>
+                                                    <Run Text="{Binding Role, Mode=OneWay}" Foreground="{DynamicResource Accent}"/>
                                                 </TextBlock>
                                                 <TextBlock Text="{Binding Summary}" TextWrapping="Wrap" FontSize="{StaticResource FsS}" Foreground="{StaticResource TextDim}" Margin="0,2,0,0"/>
                                                 <ItemsControl ItemsSource="{Binding Links}" Margin="0,6,0,0">
@@ -632,12 +744,12 @@
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
-                                <Border Height="1" Background="{StaticResource Border}" Margin="0,6,0,4"/>
+                                <Border Height="1" Background="{DynamicResource Border}" Margin="0,6,0,4"/>
                                 <ItemsControl ItemsSource="{Binding Credits}" Margin="0,6,0,0">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
                                             <DockPanel Margin="0,4">
-                                                <TextBlock Text="•" Foreground="{StaticResource Accent}" Margin="0,0,8,0"/>
+                                                <TextBlock Text="•" Foreground="{DynamicResource Accent}" Margin="0,0,8,0"/>
                                                 <TextBlock Text="{Binding}" TextWrapping="Wrap" FontSize="{StaticResource FsS}" Foreground="{StaticResource TextDim}"/>
                                             </DockPanel>
                                         </DataTemplate>
@@ -658,6 +770,21 @@
 
     <DataTemplate DataType="{x:Type vm:SprayCreatorViewModel}">
         <views:SprayCreatorPage/>
+    </DataTemplate>
+
+    <!-- ===================== Linterna ===================== -->
+    <DataTemplate DataType="{x:Type vm:FlashlightViewModel}">
+        <views:FlashlightPage/>
+    </DataTemplate>
+
+    <!-- ===================== Mira ===================== -->
+    <DataTemplate DataType="{x:Type vm:CrosshairViewModel}">
+        <views:CrosshairPage/>
+    </DataTemplate>
+
+    <!-- ===================== L4D2 en Steam ===================== -->
+    <DataTemplate DataType="{x:Type vm:SteamLookViewModel}">
+        <views:SteamLookPage/>
     </DataTemplate>
 
     <!-- ===================== Menú del juego ===================== -->

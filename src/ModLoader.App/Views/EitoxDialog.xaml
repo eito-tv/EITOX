@@ -6,7 +6,7 @@
         FontFamily="{StaticResource UiFont}" FontSize="{StaticResource FsS}" Foreground="{StaticResource Text}"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False" Icon="{StaticResource LogoImage}">
     <!-- EITOX notice: replaces Windows' MessageBox. Kind sets the colour and icon; text stays short. -->
-    <Border x:Name="Root" Margin="18" Background="{StaticResource Surface}" BorderThickness="2" inf:Pixel.Cut="2" BorderBrush="{StaticResource Border}"
+    <Border x:Name="Root" Margin="18" Background="{DynamicResource Surface}" BorderThickness="2" inf:Pixel.Cut="2" BorderBrush="{DynamicResource Border}"
             RenderTransformOrigin="0.5,0.5" MouseLeftButtonDown="OnDrag">
         <Border.RenderTransform>
             <ScaleTransform/>
@@ -41,7 +41,7 @@
                 <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
             <!-- Coloured top edge in the notice's tone -->
-            <Border x:Name="Edge" Background="{StaticResource Accent}"/>
+            <Border x:Name="Edge" Background="{DynamicResource Accent}"/>
 
             <Grid Grid.Row="1" Margin="22,18,22,6">
                 <Grid.ColumnDefinitions>

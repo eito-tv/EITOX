@@ -1,10 +1,16 @@
+using System.IO;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ModLoader.App.Infrastructure;
 using ModLoader.App.Infrastructure.Scenes;
+using ModLoader.Core;
+using ModLoader.Logging;
 using ModLoader.Services;
+using ModLoader.Services.Flashlight;
 using ModLoader.Services.Sounds;
+using ModLoader.Sprays;
 
 namespace ModLoader.App.ViewModels;
 
@@ -34,12 +40,31 @@ public sealed partial class HomeSlot(string title, string sprite) : ObservableOb
     [ObservableProperty]
     private ImageSource? _picture;
 
+    /// <summary>A framed photo: the cover of the package.</summary>
+    [ObservableProperty]
+    private ImageSource? _poster;
+
+    /// <summary>The light of the flashlight, on a wall.</summary>
+    [ObservableProperty]
+    private ImageSource? _light;
+
+    /// <summary>What the television shows.</summary>
+    [ObservableProperty]
+    private IReadOnlyList<ImageSource> _channels = [];
+
     /// <summary>The player's own crosshair, drawn over the target.</summary>
     [ObservableProperty]
     private Brush? _crosshair;
 
     [ObservableProperty]
     private double _crosshairThickness = 2;
+
+    /// <summary>The one made in «Mira» or of a mod, in the same place.</summary>
+    [ObservableProperty]
+    private ImageSource? _sight;
+
+    [ObservableProperty]
+    private double _sightSize;
 
     public Action Open { get; private set; } = () => { };
 
@@ -67,6 +92,8 @@ public sealed record SocialLink(string Name, string Url)
 
     public Geometry? Icon { get; } = SocialIcons.Icon(Name);
     public Brush? Brand { get; } = SocialIcons.Brand(Name);
+    public Brush? Edge { get; } = SocialIcons.Edge(Name);
+    public Brush Inner { get; } = SocialIcons.Inner(Name);
     public string Handle { get; } = PublicLink.Handle(Url);
 }
 
@@ -79,14 +106,16 @@ public sealed partial class HomeViewModel : PageViewModel
 {
     private readonly MainViewModel _shell;
     private readonly HomeSlot _mods = new("Mods", "objetos/municion"), _spray = new("Spray", "objetos/spray"), _crosshair = new("Mira", "objetos/diana"),
-        _commands = new("Comandos", "objetos/libreta"), _menu = new("Menú del juego", "objetos/tele");
+        _flashlight = new("Linterna", "objetos/linterna"), _menu = new("Menú del juego", "objetos/tele");
+    private readonly MenuPictures _menuPictures;
     private int _reading;
 
     public HomeViewModel(AppState state, MainViewModel shell, SceneChoice scenes)
         : base(state)
     {
         _shell = shell;
-        Slots = [_mods, _spray, _crosshair, _commands, _menu];
+        _menuPictures = new MenuPictures(state.Context);
+        Slots = [_mods, _spray, _crosshair, _flashlight, _menu];
         Scenes = scenes;
         State.LibraryReloaded += async () => await RefreshAsync();
     }
@@ -141,22 +170,45 @@ public sealed partial class HomeViewModel : PageViewModel
     {
         var turn = ++_reading;
         var mods = State.Mods;
-        var (gear, picture) = await Task.Run(() =>
+        var (gear, picture, poster, light) = await Task.Run(() =>
         {
             var g = LoadoutReader.Read(Context, mods);
-            return (g, g.Spray is { } spray ? SprayCreatorViewModel.LoadPicture(spray, 256) : null);
+            return (g, g.Spray is { } spray ? SprayCreatorViewModel.LoadPicture(spray, 256) : null, g.PackageCover is { } cover ? Photo(cover) : null,
+                g.Flashlight.Picture is { } lit ? WicImageLoader.ToBitmap(FlashlightPainter.OnWall(lit, 240, 240)) : null);
         });
+        if (turn != _reading)
+        {
+            return;
+        }
+
+        (_spray.Picture, _mods.Poster, _flashlight.Light) = (picture, poster, light);
+        Show(gear, mods.Count);
+        var channels = await _menuPictures.LoadAsync(gear.BackgroundName is not null);
         if (turn == _reading)
         {
-            Show(gear, picture, mods.Count);
+            _menu.Channels = channels;
         }
     }
 
-    private void Show(Loadout gear, ImageSource? picture, int modCount)
+    /// <summary>The cover of the package; null when that file cannot be read any more.</summary>
+    private BitmapSource? Photo(string file)
+    {
+        try
+        {
+            return WicImageLoader.ToBitmap(ImageOps.Fit(WicImageLoader.Load(file).Frames[0], 336, 200, FitMode.Cover));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ModLoaderException or NotSupportedException)
+        {
+            Context.Log.Warn("inicio", $"No se pudo ver la portada del paquete: {ex.Message}");
+            return null;
+        }
+    }
+
+    private void Show(Loadout gear, int modCount)
     {
         if (gear.ModCount > 0)
         {
-            _mods.Fill(gear.PackageName ?? "Paquete sin nombre", $"{Count(gear.ModCount, "mod", "mods")} · {ModItemViewModel.FormatSize(gear.ModBytes)}", false, "Cambiar", () => _shell.Current = _shell.Packages);
+            _mods.Fill(gear.PackageName ?? "Tus mods", $"{Count(gear.ModCount, "mod puesto", "mods puestos")}", false, "Cambiar", () => _shell.Current = _shell.Packages);
         }
         else
         {
@@ -165,18 +217,39 @@ public sealed partial class HomeViewModel : PageViewModel
 
         _spray.Fill(gear.SprayName ?? "Sin spray", gear.SprayName is null ? "Usa cualquier imagen tuya" : "Lo pintas con la T", gear.SprayName is null,
             gear.SprayName is null ? "Crear spray" : "Cambiar", () => _shell.Current = _shell.Sprays);
-        _spray.Picture = picture;
 
         var look = gear.Crosshair;
-        _crosshair.Fill(look is null ? "La del juego" : look.Visible ? "Tu mira" : "Mira apagada",
-            look is null ? "Cambia su color y grosor" : look.Visible ? "Color y grosor a tu gusto" : "Juegas sin mira", look is null,
-            look is null ? "Hacer la mía" : "Cambiar", () => _shell.OpenTools("crosshair"));
+        if (gear.Sight.Name is { } sight)
+        {
+            _crosshair.Fill(sight, "Fija, a tu gusto", false, "Cambiar", () => _shell.Current = _shell.Crosshair);
+            look = null;
+        }
+        else
+        {
+            _crosshair.Fill(look is null ? "La del juego" : look.Visible ? "Tu mira" : "Mira apagada",
+                look is null ? "Ponle la forma que quieras" : look.Visible ? "Color y grosor a tu gusto" : "Juegas sin mira", look is null,
+                look is null ? "Hacer la mía" : "Cambiar", () =>
+                {
+                    if (look is null)
+                    {
+                        _shell.Current = _shell.Crosshair;
+                    }
+                    else
+                    {
+                        _shell.OpenTools("crosshair");
+                    }
+                });
+        }
+
+        _crosshair.Sight = gear.Sight.Picture is { } drawing ? WicImageLoader.ToBitmap(ImageOps.Fit(drawing, 128, 128, FitMode.Contain)) : null;
+        _crosshair.SightSize = Math.Clamp(gear.Sight.Size * 1.6, 12, 68); // a small one is still seen small
         _crosshair.CrosshairThickness = Math.Clamp(Math.Round(look?.Thickness ?? 1) * 2, 2, 8);
         _crosshair.Crosshair = look is { Visible: true } ? Frozen(Color.FromArgb(look.Alpha, look.Red, look.Green, look.Blue)) : null;
 
-        _commands.Fill(gear.Commands > 0 ? Count(gear.Commands, "comando", "comandos") : "Sin comandos", gear.Commands > 0 ? "Se cargan solos al jugar" : "Teclas, conexión y rendimiento",
-            gear.Commands == 0, gear.Commands > 0 ? "Cambiar" : "Ajustar", () => _shell.OpenTools(null));
-        _menu.Fill(gear.BackgroundName ?? "Fondo original", gear.BackgroundName is null ? "Pon una imagen o un video" : "Tu fondo en el menú", gear.BackgroundName is null,
+        var isOriginal = gear.Flashlight.Name is null;
+        _flashlight.Fill(gear.Flashlight.Name ?? "La del juego", isOriginal ? "Ponle tu imagen a la luz" : "Se enciende con la F", isOriginal,
+            isOriginal ? "Hacer la mía" : "Cambiar", () => _shell.Current = _shell.Flashlight);
+        _menu.Fill(gear.BackgroundName is null ? "Fondo original" : "Tu fondo", gear.BackgroundName is null ? "Pon una imagen o un video" : "Sale en el menú", gear.BackgroundName is null,
             gear.BackgroundName is null ? "Poner fondo" : "Cambiar", () => _shell.Current = _shell.Backgrounds);
 
         Alerts = State.GameFound
@@ -209,6 +282,7 @@ public sealed partial class HomeViewModel : PageViewModel
         LoadoutWarning.ModsNotUsed => new("Left 4 Dead 2 dejó de usar tus mods. Pasa cuando Steam lo actualiza.", "Usarlos otra vez", UseModsAgainAsync),
         LoadoutWarning.PackageBroken => new("Tu paquete de mods quedó a medias.", "Reparar", Go(() => _shell.OpenRepair(RepairTab.Checkup))),
         LoadoutWarning.BackgroundInterrupted => new("El cambio de fondo quedó a medias.", "Arreglar", Go(() => _shell.Current = _shell.Backgrounds)),
+        LoadoutWarning.NoCrosshair => new("Te quedaste sin mira: la tuya salió con tu paquete.", "Ponerla otra vez", Go(() => _shell.Current = _shell.Crosshair)),
         _ => new("Steam quitó tu fondo del menú.", "Ponerlo otra vez", Go(() => _shell.Current = _shell.Backgrounds)),
     };
 

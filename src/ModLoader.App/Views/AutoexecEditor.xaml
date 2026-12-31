@@ -49,7 +49,7 @@
                             <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE74D;" Style="{StaticResource Icon}" Margin="0,0,8,0"/><TextBlock Text="Borrar"/></StackPanel>
                         </Button>
                         <Popup x:Name="CopiesList" IsOpen="{Binding CopiesOpen, Mode=TwoWay}" PlacementTarget="{Binding ElementName=Back}" Placement="Bottom" VerticalOffset="4" StaysOpen="False" AllowsTransparency="True">
-                            <Border Background="{StaticResource Surface3}" BorderBrush="{StaticResource ControlBorder}" BorderThickness="2" inf:Pixel.Cut="2" Padding="10" Width="400">
+                            <Border Background="{DynamicResource Surface3}" BorderBrush="{DynamicResource ControlBorder}" BorderThickness="2" inf:Pixel.Cut="2" Padding="10" Width="400">
                                 <StackPanel>
                                     <TextBlock Text="Volver a como estaba" FontSize="{StaticResource FsM}" FontWeight="SemiBold" Margin="4,0,0,6"/>
                                     <TextBlock Text="Aún no hay copias. Se hace una antes de cada cambio." Style="{StaticResource Dim}" Margin="4,0,0,4"
@@ -98,7 +98,7 @@
                     </StackPanel>
                 </Border>
 
-                <Border Background="{StaticResource Bg}" BorderBrush="{StaticResource Border}" BorderThickness="2" inf:Pixel.Cut="2">
+                <Border Background="{StaticResource Bg}" BorderBrush="{DynamicResource Border}" BorderThickness="2" inf:Pixel.Cut="2">
                     <inf:CfgEditor Text="{Binding Text}" Marks="{Binding Marks}" CaretLine="{Binding CaretLine, Mode=OneWayToSource}"/>
                 </Border>
             </DockPanel>

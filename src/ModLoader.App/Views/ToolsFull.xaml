@@ -82,9 +82,9 @@
                         <TextBlock Text="Cambio rápido de lado (null movement)" FontWeight="SemiBold" TextWrapping="Wrap"/>
                         <TextBlock Style="{StaticResource Dim}" Margin="0,4,0,8" Text="Si pulsas A y D a la vez, gana la última en vez de quedarte quieto. Algunas ligas no lo permiten."/>
                         <StackPanel Orientation="Horizontal">
-                            <Border BorderBrush="{StaticResource Border}" BorderThickness="2" inf:Pixel.Cut="2" Padding="9,4"><TextBlock Text="A" FontWeight="SemiBold"/></Border>
+                            <Border BorderBrush="{DynamicResource Border}" BorderThickness="2" inf:Pixel.Cut="2" Padding="9,4"><TextBlock Text="A" FontWeight="SemiBold"/></Border>
                             <TextBlock Text="+" Foreground="{StaticResource TextDim}" VerticalAlignment="Center" Margin="8,0"/>
-                            <Border BorderBrush="{StaticResource ControlBorder}" BorderThickness="2" inf:Pixel.Cut="2" Padding="9,4"><TextBlock Text="D" FontWeight="SemiBold"/></Border>
+                            <Border BorderBrush="{DynamicResource ControlBorder}" BorderThickness="2" inf:Pixel.Cut="2" Padding="9,4"><TextBlock Text="D" FontWeight="SemiBold"/></Border>
                             <TextBlock Text="vas a la derecha (la última que pulsaste)" Foreground="{StaticResource TextDim}" VerticalAlignment="Center" Margin="12,0,0,0"/>
                         </StackPanel>
                         <TextBlock Margin="0,8,0,0" Style="{StaticResource Dim}" FontSize="{StaticResource FsXs}">
@@ -143,8 +143,8 @@
                                     <Setter Property="HorizontalContentAlignment" Value="Left"/>
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding IsSelected}" Value="True">
-                                            <Setter Property="Background" Value="{StaticResource AccentSoft}"/>
-                                            <Setter Property="BorderBrush" Value="{StaticResource Accent}"/>
+                                            <Setter Property="Background" Value="{DynamicResource AccentSoft}"/>
+                                            <Setter Property="BorderBrush" Value="{DynamicResource Accent}"/>
                                             <Setter Property="AutomationProperties.ItemStatus" Value="Elegida"/>
                                         </DataTrigger>
                                     </Style.Triggers>
@@ -187,7 +187,7 @@
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
                             <TextBlock Text="{Binding Server}" Foreground="{StaticResource TextDim}"/>
-                            <Border Grid.Column="1" Width="{Binding Width}" Height="8" Background="{StaticResource Accent}" OpacityMask="{StaticResource Blocks}" VerticalAlignment="Center"/>
+                            <Border Grid.Column="1" Width="{Binding Width}" Height="8" Background="{DynamicResource Accent}" OpacityMask="{StaticResource Blocks}" VerticalAlignment="Center"/>
                             <TextBlock Grid.Column="2" Text="{Binding Text}" FontWeight="SemiBold" Margin="10,0,0,0"/>
                         </Grid>
                     </DataTemplate>

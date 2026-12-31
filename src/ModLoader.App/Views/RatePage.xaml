@@ -5,8 +5,8 @@
     <UserControl.Resources>
         <!-- The buttons of the page of GitHub, as they look there. -->
         <Style x:Key="TheirButton" TargetType="Border">
-            <Setter Property="Background" Value="{StaticResource Surface3}"/>
-            <Setter Property="BorderBrush" Value="{StaticResource Border}"/>
+            <Setter Property="Background" Value="{DynamicResource Surface3}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Border}"/>
             <Setter Property="BorderThickness" Value="2"/>
             <Setter Property="Padding" Value="10,5"/>
             <Setter Property="Margin" Value="8,0,0,0"/>
@@ -32,7 +32,7 @@
             <inf:SectionHeader Grid.ColumnSpan="3" Title="Califica nuestra app" Text="Con tu estrella, más jugadores encuentran EITOX. Es gratis." Scene="opinar" Margin="0"/>
 
             <!-- How -->
-            <Border Grid.Row="1" Style="{StaticResource Card}" Margin="0,12,0,0">
+            <Border Grid.Row="1" Style="{StaticResource PanelCard}" Margin="0,12,0,0">
                 <StackPanel>
                     <TextBlock Text="Cómo dar tu estrella" Style="{StaticResource Subtitle}" Margin="0,0,0,14"/>
                     <DockPanel Margin="0,0,0,14">
@@ -51,10 +51,10 @@
                     </DockPanel>
 
                     <!-- A drawing of that line -->
-                    <Border Margin="42,0,0,14" Padding="14,12" Background="{StaticResource Bg}" BorderBrush="{StaticResource Border}" BorderThickness="2" inf:Pixel.Cut="2"
+                    <Border Margin="42,0,0,14" Padding="14,12" Background="{StaticResource Bg}" BorderBrush="{DynamicResource Border}" BorderThickness="2" inf:Pixel.Cut="2"
                             AutomationProperties.Name="Dibujo de la página: el botón Star está arriba a la derecha">
                         <DockPanel>
-                            <Border DockPanel.Dock="Right" Style="{StaticResource TheirButton}" BorderBrush="{StaticResource Warn}" Background="{StaticResource Surface2}">
+                            <Border DockPanel.Dock="Right" Style="{StaticResource TheirButton}" BorderBrush="{StaticResource Warn}" Background="{DynamicResource Surface2}">
                                 <StackPanel Orientation="Horizontal">
                                     <inf:PixelSprite Source="menu/estrella" Pixel="1" Hold="2" VerticalAlignment="Center" Margin="0,0,7,0"/>
                                     <TextBlock Text="Star" FontWeight="SemiBold" VerticalAlignment="Center"/>
@@ -73,7 +73,7 @@
                             <TextBlock Text="Cuando diga «Starred», ya está. Si lo pulsas otra vez, se quita." Style="{StaticResource Dim}" Margin="0,2,0,0"/>
                         </StackPanel>
                     </DockPanel>
-                    <Button Style="{StaticResource PrimaryLarge}" Command="{Binding OpenProjectCommand}" HorizontalAlignment="Left" Margin="0">
+                    <Button Style="{StaticResource Cta}" Padding="18,10" Command="{Binding OpenProjectCommand}" HorizontalAlignment="Left" Margin="0">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="&#xE8A7;" Style="{StaticResource Icon}" Foreground="{StaticResource ActionText}" Margin="0,0,10,0"/>
                             <TextBlock Text="Abrir EITOX en GitHub"/>
@@ -83,7 +83,7 @@
             </Border>
 
             <!-- How many -->
-            <Border Grid.Row="1" Grid.Column="2" Style="{StaticResource Card}" Margin="0,12,0,0">
+            <Border Grid.Row="1" Grid.Column="2" Style="{StaticResource PanelCard}" Margin="0,12,0,0">
                 <DockPanel>
                     <Button DockPanel.Dock="Bottom" Command="{Binding CountCommand}" HorizontalContentAlignment="Center" Margin="0,16,0,0">
                         <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE72C;" Style="{StaticResource Icon}" Margin="0,0,8,0"/><TextBlock Text="Volver a contar"/></StackPanel>
@@ -99,9 +99,15 @@
             </Border>
 
             <!-- And where to find Eito: all his networks -->
-            <Border Grid.Row="2" Grid.ColumnSpan="3" Style="{StaticResource Card}" Margin="0,12,0,0">
+            <Border Grid.Row="2" Grid.ColumnSpan="3" Style="{StaticResource PanelCard}" Margin="0,12,0,0">
                 <StackPanel>
-                    <TextBlock Text="Sigue a Eito" Style="{StaticResource Subtitle}" Margin="0,0,0,7"/>
+                    <DockPanel Margin="0,0,0,12">
+                        <Button DockPanel.Dock="Right" Style="{StaticResource Thanks}" Content="PayPal" Command="{Binding DonateCommand}" Visibility="{Binding CanDonate, Converter={StaticResource BoolVis}}" Margin="16,0,0,0"/>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="Sigue a Eito" Style="{StaticResource Subtitle}"/>
+                            <TextBlock Text="EITOX es gratis. Si te sirvió, sígueme o invítame un café." Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                        </StackPanel>
+                    </DockPanel>
                     <ItemsControl ItemsSource="{Binding Socials}" ItemTemplate="{StaticResource SocialCard}" Margin="-5,0,-5,-5" Focusable="False">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate><UniformGrid Columns="5"/></ItemsPanelTemplate>
@@ -111,7 +117,7 @@
             </Border>
 
             <!-- And Juan, who develops it with him -->
-            <Border Grid.Row="3" Grid.ColumnSpan="3" Style="{StaticResource Card}" Margin="0,12,0,0">
+            <Border Grid.Row="3" Grid.ColumnSpan="3" Style="{StaticResource PanelCard}" Margin="0,12,0,0">
                 <StackPanel>
                     <TextBlock Text="Sigue a Juan" Style="{StaticResource Subtitle}"/>
                     <TextBlock Text="Desarrolla EITOX junto a Eito." Style="{StaticResource Dim}" Margin="0,2,0,7"/>

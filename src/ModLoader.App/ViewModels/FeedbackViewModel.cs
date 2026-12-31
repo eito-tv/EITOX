@@ -34,6 +34,7 @@ public sealed partial class FeedbackViewModel : PageViewModel
     public override string Title => "Opinar";
     public override string Sprite => "menu/opinar";
     public override string Glyph => "";
+    public override SectionLook Look => SectionLooks.Feedback;
 
     public string VersionText => AppEdition.DisplayName;
     public bool IsBeta => AppEdition.IsBeta;
