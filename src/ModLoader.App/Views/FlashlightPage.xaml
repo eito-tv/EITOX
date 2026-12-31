@@ -55,13 +55,13 @@
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
-        <inf:SectionHeader Title="Linterna" Text="Pon tu imagen en la luz de tu linterna. Se ve al encenderla con la F." Light="{Binding Worn}" Margin="0,0,0,12">
+        <inf:SectionHeader Title="Linterna" Text="Pon tu imagen en la luz de tu linterna. Se ve al encenderla con la F." Light="{Binding Moving}" Margin="0,0,0,12">
             <inf:SectionHeader.Style>
                 <Style TargetType="inf:SectionHeader" BasedOn="{StaticResource {x:Type inf:SectionHeader}}">
                     <Setter Property="Scene" Value="linterna-oscura"/>
                     <Setter Property="Tall" Value="88"/>
                     <Style.Triggers>
-                        <DataTrigger Binding="{Binding Worn}" Value="{x:Null}">
+                        <DataTrigger Binding="{Binding Moving}" Value="{x:Null}">
                             <Setter Property="Scene" Value="linterna"/>
                             <Setter Property="Tall" Value="64"/>
                         </DataTrigger>
@@ -83,10 +83,41 @@
             <Border Style="{StaticResource PanelCard}" Padding="12,22,12,12">
                 <DockPanel>
                     <DockPanel DockPanel.Dock="Top" Margin="4,0,0,10">
+                        <!-- The same as with the sprays: only the pictures of here. -->
+                        <ToggleButton DockPanel.Dock="Right" IsChecked="{Binding State.HideFlashlights}" Width="32" Height="32" Margin="4,0,0,0" AutomationProperties.Name="Tapar mis linternas en EITOX">
+                            <ToggleButton.Style>
+                                <Style TargetType="ToggleButton" BasedOn="{StaticResource PlainToggle}">
+                                    <Setter Property="ToolTip" Value="Taparlas solo aquí, en EITOX. En el juego se siguen viendo"/>
+                                    <Style.Triggers>
+                                        <Trigger Property="IsChecked" Value="True">
+                                            <Setter Property="ToolTip" Value="Volver a verlas en EITOX"/>
+                                        </Trigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </ToggleButton.Style>
+                            <TextBlock HorizontalAlignment="Center">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource Icon}">
+                                        <Setter Property="Text" Value="&#xE890;"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding State.HideFlashlights}" Value="True">
+                                                <Setter Property="Text" Value="&#xED1A;"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </ToggleButton>
                         <inf:PixelSprite DockPanel.Dock="Right" Source="vida/casquillo" Playing="True" VerticalAlignment="Center" ToolTip="Mirando tus mods…"
                                          Visibility="{Binding IsReading, Converter={StaticResource BoolVis}}"/>
-                        <TextBlock Text="Mis linternas" Style="{StaticResource Subtitle}" TextWrapping="NoWrap"/>
+                        <TextBlock Text="Mis linternas" Style="{StaticResource Subtitle}" TextWrapping="NoWrap" VerticalAlignment="Center"/>
                     </DockPanel>
+                    <Border DockPanel.Dock="Top" Style="{StaticResource Note}" Margin="0,0,4,10" Background="{StaticResource WarnSoft}" BorderBrush="{StaticResource Warn}" Visibility="{Binding State.HideFlashlights, Converter={StaticResource BoolVis}}">
+                        <StackPanel>
+                            <TextBlock Text="Tapadas solo en EITOX" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                            <TextBlock Text="En el juego tu linterna se sigue viendo igual. Para quitarla del juego, usa «La del juego»." TextWrapping="Wrap" FontSize="{StaticResource FsS}" Margin="0,3,0,0"/>
+                        </StackPanel>
+                    </Border>
                     <Button DockPanel.Dock="Bottom" Margin="0,10,0,0" Padding="14,10" HorizontalContentAlignment="Center" Command="{Binding NewCommand}" ToolTip="Empieza una desde cero">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="&#xE710;" Style="{StaticResource Icon}" Margin="0,0,10,0"/>

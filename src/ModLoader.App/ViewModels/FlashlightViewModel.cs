@@ -43,6 +43,10 @@ public sealed partial class FlashlightViewModel : OwnPartPage
             {
                 _ = RefreshAsync();
             }
+            else if (e.PropertyName == nameof(AppState.HideFlashlights))
+            {
+                Cover();
+            }
         };
     }
 
@@ -58,7 +62,7 @@ public sealed partial class FlashlightViewModel : OwnPartPage
         _isShown = true;
         await RefreshAsync();
         // The first time, theirs is already open when it is the one in the game.
-        if (!_hasStarted && _design is null && !_editor.IsDirty && Rows.FirstOrDefault(r => r.IsMine && r.Use is not null) is { } mine)
+        if (!_hasStarted && !State.HideFlashlights && _design is null && !_editor.IsDirty && Rows.FirstOrDefault(r => r.IsMine && r.Use is not null) is { } mine)
         {
             await RunAsync("Abriendo la linterna", () => OpenAsync(mine));
         }
@@ -72,7 +76,26 @@ public sealed partial class FlashlightViewModel : OwnPartPage
 
     /// <summary>The one in the game, for the top of the page; null while it is the game's own.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Moving))]
     private BitmapSource? _worn;
+
+    /// <summary>What goes along the top of the page; nothing while the flashlights are covered.</summary>
+    public BitmapSource? Moving => State.HideFlashlights ? null : Worn;
+
+    /// <summary>Covers the player's flashlights, or shows them. The one that is open goes too, unless it is being changed.</summary>
+    private void Cover()
+    {
+        foreach (var row in Rows)
+        {
+            row.IsCovered = State.HideFlashlights && !row.IsGame;
+        }
+
+        OnPropertyChanged(nameof(Moving));
+        if (State.HideFlashlights && !_editor.IsDirty && (_design is not null || Locked is { IsGame: false }))
+        {
+            OpenNew(FlashlightState.Empty, string.Empty);
+        }
+    }
 
     /// <summary>The mods are being looked at: the list is still short.</summary>
     [ObservableProperty]
@@ -127,6 +150,7 @@ public sealed partial class FlashlightViewModel : OwnPartPage
             foreach (var row in rows)
             {
                 row.IsSelected = KeyOf(row) == selected;
+                row.IsCovered = State.HideFlashlights && !row.IsGame;
                 Rows.Add(row);
             }
 

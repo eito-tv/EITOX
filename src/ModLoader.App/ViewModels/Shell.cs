@@ -22,6 +22,7 @@ public sealed partial class AppState : ObservableObject
         Context = context;
         Dialogs = dialogs;
         _hideSprays = context.Settings.HideSprays;
+        _hideFlashlights = ModPhoto.CoversFlashlight = context.Settings.HideFlashlights;
         _showMark = !context.Settings.HideMark;
         _skipIntro = context.Settings.SkipIntro;
     }
@@ -227,6 +228,18 @@ public sealed partial class AppState : ObservableObject
         Context.Settings.HideSprays = value;
         SaveSettings();
     }
+
+    /// <summary>The same for the player's flashlights (<see cref="AppSettings.HideFlashlights"/>).</summary>
+    [ObservableProperty]
+    private bool _hideFlashlights;
+
+    partial void OnHideFlashlightsChanged(bool value)
+    {
+        Context.Settings.HideFlashlights = value;
+        SaveSettings();
+    }
+
+    partial void OnHideFlashlightsChanging(bool value) => ModPhoto.CoversFlashlight = value; // before anyone looks at it
 
     // ---------- The logo of the corner ----------
 

@@ -29,7 +29,10 @@
                             </Border>
                             <!-- The light of the flashlight on the wall -->
                             <Border x:Name="Lit" Width="140" Height="140" BorderBrush="{StaticResource Text}" BorderThickness="4" Visibility="Collapsed">
-                                <Image Source="{Binding Light}" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"/>
+                                <Grid>
+                                    <TextBlock x:Name="LitCover" Text="&#xED1A;" Style="{StaticResource Icon}" FontSize="{DynamicResource IconSizeL}" Foreground="{StaticResource TextDim}" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Hidden"/>
+                                    <inf:MosaicImage x:Name="Beam" Source="{Binding Light}" Fills="True"/>
+                                </Grid>
                             </Border>
                             <inf:PixelSprite x:Name="Torch" Source="{Binding Sprite}" Rest="40" VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="0,0,-18,-8" Visibility="Collapsed"/>
                             <!-- The real spray, on a piece of wall, like in the game. -->
@@ -69,6 +72,11 @@
                     Command="{Binding DataContext.ToggleSprayCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" AutomationProperties.Name="Ocultar spray" ToolTip="Ocultar spray">
                 <TextBlock x:Name="EyeIcon" Text="&#xE890;" Style="{StaticResource Icon}"/>
             </Button>
+            <!-- The same for a flashlight of the player's. -->
+            <Button x:Name="LitEye" Width="36" Height="36" Padding="0" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="88,12,0,0" Visibility="Collapsed"
+                    Command="{Binding DataContext.ToggleFlashlightCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" AutomationProperties.Name="Ocultar linterna en EITOX" ToolTip="Ocultar solo aquí, en EITOX. En el juego se sigue viendo">
+                <TextBlock x:Name="LitEyeIcon" Text="&#xE890;" Style="{StaticResource Icon}"/>
+            </Button>
         </Grid>
         <DataTemplate.Triggers>
             <DataTrigger Binding="{Binding IsEmpty}" Value="True">
@@ -88,6 +96,29 @@
                 <Setter TargetName="Torch" Property="Visibility" Value="Visible"/>
                 <Setter TargetName="Art" Property="Visibility" Value="Collapsed"/>
             </DataTrigger>
+            <MultiDataTrigger>
+                <MultiDataTrigger.Conditions>
+                    <Condition Binding="{Binding Light, Converter={StaticResource Vis}}" Value="Visible"/>
+                    <Condition Binding="{Binding IsEmpty}" Value="False"/>
+                </MultiDataTrigger.Conditions>
+                <Setter TargetName="LitEye" Property="Visibility" Value="Visible"/>
+            </MultiDataTrigger>
+            <MultiDataTrigger>
+                <MultiDataTrigger.Conditions>
+                    <Condition Binding="{Binding Light, Converter={StaticResource Vis}}" Value="Visible"/>
+                    <Condition Binding="{Binding IsEmpty}" Value="False"/>
+                    <Condition Binding="{Binding DataContext.State.HideFlashlights, RelativeSource={RelativeSource AncestorType=ItemsControl}}" Value="True"/>
+                </MultiDataTrigger.Conditions>
+                <Setter TargetName="Beam" Property="Covered" Value="True"/>
+                <Setter TargetName="LitCover" Property="Visibility" Value="Visible"/>
+                <Setter TargetName="Lit" Property="Background" Value="{DynamicResource Surface2}"/>
+                <Setter TargetName="What" Property="Text" Value="Oculta en EITOX"/>
+                <Setter TargetName="More" Property="Text" Value="En el juego se sigue viendo"/>
+                <Setter TargetName="More" Property="ToolTip" Value="{x:Null}"/>
+                <Setter TargetName="LitEyeIcon" Property="Text" Value="&#xED1A;"/>
+                <Setter TargetName="LitEye" Property="AutomationProperties.Name" Value="Mostrar linterna en EITOX"/>
+                <Setter TargetName="LitEye" Property="ToolTip" Value="Volver a verla en EITOX"/>
+            </MultiDataTrigger>
             <DataTrigger Binding="{Binding Channels.Count, Converter={StaticResource Vis}}" Value="Visible">
                 <Setter TargetName="Art" Property="Opacity" Value="1"/>
             </DataTrigger>
@@ -116,15 +147,23 @@
                 <Setter TargetName="Art" Property="Acting" Value="True"/>
                 <Setter TargetName="Thing" Property="inf:Motion.Raised" Value="True"/>
                 <Setter TargetName="Eye" Property="inf:Motion.Raised" Value="True"/>
+                <Setter TargetName="LitEye" Property="inf:Motion.Raised" Value="True"/>
             </Trigger>
             <Trigger SourceName="Slot" Property="IsKeyboardFocused" Value="True">
                 <Setter TargetName="Art" Property="Acting" Value="True"/>
                 <Setter TargetName="Thing" Property="inf:Motion.Raised" Value="True"/>
                 <Setter TargetName="Eye" Property="inf:Motion.Raised" Value="True"/>
+                <Setter TargetName="LitEye" Property="inf:Motion.Raised" Value="True"/>
             </Trigger>
             <Trigger SourceName="Eye" Property="IsMouseOver" Value="True">
                 <Setter TargetName="Thing" Property="inf:Motion.Raised" Value="True"/>
                 <Setter TargetName="Eye" Property="inf:Motion.Raised" Value="True"/>
+                <Setter TargetName="LitEye" Property="inf:Motion.Raised" Value="True"/>
+            </Trigger>
+            <Trigger SourceName="LitEye" Property="IsMouseOver" Value="True">
+                <Setter TargetName="Thing" Property="inf:Motion.Raised" Value="True"/>
+                <Setter TargetName="Eye" Property="inf:Motion.Raised" Value="True"/>
+                <Setter TargetName="LitEye" Property="inf:Motion.Raised" Value="True"/>
             </Trigger>
         </DataTemplate.Triggers>
     </DataTemplate>

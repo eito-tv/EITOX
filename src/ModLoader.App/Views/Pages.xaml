@@ -416,6 +416,14 @@
                                 </ToggleButton>
                             </Border>
                             <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                                <ToggleButton Style="{StaticResource ToggleSwitch}" IsChecked="{Binding State.HideFlashlights}" AutomationProperties.Name="Tapar mis linternas">
+                                    <StackPanel>
+                                        <TextBlock Text="Tapar mis linternas" Style="{StaticResource Subtitle}"/>
+                                        <TextBlock Text="Solo se tapan aquí, en EITOX. En el juego tu linterna se sigue viendo igual." Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                                    </StackPanel>
+                                </ToggleButton>
+                            </Border>
+                            <Border Style="{StaticResource Card}" Margin="0,0,0,12">
                                 <ToggleButton Style="{StaticResource ToggleSwitch}" IsChecked="{Binding State.ShowMark}" AutomationProperties.Name="Logo de EITO en lo que haces">
                                     <StackPanel>
                                         <TextBlock Text="Logo de EITO en lo que haces" Style="{StaticResource Subtitle}"/>

@@ -24,10 +24,10 @@ public sealed class PackageCardViewModel(PackagesViewModel owner, Profile profil
     public bool IsActive => Status.State == PackageState.Active;
 
     /// <summary>Its own cover, else the first mod's preview; null shows the EITOX placeholder.</summary>
-    public string? Cover { get; } = coverPath ?? status.Resolved.Present.Select(m => m.PreviewPath).FirstOrDefault(p => p is not null);
+    public string? Cover { get; } = coverPath ?? status.Resolved.Present.Select(ModPhoto.Of).FirstOrDefault(p => p is not null);
 
     /// <summary>Small previews of the next mods, as a hint of what is inside.</summary>
-    public IReadOnlyList<string> Thumbs => [.. Status.Resolved.Present.Select(m => m.PreviewPath).OfType<string>().Where(p => p != Cover).Take(6)];
+    public IReadOnlyList<string> Thumbs => [.. Status.Resolved.Present.Select(ModPhoto.Of).OfType<string>().Where(p => p != Cover).Take(6)];
 
     public int ModCount => Profile.Mods.Count;
     public string ModsText => ModCount == 1 ? "1 mod" : $"{ModCount} mods";
@@ -95,6 +95,13 @@ public sealed partial class PackagesViewModel : PageViewModel
     {
         _goToMods = goToMods;
         State.LibraryReloaded += Reload;
+        State.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(AppState.HideFlashlights))
+            {
+                Reload();
+            }
+        };
     }
 
     /// <summary>Without mods there is nothing to put in a package: its buttons go to «Mis mods» first.</summary>

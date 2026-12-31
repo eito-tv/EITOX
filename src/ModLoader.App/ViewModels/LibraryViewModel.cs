@@ -149,7 +149,10 @@ public sealed partial class ModItemViewModel(ModRecord mod, LibraryStore store, 
 
     public string Size => FormatSize(Mod.SizeBytes);
     public bool InPackage => Mod.Mounted;
-    public string? Preview => Mod.PreviewPath;
+    public string? Preview => ModPhoto.Of(Mod);
+
+    public void RefreshPhoto() => OnPropertyChanged(nameof(Preview));
+
     public string Description => Mod.Workshop?.Description ?? Mod.Info?.Description ?? "Sin descripción.";
     public bool IsValid => Mod.IsValid;
     public string Errors => string.Join(Environment.NewLine, Mod.Errors);
@@ -325,6 +328,13 @@ public sealed partial class LibraryViewModel : PageViewModel
             if (e.PropertyName == nameof(AppState.GameRunning))
             {
                 RefreshActions();
+            }
+            else if (e.PropertyName == nameof(AppState.HideFlashlights))
+            {
+                foreach (var item in _itemCache.Values.Where(i => ModPhoto.IsFlashlight(i.Mod)))
+                {
+                    item.RefreshPhoto();
+                }
             }
             else if (e.PropertyName == nameof(AppState.IsCompact))
             {
