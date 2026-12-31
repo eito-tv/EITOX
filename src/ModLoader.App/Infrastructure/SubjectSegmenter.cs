@@ -1,5 +1,6 @@
 using System.IO;
 using System.Net.Http;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using Microsoft.ML.OnnxRuntime;
 using Microsoft.ML.OnnxRuntime.Tensors;
@@ -40,6 +41,17 @@ public sealed class SubjectSegmenter : IDisposable
         _session = session;
         _input = session.InputMetadata.Keys.First();
     }
+
+    /// <summary>
+    /// The runtime of Visual C++ that the network is built with. Most PCs have it because of some game, but a clean Windows
+    /// does not, and without it the network cannot start.
+    /// </summary>
+    private static readonly string[] Runtime = ["MSVCP140.dll", "MSVCP140_1.dll", "VCRUNTIME140.dll", "VCRUNTIME140_1.dll"];
+
+    /// <summary>The page of Microsoft that always has the last one.</summary>
+    public static readonly Uri RuntimeUrl = new("https://aka.ms/vc14/vc_redist.x64.exe");
+
+    public static bool HasRuntime() => Runtime.All(name => NativeLibrary.TryLoad(name, out _));
 
     public static string ModelPath(AppDataPaths paths) => Path.Combine(paths.Storage, "models", FileName);
 

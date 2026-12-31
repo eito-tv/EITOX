@@ -31,13 +31,28 @@ public static class SubjectModel
             return s_segmenter;
         }
 
-        if (!SubjectSegmenter.IsInstalled(paths))
+        if (s_declined)
         {
-            if (s_declined)
+            return null;
+        }
+
+        // Before downloading 176 MB that could not be used.
+        if (!SubjectSegmenter.HasRuntime())
+        {
+            s_declined = true;
+            if (dialogs.Confirm(Lang.T("Quitar el fondo con IA"),
+                Lang.T("A tu Windows le falta una pieza gratuita de Microsoft (Visual C++) que la IA necesita.\n\n" +
+                "Descárgala, instálala y vuelve a abrir EITOX. Mientras, el fondo se quita por colores."),
+                confirmText: Lang.T("Descargar de Microsoft")))
             {
-                return null;
+                ExternalApps.OpenUrl(SubjectSegmenter.RuntimeUrl);
             }
 
+            return null;
+        }
+
+        if (!SubjectSegmenter.IsInstalled(paths))
+        {
             if (!dialogs.Confirm(Lang.T("Quitar el fondo con IA"),
                 Lang.T("Para recortar bien, hasta el pelo, EITOX usa una IA que trabaja en tu PC. " +
                 "Se descarga una sola vez (176 MB, de Hugging Face).\n\nTus imágenes no salen de tu PC. " +
@@ -80,7 +95,7 @@ public static class SubjectModel
             status(Lang.T("Preparando la IA…"));
             s_segmenter = await Task.Run(() => SubjectSegmenter.Open(SubjectSegmenter.ModelPath(paths)));
         }
-        catch (Exception ex) when (ex is Microsoft.ML.OnnxRuntime.OnnxRuntimeException or IOException or UnauthorizedAccessException or DllNotFoundException or ModLoaderException)
+        catch (Exception ex) when (ex is Microsoft.ML.OnnxRuntime.OnnxRuntimeException or IOException or UnauthorizedAccessException or DllNotFoundException or TypeInitializationException or ModLoaderException)
         {
             s_declined = true;
             status(Lang.F($"La IA no arrancó ({Lang.Show(ex.Message)}). El fondo se quita por colores."));
