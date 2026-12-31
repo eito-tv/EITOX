@@ -12,7 +12,8 @@
                     Command="{Binding DataContext.OpenSlotCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"
                     AutomationProperties.Name="{Binding Title}" AutomationProperties.HelpText="{Binding Text, ElementName=What}">
                 <StackPanel>
-                    <Grid Height="152">
+                    <!-- Taller than its place, upwards: the crates jump and the TV has antennas, and nothing below moves. -->
+                    <Grid Height="190" Margin="0,-38,0,0">
                         <!-- Its shadow stays on the ground when it is picked up. -->
                         <StackPanel VerticalAlignment="Bottom" Margin="0,0,0,2">
                             <Rectangle Height="4" Width="112" Fill="#6605070D"/>

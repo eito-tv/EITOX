@@ -15,6 +15,15 @@ Aquí quedan las dos últimas semanas. Las entradas anteriores están, sin cambi
 
 ---
 
+## 2026-12-31 — Dibujos que salían recortados
+Claude Code (Opus 5.6) para Eito · fix/dibujos-reparar
+- **Reparar:** el botiquín y el disco estaban en un hueco de 88 de ancho y miden 124 y 146; los cuatro de «O dime qué te pasa», en uno de 72 de alto y miden de 112 a 156. Los primeros ocupan ya lo suyo y los segundos van a un píxel por punto.
+- **Inicio:** las cajas perdían la parte de arriba al saltar, y la tele, la punta de la antena. El hueco crece hacia arriba, sin mover nada de abajo.
+- **Menú plegado:** con la barra de desplazamiento a la vista, a los íconos les faltaba el lado derecho.
+- Prueba nueva, `PixelArtFitsTests`: un dibujo con tamaño conocido dentro de un hueco fijo más pequeño hace fallar las pruebas. No ve los que llegan por `{Binding}`.
+- Validación: `dotnet test` 1123/1123. Todos los dibujos de las 56 capturas medidos en tres tamaños (1920x1000, 1100x700 y 1600x900 al 150 %): solo queda la pistola de Mira y Autoexec, que asoma desde el borde a propósito.
+- Captura de Reparar nueva en el README.
+
 ## 2026-12-31 — Anuncio de la 0.7.0 al día y prueba final
 Claude Code (Opus 5.6) para Eito · docs/anuncio-0.7.0
 - El anuncio de Discord cuenta lo que entró después del día 29: linterna, mira, «L4D2 en Steam», el editor del menú, Reparar y el inglés. Cabe en un mensaje de 2,000 caracteres.
