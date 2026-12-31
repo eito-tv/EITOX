@@ -15,6 +15,13 @@ Aquí quedan las dos últimas semanas. Las entradas anteriores están, sin cambi
 
 ---
 
+## 2026-12-31 — Anuncio de la 0.7.0 al día y prueba final
+Claude Code (Opus 5.6) para Eito · docs/anuncio-0.7.0
+- El anuncio de Discord cuenta lo que entró después del día 29: linterna, mira, «L4D2 en Steam», el editor del menú, Reparar y el inglés. Cabe en un mensaje de 2,000 caracteres.
+- Validación, sobre `d825bb8`: `build.ps1` completo (edición Beta, `dotnet test` 1122/1122, instalador de 83.8 MB); `scripts/pruebas/instalador.py` sin fallos; recorrido de la aplicación en español e inglés con un juego de mentira: secciones, poner mods y «Volver al juego original», que deja `gameinfo.txt` igual y los mods apagados.
+- #38 sigue pasando: con los mods puestos y sus VPK borrados a mano, EITOX dice «Sin mods puestos» y el juego los sigue cargando. «Volver al juego original» lo resuelve.
+- Pendiente: publicar la 0.7.0 (Juan) y, con el borrador, probar el paso de la 0.6.0 a la 0.7.0; Left 4 Dead 2 real con el editor nuevo del menú, y la linterna en un servidor oficial.
+
 ## 2026-12-31 — EITOX en inglés
 Claude Code (Opus 5.6) para Eito · feat/idioma-ingles
 - **Una lista** español → inglés (`src/ModLoader.Core/Idioma/ingles.json`, unas 3,000 entradas) y tres formas de usarla: `Lang.T` para textos fijos, `Lang.F` para frases con datos y `Lang.Show` para las que el motor guarda o lanza en español. En XAML, `{inf:T '…'}`. Sin traducción, sale el español (DU47).
