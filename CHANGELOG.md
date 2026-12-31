@@ -20,6 +20,8 @@ Más fácil para quien nunca ha puesto un mod.
 - **Mira:** elige una forma, ármala por piezas o usa tu imagen.
 - **Barras que se arrastran:** en Sprays, Linterna, Mira y Menú del juego pulsas en cualquier punto y arrastras, con topes en números redondos. También puedes escribir el número.
 - **L4D2 en Steam:** cambia la portada, el fondo y el logo del juego en tu biblioteca, y vuelve al original cuando quieras.
+- **Menú del juego:** el fondo, la imagen al abrir y los íconos se hacen con el mismo editor: mueves tu imagen, la achicas, la recortas y le pones textos u otras imágenes.
+- **Tapar mis linternas:** ocúltalas en EITOX, como los sprays. En el juego se siguen viendo.
 - **Autoexec** es el nuevo nombre de «Personalizar».
 - **Reparar** tiene dos botones grandes: uno arregla el juego y otro lo deja como recién instalado, sin borrar tus mods.
 - **Cada sección tiene su color y su lugar**, los textos son más cortos, e Inicio enseña lo que llevas puesto.
