@@ -12,6 +12,7 @@ Antes de empezar
 - Windows puede mostrar «Windows protegió su PC» (SmartScreen) porque el instalador todavía no está firmado
   digitalmente. Si lo descargaste del enlace oficial, pulsa «Más información» → «Ejecutar de todas formas».
 - Cierra Left 4 Dead 2 antes de instalar mods o restaurar archivos.
+- EITOX está en español y en inglés: se cambia en «Ajustes» → «General».
 
 Por dónde empezar
 -----------------
@@ -21,12 +22,12 @@ Por dónde empezar
 2. Mis mods: pulsa «Añadir mods» para bajarlos del Workshop de Steam, o arrastra un archivo .vpk o .zip. Marca los que
    quieras y pulsa «Poner en el juego». Los que sirven en Versus lo dicen.
 3. Autoexec: cambia la mira, los contornos o las teclas y pulsa «Guardar y usar».
-4. Reparar: pulsa «Revisar ahora» para saber si tu juego tiene algún problema.
+4. Reparar: pulsa «Revisar y arreglar» para saber si tu juego tiene algún problema.
 5. Música y sonidos: salen de tu propio juego. Se apagan abajo a la izquierda y el volumen está en «Ajustes» → «Sonido».
 
 Si algo sale mal
 ----------------
-- «Reparar» → «Volver atrás» → «Empezar de cero…» deja el juego como estaba antes de EITOX. Tus mods no se borran.
+- «Reparar» → «Volver al juego original» deja el juego como estaba antes de EITOX. Tus mods no se borran.
 - EITOX guarda una copia de cada archivo del juego antes de cambiarlo.
 
 Enviar feedback
@@ -49,7 +50,7 @@ Si abres el instalador con EITOX ya puesto, te lo dice: no lo instala dos veces.
 Al desinstalar
 --------------
 El desinstalador pregunta si quieres borrar también tus datos de EITOX. Si los borras, se pierden las copias de
-seguridad: si quieres dejar el juego como estaba, usa antes «Reparar» → «Volver atrás» → «Empezar de cero…».
+seguridad: si quieres dejar el juego como estaba, usa antes «Reparar» → «Volver al juego original».
 
 Para usuarios avanzados
 -----------------------

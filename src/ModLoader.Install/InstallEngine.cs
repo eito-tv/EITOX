@@ -1093,7 +1093,7 @@ public sealed class InstallEngine(
         EnsureGameClosed();
         Unmount();
         var targets = new HashSet<string>([Path.GetFullPath(game.GameInfoPath), Path.GetFullPath(game.AddonListPath)], StringComparer.OrdinalIgnoreCase);
-        using var tx = Begin("Empezar de cero", targets);
+        using var tx = Begin("Volver al juego original", targets);
         tx.Step("restaurar línea base", () =>
         {
             foreach (var set in backups.List().Where(s => s.IsBaseline).OrderBy(s => s.CreatedAt))

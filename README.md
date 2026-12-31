@@ -6,7 +6,7 @@
 
 <p align="center">
   Pon mods, sprays, mira, contornos y menú propio en <b>Left 4 Dead 2</b> sin tocar ni un archivo a mano.<br>
-  Gratis, para Windows y en español.
+  Gratis, para Windows, en español y en inglés.
 </p>
 
 <p align="center">

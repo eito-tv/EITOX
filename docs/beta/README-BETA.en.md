@@ -28,7 +28,7 @@ Where to start
 
 If something goes wrong
 -----------------------
-- “Repair” takes the game back to how it was before EITOX. Your mods are not deleted.
+- “Repair” → “Back to the original game” leaves the game as it was before EITOX. Your mods are not deleted.
 - EITOX saves a copy of every game file before changing it.
 
 Send feedback
@@ -52,7 +52,7 @@ offers to repair it.
 Uninstalling
 ------------
 The uninstaller asks if you want to delete your EITOX data too. If you delete it, the backups are lost: if you want the game
-back to how it was, use “Repair” first.
+back to how it was, use “Repair” → “Back to the original game” first.
 
 For advanced users
 ------------------
