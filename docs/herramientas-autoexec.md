@@ -1,6 +1,6 @@
 # Herramientas: constructor visual del autoexec
 
-«Personalizar» tiene tres vistas: **Fácil** (preguntas cortas), **Todas las opciones** (la que se describe aquí) y **Ver autoexec** (el botón de abajo a la izquierda: editar, copiar, reemplazar o borrar el archivo, con copia previa y una explicación de cada línea).
+La sección «Autoexec» (antes «Personalizar») tiene tres vistas: **Fácil** (preguntas cortas), **Todas las opciones** (la que se describe aquí) y **Ver autoexec** (el botón de abajo a la izquierda: editar, copiar, reemplazar o borrar el archivo, con copia previa y una explicación de cada línea).
 
 En «Todas las opciones»: **izquierda** qué configurar (módulos con interruptor y estado), **centro** cómo (tarjetas con vista previa, «Aplicar» y «Cancelar cambios»), **derecha** el `autoexec.cfg` real, con las líneas del módulo seleccionado resaltadas.
 

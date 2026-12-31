@@ -20,7 +20,7 @@ Por dónde empezar
    descargar un modelo de IA de 176 MB (una sola vez; tus imágenes nunca salen de tu PC).
 2. Mis mods: pulsa «Añadir mods» para bajarlos del Workshop de Steam, o arrastra un archivo .vpk o .zip. Marca los que
    quieras y pulsa «Poner en el juego». Los que sirven en Versus lo dicen.
-3. Personalizar: cambia la mira, los contornos o las teclas y pulsa «Guardar y usar».
+3. Autoexec: cambia la mira, los contornos o las teclas y pulsa «Guardar y usar».
 4. Reparar: pulsa «Revisar ahora» para saber si tu juego tiene algún problema.
 5. Música y sonidos: salen de tu propio juego. Se apagan abajo a la izquierda y el volumen está en «Ajustes» → «Sonido».
 

@@ -15,6 +15,69 @@ Aquí quedan las dos últimas semanas. Las entradas anteriores están, sin cambi
 
 ---
 
+## 2026-12-31 — Foto del mod completa y «Autoexec»
+Claude Code (Opus 5.6) para Eito · feat/linterna-y-mira
+- **Mis mods**: la foto de la ficha se ve entera, sin recortes y más grande (`MosaicImage.KeepsShape`); la ficha es más ancha. Una foto cuadrada deja sitio al nombre y a si funciona.
+- **«Personalizar» se llama ahora «Autoexec»** y va entre «L4D2 en Steam» y «Reparar». Cambia también en los avisos, el README y la guía. El README tiene capturas nuevas de todas las secciones, con mods inventados.
+- Validación: `dotnet test` 1048/1048 y capturas a 1536×928 y 1040×680 con fotos cuadradas y horizontales.
+
+## 2026-12-31 — Lo que Eito encontró al probar la repasada
+Claude Code (Opus 5.6) para Eito · feat/linterna-y-mira
+- **«Al abrir» no cambiaba nada en el juego.** Se ponía como mod suelto, y el juego enseña esa imagen antes de cargarlos (H31). Ahora va dentro del paquete (`OpeningService`), sin quitar los mods que ya tiene. Quien la hubiera puesto antes tiene que elegirla otra vez.
+- **La página volvía arriba al bajar rápido.** Eran dos fallos: cada giro de la rueda empezaba una animación nueva y, al juntarse, dejaban la página al principio; y Windows devuelve la barra a su sitio cuando el ratón se aleja de ella hacia un lado. `SmoothWheel` lleva ahora un solo movimiento por página y la barra solo atiende a lo que sube o baja.
+- **Menú del juego** enseña el fondo que el jugador tiene puesto («Fondo 1 · puesto») aunque su archivo original ya no esté, y añadir otro no quita el que había.
+- **Cambio entre secciones** más suave: la página nueva aparece poco a poco y espera a estar dibujada para empezar, también en las pestañas de Menú del juego, Reparar, Personalizar y Ajustes. Antes entraba en tres saltos y se perdía el principio.
+- **«Que lo revise Steam»** lleva el azul y el logo de Steam en pixel art.
+- Corregido por el camino: los botones claros y el de PayPal se quedaban oscuros con letra oscura al pasar el ratón; y abrir EITOX cuando ya estaba abierto enseñaba «Algo ha fallado» en vez de decirlo.
+- Validación: `dotnet test` 1048/1048. En una copia del juego real, con los 57 mods de Eito en el paquete, la imagen elegida se ve al abrir y su fondo en el menú. Dentro del programa, rueda y barra a toda velocidad en las 12 zonas que se desplazan: llegan al final y no retroceden. Recorridos por la interfaz: fondos, «Al abrir» y vuelta, cuatro cambios de paquete, imágenes de Steam, linterna, mira, Ajustes, intro, romper el juego y arreglarlo, y volver al original.
+- Pendiente: que Eito lo vea en su juego. La canción y los sonidos del menú no se han oído de oído, solo medido.
+
+## 2026-12-30 — Repasada final antes de enseñarla al público
+Claude Code (Opus 5.6) para Eito · feat/linterna-y-mira
+- Lo pidió Eito, pensando en quien nunca ha tocado nada técnico: menos texto, sin tecnicismos y con color, sin perder funciones ni el pixel art. Cada sección tiene ahora su lugar y su color (DU40).
+- **Inicio** enseña lo que el jugador lleva puesto: la foto y el nombre del paquete, su spray, su mira en la diana, su linterna y, en la tele, su fondo del menú o los cinco del juego, que van cambiando. Las redes llevan el borde de su color.
+- **Mis mods**: la ficha dice en una frase si funciona y qué cambia; lo demás queda en «Ver detalles». **Paquetes**: el que está en el juego, en grande, y los otros con su foto y «Usar este».
+- **Sprays, Linterna y L4D2 en Steam**: mismas herramientas con dibujos y colores, por pasos. **Mira**: cuatro pestañas y «Poner mi imagen» a la vista. **Menú del juego**: un color por parte en un solo panel.
+- **Logo de EITO** en la esquina de los fondos del menú y de las imágenes de Steam. Se quita con la ✕ que lleva encima, con su interruptor o en Ajustes, y ya no vuelve (DU42).
+- **Reparar**: señal roja y dos botones grandes. «Revisar y arreglar» busca y arregla lo que puede sin preguntar. «Volver al juego original» (`FreshStart`) quita el paquete, el menú, la visión y el autoexec, y apaga todos los mods sin borrar ninguno; si una parte falla, sigue con las demás y dice cuál (DU43).
+- **Saltar la intro** se enciende y se apaga también si estaba puesto en las opciones de Steam (H30); solo en ese caso EITOX pide cerrar Steam.
+- **PayPal** en «Sigue a Eito» y en «Califica nuestra app» (DU41). **Ajustes**: intro, tapar sprays, logo, carpetas de mods y de sprays, y volver a los ajustes de fábrica.
+- **EITOX se abre siempre llenando la pantalla**, con la barra de tareas a la vista; en Ajustes › Pantalla se puede elegir ventana (DU44).
+- Corregido por el camino: volver al original no soltaba el paquete en uso; la línea de tiempo de los videos del menú tapaba sus miniaturas; «Revisar y arreglar» no decía nada cuando no había nada que arreglar; la tele de Inicio salía sin imagen si el fondo se puso y luego se vació el editor (ahora el fondo guarda su imagen al lado).
+- Validación: `dotnet test` 1042/1042, con pruebas nuevas de doce cambios seguidos entre seis paquetes, volver al original y el logo. Recorridos por la interfaz con un juego y un Steam de mentira: cambiar de paquete, romper el juego y arreglarlo, volver al original y poner otro paquete, menú con logo y sin él, linterna, mira, ajustes, intro y ventana. Capturas a 1040×680, 1264×761 y 1536×960, con mods y sin ninguno.
+- Pendiente: que Eito la pruebe. Sin probar: «Volver al juego original» en un juego real, cerrar y abrir el Steam real para la intro, y si el logo queda bien en la esquina del menú real. En los videos del menú el logo no sale: RAD Video Tools los convierte sin poder añadir nada.
+
+## 2026-12-30 — «L4D2 en Steam»: portada, fondo, logo y portada amplia
+Claude Code (Opus 5.6) para Eito · feat/linterna-y-mira
+- Idea de Eito. Sección nueva debajo de Personalizar: cambia cómo se ve Left 4 Dead 2 en la biblioteca de Steam. Cuatro tarjetas enseñan, sobre un dibujo de Steam con sus nombres, qué parte cambia cada imagen y su medida.
+- El editor es el de la Linterna, a la medida de cada imagen: elegir, arrastrar o pegar una foto, moverla, estirarla, «Rellenar», «Entera», «Estirar», texto, capas, quitar fondo y color de atrás. También se puede empezar con uno de los diez lugares de EITOX. Al lado se ve «Ahora» y «Así quedará».
+- Si el jugador ya tenía una imagen suya en Steam, se pregunta antes y se guarda: puede volver a ella o a la original. Las originales se leen del Steam de cada jugador; no se incluye ninguna.
+- Steam solo enseña el cambio al reiniciarse (H30). EITOX lo avisa y lo reinicia si el jugador pulsa el botón; con el juego abierto no deja.
+- El editor por capas es ahora común (`LayerEditor`, `LayerTools`, `LayerBoard`, `LayerToolbar`, `LayerList`): lo usan la Linterna y esta sección. En ventanas bajas el menú lateral se junta un poco para que quepan las once secciones.
+- Validación: `dotnet test` 1021/1021. Recorrido por la interfaz con un Steam de mentira: imagen propia anterior, cambiar, volver a ella y a la original, reiniciar, juego abierto, cambios sin guardar, archivo dañado y sin cuenta. Recorrido de la Linterna repetido tras separar el editor. Con el Steam real de Eito, solo lectura.
+- Pendiente: ver las imágenes en el Steam real después de reiniciarlo, y que Eito la apruebe.
+
+## 2026-12-30 — «Mira»: cada jugador hace la suya
+Claude Code (Opus 5.6) para Eito · feat/linterna-y-mira
+- Idea de Eito. Sección nueva debajo de Linterna: 15 formas hechas, un editor de piezas (cruz, línea, punto, círculo, cuadro, flecha, corazón, estrella) que se mueven y agrandan con el ratón, o una imagen. Color, tamaño, grosor, separación, giro, borde negro y transparencia, con vista previa a su tamaño real, de noche y de día. También las de los mods: se usan tal cual o se copian.
+- «Guardar y usar» la pone en el paquete, o crea uno, y apaga la mira normal en el autoexec. Si ya hay otra, un solo aviso lo dice. «Volver a la original» lo deshace. Al cambiar de paquete acompaña al jugador (`eitox_mira.vpk`).
+- Los mods de interfaz se conservan: al armar el paquete se les quita solo su mira (H29). `VpkMerger` puede ahora juntar dos archivos (`VpkBlend`).
+- Inicio enseña la mira que se ve y avisa si el jugador se quedó sin ninguna. En Personalizar, el tema «Mira» pasa a llamarse «Mira del juego» y dice cuándo se está viendo otra.
+- La Linterna ya no tiene tope (DU39) y comparte el código con la Mira.
+- Validación: `dotnet test` 995/995. Recorrido por la interfaz en juegos de prueba: sin paquete, con la mira de un mod, dejar la que había, volver a la original, copia de la de un mod, cambios sin guardar, juego abierto, imagen, GIF, archivo dañado, piezas con el ratón y borrar. En el juego real de Eito, con su paquete de 50 mods y respaldo verificado (devuelto igual al terminar): la mira se ve centrada en campaña y en un Versus local, y la del juego vuelve con «Volver a la original»; la linterna grande da 3,9 veces la luz de la original.
+- Corregido gracias al juego real: el HUD de Eito traía otra mira en un archivo distinto, sin su última llave, y se veían las dos.
+- Pendiente: que Eito la apruebe. Sin probar: el zoom del francotirador y un servidor oficial. Sigue «L4D2 en Steam».
+
+## 2026-12-30 — «Linterna»: cada jugador hace la suya
+Claude Code (Opus 5.6) para Eito · feat/linterna-y-mira
+- Idea de Eito. Sección nueva debajo de Sprays: una imagen, un texto o una forma (corazón, estrella, rayo, luna) en la luz de la linterna, con capas, mover, estirar, recortar, girar, voltear, quitar fondo, ajustes, color de la luz, orilla, aro y deshacer. También la del juego y las de los mods: se usan tal cual o se hace una copia para cambiarla («Más brillante», «Más oscura», «Más suave», «Cálida», «Fría»).
+- «Guardar y usar» la pone en el paquete, o crea uno si no hay. Si ya hay otra linterna, un solo aviso dice cuál es y deja elegir; ninguna se borra. Al cambiar de paquete, la linterna acompaña al jugador sin tocar el paquete guardado (`eitox_linterna.vpk`). Con el juego abierto se guarda y se pide cerrarlo para ponerla.
+- Los datos medidos están en H27 y H28; plan y casos en [docs/planes/linterna-y-mira.md](planes/linterna-y-mira.md).
+- Sprays no cambia: solo comparte la carga de imágenes y el modelo de «Quitar fondo». El menú lateral va un poco más junto para que quepa la sección, y ya no corta los nombres.
+- Validación: `dotnet test` 926/926. Recorrido por la interfaz en un juego de pruebas: sin paquete, con otra linterna, volver a la del juego, copia de la original, la de un mod apagado, GIF, archivo dañado, borrar, juego abierto y ratón. En el juego real de Eito, con su paquete de 50 mods y respaldo verificado (devuelto igual al terminar): se ve en campaña y en un Versus local. Se probó con tope de luz; ese mismo día Eito pidió quitarlo (ver la entrada de «Mira»).
+- Corregido por el camino: guardar mientras se leía la lista podía fallar con «acceso denegado», y un arrastre cortado por otra ventana se juntaba con el siguiente al deshacer.
+- Pendiente: que Eito la vea; servidor oficial de Versus sin probar.
+
 ## 2026-12-29 — El instalador, a la vista en la portada
 Claude Code (Opus 5.6) para Eito · docs/portada-instalador
 - Lo pidió Eito. Botón «Descargar» animado debajo de la puerta y sección «Instalar» con los tres pasos: descargar, pasar el aviso azul (dibujo con dónde pulsar) y el instalador abriendo la puerta. Botones a la [página de EITOX](https://eito-tv.github.io/eitox/), que Eito publicó hoy en su sitio, y a Discord.
