@@ -38,7 +38,7 @@
 
         <DataTemplate DataType="{x:Type vm:BindsToolModule}">
             <Border Style="{StaticResource Band}" MaxWidth="460">
-                <TextBlock TextWrapping="Wrap" FontSize="{StaticResource FsM}"><Run Text="Tú: " Foreground="#8AB6DC" FontWeight="SemiBold"/><Run Text="{Binding Said, Mode=OneWay}"/></TextBlock>
+                <TextBlock TextWrapping="Wrap" FontSize="{StaticResource FsM}"><Run Text="{inf:T 'Tú: '}" Foreground="#8AB6DC" FontWeight="SemiBold"/><Run Text="{Binding Said, Mode=OneWay}"/></TextBlock>
             </Border>
         </DataTemplate>
 
@@ -46,10 +46,10 @@
             <Border Style="{StaticResource Band}">
                 <StackPanel>
                     <TextBlock Text="{Binding Shown}" Style="{StaticResource Title}"/>
-                    <TextBlock Text="imágenes por segundo, como mucho" Foreground="{StaticResource TextDim}" Margin="0,0,0,8"/>
+                    <TextBlock Text="{inf:T 'imágenes por segundo, como mucho'}" Foreground="{StaticResource TextDim}" Margin="0,0,0,8"/>
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="Calor y ruido" Width="92" VerticalAlignment="Center"/>
-                        <ProgressBar Style="{StaticResource Meter}" Foreground="{StaticResource Orange}" Value="{Binding Heat, Mode=OneWay}" AutomationProperties.Name="Cuánto trabaja la PC"/>
+                        <TextBlock Text="{inf:T 'Calor y ruido'}" Width="92" VerticalAlignment="Center"/>
+                        <ProgressBar Style="{StaticResource Meter}" Foreground="{StaticResource Orange}" Value="{Binding Heat, Mode=OneWay}" AutomationProperties.Name="{inf:T 'Cuánto trabaja la PC'}"/>
                     </StackPanel>
                 </StackPanel>
             </Border>
@@ -67,12 +67,12 @@
                         <RowDefinition Height="24"/>
                         <RowDefinition Height="24"/>
                     </Grid.RowDefinitions>
-                    <TextBlock Text="Pasos y disparos" VerticalAlignment="Center" Margin="0,0,12,0"/>
-                    <ProgressBar Grid.Column="1" Style="{StaticResource Meter}" Value="{Binding Steps, Mode=OneWay}" AutomationProperties.Name="Pasos y disparos"/>
-                    <TextBlock Grid.Row="1" Text="Música" VerticalAlignment="Center"/>
-                    <ProgressBar Grid.Row="1" Grid.Column="1" Style="{StaticResource Meter}" Value="{Binding Songs, Mode=OneWay}" AutomationProperties.Name="Música"/>
-                    <TextBlock Grid.Row="2" Text="Voces" VerticalAlignment="Center"/>
-                    <ProgressBar Grid.Row="2" Grid.Column="1" Style="{StaticResource Meter}" Value="{Binding Voices, Mode=OneWay}" AutomationProperties.Name="Voces"/>
+                    <TextBlock Text="{inf:T 'Pasos y disparos'}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                    <ProgressBar Grid.Column="1" Style="{StaticResource Meter}" Value="{Binding Steps, Mode=OneWay}" AutomationProperties.Name="{inf:T 'Pasos y disparos'}"/>
+                    <TextBlock Grid.Row="1" Text="{inf:T 'Música'}" VerticalAlignment="Center"/>
+                    <ProgressBar Grid.Row="1" Grid.Column="1" Style="{StaticResource Meter}" Value="{Binding Songs, Mode=OneWay}" AutomationProperties.Name="{inf:T 'Música'}"/>
+                    <TextBlock Grid.Row="2" Text="{inf:T 'Voces'}" VerticalAlignment="Center"/>
+                    <ProgressBar Grid.Row="2" Grid.Column="1" Style="{StaticResource Meter}" Value="{Binding Voices, Mode=OneWay}" AutomationProperties.Name="{inf:T 'Voces'}"/>
                 </Grid>
             </Border>
         </DataTemplate>
@@ -80,7 +80,7 @@
         <!-- The figures are painted in the scene; here are their names, each one in its own column: the whole column is its button. -->
         <DataTemplate DataType="{x:Type vm:GlowsToolModule}">
             <Grid>
-                <ListBox ItemsSource="{Binding VisibleItems}" SelectedItem="{Binding Chosen}" ScrollViewer.VerticalScrollBarVisibility="Disabled" AutomationProperties.Name="Figuras">
+                <ListBox ItemsSource="{Binding VisibleItems}" SelectedItem="{Binding Chosen}" ScrollViewer.VerticalScrollBarVisibility="Disabled" AutomationProperties.Name="{inf:T 'Figuras'}">
                     <ListBox.ItemsPanel>
                         <ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate>
                     </ListBox.ItemsPanel>
@@ -118,7 +118,7 @@
                     </ListBox.ItemContainerStyle>
                 </ListBox>
                 <DockPanel VerticalAlignment="Top" Margin="8,8,8,0" LastChildFill="False">
-                    <ListBox ItemsSource="{Binding Tabs}" SelectedItem="{Binding SelectedTab}" Style="{StaticResource Segments}" DisplayMemberPath="Title" AutomationProperties.Name="De quién"/>
+                    <ListBox ItemsSource="{Binding Tabs}" SelectedItem="{Binding SelectedTab}" Style="{StaticResource Segments}" DisplayMemberPath="Title" AutomationProperties.Name="{inf:T 'De quién'}"/>
                 </DockPanel>
             </Grid>
         </DataTemplate>
@@ -180,7 +180,7 @@
                 <Border Background="{StaticResource Scrim}" inf:Pixel.Cut="2" Padding="8,3" HorizontalAlignment="Right">
                     <TextBlock Text="{Binding SelectedModule.PreviewNote}" FontSize="{StaticResource FsXs}"/>
                 </Border>
-                <Button Content="Probar un disparo" Command="{Binding Crosshair.ShootCommand}" Margin="0,8,0,0">
+                <Button Content="{inf:T 'Probar un disparo'}" Command="{Binding Crosshair.ShootCommand}" Margin="0,8,0,0">
                     <Button.Style>
                         <Style TargetType="Button" BasedOn="{StaticResource BaseButton}">
                             <Setter Property="Visibility" Value="Collapsed"/>

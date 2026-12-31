@@ -29,54 +29,54 @@
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
-            <inf:SectionHeader Grid.ColumnSpan="3" Title="Califica nuestra app" Text="Con tu estrella, más jugadores encuentran EITOX. Es gratis." Scene="opinar" Margin="0"/>
+            <inf:SectionHeader Grid.ColumnSpan="3" Title="{inf:T 'Califica nuestra app'}" Text="{inf:T 'Con tu estrella, más jugadores encuentran EITOX. Es gratis.'}" Scene="opinar" Margin="0"/>
 
             <!-- How -->
             <Border Grid.Row="1" Style="{StaticResource PanelCard}" Margin="0,12,0,0">
                 <StackPanel>
-                    <TextBlock Text="Cómo dar tu estrella" Style="{StaticResource Subtitle}" Margin="0,0,0,14"/>
+                    <TextBlock Text="{inf:T 'Cómo dar tu estrella'}" Style="{StaticResource Subtitle}" Margin="0,0,0,14"/>
                     <DockPanel Margin="0,0,0,14">
                         <Border DockPanel.Dock="Left" Style="{StaticResource Step}"><TextBlock Text="1" Style="{StaticResource StepNumber}"/></Border>
                         <StackPanel>
-                            <TextBlock Text="Abre EITOX en GitHub" FontWeight="SemiBold"/>
-                            <TextBlock Text="Usa el botón de abajo y entra con tu cuenta. Si no tienes, crearla es gratis." Style="{StaticResource Dim}" Margin="0,2,0,0"/>
+                            <TextBlock Text="{inf:T 'Abre EITOX en GitHub'}" FontWeight="SemiBold"/>
+                            <TextBlock Text="{inf:T 'Usa el botón de abajo y entra con tu cuenta. Si no tienes, crearla es gratis.'}" Style="{StaticResource Dim}" Margin="0,2,0,0"/>
                         </StackPanel>
                     </DockPanel>
                     <DockPanel Margin="0,0,0,12">
                         <Border DockPanel.Dock="Left" Style="{StaticResource Step}"><TextBlock Text="2" Style="{StaticResource StepNumber}"/></Border>
                         <StackPanel>
-                            <TextBlock Text="Busca «Star», arriba a la derecha" FontWeight="SemiBold"/>
-                            <TextBlock Text="Está en la misma línea que el nombre del proyecto:" Style="{StaticResource Dim}" Margin="0,2,0,0"/>
+                            <TextBlock Text="{inf:T 'Busca «Star», arriba a la derecha'}" FontWeight="SemiBold"/>
+                            <TextBlock Text="{inf:T 'Está en la misma línea que el nombre del proyecto:'}" Style="{StaticResource Dim}" Margin="0,2,0,0"/>
                         </StackPanel>
                     </DockPanel>
 
                     <!-- A drawing of that line -->
                     <Border Margin="42,0,0,14" Padding="14,12" Background="{StaticResource Bg}" BorderBrush="{DynamicResource Border}" BorderThickness="2" inf:Pixel.Cut="2"
-                            AutomationProperties.Name="Dibujo de la página: el botón Star está arriba a la derecha">
+                            AutomationProperties.Name="{inf:T 'Dibujo de la página: el botón Star está arriba a la derecha'}">
                         <DockPanel>
                             <Border DockPanel.Dock="Right" Style="{StaticResource TheirButton}" BorderBrush="{StaticResource Warn}" Background="{DynamicResource Surface2}">
                                 <StackPanel Orientation="Horizontal">
                                     <inf:PixelSprite Source="menu/estrella" Pixel="1" Hold="2" VerticalAlignment="Center" Margin="0,0,7,0"/>
-                                    <TextBlock Text="Star" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{inf:T 'Star'}" FontWeight="SemiBold" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </Border>
-                            <Border DockPanel.Dock="Right" Style="{StaticResource TheirButton}" Opacity="0.6"><TextBlock Text="Fork" FontSize="{StaticResource FsXs}"/></Border>
-                            <Border DockPanel.Dock="Right" Style="{StaticResource TheirButton}" Opacity="0.6"><TextBlock Text="Watch" FontSize="{StaticResource FsXs}"/></Border>
-                            <TextBlock Text="eito-tv / EITOX" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                            <Border DockPanel.Dock="Right" Style="{StaticResource TheirButton}" Opacity="0.6"><TextBlock Text="{inf:T 'Fork'}" FontSize="{StaticResource FsXs}"/></Border>
+                            <Border DockPanel.Dock="Right" Style="{StaticResource TheirButton}" Opacity="0.6"><TextBlock Text="{inf:T 'Watch'}" FontSize="{StaticResource FsXs}"/></Border>
+                            <TextBlock Text="{inf:T 'eito-tv / EITOX'}" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                         </DockPanel>
                     </Border>
 
                     <DockPanel Margin="0,0,0,18">
                         <Border DockPanel.Dock="Left" Style="{StaticResource Step}"><TextBlock Text="3" Style="{StaticResource StepNumber}"/></Border>
                         <StackPanel>
-                            <TextBlock Text="Púlsalo una vez" FontWeight="SemiBold"/>
-                            <TextBlock Text="Cuando diga «Starred», ya está. Si lo pulsas otra vez, se quita." Style="{StaticResource Dim}" Margin="0,2,0,0"/>
+                            <TextBlock Text="{inf:T 'Púlsalo una vez'}" FontWeight="SemiBold"/>
+                            <TextBlock Text="{inf:T 'Cuando diga «Starred», ya está. Si lo pulsas otra vez, se quita.'}" Style="{StaticResource Dim}" Margin="0,2,0,0"/>
                         </StackPanel>
                     </DockPanel>
                     <Button Style="{StaticResource Cta}" Padding="18,10" Command="{Binding OpenProjectCommand}" HorizontalAlignment="Left" Margin="0">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="&#xE8A7;" Style="{StaticResource Icon}" Foreground="{StaticResource ActionText}" Margin="0,0,10,0"/>
-                            <TextBlock Text="Abrir EITOX en GitHub"/>
+                            <TextBlock Text="{inf:T 'Abrir EITOX en GitHub'}"/>
                         </StackPanel>
                     </Button>
                 </StackPanel>
@@ -86,13 +86,13 @@
             <Border Grid.Row="1" Grid.Column="2" Style="{StaticResource PanelCard}" Margin="0,12,0,0">
                 <DockPanel>
                     <Button DockPanel.Dock="Bottom" Command="{Binding CountCommand}" HorizontalContentAlignment="Center" Margin="0,16,0,0">
-                        <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE72C;" Style="{StaticResource Icon}" Margin="0,0,8,0"/><TextBlock Text="Volver a contar"/></StackPanel>
+                        <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE72C;" Style="{StaticResource Icon}" Margin="0,0,8,0"/><TextBlock Text="{inf:T 'Volver a contar'}"/></StackPanel>
                     </Button>
                     <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="Llevamos" Style="{StaticResource Subtitle}" HorizontalAlignment="Center"/>
+                        <TextBlock Text="{inf:T 'Llevamos'}" Style="{StaticResource Subtitle}" HorizontalAlignment="Center"/>
                         <inf:PixelSprite Source="menu/estrella" Pixel="6" Hold="3" HorizontalAlignment="Center" Margin="0,16,0,8"/>
                         <TextBlock Text="{Binding CountText}" FontFamily="{StaticResource DisplayFont}" FontSize="48" TextOptions.TextRenderingMode="Aliased" HorizontalAlignment="Center"
-                                   Visibility="{Binding IsKnown, Converter={StaticResource BoolVis}}" AutomationProperties.Name="Estrellas"/>
+                                   Visibility="{Binding IsKnown, Converter={StaticResource BoolVis}}" AutomationProperties.Name="{inf:T 'Estrellas'}"/>
                         <TextBlock Text="{Binding CountHint}" Style="{StaticResource Dim}" TextAlignment="Center" TextWrapping="Wrap" Margin="0,4,0,0" AutomationProperties.LiveSetting="Polite"/>
                     </StackPanel>
                 </DockPanel>
@@ -104,8 +104,8 @@
                     <DockPanel Margin="0,0,0,12">
                         <Button DockPanel.Dock="Right" Style="{StaticResource Thanks}" Content="PayPal" Command="{Binding DonateCommand}" Visibility="{Binding CanDonate, Converter={StaticResource BoolVis}}" Margin="16,0,0,0"/>
                         <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="Sigue a Eito" Style="{StaticResource Subtitle}"/>
-                            <TextBlock Text="EITOX es gratis. Si te sirvió, sígueme o invítame un café." Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                            <TextBlock Text="{inf:T 'Sigue a Eito'}" Style="{StaticResource Subtitle}"/>
+                            <TextBlock Text="{inf:T 'EITOX es gratis. Si te sirvió, sígueme o invítame un café.'}" Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="0,4,0,0"/>
                         </StackPanel>
                     </DockPanel>
                     <ItemsControl ItemsSource="{Binding Socials}" ItemTemplate="{StaticResource SocialCard}" Margin="-5,0,-5,-5" Focusable="False">
@@ -119,8 +119,8 @@
             <!-- And Juan, who develops it with him -->
             <Border Grid.Row="3" Grid.ColumnSpan="3" Style="{StaticResource PanelCard}" Margin="0,12,0,0">
                 <StackPanel>
-                    <TextBlock Text="Sigue a Juan" Style="{StaticResource Subtitle}"/>
-                    <TextBlock Text="Desarrolla EITOX junto a Eito." Style="{StaticResource Dim}" Margin="0,2,0,7"/>
+                    <TextBlock Text="{inf:T 'Sigue a Juan'}" Style="{StaticResource Subtitle}"/>
+                    <TextBlock Text="{inf:T 'Desarrolla EITOX junto a Eito.'}" Style="{StaticResource Dim}" Margin="0,2,0,7"/>
                     <ItemsControl ItemsSource="{Binding JuanSocials}" ItemTemplate="{StaticResource SocialCard}" Margin="-5,0,-5,-5" Focusable="False">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate><UniformGrid Columns="5"/></ItemsPanelTemplate>

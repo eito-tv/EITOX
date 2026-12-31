@@ -4,6 +4,7 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using ModLoader.App.ViewModels;
+using ModLoader.Core;
 using ModLoader.Logging;
 using ModLoader.Services;
 using ModLoader.Services.Sounds;
@@ -342,7 +343,7 @@ public sealed partial class MusicPlayer : ObservableObject
     {
         _current = song;
         HasOthers = _songs.Count > 1;
-        About = song is null ? "No encontramos la música en tu juego." : $"Suena {song.Name}.";
+        About = song is null ? Lang.T("No encontramos la música en tu juego.") : Lang.F($"Suena {song.Name}.");
     }
 
     /// <summary>By the clock, not by steps: a busy window fades in the same time.</summary>

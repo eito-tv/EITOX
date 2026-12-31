@@ -53,13 +53,13 @@ public sealed class DialogService : IDialogService
     // EITOX's own notices (Views/EitoxDialog): silent, themed, and the safe answer is the default on destructive ones.
     public bool Confirm(string title, string message, bool danger = false, string? confirmText = null) => OnUi(() =>
         EitoxDialog.Show(Application.Current.MainWindow, danger ? DialogKind.Danger : DialogKind.Question, title, message,
-            confirmText ?? (danger ? "Sí, continuar" : "Continuar")) == DialogChoice.Primary);
+            confirmText ?? (danger ? Lang.T("Sí, continuar") : Lang.T("Continuar"))) == DialogChoice.Primary);
 
     public void Info(string title, string message) => OnUi(() =>
-        EitoxDialog.Show(Application.Current.MainWindow, DialogKind.Info, title, message, "Entendido", cancel: null));
+        EitoxDialog.Show(Application.Current.MainWindow, DialogKind.Info, title, message, Lang.T("Entendido"), cancel: null));
 
     public void ShowError(string title, string message) => OnUi(() =>
-        EitoxDialog.Show(Application.Current.MainWindow, DialogKind.Error, title, message, "Entendido", cancel: null));
+        EitoxDialog.Show(Application.Current.MainWindow, DialogKind.Error, title, message, Lang.T("Entendido"), cancel: null));
 
     public bool? Choose(string title, string message, string primary, string secondary) => OnUi<bool?>(() =>
         EitoxDialog.Show(Application.Current.MainWindow, DialogKind.Question, title, message, primary, secondary) switch
@@ -86,19 +86,19 @@ public sealed class DialogService : IDialogService
 
     public string? OpenFile(string filter) => OnUi(() =>
     {
-        var dlg = new OpenFileDialog { Filter = filter, CheckFileExists = true };
+        var dlg = new OpenFileDialog { Filter = Lang.T(filter), CheckFileExists = true };
         return dlg.ShowDialog() == true ? dlg.FileName : null;
     });
 
     public IReadOnlyList<string> OpenFiles(string filter) => OnUi<IReadOnlyList<string>>(() =>
     {
-        var dlg = new OpenFileDialog { Filter = filter, CheckFileExists = true, Multiselect = true };
+        var dlg = new OpenFileDialog { Filter = Lang.T(filter), CheckFileExists = true, Multiselect = true };
         return dlg.ShowDialog() == true ? dlg.FileNames : [];
     });
 
     public string? SaveFile(string filter, string defaultName) => OnUi(() =>
     {
-        var dlg = new SaveFileDialog { Filter = filter, FileName = defaultName, OverwritePrompt = true };
+        var dlg = new SaveFileDialog { Filter = Lang.T(filter), FileName = defaultName, OverwritePrompt = true };
         return dlg.ShowDialog() == true ? dlg.FileName : null;
     });
 

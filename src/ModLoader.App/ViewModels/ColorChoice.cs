@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Windows.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
+using ModLoader.Core;
 
 namespace ModLoader.App.ViewModels;
 
@@ -8,17 +9,17 @@ namespace ModLoader.App.ViewModels;
 /// <param name="IsNone">Black that means «nothing»: a contour of that colour is not seen. It is shown crossed out.</param>
 public sealed record Swatch(string Name, int Rgb, bool IsNone = false)
 {
-    public static readonly Swatch Black = new("Negro", 0), NoContour = new("Sin contorno", 0, IsNone: true), GoesOff = new("Se apaga", 0, IsNone: true);
+    public static readonly Swatch Black = new(Lang.T("Negro"), 0), NoContour = new(Lang.T("Sin contorno"), 0, IsNone: true), GoesOff = new(Lang.T("Se apaga"), 0, IsNone: true);
 
     /// <summary>The bright ones first and the soft ones below, in the order of the rainbow.</summary>
     public static readonly IReadOnlyList<Swatch> Bright =
     [
-        new("Rojo", 0xFF0000), new("Naranja", 0xFF6A00), new("Ámbar", 0xFFB400), new("Amarillo", 0xFFFF00), new("Lima", 0xB4FF00),
-        new("Verde", 0x00FF00), new("Menta", 0x00FF96), new("Cian", 0x00FFFF), new("Celeste", 0x00AAFF), new("Azul", 0x0040FF),
-        new("Morado", 0x8000FF), new("Magenta", 0xFF00FF), new("Rosa", 0xFF0096), new("Blanco", 0xFFFFFF),
-        new("Coral", 0xFF6B6B), new("Durazno", 0xFFA366), new("Crema", 0xFFD98A), new("Limón", 0xFFFF99), new("Pistache", 0xC8FF8C),
-        new("Verde claro", 0x8CFF9E), new("Agua", 0x8CFFE1), new("Hielo", 0xB3F0FF), new("Azul claro", 0x8AB6DC), new("Lavanda", 0xB9A6FF),
-        new("Lila", 0xE0A3FF), new("Rosa claro", 0xFFA6D9), new("Gris", 0x808080),
+        new(Lang.T("Rojo"), 0xFF0000), new(Lang.T("Naranja"), 0xFF6A00), new(Lang.T("Ámbar"), 0xFFB400), new(Lang.T("Amarillo"), 0xFFFF00), new(Lang.T("Lima"), 0xB4FF00),
+        new(Lang.T("Verde"), 0x00FF00), new(Lang.T("Menta"), 0x00FF96), new(Lang.T("Cian"), 0x00FFFF), new(Lang.T("Celeste"), 0x00AAFF), new(Lang.T("Azul"), 0x0040FF),
+        new(Lang.T("Morado"), 0x8000FF), new(Lang.T("Magenta"), 0xFF00FF), new(Lang.T("Rosa"), 0xFF0096), new(Lang.T("Blanco"), 0xFFFFFF),
+        new(Lang.T("Coral"), 0xFF6B6B), new(Lang.T("Durazno"), 0xFFA366), new(Lang.T("Crema"), 0xFFD98A), new(Lang.T("Limón"), 0xFFFF99), new(Lang.T("Pistache"), 0xC8FF8C),
+        new(Lang.T("Verde claro"), 0x8CFF9E), new(Lang.T("Agua"), 0x8CFFE1), new(Lang.T("Hielo"), 0xB3F0FF), new(Lang.T("Azul claro"), 0x8AB6DC), new(Lang.T("Lavanda"), 0xB9A6FF),
+        new(Lang.T("Lila"), 0xE0A3FF), new(Lang.T("Rosa claro"), 0xFFA6D9), new(Lang.T("Gris"), 0x808080),
     ];
 
     public SolidColorBrush Brush { get; } = Paint(Rgb);

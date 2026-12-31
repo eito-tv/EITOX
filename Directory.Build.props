@@ -13,7 +13,7 @@
     <!-- Published executables (a runtime identifier is set) are precompiled (ReadyToRun), so EITOX does not JIT-compile
          itself at every launch. Builds and tests stay as they were. -->
     <PublishReadyToRun Condition="'$(RuntimeIdentifier)' != ''">true</PublishReadyToRun>
-    <!-- EITOX is in Spanish only: no need to ship WPF's satellite resources for a dozen other languages. -->
+    <!-- EITOX speaks Spanish and English: no need to ship WPF's satellite resources for a dozen other languages. -->
     <SatelliteResourceLanguages>es;en</SatelliteResourceLanguages>
     <Company>Eito</Company>
     <Product>EITOX</Product>

@@ -6,6 +6,7 @@ using System.Windows.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ModLoader.Backup;
+using ModLoader.Core;
 using ModLoader.Diagnostics;
 using ModLoader.Install;
 using ModLoader.Services;
@@ -17,12 +18,12 @@ namespace ModLoader.App.ViewModels;
 public sealed record Moment(BackupSet Set, bool IsLatest)
 {
     public string When { get; } = HomeViewModel.When(Set.CreatedAt.LocalDateTime);
-    public string What { get; } = Set.IsBaseline ? "Como estaba antes de EITOX" : $"Antes de «{Set.Change}»";
+    public string What { get; } = Set.IsBaseline ? Lang.T("Como estaba antes de EITOX") : Lang.F($"Antes de «{Lang.Show(Set.Change)}»");
 }
 
 public sealed partial class GameViewModel(AppState state) : PageViewModel(state)
 {
-    public override string Title => "Volver atrás";
+    public override string Title => Lang.T("Volver atrás");
     public override string Glyph => "";
 
     public ObservableCollection<Moment> Moments { get; } = [];
@@ -65,43 +66,43 @@ public sealed partial class GameViewModel(AppState state) : PageViewModel(state)
             Trash.Add(t);
         }
 
-        TrashText = Trash.Count == 0 ? "La papelera está vacía."
-            : $"{LibraryViewModel.Count(Trash.Count, "archivo", "archivos")} · {ModItemViewModel.FormatSize(data.TrashBytes)}. Elige uno para recuperarlo.";
+        TrashText = Trash.Count == 0 ? Lang.T("La papelera está vacía.")
+            : Lang.F($"{LibraryViewModel.Count(Trash.Count, Lang.T("archivo"), Lang.T("archivos"))} · {ModItemViewModel.FormatSize(data.TrashBytes)}. Elige uno para recuperarlo.");
         PurgeAllCommand.NotifyCanExecuteChanged();
     }
 
     private PageData Gather()
     {
         var gs = Context.GameServices;
-        var gamePath = gs is null ? "No encontrado. Dinos dónde está." : PathDisplay.Exact(gs.Game.Root);
+        var gamePath = gs is null ? Lang.T("No encontrado. Dinos dónde está.") : PathDisplay.Exact(gs.Game.Root);
         var mountText = string.Empty;
         var backups = Context.Backups.List();
         if (gs is not null)
         {
             var m = gs.Engine.GetMountState();
-            mountText = m.IsMounted ? $"Mods puestos: {m.ModIds.Count}, en {PathDisplay.Exact(gs.Engine.MountDir)}\\{InstallEngine.PakName} (línea «Game {InstallEngine.MountFolderName}» en gameinfo.txt)."
-                : m.IsInconsistent ? "El paquete quedó a medias: míralo en «Arreglar»."
-                : "Sin mods puestos.";
+            mountText = m.IsMounted ? Lang.F($"Mods puestos: {m.ModIds.Count}, en {PathDisplay.Exact(gs.Engine.MountDir)}\\{InstallEngine.PakName} (línea «Game {InstallEngine.MountFolderName}» en gameinfo.txt).")
+                : m.IsInconsistent ? Lang.T("El paquete quedó a medias: míralo en «Arreglar».")
+                : Lang.T("Sin mods puestos.");
             if (m.MarksLost)
             {
-                mountText += "\nOtro programa tocó el paquete: se arregla en «Arreglar».";
+                mountText += Lang.T("\nOtro programa tocó el paquete: se arregla en «Arreglar».");
             }
 
             var audit = gs.Engine.AuditGameInfo();
-            mountText += $"\ngameinfo.txt: {audit.Valve.Count} rutas de Valve · {(audit.Current is null ? "sin" : "1")} línea de EITOX";
+            mountText += Lang.F($"\ngameinfo.txt: {audit.Valve.Count} rutas de Valve · {(audit.Current is null ? Lang.T("sin") : "1")} línea de EITOX");
             if (audit.Foreign.Count > 0)
             {
-                mountText += $" · tuyas o de otros programas (no se tocan): {string.Join(", ", audit.Foreign.Select(f => f.Line.Value + (f.FolderExists ? string.Empty : " ✖ no existe")))}";
+                mountText += Lang.F($" · tuyas o de otros programas (no se tocan): {string.Join(", ", audit.Foreign.Select(f => f.Line.Value + (f.FolderExists ? string.Empty : Lang.T(" ✖ no existe"))))}");
             }
 
             if (audit.HasModLoaderLeftovers)
             {
-                mountText += "\nHay restos de una versión anterior de EITOX: se limpian en «Arreglar».";
+                mountText += Lang.T("\nHay restos de una versión anterior de EITOX: se limpian en «Arreglar».");
             }
 
             if (backups.FirstOrDefault(b => b.IsBaseline && b.Entries.Any(e => e.OriginalPath.EndsWith("gameinfo.txt", StringComparison.OrdinalIgnoreCase))) is { } original)
             {
-                mountText += $"\nCopia del gameinfo.txt original: guardada el {original.CreatedAt:g} («Volver al juego original» la devuelve).";
+                mountText += Lang.F($"\nCopia del gameinfo.txt original: guardada el {original.CreatedAt:g} («Volver al juego original» la devuelve).");
             }
         }
 
@@ -119,9 +120,9 @@ public sealed partial class GameViewModel(AppState state) : PageViewModel(state)
     private Task PurgeAll() => RunAsync("Vaciando la papelera", async () =>
     {
         var size = ModItemViewModel.FormatSize(Context.Trash.TotalBytes());
-        if (!Dialogs.Confirm("Vaciar la papelera",
-                $"Se borra para siempre lo que hay en la papelera de EITOX ({size}).\n\nNo se puede deshacer. Tus mods y el juego no se tocan.",
-                danger: true, confirmText: "Vaciar"))
+        if (!Dialogs.Confirm(Lang.T("Vaciar la papelera"),
+                Lang.F($"Se borra para siempre lo que hay en la papelera de EITOX ({size}).\n\nNo se puede deshacer. Tus mods y el juego no se tocan."),
+                danger: true, confirmText: Lang.T("Vaciar")))
         {
             return;
         }
@@ -129,15 +130,15 @@ public sealed partial class GameViewModel(AppState state) : PageViewModel(state)
         var removed = await Task.Run(() => Context.Trash.PurgeAll(userConfirmed: true));
         await RefreshAsync();
         ResultSound = UiSound.Discard;
-        Status = $"✓ Papelera vacía. Recuperaste {size}.";
+        Status = Lang.F($"✓ Papelera vacía. Recuperaste {size}.");
     });
 
     [RelayCommand]
     private Task ChangePath() => RunAsync("Cambiando carpeta", async () =>
     {
-        var folder = Dialogs.PickFolder("Carpeta de Left 4 Dead 2");
-        if (folder is null || !Dialogs.Confirm("Cambiar la carpeta del juego",
-                $"EITOX trabajará con el juego en:{Environment.NewLine}{folder}{Environment.NewLine}{Environment.NewLine}No se cambia ningún archivo."))
+        var folder = Dialogs.PickFolder(Lang.T("Carpeta de Left 4 Dead 2"));
+        if (folder is null || !Dialogs.Confirm(Lang.T("Cambiar la carpeta del juego"),
+                Lang.F($"EITOX trabajará con el juego en:{Environment.NewLine}{folder}{Environment.NewLine}{Environment.NewLine}No se cambia ningún archivo.")))
         {
             return;
         }
@@ -150,8 +151,8 @@ public sealed partial class GameViewModel(AppState state) : PageViewModel(state)
     [RelayCommand]
     private Task AutoDetect() => RunAsync("Detectando", async () =>
     {
-        if (Context.Settings.CustomGamePath is not null && !Dialogs.Confirm("Detectar el juego",
-                "EITOX deja la carpeta que elegiste y busca el juego en Steam."))
+        if (Context.Settings.CustomGamePath is not null && !Dialogs.Confirm(Lang.T("Detectar el juego"),
+                Lang.T("EITOX deja la carpeta que elegiste y busca el juego en Steam.")))
         {
             return;
         }
@@ -177,8 +178,8 @@ public sealed partial class GameViewModel(AppState state) : PageViewModel(state)
     [RelayCommand]
     private Task Unmount() => RunAsync("Quitando tus mods del juego", async () =>
     {
-        if (!Dialogs.Confirm("Quitar mis mods del juego",
-                "El juego queda sin mods. No se borran: puedes volver a ponerlos cuando quieras.", confirmText: "Quitar"))
+        if (!Dialogs.Confirm(Lang.T("Quitar mis mods del juego"),
+                Lang.T("El juego queda sin mods. No se borran: puedes volver a ponerlos cuando quieras."), confirmText: Lang.T("Quitar")))
         {
             return;
         }
@@ -190,7 +191,7 @@ public sealed partial class GameViewModel(AppState state) : PageViewModel(state)
         await State.ReloadLibraryAsync();
         await RefreshAsync();
         ResultSound = UiSound.Unload;
-        Status = "✓ Listo: el juego quedó sin mods.";
+        Status = Lang.T("✓ Listo: el juego quedó sin mods.");
     });
 
     [RelayCommand]
@@ -199,20 +200,20 @@ public sealed partial class GameViewModel(AppState state) : PageViewModel(state)
         ArgumentNullException.ThrowIfNull(moment);
         var set = moment.Set;
         var files = string.Join(", ", set.Entries.Select(e => Path.GetFileName(e.OriginalPath)).Distinct(StringComparer.OrdinalIgnoreCase));
-        var what = set.Package is not { } package ? $"Cambia: {files}."
-            : package.ModIds.Count switch { 0 => "Entonces no tenías mods puestos.", 1 => "Entonces tenías 1 mod puesto: se pone otra vez.", var n => $"Entonces tenías {n} mods puestos: se ponen otra vez." };
-        if (!Dialogs.Confirm("Volver a este momento", $"Tu juego queda como estaba: {moment.When.TrimEnd('.')}. Antes se guarda una copia de cómo está ahora.{Environment.NewLine}{Environment.NewLine}{what}", danger: true))
+        var what = set.Package is not { } package ? Lang.F($"Cambia: {files}.")
+            : package.ModIds.Count switch { 0 => Lang.T("Entonces no tenías mods puestos."), 1 => Lang.T("Entonces tenías 1 mod puesto: se pone otra vez."), var n => Lang.F($"Entonces tenías {n} mods puestos: se ponen otra vez.") };
+        if (!Dialogs.Confirm(Lang.T("Volver a este momento"), Lang.F($"Tu juego queda como estaba: {moment.When.TrimEnd('.')}. Antes se guarda una copia de cómo está ahora.{Environment.NewLine}{Environment.NewLine}{what}"), danger: true))
         {
             return;
         }
 
-        var progress = MountProgressTo("Volviendo a ese momento");
+        var progress = MountProgressTo(Lang.T("Volviendo a ese momento"));
         var library = State.Mods;
         var whole = await Task.Run(() => Context.RequireGame().Engine.RestoreBackup(set, userConfirmed: true, library, progress));
         await State.ReloadLibraryAsync();
         await RefreshAsync();
         ResultSound = UiSound.Heal;
-        Status = whole ? "✓ Tu juego volvió a ese momento." : "Tu juego volvió a ese momento, pero faltan mods. Ponlos otra vez en «Mis mods».";
+        Status = whole ? Lang.T("✓ Tu juego volvió a ese momento.") : Lang.T("Tu juego volvió a ese momento, pero faltan mods. Ponlos otra vez en «Mis mods».");
     });
 
     [RelayCommand(CanExecute = nameof(HasTrashSelected))]
@@ -226,13 +227,13 @@ public sealed partial class GameViewModel(AppState state) : PageViewModel(state)
         await Task.Run(() => Context.Trash.RestoreItem(item));
         await State.ReloadLibraryAsync();
         await RefreshAsync();
-        Status = "✓ Recuperado.";
+        Status = Lang.T("✓ Recuperado.");
     });
 
     [RelayCommand(CanExecute = nameof(HasTrashSelected))]
     private Task PurgeTrash() => RunAsync("Borrando", async () =>
     {
-        if (SelectedTrash is not { } item || !Dialogs.Confirm("Borrar para siempre", $"«{item.Name}» se borra para siempre. No se puede deshacer.", danger: true))
+        if (SelectedTrash is not { } item || !Dialogs.Confirm(Lang.T("Borrar para siempre"), Lang.F($"«{item.Name}» se borra para siempre. No se puede deshacer."), danger: true))
         {
             return;
         }
@@ -240,7 +241,7 @@ public sealed partial class GameViewModel(AppState state) : PageViewModel(state)
         await Task.Run(() => Context.Trash.PurgeItem(item));
         await RefreshAsync();
         ResultSound = UiSound.Discard;
-        Status = "✓ Borrado para siempre.";
+        Status = Lang.T("✓ Borrado para siempre.");
     });
 }
 
@@ -258,15 +259,15 @@ public sealed partial class DiagnosticsViewModel(AppState state) : PageViewModel
 {
     private static readonly (HealthArea Area, string Fine, string Wrong)[] Looked =
     [
-        (HealthArea.Game, "El juego encuentra lo que necesita", "Al juego le falta o le sobra algo"),
-        (HealthArea.Package, "Tus mods están en su sitio", "Tus mods no están bien puestos"),
-        (HealthArea.Mods, "Ningún mod está dañado", "Un mod puede dar problemas"),
-        (HealthArea.Changes, "Ningún cambio quedó a medias", "Algo de EITOX quedó mal"),
-        (HealthArea.Computer, "Tu PC tiene espacio y permisos", "Tu PC necesita algo"),
-        (HealthArea.Crashes, "El juego no se ha cerrado solo", "El juego se cerró solo"),
+        (HealthArea.Game, Lang.T("El juego encuentra lo que necesita"), Lang.T("Al juego le falta o le sobra algo")),
+        (HealthArea.Package, Lang.T("Tus mods están en su sitio"), Lang.T("Tus mods no están bien puestos")),
+        (HealthArea.Mods, Lang.T("Ningún mod está dañado"), Lang.T("Un mod puede dar problemas")),
+        (HealthArea.Changes, Lang.T("Ningún cambio quedó a medias"), Lang.T("Algo de EITOX quedó mal")),
+        (HealthArea.Computer, Lang.T("Tu PC tiene espacio y permisos"), Lang.T("Tu PC necesita algo")),
+        (HealthArea.Crashes, Lang.T("El juego no se ha cerrado solo"), Lang.T("El juego se cerró solo")),
     ];
 
-    public override string Title => "Arreglar";
+    public override string Title => Lang.T("Arreglar");
     public override string Glyph => "";
 
     /// <summary>What has to be fixed.</summary>
@@ -281,11 +282,11 @@ public sealed partial class DiagnosticsViewModel(AppState state) : PageViewModel
     public IReadOnlyList<Symptom> Symptoms { get; init; } = [];
 
     [ObservableProperty]
-    private string _headline = "¿Algo anda mal?";
+    private string _headline = Lang.T("¿Algo anda mal?");
 
     /// <summary>Under the headline: looking, all good, no game.</summary>
     [ObservableProperty]
-    private string _stateText = "EITOX lo busca y te ayuda a arreglarlo.";
+    private string _stateText = Lang.T("EITOX lo busca y te ayuda a arreglarlo.");
 
     [ObservableProperty]
     private string _notesText = string.Empty;
@@ -313,13 +314,13 @@ public sealed partial class DiagnosticsViewModel(AppState state) : PageViewModel
     {
         if (!State.GameFound)
         {
-            StateText = "Dinos dónde está la carpeta del juego en «Ajustes».";
-            Headline = "No encuentro Left 4 Dead 2";
+            StateText = Lang.T("Dinos dónde está la carpeta del juego en «Ajustes».");
+            Headline = Lang.T("No encuentro Left 4 Dead 2");
             return;
         }
 
-        Headline = "Revisando tu juego…";
-        StateText = "Miramos el juego y tus mods. No se cambia nada.";
+        Headline = Lang.T("Revisando tu juego…");
+        StateText = Lang.T("Miramos el juego y tus mods. No se cambia nada.");
         IsHealthy = false;
         // One fresh scan, shared by the library page and the diagnosis (files may have changed outside ModLoader).
         await State.ReloadLibraryAsync();
@@ -350,12 +351,12 @@ public sealed partial class DiagnosticsViewModel(AppState state) : PageViewModel
         Health = Math.Max(10, 100 - (25 * errors) - (10 * (Issues.Count - errors)));
         Headline = Issues.Count switch
         {
-            0 => "Tu juego está sano",
-            1 => "Encontramos 1 cosa",
-            _ => $"Encontramos {Issues.Count} cosas",
+            0 => Lang.T("Tu juego está sano"),
+            1 => Lang.T("Encontramos 1 cosa"),
+            _ => Lang.F($"Encontramos {Issues.Count} cosas"),
         };
-        StateText = Issues.Count == 0 ? "No hay nada que arreglar. ¡A jugar!" : "Están aquí abajo, con lo que puedes hacer.";
-        NotesText = Notes.Count == 0 ? string.Empty : $"Para que lo sepas ({Notes.Count})";
+        StateText = Issues.Count == 0 ? Lang.T("No hay nada que arreglar. ¡A jugar!") : Lang.T("Están aquí abajo, con lo que puedes hacer.");
+        NotesText = Notes.Count == 0 ? string.Empty : Lang.F($"Para que lo sepas ({Notes.Count})");
     }
 
     /// <summary>«Revisar y arreglar»: looks, and repairs by itself what can be undone. The rest stays below, with its button.</summary>
@@ -367,7 +368,7 @@ public sealed partial class DiagnosticsViewModel(AppState state) : PageViewModel
         {
             if (_lastLook != default)
             {
-                State.Notify(Issues.Count == 0 ? "Tu juego está bien: no hay nada que arreglar." : "Lo que encontramos te lo dejamos abajo, con lo que puedes hacer.",
+                State.Notify(Issues.Count == 0 ? Lang.T("Tu juego está bien: no hay nada que arreglar.") : Lang.T("Lo que encontramos te lo dejamos abajo, con lo que puedes hacer."),
                     Issues.Count == 0 ? ToastKind.Success : ToastKind.Info);
             }
 
@@ -382,8 +383,8 @@ public sealed partial class DiagnosticsViewModel(AppState state) : PageViewModel
             await State.ReloadLibraryAsync();
             Show(await Task.Run(() => game.Diagnostics.Run(State.Mods)));
             ResultSound = UiSound.Heal;
-            Status = repaired == 0 ? "No pudimos arreglarlo solos. Mira abajo qué puedes hacer."
-                : $"✓ {(repaired == 1 ? "Arreglamos 1 cosa" : $"Arreglamos {repaired} cosas")}.{(Issues.Count > 0 ? " Lo que queda está abajo." : " Tu juego está sano.")}";
+            Status = repaired == 0 ? Lang.T("No pudimos arreglarlo solos. Mira abajo qué puedes hacer.")
+                : $"✓ {(repaired == 1 ? Lang.T("Arreglamos 1 cosa") : Lang.F($"Arreglamos {repaired} cosas"))}.{(Issues.Count > 0 ? Lang.T(" Lo que queda está abajo.") : Lang.T(" Tu juego está sano."))}";
         });
     }
 
@@ -392,9 +393,9 @@ public sealed partial class DiagnosticsViewModel(AppState state) : PageViewModel
     {
         var game = Context.RequireGame();
         await Task.Run(game.Engine.EnsureGameClosed);
-        if (!Dialogs.Confirm("Volver al juego original",
-                "Left 4 Dead 2 queda como recién instalado:\n\n• Se apagan todos los mods, también los de Steam.\n• Vuelven el menú, los sonidos y los ajustes originales.\n\nNo se borra nada: tus mods, paquetes y diseños siguen en EITOX para cuando quieras volver a ponerlos.",
-                danger: true, confirmText: "Volver al original"))
+        if (!Dialogs.Confirm(Lang.T("Volver al juego original"),
+                Lang.T("Left 4 Dead 2 queda como recién instalado:\n\n• Se apagan todos los mods, también los de Steam.\n• Vuelven el menú, los sonidos y los ajustes originales.\n\nNo se borra nada: tus mods, paquetes y diseños siguen en EITOX para cuando quieras volver a ponerlos."),
+                danger: true, confirmText: Lang.T("Volver al original")))
         {
             return;
         }
@@ -403,10 +404,10 @@ public sealed partial class DiagnosticsViewModel(AppState state) : PageViewModel
         await State.ReloadLibraryAsync();
         Show(await Task.Run(() => game.Diagnostics.Run(State.Mods)));
         ResultSound = UiSound.Heal;
-        Status = result.Whole ? "✓ Tu juego volvió a ser el original." : $"Casi todo volvió al original. Quedó pendiente: {string.Join(", ", result.Left)}.";
-        if (Dialogs.Confirm(result.Whole ? "Listo, tu juego es el original" : "Falta una parte",
-                (result.Whole ? "¿Quieres que Steam revise también los archivos del juego?" : "Steam puede terminar el trabajo.") + " Si alguno está roto, lo vuelve a bajar. Tarda unos minutos.",
-                confirmText: "Que lo revise Steam"))
+        Status = result.Whole ? Lang.T("✓ Tu juego volvió a ser el original.") : Lang.F($"Casi todo volvió al original. Quedó pendiente: {string.Join(", ", result.Left.Select(Lang.T))}.");
+        if (Dialogs.Confirm(result.Whole ? Lang.T("Listo, tu juego es el original") : Lang.T("Falta una parte"),
+                (result.Whole ? Lang.T("¿Quieres que Steam revise también los archivos del juego?") : Lang.T("Steam puede terminar el trabajo.")) + Lang.T(" Si alguno está roto, lo vuelve a bajar. Tarda unos minutos."),
+                confirmText: Lang.T("Que lo revise Steam")))
         {
             Guard(ExternalApps.VerifyGame);
         }
@@ -415,8 +416,8 @@ public sealed partial class DiagnosticsViewModel(AppState state) : PageViewModel
     [RelayCommand]
     private void Verify()
     {
-        if (Dialogs.Confirm("Que lo revise Steam",
-                "Steam mira los archivos de Left 4 Dead 2 y vuelve a bajar los que estén rotos. Tarda unos minutos.\n\nSi pusiste un fondo en el menú, puede que vuelva el original: EITOX te ofrecerá ponerlo otra vez.", confirmText: "Revisar"))
+        if (Dialogs.Confirm(Lang.T("Que lo revise Steam"),
+                Lang.T("Steam mira los archivos de Left 4 Dead 2 y vuelve a bajar los que estén rotos. Tarda unos minutos.\n\nSi pusiste un fondo en el menú, puede que vuelva el original: EITOX te ofrecerá ponerlo otra vez."), confirmText: Lang.T("Revisar")))
         {
             Guard(ExternalApps.VerifyGame);
         }
@@ -426,8 +427,8 @@ public sealed partial class DiagnosticsViewModel(AppState state) : PageViewModel
     private Task Repair(DiagnosticIssue issue) => RunAsync("Reparando", async () =>
     {
         ArgumentNullException.ThrowIfNull(issue);
-        if (issue.RequiresConfirmation && !Dialogs.Confirm(issue.RepairLabel ?? "Reparar",
-                issue.Confirmation ?? $"{issue.Title}\n\n{issue.Detail}\n\nAntes se guarda una copia.", danger: true))
+        if (issue.RequiresConfirmation && !Dialogs.Confirm(issue.RepairLabel ?? Lang.T("Reparar"),
+                issue.Confirmation ?? Lang.F($"{issue.Title}\n\n{issue.Detail}\n\nAntes se guarda una copia."), danger: true))
         {
             return;
         }
@@ -436,6 +437,6 @@ public sealed partial class DiagnosticsViewModel(AppState state) : PageViewModel
         await State.ReloadLibraryAsync();
         await Analyze();
         ResultSound = UiSound.Heal;
-        Status = "✓ Arreglado.";
+        Status = Lang.T("✓ Arreglado.");
     });
 }

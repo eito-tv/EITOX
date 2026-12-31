@@ -7,6 +7,7 @@ using ModLoader.App.Infrastructure;
 using ModLoader.App.Infrastructure.Scenes;
 using ModLoader.Config;
 using ModLoader.Config.Autoexec;
+using ModLoader.Core;
 
 namespace ModLoader.App.ViewModels;
 
@@ -210,15 +211,15 @@ public sealed partial class ToolsViewModel : PageViewModel
     public bool HasUnsaved => File.IsDirty || Pending.Count > 0;
 
     public string BarText => IsFile
-        ? File.IsDirty ? "Cambiaste el archivo y falta guardarlo." : "El archivo está guardado."
+        ? File.IsDirty ? Lang.T("Cambiaste el archivo y falta guardarlo.") : Lang.T("El archivo está guardado.")
         : Pending switch
         {
-            [] => "Todo está guardado.",
-            [var one] => $"Falta guardar: {one.Title}.",
-            var several => $"Falta guardar: {string.Join(", ", several.Take(several.Count - 1).Select(m => m.Title))} y {several[^1].Title}.",
+            [] => Lang.T("Todo está guardado."),
+            [var one] => Lang.F($"Falta guardar: {one.Title}."),
+            var several => Lang.F($"Falta guardar: {string.Join(", ", several.Take(several.Count - 1).Select(m => m.Title)) + Lang.T(" y ") + several[^1].Title}."),
         };
 
-    public string BarHelp => HasUnsaved ? "Antes se guarda una copia, por si te arrepientes." : string.Empty;
+    public string BarHelp => HasUnsaved ? Lang.T("Antes se guarda una copia, por si te arrepientes.") : string.Empty;
 
     /// <summary>A draft changed.</summary>
     public void OnDraftChanged() => RefreshBar();
@@ -262,7 +263,7 @@ public sealed partial class ToolsViewModel : PageViewModel
         }
 
         Show(file);
-        Status = State.GameRunning ? "✓ Guardado. Cierra y abre el juego para verlo." : "✓ Guardado. Lo verás la próxima vez que juegues.";
+        Status = State.GameRunning ? Lang.T("✓ Guardado. Cierra y abre el juego para verlo.") : Lang.T("✓ Guardado. Lo verás la próxima vez que juegues.");
     }
 
     [RelayCommand(CanExecute = nameof(HasUnsaved))]
@@ -289,7 +290,7 @@ public sealed partial class ToolsViewModel : PageViewModel
     {
         if (view != View && HasUnsaved && (IsFile || view == ToolsView.File))
         {
-            switch (Dialogs.Choose("Cambios sin guardar", $"{BarText} ¿Lo guardamos antes de seguir?", "Guardar", "No guardar"))
+            switch (Dialogs.Choose(Lang.T("Cambios sin guardar"), Lang.F($"{BarText} ¿Lo guardamos antes de seguir?"), Lang.T("Guardar"), Lang.T("No guardar")))
             {
                 case true:
                     await Save();
@@ -343,7 +344,7 @@ public sealed partial class ToolsViewModel : PageViewModel
 
         if (on && !theme.IsSwitchedOff)
         {
-            Status = "Elige cómo lo quieres y pulsa «Guardar y usar».";
+            Status = Lang.T("Elige cómo lo quieres y pulsa «Guardar y usar».");
             return;
         }
 
@@ -352,7 +353,7 @@ public sealed partial class ToolsViewModel : PageViewModel
         if (file is not null)
         {
             Show(file);
-            Status = on ? $"✓ {module.Title}: encendido." : $"{module.Title}: apagado. Enciéndelo cuando quieras.";
+            Status = on ? Lang.F($"✓ {module.Title}: encendido.") : Lang.F($"{module.Title}: apagado. Enciéndelo cuando quieras.");
         }
     }
 
@@ -366,15 +367,15 @@ public sealed partial class ToolsViewModel : PageViewModel
 
         if (State.GameRunning)
         {
-            Dialogs.Info(Vision.Title, "Cierra el juego para poder cambiarlo.");
+            Dialogs.Info(Vision.Title, Lang.T("Cierra el juego para poder cambiarlo."));
             Vision.Show(gs.InfectedVision.Status());
             return;
         }
 
         var question = remove
-            ? "Verás los colores normales del mapa cuando seas infectado. Solo cambia para ti y se puede deshacer."
-            : "Vuelve el filtro de color que trae el juego.";
-        if (!Dialogs.Confirm(remove ? "Quitar el filtro naranja" : "Volver al original", question, confirmText: remove ? "Quitar filtro" : "Volver al original"))
+            ? Lang.T("Verás los colores normales del mapa cuando seas infectado. Solo cambia para ti y se puede deshacer.")
+            : Lang.T("Vuelve el filtro de color que trae el juego.");
+        if (!Dialogs.Confirm(remove ? Lang.T("Quitar el filtro naranja") : Lang.T("Volver al original"), question, confirmText: remove ? Lang.T("Quitar filtro") : Lang.T("Volver al original")))
         {
             Vision.Show(gs.InfectedVision.Status());
             return;
@@ -397,7 +398,7 @@ public sealed partial class ToolsViewModel : PageViewModel
         Vision.Show(status ?? gs.InfectedVision.Status());
         if (status is not null)
         {
-            Status = remove ? "✓ Filtro naranja quitado." : "✓ Vuelve el filtro del juego.";
+            Status = remove ? Lang.T("✓ Filtro naranja quitado.") : Lang.T("✓ Vuelve el filtro del juego.");
         }
     }
 }

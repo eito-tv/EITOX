@@ -17,17 +17,17 @@
     <StackPanel>
         <!-- What can be done with the selected picture… -->
         <UniformGrid Rows="1" Margin="-2,0,-2,8" Visibility="{Binding IsPictureSelected, Converter={StaticResource BoolVis}}">
-            <inf:ToolTile Sprite="editor/varita" Content="Sin fondo" Mark="#FFB020" Command="{Binding RemoveBackgroundCommand}" ToolTip="Borra el fondo y deja solo la figura" AutomationProperties.Name="Quitar fondo"/>
-            <inf:ToolTile Sprite="editor/tijeras" Content="Recortar" Mark="#FF4D5E" IsOn="{Binding IsCutting}" Click="OnCutClick" ToolTip="Arrastra los cuadros hacia dentro para recortarla"/>
-            <inf:ToolTile x:Name="AdjustButton" Sprite="editor/colores" Content="Colores" Mark="#C9A2FF" Click="OnAdjustClick" ToolTip="Cambia la luz y los colores"/>
-            <inf:ToolTile Sprite="editor/cambiar" Content="Cambiar" Mark="#00E5FF" Command="{Binding ChangeImageCommand}" ToolTip="Pon otra imagen en su lugar"/>
+            <inf:ToolTile Sprite="editor/varita" Content="{inf:T 'Sin fondo'}" Mark="#FFB020" Command="{Binding RemoveBackgroundCommand}" ToolTip="{inf:T 'Borra el fondo y deja solo la figura'}" AutomationProperties.Name="{inf:T 'Quitar fondo'}"/>
+            <inf:ToolTile Sprite="editor/tijeras" Content="{inf:T 'Recortar'}" Mark="#FF4D5E" IsOn="{Binding IsCutting}" Click="OnCutClick" ToolTip="{inf:T 'Arrastra los cuadros hacia dentro para recortarla'}"/>
+            <inf:ToolTile x:Name="AdjustButton" Sprite="editor/colores" Content="{inf:T 'Colores'}" Mark="#C9A2FF" Click="OnAdjustClick" ToolTip="{inf:T 'Cambia la luz y los colores'}"/>
+            <inf:ToolTile Sprite="editor/cambiar" Content="{inf:T 'Cambiar'}" Mark="#00E5FF" Command="{Binding ChangeImageCommand}" ToolTip="{inf:T 'Pon otra imagen en su lugar'}"/>
         </UniformGrid>
         <Popup x:Name="AdjustPopup" PlacementTarget="{Binding ElementName=AdjustButton}" Placement="Top" StaysOpen="False" AllowsTransparency="True">
             <Border Width="340" Padding="14,12" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Accent}" BorderThickness="2" inf:Pixel.Cut="2">
                 <StackPanel>
-                    <TextBlock Text="Luz y color" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                    <TextBlock Text="{inf:T 'Luz y color'}" FontWeight="SemiBold" Margin="0,0,0,8"/>
                     <ItemsControl ItemsSource="{Binding Adjustments}" ItemTemplate="{StaticResource DialRow}" Focusable="False"/>
-                    <Button Content="Dejar como estaba" Command="{Binding ResetAdjustmentsCommand}" Style="{StaticResource Ghost}" HorizontalAlignment="Right" Margin="0,10,0,0"/>
+                    <Button Content="{inf:T 'Dejar como estaba'}" Command="{Binding ResetAdjustmentsCommand}" Style="{StaticResource Ghost}" HorizontalAlignment="Right" Margin="0,10,0,0"/>
                 </StackPanel>
             </Border>
         </Popup>
@@ -36,31 +36,31 @@
             <WrapPanel.Resources>
                 <Style TargetType="Button" BasedOn="{StaticResource ToolButton}"/>
             </WrapPanel.Resources>
-        <Button Command="{Binding RotateCommand}" ToolTip="Un cuarto de vuelta">
+        <Button Command="{Binding RotateCommand}" ToolTip="{inf:T 'Un cuarto de vuelta'}">
             <StackPanel Orientation="Horizontal">
                 <TextBlock Text="&#xE7AD;" Style="{StaticResource Icon}" Margin="0,0,8,0"/>
-                <TextBlock Text="Girar"/>
+                <TextBlock Text="{inf:T 'Girar'}"/>
             </StackPanel>
         </Button>
-        <Button Command="{Binding MirrorCommand}" ToolTip="Como en un espejo">
+        <Button Command="{Binding MirrorCommand}" ToolTip="{inf:T 'Como en un espejo'}">
             <StackPanel Orientation="Horizontal">
                 <TextBlock Text="&#xE8AB;" Style="{StaticResource Icon}" Margin="0,0,8,0"/>
-                <TextBlock Text="Voltear"/>
+                <TextBlock Text="{inf:T 'Voltear'}"/>
             </StackPanel>
         </Button>
-        <Button Command="{Binding FitToCommand}" CommandParameter="{x:Static sp:FitMode.Cover}" ToolTip="Cubre todo; lo que sobra se corta" Visibility="{Binding HasFits, Converter={StaticResource BoolVis}}" Content="Rellenar"/>
-        <Button Command="{Binding FitToCommand}" CommandParameter="{x:Static sp:FitMode.Contain}" ToolTip="Se ve completa" Visibility="{Binding HasFits, Converter={StaticResource BoolVis}}" Content="Entera"/>
-        <Button Command="{Binding FitToCommand}" CommandParameter="{x:Static sp:FitMode.Stretch}" ToolTip="La alarga hasta las orillas" Visibility="{Binding HasFits, Converter={StaticResource BoolVis}}" Content="Estirar"/>
-        <Button Command="{Binding FitCommand}" ToolTip="Entera y en el centro" Visibility="{Binding HasNoFits, Converter={StaticResource BoolVis}}">
+        <Button Command="{Binding FitToCommand}" CommandParameter="{x:Static sp:FitMode.Cover}" ToolTip="{inf:T 'Cubre todo; lo que sobra se corta'}" Visibility="{Binding HasFits, Converter={StaticResource BoolVis}}" Content="{inf:T 'Rellenar'}"/>
+        <Button Command="{Binding FitToCommand}" CommandParameter="{x:Static sp:FitMode.Contain}" ToolTip="{inf:T 'Se ve completa'}" Visibility="{Binding HasFits, Converter={StaticResource BoolVis}}" Content="{inf:T 'Entera'}"/>
+        <Button Command="{Binding FitToCommand}" CommandParameter="{x:Static sp:FitMode.Stretch}" ToolTip="{inf:T 'La alarga hasta las orillas'}" Visibility="{Binding HasFits, Converter={StaticResource BoolVis}}" Content="{inf:T 'Estirar'}"/>
+        <Button Command="{Binding FitCommand}" ToolTip="{inf:T 'Entera y en el centro'}" Visibility="{Binding HasNoFits, Converter={StaticResource BoolVis}}">
             <StackPanel Orientation="Horizontal">
                 <TextBlock Text="&#xE9A6;" Style="{StaticResource Icon}" Margin="0,0,8,0"/>
-                <TextBlock Text="Centrar"/>
+                <TextBlock Text="{inf:T 'Centrar'}"/>
             </StackPanel>
         </Button>
         </WrapPanel>
         <!-- The words and the colour of a text or a shape. -->
         <StackPanel Margin="0,2,0,6" Visibility="{Binding IsStampSelected, Converter={StaticResource BoolVis}}">
-            <TextBox Text="{Binding StampText, UpdateSourceTrigger=PropertyChanged}" MaxLength="40" Margin="0,0,0,8" AutomationProperties.Name="Tu texto"
+            <TextBox Text="{Binding StampText, UpdateSourceTrigger=PropertyChanged}" MaxLength="40" Margin="0,0,0,8" AutomationProperties.Name="{inf:T 'Tu texto'}"
                      Visibility="{Binding IsTextSelected, Converter={StaticResource BoolVis}}"/>
             <ContentControl Content="{Binding StampColor}" ContentTemplate="{StaticResource Palette}" Focusable="False"/>
         </StackPanel>

@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
+using ModLoader.Core;
 using ModLoader.Services.Sounds;
 
 namespace ModLoader.App.Views;
@@ -45,7 +46,7 @@ public partial class EitoxDialog : Window
         }
         else
         {
-            CancelButton.Content = cancel;
+            CancelButton.Content = Lang.T(cancel);
         }
 
         var (brushKey, glyph) = kind switch

@@ -24,17 +24,17 @@
     <inf:WorkColumn MinWork="240" WorkShare="0.6">
         <DockPanel Margin="0,0,0,10" MinHeight="36">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                <Button Command="{Binding Tools.UndoCommand}" Style="{StaticResource ToolButton}" Margin="8,0,6,0" ToolTip="Deshacer (Ctrl+Z)" AutomationProperties.Name="Deshacer">
+                <Button Command="{Binding Tools.UndoCommand}" Style="{StaticResource ToolButton}" Margin="8,0,6,0" ToolTip="{inf:T 'Deshacer (Ctrl+Z)'}" AutomationProperties.Name="{inf:T 'Deshacer'}">
                     <TextBlock Text="&#xE7A7;" Style="{StaticResource Icon}"/>
                 </Button>
-                <Button Command="{Binding Tools.RedoCommand}" Style="{StaticResource ToolButton}" Margin="0" ToolTip="Rehacer (Ctrl+Y)" AutomationProperties.Name="Rehacer">
+                <Button Command="{Binding Tools.RedoCommand}" Style="{StaticResource ToolButton}" Margin="0" ToolTip="{inf:T 'Rehacer (Ctrl+Y)'}" AutomationProperties.Name="{inf:T 'Rehacer'}">
                     <TextBlock Text="&#xE7A6;" Style="{StaticResource Icon}"/>
                 </Button>
             </StackPanel>
             <Button DockPanel.Dock="Left" Style="{StaticResource ToolButton}" Margin="0,0,12,0" Command="{Binding LeaveCommand}" ToolTip="{Binding LeaveHint}">
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Text="&#xE72B;" Style="{StaticResource Icon}" Margin="0,0,8,0"/>
-                    <TextBlock Text="Volver"/>
+                    <TextBlock Text="{inf:T 'Volver'}"/>
                 </StackPanel>
             </Button>
             <TextBlock Text="{Binding EditTitle}" Style="{StaticResource Subtitle}" VerticalAlignment="Center" Margin="0,0,10,0"/>
@@ -50,22 +50,22 @@
             <Border MaxWidth="470" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="18,14" Background="{StaticResource Scrim}" BorderBrush="{DynamicResource Border}" BorderThickness="2" inf:Pixel.Cut="2"
                     Visibility="{Binding ShowStart, Converter={StaticResource BoolVis}}">
                 <StackPanel>
-                    <Button Style="{StaticResource Cta}" Command="{Binding Tools.PickImageCommand}" Padding="18,8" Margin="0" HorizontalContentAlignment="Center" AutomationProperties.Name="Poner mi imagen">
+                    <Button Style="{StaticResource Cta}" Command="{Binding Tools.PickImageCommand}" Padding="18,8" Margin="0" HorizontalContentAlignment="Center" AutomationProperties.Name="{inf:T 'Poner mi imagen'}">
                         <StackPanel Orientation="Horizontal">
                             <inf:PixelSprite Source="editor/imagen" Pixel="2" Margin="0,0,12,0"/>
-                            <TextBlock Text="Poner mi imagen" FontSize="{StaticResource FsL}" VerticalAlignment="Center"/>
+                            <TextBlock Text="{inf:T 'Poner mi imagen'}" FontSize="{StaticResource FsL}" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
-                    <TextBlock Text="También puedes arrastrarla aquí o pegarla con Ctrl+V." Style="{StaticResource Dim}" TextAlignment="Center" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                    <TextBlock Text="{inf:T 'También puedes arrastrarla aquí o pegarla con Ctrl+V.'}" Style="{StaticResource Dim}" TextAlignment="Center" TextWrapping="Wrap" Margin="0,8,0,0"/>
                     <StackPanel Visibility="{Binding HasBackdrop, Converter={StaticResource BoolVis}}">
-                        <TextBlock Text="O empieza con un lugar de EITOX:" TextAlignment="Center" Margin="0,12,0,8"/>
+                        <TextBlock Text="{inf:T 'O empieza con un lugar de EITOX:'}" TextAlignment="Center" Margin="0,12,0,8"/>
                         <ItemsControl ItemsSource="{Binding Places}" ItemTemplate="{StaticResource PlaceButton}" Focusable="False" HorizontalAlignment="Center">
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate><UniformGrid Columns="5"/></ItemsPanelTemplate>
                             </ItemsControl.ItemsPanel>
                         </ItemsControl>
                     </StackPanel>
-                    <Button Style="{StaticResource BaseButton}" Content="Escribir un texto" Margin="0,12,0,0" HorizontalAlignment="Center" Command="{Binding Tools.AddTextCommand}" Visibility="{Binding IsLogo, Converter={StaticResource BoolVis}}"/>
+                    <Button Style="{StaticResource BaseButton}" Content="{inf:T 'Escribir un texto'}" Margin="0,12,0,0" HorizontalAlignment="Center" Command="{Binding Tools.AddTextCommand}" Visibility="{Binding IsLogo, Converter={StaticResource BoolVis}}"/>
                 </StackPanel>
             </Border>
         </Grid>
@@ -74,13 +74,13 @@
             <StackPanel Margin="0,0,8,0">
                 <views:LayerToolbar DataContext="{Binding Tools}"/>
                 <StackPanel Visibility="{Binding ShowPlaces, Converter={StaticResource BoolVis}}">
-                    <TextBlock Text="Lugares de EITOX" Margin="0,8,0,6"/>
+                    <TextBlock Text="{inf:T 'Lugares de EITOX'}" Margin="0,8,0,6"/>
                     <ItemsControl ItemsSource="{Binding Places}" ItemTemplate="{StaticResource PlaceButton}" Focusable="False">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
                         </ItemsControl.ItemsPanel>
                     </ItemsControl>
-                    <TextBlock Text="Color de atrás, donde tu imagen no llega" Margin="0,8,0,6"/>
+                    <TextBlock Text="{inf:T 'Color de atrás, donde tu imagen no llega'}" Margin="0,8,0,6"/>
                     <ContentControl Content="{Binding Backdrop}" ContentTemplate="{StaticResource Palette}" Focusable="False"/>
                 </StackPanel>
             </StackPanel>

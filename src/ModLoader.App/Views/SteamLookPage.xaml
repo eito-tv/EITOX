@@ -19,11 +19,11 @@
                         <DockPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                                 <Button Style="{StaticResource BaseButton}" Padding="12,8" Margin="10,0,0,0" Content="{Binding BackText}" ToolTip="{Binding BackHint}" Visibility="{Binding CanGoBack, Converter={StaticResource BoolVis}}"
-                                        Command="{Binding DataContext.GoBackCommand, ElementName=Root}" CommandParameter="{Binding}" AutomationProperties.Name="{Binding Name, StringFormat=Volver atrás: {0}}"/>
-                                <Button Style="{StaticResource Primary}" Padding="14,9" Margin="8,0,0,0" Command="{Binding DataContext.ChangeCommand, ElementName=Root}" CommandParameter="{Binding}" AutomationProperties.Name="{Binding Name, StringFormat=Cambiar {0}}">
+                                        Command="{Binding DataContext.GoBackCommand, ElementName=Root}" CommandParameter="{Binding}" AutomationProperties.Name="{Binding Name, StringFormat={inf:T 'Volver atrás: {0}'}}"/>
+                                <Button Style="{StaticResource Primary}" Padding="14,9" Margin="8,0,0,0" Command="{Binding DataContext.ChangeCommand, ElementName=Root}" CommandParameter="{Binding}" AutomationProperties.Name="{Binding Name, StringFormat={inf:T 'Cambiar {0}'}}">
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Text="&#xE8B9;" Style="{StaticResource Icon}" Foreground="{StaticResource ActionText}" Margin="0,0,8,0"/>
-                                        <TextBlock Text="Cambiar"/>
+                                        <TextBlock Text="{inf:T 'Cambiar'}"/>
                                     </StackPanel>
                                 </Button>
                             </StackPanel>
@@ -32,7 +32,7 @@
                                     <TextBlock Text="{Binding Name}" Style="{StaticResource Subtitle}" Margin="0,0,10,0" VerticalAlignment="Center"/>
                                     <TextBlock Text="{Binding Size}" Style="{StaticResource Dim}" FontSize="{StaticResource FsXs}" Margin="0,0,10,0" VerticalAlignment="Center"/>
                                     <Border Padding="7,1" Background="{StaticResource OkSoft}" BorderBrush="{StaticResource Ok}" BorderThickness="2" inf:Pixel.Cut="2" Visibility="{Binding IsChanged, Converter={StaticResource BoolVis}}">
-                                        <TextBlock Text="Cambiada" FontSize="{StaticResource FsXs}" Foreground="{StaticResource Ok}"/>
+                                        <TextBlock Text="{inf:T 'Cambiada'}" FontSize="{StaticResource FsXs}" Foreground="{StaticResource Ok}"/>
                                     </Border>
                                 </WrapPanel>
                                 <TextBlock Text="{Binding Where}" Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="0,3,0,0"/>
@@ -51,14 +51,14 @@
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
-        <inf:SectionHeader Title="Tu L4D2 en Steam" Text="Cambia cómo se ve Left 4 Dead 2 en tu biblioteca. Al juego no se le toca nada." Scene="steam" Tall="64" Margin="0,0,0,12"/>
+        <inf:SectionHeader Title="{inf:T 'Tu L4D2 en Steam'}" Text="{inf:T 'Cambia cómo se ve Left 4 Dead 2 en tu biblioteca. Al juego no se le toca nada.'}" Scene="steam" Tall="64" Margin="0,0,0,12"/>
 
         <!-- ===== Without Steam ===== -->
         <Border Grid.Row="1" Style="{StaticResource Card}" MaxWidth="460" Padding="24" VerticalAlignment="Center" Visibility="{Binding ShowMissing, Converter={StaticResource BoolVis}}">
             <StackPanel>
-                <TextBlock Text="No encontramos tu cuenta de Steam" Style="{StaticResource Subtitle}" TextWrapping="Wrap"/>
-                <TextBlock Text="Abre Steam, entra a tu cuenta y vuelve a intentarlo." TextWrapping="Wrap" Margin="0,8,0,14"/>
-                <Button Style="{StaticResource Primary}" Content="Buscar otra vez" Padding="16,10" HorizontalAlignment="Left" Command="{Binding RefreshCommand}"/>
+                <TextBlock Text="{inf:T 'No encontramos tu cuenta de Steam'}" Style="{StaticResource Subtitle}" TextWrapping="Wrap"/>
+                <TextBlock Text="{inf:T 'Abre Steam, entra a tu cuenta y vuelve a intentarlo.'}" TextWrapping="Wrap" Margin="0,8,0,14"/>
+                <Button Style="{StaticResource Primary}" Content="{inf:T 'Buscar otra vez'}" Padding="16,10" HorizontalAlignment="Left" Command="{Binding RefreshCommand}"/>
             </StackPanel>
         </Border>
 
@@ -68,17 +68,17 @@
                     AutomationProperties.LiveSetting="Polite">
                 <DockPanel>
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                        <Button Style="{StaticResource BaseButton}" Padding="14,9" Margin="12,0,0,0" Content="Lo haré después" Command="{Binding LaterCommand}"/>
+                        <Button Style="{StaticResource BaseButton}" Padding="14,9" Margin="12,0,0,0" Content="{inf:T 'Lo haré después'}" Command="{Binding LaterCommand}"/>
                         <Button Style="{StaticResource Primary}" Padding="16,10" Margin="8,0,0,0" Command="{Binding RestartCommand}" IsEnabled="{Binding CanRestart}">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="&#xE72C;" Style="{StaticResource Icon}" Foreground="{StaticResource ActionText}" Margin="0,0,10,0"/>
-                                <TextBlock Text="Reiniciar Steam"/>
+                                <TextBlock Text="{inf:T 'Reiniciar Steam'}"/>
                             </StackPanel>
                         </Button>
                     </StackPanel>
                     <TextBlock Text="&#xE7BA;" Style="{StaticResource Icon}" Foreground="{StaticResource Warn}" Margin="0,0,12,0" VerticalAlignment="Center"/>
                     <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="Reinicia Steam para ver tus cambios" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                        <TextBlock Text="{inf:T 'Reinicia Steam para ver tus cambios'}" FontWeight="SemiBold" TextWrapping="Wrap"/>
                         <TextBlock Text="{Binding RestartText}" Style="{StaticResource Dim}" TextWrapping="Wrap"/>
                     </StackPanel>
                 </DockPanel>
@@ -106,20 +106,20 @@
             <Border Grid.Column="2" Style="{StaticResource PanelCard}" Padding="14,22,14,14">
                 <DockPanel>
                     <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
-                        <Button Style="{StaticResource Cta}" Padding="16,12" Margin="0" HorizontalContentAlignment="Center" Command="{Binding UseCommand}" ToolTip="La guarda y la pone en tu Steam">
+                        <Button Style="{StaticResource Cta}" Padding="16,12" Margin="0" HorizontalContentAlignment="Center" Command="{Binding UseCommand}" ToolTip="{inf:T 'La guarda y la pone en tu Steam'}">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="&#xE73E;" Style="{StaticResource Icon}" Foreground="{StaticResource ActionText}" Margin="0,0,10,0"/>
-                                <TextBlock Text="Usar en mi Steam" FontSize="{StaticResource FsL}"/>
+                                <TextBlock Text="{inf:T 'Usar en mi Steam'}" FontSize="{StaticResource FsL}"/>
                             </StackPanel>
                         </Button>
-                        <TextBlock Text="Se ve al reiniciar Steam. Puedes volver a la original cuando quieras." Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="2,8,0,0"/>
+                        <TextBlock Text="{inf:T 'Se ve al reiniciar Steam. Puedes volver a la original cuando quieras.'}" Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="2,8,0,0"/>
                     </StackPanel>
                     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
                         <StackPanel>
-                            <TextBlock Text="Ahora" Style="{StaticResource Subtitle}" Margin="2,0,0,6"/>
-                            <views:SteamScene Kind="{Binding Editing.Kind, FallbackValue=Cover}" Pictures="{Binding Now}" AutomationProperties.Name="Cómo se ve ahora en Steam"/>
-                            <TextBlock Text="Así quedará" Style="{StaticResource Subtitle}" Margin="2,14,0,6"/>
-                            <views:SteamScene Kind="{Binding Editing.Kind, FallbackValue=Cover}" Pictures="{Binding Soon}" AutomationProperties.Name="Cómo quedará en Steam"/>
+                            <TextBlock Text="{inf:T 'Ahora'}" Style="{StaticResource Subtitle}" Margin="2,0,0,6"/>
+                            <views:SteamScene Kind="{Binding Editing.Kind, FallbackValue=Cover}" Pictures="{Binding Now}" AutomationProperties.Name="{inf:T 'Cómo se ve ahora en Steam'}"/>
+                            <TextBlock Text="{inf:T 'Así quedará'}" Style="{StaticResource Subtitle}" Margin="2,14,0,6"/>
+                            <views:SteamScene Kind="{Binding Editing.Kind, FallbackValue=Cover}" Pictures="{Binding Soon}" AutomationProperties.Name="{inf:T 'Cómo quedará en Steam'}"/>
                             <Border Style="{StaticResource Note}" Margin="0,10,0,0" Background="{StaticResource WarnSoft}" BorderBrush="{StaticResource Warn}" Visibility="{Binding Note, Converter={StaticResource Vis}}">
                                 <TextBlock Text="{Binding Note}" TextWrapping="Wrap" FontSize="{StaticResource FsS}"/>
                             </Border>

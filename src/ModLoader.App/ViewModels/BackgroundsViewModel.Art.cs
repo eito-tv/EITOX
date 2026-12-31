@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ModLoader.App.Infrastructure;
 using ModLoader.Backgrounds;
+using ModLoader.Core;
 using ModLoader.Services.MenuArt;
 using ModLoader.Sprays;
 
@@ -21,7 +22,7 @@ public sealed partial class BackgroundsViewModel
     private bool _isPut;
 
     private MenuArtViewModel NewEditor() =>
-        new(State, new LayerHost(Context, Dialogs, "menu", "Aquí no se mueve: usamos un cuadro de tu animación.", () => true, RunAsync, text => Status = text, d => IsDownloadingModel = d));
+        new(State, new LayerHost(Context, Dialogs, "menu", Lang.T("Aquí no se mueve: usamos un cuadro de tu animación."), () => true, RunAsync, text => Status = text, d => IsDownloadingModel = d));
 
     /// <summary>What a picture put before there was an editor looks like, to go on from it.</summary>
     private static MenuArtState? From(BitmapSource? shown, MenuArtPlace place) => shown is null ? null
@@ -99,7 +100,7 @@ public sealed partial class BackgroundsViewModel
         ArgumentNullException.ThrowIfNull(item);
         if (item.OriginalInfo is not { } original)
         {
-            Dialogs.ShowError("Ícono no disponible", $"Esta versión del juego no tiene el ícono «{item.Name}».");
+            Dialogs.ShowError(Lang.T("Ícono no disponible"), Lang.F($"Esta versión del juego no tiene el ícono «{item.Name}»."));
             return;
         }
 
@@ -120,7 +121,7 @@ public sealed partial class BackgroundsViewModel
             await Task.Run(() => service.SetIcon(item.Icon, picture));
             await LoadIconsAsync();
             _isPut = true;
-            Status = $"✓ Ícono «{item.Name}» cambiado. Abre Left 4 Dead 2 para verlo.";
+            Status = Lang.F($"✓ Ícono «{item.Name}» cambiado. Abre Left 4 Dead 2 para verlo.");
         });
         return _isPut;
     }

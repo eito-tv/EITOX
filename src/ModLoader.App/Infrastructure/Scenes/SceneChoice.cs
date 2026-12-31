@@ -2,6 +2,7 @@ using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ModLoader.App.ViewModels;
+using ModLoader.Core;
 using ModLoader.Services;
 using ModLoader.Services.Home;
 
@@ -51,12 +52,12 @@ public sealed partial class SceneChoice : ObservableObject
     [
         .. AppSettings.SceneTimes.Select(s => s switch
         {
-            0 => new ScenePace("Cada vez que abro EITOX", "Cambia al abrir", 0),
-            < 60 => new ScenePace($"Cada {s} segundos", $"Cambia cada {s} s", s),
-            60 => new ScenePace("Cada minuto", "Cambia cada minuto", s),
-            _ => new ScenePace($"Cada {s / 60} minutos", $"Cambia cada {s / 60} min", s),
+            0 => new ScenePace(Lang.T("Cada vez que abro EITOX"), Lang.T("Cambia al abrir"), 0),
+            < 60 => new ScenePace(Lang.F($"Cada {s} segundos"), Lang.F($"Cambia cada {s} s"), s),
+            60 => new ScenePace(Lang.T("Cada minuto"), Lang.T("Cambia cada minuto"), s),
+            _ => new ScenePace(Lang.F($"Cada {s / 60} minutos"), Lang.F($"Cambia cada {s / 60} min"), s),
         }),
-        new("Nunca: que se quede este", "Se queda este", null),
+        new(Lang.T("Nunca: que se quede este"), Lang.T("Se queda este"), null),
     ];
 
     [ObservableProperty]
@@ -95,9 +96,9 @@ public sealed partial class SceneChoice : ObservableObject
 
     public string ChosenMeans => Pace.Seconds switch
     {
-        null => "El que elijas se queda siempre.",
-        0 => "Cada vez que abras EITOX sale el siguiente.",
-        _ => "EITOX abre con el que elijas. Luego siguen los demás.",
+        null => Lang.T("El que elijas se queda siempre."),
+        0 => Lang.T("Cada vez que abras EITOX sale el siguiente."),
+        _ => Lang.T("EITOX abre con el que elijas. Luego siguen los demás."),
     };
 
     /// <summary>Nothing changed by the player: the first of all and then the others.</summary>

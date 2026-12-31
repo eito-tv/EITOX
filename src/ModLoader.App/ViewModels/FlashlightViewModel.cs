@@ -23,7 +23,8 @@ namespace ModLoader.App.ViewModels;
 /// </summary>
 public sealed partial class FlashlightViewModel : OwnPartPage
 {
-    private const string DefaultName = "Mi linterna", Seen = "Se ve al abrir el juego, con la F.";
+    private static string DefaultName => Lang.T("Mi linterna");
+    private static string Seen => Lang.T("Se ve al abrir el juego, con la F.");
 
     /// <summary>For which list of mods what the game has was read.</summary>
     private IReadOnlyList<ModRecord>? _readFor;
@@ -50,7 +51,7 @@ public sealed partial class FlashlightViewModel : OwnPartPage
         };
     }
 
-    public override string Title => "Linterna";
+    public override string Title => Lang.T("Linterna");
     public override string Glyph => "\uE754";
     public override SectionLook Look => SectionLooks.Flashlight;
     public override string Sprite => "menu/linterna";
@@ -115,8 +116,8 @@ public sealed partial class FlashlightViewModel : OwnPartPage
     public bool CanCompare => _gamePicture is not null && Locked is not { IsGame: true };
 
     public string LockedText => Locked is not { } row ? string.Empty
-        : row.IsGame ? "Es la original de Left 4 Dead 2. Úsala tal cual o haz una copia y cámbiala a tu gusto."
-        : $"Viene con el mod «{row.Name}», que se queda como está. Úsala tal cual o haz una copia y cámbiala a tu gusto.";
+        : row.IsGame ? Lang.T("Es la original de Left 4 Dead 2. Úsala tal cual o haz una copia y cámbiala a tu gusto.")
+        : Lang.F($"Viene con el mod «{row.Name}», que se queda como está. Úsala tal cual o haz una copia y cámbiala a tu gusto.");
 
     private Task _refreshing = Task.CompletedTask;
 
@@ -202,7 +203,7 @@ public sealed partial class FlashlightViewModel : OwnPartPage
                 var seen = FlashlightPainter.Upright(picture);
                 rows.Add(new OwnRow(mod.Mod.DisplayTitle, WhereIs(mod.Mod), Small(seen))
                 {
-                    Mod = mod, Picture = seen, Crc = mod.Crc, Heading = rows.All(r => r.Mod is null) ? "De tus mods" : null,
+                    Mod = mod, Picture = seen, Crc = mod.Crc, Heading = rows.All(r => r.Mod is null) ? Lang.T("De tus mods") : null,
                 });
             }
         }
@@ -210,7 +211,7 @@ public sealed partial class FlashlightViewModel : OwnPartPage
         if (game is not null)
         {
             var seen = FlashlightPainter.Upright(game);
-            rows.Add(new OwnRow("La del juego", "La original", Small(seen)) { Picture = seen, Crc = state?.Game, Heading = "De Left 4 Dead 2" });
+            rows.Add(new OwnRow(Lang.T("La del juego"), Lang.T("La original"), Small(seen)) { Picture = seen, Crc = state?.Game, Heading = Lang.T("De Left 4 Dead 2") });
         }
 
         return rows;
@@ -223,10 +224,10 @@ public sealed partial class FlashlightViewModel : OwnPartPage
         List<string> parts = [];
         var texts = design.Layers.Count(l => l.Text is not null);
         var pictures = design.Layers.Count - texts;
-        parts.Add(pictures > 1 ? $"{pictures} imágenes" : pictures == 1 ? "Con imagen" : texts > 0 ? "Con texto" : design.Look.Light is LightKind.Picture ? "Copia a tu gusto" : "Solo luz");
+        parts.Add(pictures > 1 ? Lang.F($"{pictures} imágenes") : pictures == 1 ? Lang.T("Con imagen") : texts > 0 ? Lang.T("Con texto") : design.Look.Light is LightKind.Picture ? Lang.T("Copia a tu gusto") : Lang.T("Solo luz"));
         if (design.Look.Ring is not RingKind.None)
         {
-            parts.Add(design.Look.Ring is RingKind.Rainbow ? "aro arcoíris" : "aro de color");
+            parts.Add(design.Look.Ring is RingKind.Rainbow ? Lang.T("aro arcoíris") : Lang.T("aro de color"));
         }
 
         return string.Join(", ", parts);
@@ -234,7 +235,7 @@ public sealed partial class FlashlightViewModel : OwnPartPage
 
     /// <summary>Whose flashlight is seen now, when it is not one made here.</summary>
     public string? RivalNote => InGame?.Seen.FirstOrDefault() is { } seen && (Locked is null || Locked.Crc != seen.Crc)
-        ? $"Ahora se ve la de «{seen.Mod.DisplayTitle}». Si usas {(IsLocked ? "esta" : "la tuya")}, la otra no se borra." : null;
+        ? Lang.F($"Ahora se ve la de «{seen.Mod.DisplayTitle}». Si usas {(IsLocked ? Lang.T("esta") : Lang.T("la tuya"))}, la otra no se borra.") : null;
 
     [RelayCommand]
     private Task Open(OwnRow? row) => row is null || row.IsSelected ? Task.CompletedTask : LeavingAsync(() => RunAsync("Abriendo la linterna", () => OpenAsync(row)));
@@ -252,7 +253,7 @@ public sealed partial class FlashlightViewModel : OwnPartPage
     {
         if (Locked is { Picture: { } picture } row)
         {
-            OpenCopy(picture, row.IsGame ? "La del juego a mi gusto" : $"{row.Name} a mi gusto");
+            OpenCopy(picture, row.IsGame ? Lang.T("La del juego a mi gusto") : Lang.F($"{row.Name} a mi gusto"));
         }
     }
 
@@ -304,7 +305,7 @@ public sealed partial class FlashlightViewModel : OwnPartPage
         _editor.Open(new FlashlightState(design.Look, light, design.LightFile, ready, null));
         if (ready.Count < design.Layers.Count || (light is null && design.LightFile is not null))
         {
-            Status = "Falta una imagen de esta linterna: la abrimos sin ella.";
+            Status = Lang.T("Falta una imagen de esta linterna: la abrimos sin ella.");
         }
     }
 
@@ -328,7 +329,7 @@ public sealed partial class FlashlightViewModel : OwnPartPage
 
         ResultSound = UiSound.Discard;
         await RefreshAsync();
-        Status = $"✓ «{design.Name}» está en la papelera.";
+        Status = Lang.F($"✓ «{design.Name}» está en la papelera.");
     });
 
     // ---------- Saving and using ----------
@@ -346,8 +347,8 @@ public sealed partial class FlashlightViewModel : OwnPartPage
         var (design, texture) = await StoreAsync();
         await RefreshAsync(design.Id);
         Status = used && FlashlightService.CrcOf(texture) != design.InGame
-            ? $"✓ «{design.Name}» guardada. En el juego sigue como estaba: pulsa «Guardar y usar» para cambiarla."
-            : $"✓ «{design.Name}» guardada.";
+            ? Lang.F($"✓ «{design.Name}» guardada. En el juego sigue como estaba: pulsa «Guardar y usar» para cambiarla.")
+            : Lang.F($"✓ «{design.Name}» guardada.");
     });
 
     [RelayCommand]
@@ -357,18 +358,18 @@ public sealed partial class FlashlightViewModel : OwnPartPage
         await RefreshAsync(design.Id);
         if (Context.GameServices is not { } game)
         {
-            Status = $"✓ «{design.Name}» guardada. La podrás usar cuando EITOX encuentre tu juego.";
+            Status = Lang.F($"✓ «{design.Name}» guardada. La podrás usar cuando EITOX encuentre tu juego.");
             return;
         }
 
         if (State.GameRunning)
         {
-            Status = $"✓ «{design.Name}» guardada. Cierra el juego y pulsa otra vez «Guardar y usar» para ponerla.";
+            Status = Lang.F($"✓ «{design.Name}» guardada. Cierra el juego y pulsa otra vez «Guardar y usar» para ponerla.");
             return;
         }
 
         var preview = Context.Flashlights.Thumbnail(design);
-        if (await PutAsync(game.Flashlight, FlashlightService.CrcOf(texture), $"✓ «{design.Name}» guardada.", Seen, p => game.Flashlight.UseAsync(new FlashlightTexture(design.Name, texture, preview), p)))
+        if (await PutAsync(game.Flashlight, FlashlightService.CrcOf(texture), Lang.F($"✓ «{design.Name}» guardada."), Seen, p => game.Flashlight.UseAsync(new FlashlightTexture(design.Name, texture, preview), p)))
         {
             _design = await Task.Run(() => Context.Flashlights.MarkUsed(design, FlashlightService.CrcOf(texture)));
             await RefreshAsync(design.Id);
@@ -388,7 +389,7 @@ public sealed partial class FlashlightViewModel : OwnPartPage
         game.Engine.EnsureGameClosed();
         if (await PutAsync(game.Flashlight, row.Crc, string.Empty, Seen, p => row.Mod is { } mod ? game.Flashlight.UseAsync(mod, p) : game.Flashlight.UseGameAsync(p)) && row.IsGame)
         {
-            Status = "✓ Tienes otra vez la linterna del juego.";
+            Status = Lang.T("✓ Tienes otra vez la linterna del juego.");
         }
     });
 

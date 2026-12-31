@@ -13,9 +13,9 @@
     </UserControl.Resources>
 
     <StackPanel Width="72">
-        <inf:ToolTile Sprite="editor/imagen" Content="Imagen" Mark="#00E5FF" Command="{Binding PickImageCommand}" ToolTip="Pon una foto tuya"/>
-        <inf:ToolTile Sprite="editor/texto" Content="Texto" Mark="#FFB020" Command="{Binding AddTextCommand}" ToolTip="Escribe algo encima"/>
-        <inf:ToolTile x:Name="ShapesButton" Sprite="editor/formas" Content="Formas" Mark="#FF4D5E" Click="OnShapesClick" ToolTip="Dibujos ya hechos"
+        <inf:ToolTile Sprite="editor/imagen" Content="{inf:T 'Imagen'}" Mark="#00E5FF" Command="{Binding PickImageCommand}" ToolTip="{inf:T 'Pon una foto tuya'}"/>
+        <inf:ToolTile Sprite="editor/texto" Content="{inf:T 'Texto'}" Mark="#FFB020" Command="{Binding AddTextCommand}" ToolTip="{inf:T 'Escribe algo encima'}"/>
+        <inf:ToolTile x:Name="ShapesButton" Sprite="editor/formas" Content="{inf:T 'Formas'}" Mark="#FF4D5E" Click="OnShapesClick" ToolTip="{inf:T 'Dibujos ya hechos'}"
                       Visibility="{Binding HasShapes, Converter={StaticResource BoolVis}}"/>
         <Popup x:Name="ShapesPopup" PlacementTarget="{Binding ElementName=ShapesButton}" Placement="Right" StaysOpen="False" AllowsTransparency="True">
             <Border ButtonBase.Click="OnShapeChosen" Padding="12,10,6,4" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Accent}" BorderThickness="2" inf:Pixel.Cut="2">

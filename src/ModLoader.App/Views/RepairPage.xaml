@@ -17,8 +17,8 @@
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
-            <inf:SectionHeader Title="Reparar" Text="Aquí nada se borra sin preguntarte." Scene="reparar" Margin="0,0,0,12"/>
-            <ListBox Grid.Row="1" ItemsSource="{Binding Tabs}" SelectedIndex="{Binding TabIndex}" Style="{StaticResource Tabs}" Margin="0,0,0,12" AutomationProperties.Name="Partes de Reparar"/>
+            <inf:SectionHeader Title="{inf:T 'Reparar'}" Text="{inf:T 'Aquí nada se borra sin preguntarte.'}" Scene="reparar" Margin="0,0,0,12"/>
+            <ListBox Grid.Row="1" ItemsSource="{Binding Tabs}" SelectedIndex="{Binding TabIndex}" Style="{StaticResource Tabs}" Margin="0,0,0,12" AutomationProperties.Name="{inf:T 'Partes de Reparar'}"/>
             <ContentControl Grid.Row="2" Content="{Binding Active}" Focusable="False"/>
         </Grid>
     </DataTemplate>
@@ -53,27 +53,27 @@
                         <DockPanel Margin="0,0,0,14">
                             <inf:PixelSprite DockPanel.Dock="Left" Source="objetos/alarma" Margin="0,0,14,0" VerticalAlignment="Center"/>
                             <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="¿Se rompió tu juego?" FontSize="24" FontWeight="Bold" TextWrapping="Wrap"/>
-                                <TextBlock Text="No te preocupes, tiene arreglo. Empieza por el botón verde; si no basta, usa el rojo." FontSize="{StaticResource FsL}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                                <TextBlock Text="{inf:T '¿Se rompió tu juego?'}" FontSize="24" FontWeight="Bold" TextWrapping="Wrap"/>
+                                <TextBlock Text="{inf:T 'No te preocupes, tiene arreglo. Empieza por el botón verde; si no basta, usa el rojo.'}" FontSize="{StaticResource FsL}" TextWrapping="Wrap" Margin="0,4,0,0"/>
                             </StackPanel>
                         </DockPanel>
                         <Grid>
                             <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="12"/><ColumnDefinition/></Grid.ColumnDefinitions>
-                            <Button Grid.Column="0" Style="{StaticResource Care}" Command="{Binding AnalyzeAndRepairCommand}" Padding="16,14" AutomationProperties.Name="Revisar y arreglar" inf:Sfx.Click="Checkup">
+                            <Button Grid.Column="0" Style="{StaticResource Care}" Command="{Binding AnalyzeAndRepairCommand}" Padding="16,14" AutomationProperties.Name="{inf:T 'Revisar y arreglar'}" inf:Sfx.Click="Checkup">
                                 <DockPanel>
                                     <Grid DockPanel.Dock="Left" Width="88" Margin="0,0,14,0"><inf:PixelSprite Source="objetos/botiquin" Rest="30" HorizontalAlignment="Center" VerticalAlignment="Center"/></Grid>
                                     <StackPanel VerticalAlignment="Center">
-                                        <TextBlock Text="Revisar y arreglar" FontSize="{StaticResource FsXl}" FontWeight="Bold" TextWrapping="Wrap"/>
-                                        <TextBlock Text="Busca qué está mal y lo arregla. Tus mods siguen puestos." TextWrapping="Wrap" Margin="0,4,0,0"/>
+                                        <TextBlock Text="{inf:T 'Revisar y arreglar'}" FontSize="{StaticResource FsXl}" FontWeight="Bold" TextWrapping="Wrap"/>
+                                        <TextBlock Text="{inf:T 'Busca qué está mal y lo arregla. Tus mods siguen puestos.'}" TextWrapping="Wrap" Margin="0,4,0,0"/>
                                     </StackPanel>
                                 </DockPanel>
                             </Button>
-                            <Button Grid.Column="2" Style="{StaticResource Alarm}" Command="{Binding StartOverCommand}" Padding="16,14" AutomationProperties.Name="Volver al juego original">
+                            <Button Grid.Column="2" Style="{StaticResource Alarm}" Command="{Binding StartOverCommand}" Padding="16,14" AutomationProperties.Name="{inf:T 'Volver al juego original'}">
                                 <DockPanel>
                                     <Grid DockPanel.Dock="Left" Width="88" Margin="0,0,14,0"><inf:PixelSprite Source="objetos/disco" Rest="30" HorizontalAlignment="Center" VerticalAlignment="Center"/></Grid>
                                     <StackPanel VerticalAlignment="Center">
-                                        <TextBlock Text="Volver al juego original" FontSize="{StaticResource FsXl}" FontWeight="Bold" TextWrapping="Wrap"/>
-                                        <TextBlock Text="Apaga todos los mods y quita los cambios. No se borra nada tuyo." TextWrapping="Wrap" Margin="0,4,0,0"/>
+                                        <TextBlock Text="{inf:T 'Volver al juego original'}" FontSize="{StaticResource FsXl}" FontWeight="Bold" TextWrapping="Wrap"/>
+                                        <TextBlock Text="{inf:T 'Apaga todos los mods y quita los cambios. No se borra nada tuyo.'}" TextWrapping="Wrap" Margin="0,4,0,0"/>
                                     </StackPanel>
                                 </DockPanel>
                             </Button>
@@ -85,8 +85,8 @@
                 <Border Style="{StaticResource Card}" Padding="20,16" Margin="0,12,0,0">
                     <StackPanel>
                         <DockPanel>
-                            <Button DockPanel.Dock="Right" Style="{StaticResource SteamButton}" Content="Que lo revise Steam" Command="{Binding VerifyCommand}" VerticalAlignment="Center" Margin="16,0,0,0"
-                                    ToolTip="Steam mira los archivos del juego y vuelve a bajar los que estén rotos. Tarda unos minutos."/>
+                            <Button DockPanel.Dock="Right" Style="{StaticResource SteamButton}" Content="{inf:T 'Que lo revise Steam'}" Command="{Binding VerifyCommand}" VerticalAlignment="Center" Margin="16,0,0,0"
+                                    ToolTip="{inf:T 'Steam mira los archivos del juego y vuelve a bajar los que estén rotos. Tarda unos minutos.'}"/>
                             <StackPanel VerticalAlignment="Center">
                                 <TextBlock Text="{Binding Headline}" FontSize="{StaticResource FsXl}" FontWeight="SemiBold" TextWrapping="Wrap">
                                     <TextBlock.Style>
@@ -100,7 +100,7 @@
                                 </TextBlock>
                                 <TextBlock Text="{Binding StateText}" Style="{StaticResource Dim}" Margin="0,3,0,0"/>
                                 <ProgressBar Style="{StaticResource Thin}" IsIndeterminate="{Binding IsBusy}" Height="16" Margin="0,10,0,0" Maximum="100" Value="{Binding Health, Mode=OneWay}" Width="288" HorizontalAlignment="Left"
-                                             Foreground="{Binding HealthTone, Converter={StaticResource Tone}}" AutomationProperties.Name="Salud del juego"/>
+                                             Foreground="{Binding HealthTone, Converter={StaticResource Tone}}" AutomationProperties.Name="{inf:T 'Salud del juego'}"/>
                             </StackPanel>
                         </DockPanel>
                         <ItemsControl ItemsSource="{Binding Checks}" Focusable="False" Visibility="{Binding Checks.Count, Converter={StaticResource Vis}}" Margin="0,16,0,0">
@@ -119,7 +119,7 @@
 
                 <ItemsControl ItemsSource="{Binding Issues}" ItemTemplate="{StaticResource Finding}" Focusable="False" Margin="0,12,0,0" Visibility="{Binding Issues.Count, Converter={StaticResource Vis}}"/>
 
-                <TextBlock Text="O dime qué te pasa" FontSize="{StaticResource FsL}" FontWeight="SemiBold" Margin="2,16,0,8"/>
+                <TextBlock Text="{inf:T 'O dime qué te pasa'}" FontSize="{StaticResource FsL}" FontWeight="SemiBold" Margin="2,16,0,8"/>
                 <ItemsControl ItemsSource="{Binding Symptoms}" Focusable="False" Margin="-4,0">
                     <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="4"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
@@ -154,12 +154,12 @@
                     </Grid.ColumnDefinitions>
                     <Border Style="{StaticResource Card}">
                         <StackPanel>
-                            <TextBlock Text="Volver a un momento" Style="{StaticResource Subtitle}"/>
-                            <TextBlock Text="EITOX guarda tu juego antes de cada cambio. Elige cuándo todo iba bien." Style="{StaticResource Dim}" Margin="0,4,0,10"/>
+                            <TextBlock Text="{inf:T 'Volver a un momento'}" Style="{StaticResource Subtitle}"/>
+                            <TextBlock Text="{inf:T 'EITOX guarda tu juego antes de cada cambio. Elige cuándo todo iba bien.'}" Style="{StaticResource Dim}" Margin="0,4,0,10"/>
                             <Grid Height="280">
-                                <TextBlock Text="Todavía no hay ninguno: el primero se guarda solo cuando cambies algo." Style="{StaticResource Dim}" Visibility="{Binding Moments.Count, Converter={StaticResource Vis}, ConverterParameter=invert}"/>
+                                <TextBlock Text="{inf:T 'Todavía no hay ninguno: el primero se guarda solo cuando cambies algo.'}" Style="{StaticResource Dim}" Visibility="{Binding Moments.Count, Converter={StaticResource Vis}, ConverterParameter=invert}"/>
                                 <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
-                                    <ItemsControl ItemsSource="{Binding Moments}" Focusable="False" AutomationProperties.Name="Momentos guardados">
+                                    <ItemsControl ItemsSource="{Binding Moments}" Focusable="False" AutomationProperties.Name="{inf:T 'Momentos guardados'}">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
                                                 <Grid>
@@ -174,7 +174,7 @@
                                                         <TextBlock Text="{Binding When}" FontWeight="SemiBold"/>
                                                         <TextBlock Text="{Binding What}" Style="{StaticResource Dim}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip="{Binding What}"/>
                                                     </StackPanel>
-                                                    <Button Grid.Column="2" Content="Volver aquí" Margin="0,0,12,0" VerticalAlignment="Center"
+                                                    <Button Grid.Column="2" Content="{inf:T 'Volver aquí'}" Margin="0,0,12,0" VerticalAlignment="Center"
                                                             Command="{Binding DataContext.RestoreBackupCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"/>
                                                 </Grid>
                                                 <DataTemplate.Triggers>
@@ -192,14 +192,14 @@
                     </Border>
                     <Border Grid.Column="2" Style="{StaticResource Card}">
                         <DockPanel>
-                            <TextBlock DockPanel.Dock="Top" Text="Papelera" Style="{StaticResource Subtitle}"/>
+                            <TextBlock DockPanel.Dock="Top" Text="{inf:T 'Papelera'}" Style="{StaticResource Subtitle}"/>
                             <TextBlock DockPanel.Dock="Top" Text="{Binding TrashText}" Style="{StaticResource Dim}" Margin="0,4,0,10"/>
                             <WrapPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
-                                <Button Content="Recuperar" Command="{Binding RestoreTrashCommand}"/>
-                                <Button Content="Borrar para siempre…" Command="{Binding PurgeTrashCommand}"/>
-                                <Button Content="Vaciar…" Command="{Binding PurgeAllCommand}" Style="{StaticResource DangerButton}" ToolTip="Borra para siempre todo lo que hay en la papelera. Antes te pregunta."/>
+                                <Button Content="{inf:T 'Recuperar'}" Command="{Binding RestoreTrashCommand}"/>
+                                <Button Content="{inf:T 'Borrar para siempre…'}" Command="{Binding PurgeTrashCommand}"/>
+                                <Button Content="{inf:T 'Vaciar…'}" Command="{Binding PurgeAllCommand}" Style="{StaticResource DangerButton}" ToolTip="{inf:T 'Borra para siempre todo lo que hay en la papelera. Antes te pregunta.'}"/>
                             </WrapPanel>
-                            <ListBox ItemsSource="{Binding Trash}" SelectedItem="{Binding SelectedTrash}" Height="196" VerticalAlignment="Top" AutomationProperties.Name="Papelera">
+                            <ListBox ItemsSource="{Binding Trash}" SelectedItem="{Binding SelectedTrash}" Height="196" VerticalAlignment="Top" AutomationProperties.Name="{inf:T 'Papelera'}">
                                 <ListBox.ItemTemplate>
                                     <DataTemplate>
                                         <StackPanel>
@@ -215,15 +215,15 @@
 
                 <Border Style="{StaticResource Card}" Margin="0,12,0,0">
                     <DockPanel>
-                        <Button DockPanel.Dock="Right" Content="Quitar mis mods" Command="{Binding UnmountCommand}" VerticalAlignment="Center" Margin="16,0,0,0"/>
+                        <Button DockPanel.Dock="Right" Content="{inf:T 'Quitar mis mods'}" Command="{Binding UnmountCommand}" VerticalAlignment="Center" Margin="16,0,0,0"/>
                         <StackPanel>
-                            <TextBlock Text="Jugar sin mods" Style="{StaticResource Subtitle}"/>
-                            <TextBlock Text="Los saca del juego. No se borran: los vuelves a poner cuando quieras." Style="{StaticResource Dim}" Margin="0,4,0,0"/>
+                            <TextBlock Text="{inf:T 'Jugar sin mods'}" Style="{StaticResource Subtitle}"/>
+                            <TextBlock Text="{inf:T 'Los saca del juego. No se borran: los vuelves a poner cuando quieras.'}" Style="{StaticResource Dim}" Margin="0,4,0,0"/>
                         </StackPanel>
                     </DockPanel>
                 </Border>
 
-                <Expander Header="Ver detalles" Margin="2,12,0,0">
+                <Expander Header="{inf:T 'Ver detalles'}" Margin="2,12,0,0">
                     <Border Style="{StaticResource Card}" Margin="0,8,0,0">
                         <StackPanel>
                             <TextBlock Text="{Binding GamePath}" Style="{StaticResource Dim}"/>
@@ -243,8 +243,8 @@
                 <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
             <DockPanel>
-                <Button DockPanel.Dock="Right" Content="Abrir carpeta" ToolTip="Los archivos con todo lo que ha hecho EITOX" Command="{Binding OpenLogFolderCommand}" Margin="0"/>
-                <TextBlock Text="Lo que EITOX ha hecho desde que lo abriste." Style="{StaticResource Dim}" VerticalAlignment="Center"/>
+                <Button DockPanel.Dock="Right" Content="{inf:T 'Abrir carpeta'}" ToolTip="{inf:T 'Los archivos con todo lo que ha hecho EITOX'}" Command="{Binding OpenLogFolderCommand}" Margin="0"/>
+                <TextBlock Text="{inf:T 'Lo que EITOX ha hecho desde que lo abriste.'}" Style="{StaticResource Dim}" VerticalAlignment="Center"/>
             </DockPanel>
             <Border Grid.Row="1" Style="{StaticResource Card}" Margin="0,12,0,0" Padding="6">
                 <ListBox ItemsSource="{Binding Entries}">

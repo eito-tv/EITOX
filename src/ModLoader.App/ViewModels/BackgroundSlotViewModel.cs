@@ -1,5 +1,7 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.IO;
+using System.Text.RegularExpressions;
 using System.Windows.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -66,11 +68,11 @@ public sealed partial class BackgroundSlotViewModel : ObservableObject
     /// <summary>What is seen while nothing is open here.</summary>
     public BitmapSource? Behind => InMenu is null ? Original : InMenuPicture;
 
-    public string Caption => HasSource ? $"{Label} · tuyo" : InMenu is not null ? $"{Label} · puesto" : IsOriginalOut ? $"{Label} · libre" : $"{Label} · original";
+    public string Caption => HasSource ? Lang.F($"{Label} · tuyo") : InMenu is not null ? Lang.F($"{Label} · puesto") : IsOriginalOut ? Lang.F($"{Label} · libre") : Lang.F($"{Label} · original");
 
-    public string BehindTitle => InMenu is not null ? "Este es el tuyo, ya puesto" : IsOriginalOut ? "Esta casilla está libre" : "Este es el fondo original";
+    public string BehindTitle => InMenu is not null ? Lang.T("Este es el tuyo, ya puesto") : IsOriginalOut ? Lang.T("Esta casilla está libre") : Lang.T("Este es el fondo original");
 
-    public string InviteText => InMenu is not null ? "Arrastra aquí otro" : "Arrastra aquí el tuyo";
+    public string InviteText => InMenu is not null ? Lang.T("Arrastra aquí otro") : Lang.T("Arrastra aquí el tuyo");
 
     [ObservableProperty]
     private string _info = string.Empty;
@@ -109,7 +111,7 @@ public sealed partial class BackgroundSlotViewModel : ObservableObject
     /// <summary>Position among the five backgrounds (0–4).</summary>
     public int Index { get; init; }
 
-    public string Label => string.Create(CultureInfo.CurrentCulture, $"Fondo {Index + 1}");
+    public string Label => Lang.F($"Fondo {Index + 1}");
 
     /// <summary>Start of the part of the video that becomes the background, in seconds.</summary>
     [ObservableProperty]
@@ -143,8 +145,7 @@ public sealed partial class BackgroundSlotViewModel : ObservableObject
             }
 
             var plan = PlanVideo(crossfade: false);
-            return string.Create(CultureInfo.CurrentCulture,
-                $"Del {FormatDuration(plan.Start)} al {FormatDuration(plan.End)} · {plan.Seconds:0.#} segundos");
+            return Lang.F($"Del {FormatDuration(plan.Start)} al {FormatDuration(plan.End)} · {plan.Seconds:0.#} segundos");
         }
     }
 
@@ -195,6 +196,13 @@ public sealed partial class BackgroundSlotViewModel : ObservableObject
     /// <summary>What the player calls it: the name of its file or, of one made here, the one it was given.</summary>
     public string? SourceName => _name ?? Path.GetFileName(SourcePath);
 
+    /// <summary>«Fondo 1» is saved in Spanish, alone or among others; what the player called theirs stays as it is.</summary>
+    [return: NotNullIfNotNull(nameof(names))]
+    public static string? Shown(string? names) => names is null ? null : string.Join(" · ", names.Split(" · ").Select(n => OwnName().IsMatch(n) ? Lang.Show(n) : n));
+
+    [GeneratedRegex(@"^Fondo \d+$")]
+    private static partial Regex OwnName();
+
     /// <summary>Of a picture made with <see cref="MenuArtViewModel"/>, whose file is always called the same.</summary>
     private string? _name;
 
@@ -227,7 +235,7 @@ public sealed partial class BackgroundSlotViewModel : ObservableObject
         {
             MenuBackgroundService.ValidateBink(file);
             SetSource(file, video: false, bink: true, width: 0, height: 0, seconds: 0, preview: null, edits: null);
-            Info = $"{Path.GetFileName(file)} · ya viene listo para el juego: se pone tal cual";
+            Info = Lang.F($"{Path.GetFileName(file)} · ya viene listo para el juego: se pone tal cual");
             Preview = null;
             return;
         }
@@ -265,9 +273,9 @@ public sealed partial class BackgroundSlotViewModel : ObservableObject
         ApplyEdits(edits ?? BackgroundEdits.None);
         if (!bink)
         {
-            Info = SourceName
-                + (video ? $" · dura {FormatDuration(seconds)} · sin sonido" : string.Empty)
-                + (width < SmallWidth ? " · es pequeño: puede verse borroso" : string.Empty);
+            Info = Shown(SourceName)
+                + (video ? Lang.F($" · dura {FormatDuration(seconds)} · sin sonido") : string.Empty)
+                + (width < SmallWidth ? Lang.T(" · es pequeño: puede verse borroso") : string.Empty);
         }
     }
 

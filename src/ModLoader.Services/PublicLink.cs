@@ -1,3 +1,5 @@
+using ModLoader.Core;
+
 namespace ModLoader.Services;
 
 /// <summary>Eito's public links (socials, donations): a button only exists for a link EITOX would actually open.</summary>
@@ -13,8 +15,8 @@ public static class PublicLink
         var name = Uri.UnescapeDataString(uri.Segments[^1]).Trim('/');
         return uri.Host switch
         {
-            "discord.gg" => "Entra a mi servidor",
-            "open.spotify.com" => "Mi música",
+            "discord.gg" => Lang.T("Entra a mi servidor"),
+            "open.spotify.com" => Lang.T("Mi música"),
             _ when name.Length == 0 => uri.Host,
             _ when uri.Segments.Length > 2 => name,
             _ => "@" + name.TrimStart('@'),

@@ -25,7 +25,14 @@ public sealed record WindowPlacement(double Left, double Top, double Width, doub
 public sealed class AppSettings
 {
     public string? CustomGamePath { get; set; }
-    public string Language { get; set; } = "es";
+
+    /// <summary>«es» or «en» (<see cref="Lang.Known"/>). It is read when EITOX starts: changing it asks to open it again.</summary>
+    public string Language { get; set; } = Lang.Spanish;
+
+    /// <summary>The last choice of the installer that was already followed (<see cref="LanguageChoice"/>).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? LanguageFromSetup { get; set; }
+
     public bool FetchWorkshopDetails { get; set; } = true;
 
     /// <summary>Beta version whose welcome note was already shown (it appears once per beta version).</summary>

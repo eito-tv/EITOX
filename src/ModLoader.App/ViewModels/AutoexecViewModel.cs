@@ -7,6 +7,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ModLoader.App.Infrastructure;
 using ModLoader.Config.Autoexec;
+using ModLoader.Core;
 
 namespace ModLoader.App.ViewModels;
 
@@ -28,9 +29,9 @@ public sealed record AutoexecState(AutoexecSnapshot Snapshot, IReadOnlyList<Back
     private static BackupChoice Choice(AutoexecBackup copy)
     {
         const string before = "Antes de: ";
-        var what = copy.IsOriginal ? "Como estaba antes de EITOX"
-            : $"Antes de «{(copy.Label.StartsWith(before, StringComparison.Ordinal) ? copy.Label[before.Length..] : copy.Label)}»";
-        return new BackupChoice(copy.Id, copy.CreatedAt.ToLocalTime().ToString("d MMM, H:mm", CultureInfo.CurrentCulture), copy.FileExisted ? what : what + " (no había archivo)");
+        var what = copy.IsOriginal ? Lang.T("Como estaba antes de EITOX")
+            : Lang.F($"Antes de «{(copy.Label.StartsWith(before, StringComparison.Ordinal) ? Lang.Show(copy.Label[before.Length..]) : Lang.Show(copy.Label))}»");
+        return new BackupChoice(copy.Id, copy.CreatedAt.ToLocalTime().ToString("d MMM, H:mm", CultureInfo.CurrentCulture), copy.FileExisted ? what : what + Lang.T(" (no había archivo)"));
     }
 }
 
@@ -144,19 +145,19 @@ public sealed partial class AutoexecViewModel : PageViewModel
         var unknown = analysis.NotInGame.Select(n => n.Line).ToHashSet();
         Marks = [.. _document.Lines.Select(line => new CfgMark(IsOurs(line), unknown.Contains(line.Index)))];
         var ours = Marks.Count(m => m.IsOurs);
-        Summary = _document.IsEmpty ? "Está vacío: se llena cuando guardas algo en los temas, o escribe tú aquí."
-            : $"{Lines(_document.Lines.Count)}: {ours} de EITOX y {_document.Lines.Count - ours} de lo tuyo, que no se toca.";
-        Unknown = unknown.Count == 0 ? string.Empty : $"El juego no conoce {Lines(unknown.Count)}: {string.Join(", ", unknown.Order().Take(8).Select(l => l + 1))}.";
+        Summary = _document.IsEmpty ? Lang.T("Está vacío: se llena cuando guardas algo en los temas, o escribe tú aquí.")
+            : Lang.F($"{Lines(_document.Lines.Count)}: {ours} de EITOX y {_document.Lines.Count - ours} de lo tuyo, que no se toca.");
+        Unknown = unknown.Count == 0 ? string.Empty : Lang.F($"El juego no conoce {Lines(unknown.Count)}: {string.Join(", ", unknown.Order().Take(8).Select(l => l + 1))}.");
         Explain();
     }
 
     private bool IsOurs(CfgLine line) => line.Block is not null || (line.Kind == CfgLineKind.Code && _catalog.OwnerOf(new CfgCommand(line, line.Statements[0])) is not null);
 
     private void Explain() => LineHelp = CaretLine >= 0 && CaretLine < _document.Lines.Count
-        && LineGuide.Explain(_catalog, _document, CaretLine, Context.GameServices?.Autoexec.GameCommands) is { Length: > 0 } help
-        ? $"Línea {CaretLine + 1}. {help}" : string.Empty;
+        && Lang.Show(LineGuide.Explain(_catalog, _document, CaretLine, Context.GameServices?.Autoexec.GameCommands)) is { Length: > 0 } help
+        ? Lang.F($"Línea {CaretLine + 1}. {help}") : string.Empty;
 
-    private static string Lines(int count) => count == 1 ? "1 línea" : $"{count} líneas";
+    private static string Lines(int count) => count == 1 ? Lang.T("1 línea") : Lang.F($"{count} líneas");
 
     private static string Plain(string text) => text.ReplaceLineEndings("\n");
 
@@ -185,7 +186,7 @@ public sealed partial class AutoexecViewModel : PageViewModel
     public Task SaveAsync()
     {
         var text = Text;
-        return IsDirty ? WriteAsync("Guardando el autoexec", s => s.SaveManual(text), "✓ Guardado. Antes hicimos una copia.") : Task.CompletedTask;
+        return IsDirty ? WriteAsync("Guardando el autoexec", s => s.SaveManual(text), Lang.T("✓ Guardado. Antes hicimos una copia.")) : Task.CompletedTask;
     }
 
     public void Discard() => Text = _snapshot?.Text ?? Text;
@@ -195,7 +196,7 @@ public sealed partial class AutoexecViewModel : PageViewModel
     {
         if (IsDirty)
         {
-            switch (Dialogs.Choose("Cambios sin guardar", "Cambiaste el archivo y falta guardarlo. ¿Lo guardamos antes de seguir?", "Guardar", "No guardar"))
+            switch (Dialogs.Choose(Lang.T("Cambios sin guardar"), Lang.T("Cambiaste el archivo y falta guardarlo. ¿Lo guardamos antes de seguir?"), Lang.T("Guardar"), Lang.T("No guardar")))
             {
                 case true:
                     await SaveAsync();
@@ -215,11 +216,11 @@ public sealed partial class AutoexecViewModel : PageViewModel
         try
         {
             Clipboard.SetText(Text);
-            Status = "✓ Copiado.";
+            Status = Lang.T("✓ Copiado.");
         }
         catch (System.Runtime.InteropServices.ExternalException)
         {
-            Status = "No se pudo copiar. Prueba otra vez.";
+            Status = Lang.T("No se pudo copiar. Prueba otra vez.");
         }
     }
 
@@ -247,9 +248,9 @@ public sealed partial class AutoexecViewModel : PageViewModel
     private async Task Delete()
     {
         if (await SettleAsync()
-            && Dialogs.Confirm("Borrar el autoexec", "Se quitan todos los comandos del archivo. Tu spray se queda y antes se guarda una copia, por si te arrepientes.", danger: true, confirmText: "Borrar"))
+            && Dialogs.Confirm(Lang.T("Borrar el autoexec"), Lang.T("Se quitan todos los comandos del archivo. Tu spray se queda y antes se guarda una copia, por si te arrepientes."), danger: true, confirmText: Lang.T("Borrar")))
         {
-            await WriteAsync("Borrando el autoexec", s => s.Delete(), "✓ Borrado. Si te arrepientes, pulsa «Volver atrás».");
+            await WriteAsync("Borrando el autoexec", s => s.Delete(), Lang.T("✓ Borrado. Si te arrepientes, pulsa «Volver atrás»."));
         }
     }
 
@@ -257,9 +258,9 @@ public sealed partial class AutoexecViewModel : PageViewModel
     private async Task RestoreManaged()
     {
         CopiesOpen = false;
-        if (await SettleAsync() && Dialogs.Confirm("Como lo dejó EITOX", "Se quita lo que escribiste a mano después. Antes se guarda una copia."))
+        if (await SettleAsync() && Dialogs.Confirm(Lang.T("Como lo dejó EITOX"), Lang.T("Se quita lo que escribiste a mano después. Antes se guarda una copia.")))
         {
-            await WriteAsync("Volviendo a lo de EITOX", s => s.RestoreManaged(), "✓ Como lo dejó EITOX.");
+            await WriteAsync("Volviendo a lo de EITOX", s => s.RestoreManaged(), Lang.T("✓ Como lo dejó EITOX."));
         }
     }
 
@@ -269,9 +270,9 @@ public sealed partial class AutoexecViewModel : PageViewModel
         ArgumentNullException.ThrowIfNull(copy);
         CopiesOpen = false;
         if (await SettleAsync()
-            && Dialogs.Confirm("Volver atrás", $"{copy.What}, {copy.When}. Tus ajustes quedan como entonces.\n\nLo que tienes ahora también se guarda, por si te arrepientes.", confirmText: "Volver atrás"))
+            && Dialogs.Confirm(Lang.T("Volver atrás"), Lang.F($"{copy.What}, {copy.When}. Tus ajustes quedan como entonces.\n\nLo que tienes ahora también se guarda, por si te arrepientes."), confirmText: Lang.T("Volver atrás")))
         {
-            await WriteAsync("Volviendo atrás", s => s.RestoreBackup(copy.Id), "✓ Listo: quedó como estaba.");
+            await WriteAsync("Volviendo atrás", s => s.RestoreBackup(copy.Id), Lang.T("✓ Listo: quedó como estaba."));
         }
     }
 
@@ -293,7 +294,7 @@ public sealed partial class AutoexecViewModel : PageViewModel
     public ObservableCollection<string> ImportNotInGame { get; } = [];
 
     [RelayCommand]
-    private Task Import() => Dialogs.OpenFile("Ajustes de Left 4 Dead 2 (*.cfg;*.txt)|*.cfg;*.txt") is { } file ? AnalyzeAsync(file) : Task.CompletedTask;
+    private Task Import() => Dialogs.OpenFile(Lang.T("Ajustes de Left 4 Dead 2 (*.cfg;*.txt)|*.cfg;*.txt")) is { } file ? AnalyzeAsync(file) : Task.CompletedTask;
 
     /// <summary>Looks at a file and shows what it has. Nothing changes until the player chooses.</summary>
     public async Task AnalyzeAsync(string path)
@@ -311,10 +312,10 @@ public sealed partial class AutoexecViewModel : PageViewModel
         }
 
         _import = import;
-        ImportTitle = $"Usar «{System.IO.Path.GetFileName(path)}»";
-        ImportSummary = $"Trae {import.CommandCount} comandos. Nada cambia hasta que elijas.";
-        Fill(ImportRecognized, import.Recognized.Select(r => $"{r.Module}: {r.Count} {(r.Count == 1 ? "ajuste" : "ajustes")}"));
-        Fill(ImportConflicts, import.Conflicts.Select(c => $"{c.Module}, {c.Setting}: tienes «{c.Current}» y el archivo trae «{c.Imported}»"));
+        ImportTitle = Lang.F($"Usar «{System.IO.Path.GetFileName(path)}»");
+        ImportSummary = Lang.F($"Trae {import.CommandCount} comandos. Nada cambia hasta que elijas.");
+        Fill(ImportRecognized, import.Recognized.Select(r => $"{Lang.T(r.Module)}: {r.Count} {(r.Count == 1 ? Lang.T("ajuste") : Lang.T("ajustes"))}"));
+        Fill(ImportConflicts, import.Conflicts.Select(c => Lang.F($"{Lang.T(c.Module)}, {Lang.Show(c.Setting)}: tienes «{c.Current}» y el archivo trae «{c.Imported}»")));
         Fill(ImportForeign, import.ForeignLines.Take(40));
         Fill(ImportNotInGame, import.NotInGame.Take(20));
         ImportOpen = true;
@@ -340,13 +341,13 @@ public sealed partial class AutoexecViewModel : PageViewModel
     private Task ImportMerge()
     {
         ImportOpen = false;
-        return _import is { } import ? WriteAsync("Añadiendo los ajustes", s => s.ImportMerge(import), "✓ Añadido a lo tuyo. Antes hicimos una copia.") : Task.CompletedTask;
+        return _import is { } import ? WriteAsync("Añadiendo los ajustes", s => s.ImportMerge(import), Lang.T("✓ Añadido a lo tuyo. Antes hicimos una copia.")) : Task.CompletedTask;
     }
 
     [RelayCommand]
     private Task ImportReplace()
     {
         ImportOpen = false;
-        return _import is { } import ? WriteAsync("Cambiando el archivo", s => s.ImportReplace(import), "✓ Ahora usas ese archivo. Antes hicimos una copia.") : Task.CompletedTask;
+        return _import is { } import ? WriteAsync("Cambiando el archivo", s => s.ImportReplace(import), Lang.T("✓ Ahora usas ese archivo. Antes hicimos una copia.")) : Task.CompletedTask;
     }
 }

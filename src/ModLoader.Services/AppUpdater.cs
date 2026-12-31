@@ -26,7 +26,7 @@ public sealed class AppUpdater : IDisposable
     private readonly IOperationLog _log;
     private AppCastItem? _update;
 
-    public AppUpdater(string feedUrl, string publicKey, string installedVersion, AppDataPaths paths, IOperationLog log)
+    public AppUpdater(string feedUrl, string publicKey, string installedVersion, string language, AppDataPaths paths, IOperationLog log)
     {
         ArgumentNullException.ThrowIfNull(paths);
         _log = log;
@@ -42,7 +42,7 @@ public sealed class AppUpdater : IDisposable
             // hidden console open for as long as EITOX is.
             RestartExecutableName = Environment.ProcessPath!,
             RelaunchAfterUpdateCommandPrefix = "start \"\" ",
-            CustomInstallerArguments = "/SILENT /SUPPRESSMSGBOXES /NORESTART",
+            CustomInstallerArguments = $"/SILENT /SUPPRESSMSGBOXES /NORESTART /LANG={Lang.Known(language)}",
         };
     }
 

@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ModLoader.App.Infrastructure;
+using ModLoader.Core;
 using ModLoader.Library;
 using ModLoader.Modpacks;
 using ModLoader.Services;
@@ -22,8 +23,8 @@ public sealed partial class PackageEntryViewModel(ModRef reference, ModRecord? m
 
     public Tone Tone => Mod is null ? Tone.Warn : versus && !Mod.VersusCompatible ? Tone.Bad : ModPresentation.ToneOf(ModPresentation.Status(Mod, false));
 
-    public string Note => Mod is null ? "No lo tienes: se usará sin él."
-        : versus && !Mod.VersusCompatible ? $"Se queda fuera: {Mod.VersusBlockReason}"
+    public string Note => Mod is null ? Lang.T("No lo tienes: se usará sin él.")
+        : versus && !Mod.VersusCompatible ? Lang.F($"Se queda fuera: {Lang.Show(Mod.VersusBlockReason)}")
         : ModPresentation.Label(ModPresentation.Status(Mod, false));
 
     [ObservableProperty]
@@ -40,7 +41,7 @@ public sealed class AvailableModViewModel(ModRecord mod, bool versus)
     public bool CanAdd => versus ? Mod.VersusCompatible : Mod.IsValid;
     public Tone Tone => CanAdd ? ModPresentation.ToneOf(ModPresentation.Status(Mod, false)) : Tone.Bad;
     public string StatusText => CanAdd ? ModPresentation.ShortLabel(ModPresentation.Status(Mod, false)) : ModPresentation.Label(ModPresentation.Status(Mod, false));
-    public string Reason => CanAdd ? ModPresentation.Headline(ModPresentation.Status(Mod, false), false) : Mod.VersusBlockReason ?? "No se puede añadir.";
+    public string Reason => CanAdd ? ModPresentation.Headline(ModPresentation.Status(Mod, false), false) : Lang.Show(Mod.VersusBlockReason) ?? Lang.T("No se puede añadir.");
 }
 
 /// <summary>
@@ -149,8 +150,8 @@ public sealed partial class PackageEditorViewModel : ObservableObject
         var present = Entries.Where(e => e.Mod is not null).Select(e => e.Mod!).ToList();
         var usable = _versus ? present.Count(m => m.VersusCompatible) : present.Count;
         var left = Entries.Count - usable;
-        Summary = $"{LibraryViewModel.Count(Entries.Count, "mod", "mods")} · {ModItemViewModel.FormatSize(present.Sum(m => m.SizeBytes))}"
-                  + (left > 0 ? $" · {left} se quedan fuera" : string.Empty);
+        Summary = $"{LibraryViewModel.Count(Entries.Count, Lang.T("mod"), Lang.T("mods"))} · {ModItemViewModel.FormatSize(present.Sum(m => m.SizeBytes))}"
+                  + (left > 0 ? Lang.F($" · {left} se quedan fuera") : string.Empty);
         RefreshAvailable();
     }
 

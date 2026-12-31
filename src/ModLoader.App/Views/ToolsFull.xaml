@@ -21,12 +21,12 @@
     <DataTemplate DataType="{x:Type vm:CrosshairToolModule}">
         <StackPanel>
             <ContentControl Content="{Binding Visible}" ContentTemplate="{StaticResource FieldRow}" Focusable="False"/>
-            <TextBlock Text="Color" FontWeight="SemiBold" Margin="0,7,0,6"/>
+            <TextBlock Text="{inf:T 'Color'}" FontWeight="SemiBold" Margin="0,7,0,6"/>
             <ContentControl Content="{Binding Color}" ContentTemplate="{StaticResource Palette}" Focusable="False" Margin="0,0,0,7"/>
             <ContentControl Content="{Binding Alpha}" ContentTemplate="{StaticResource FieldRow}" Focusable="False"/>
             <ContentControl Content="{Binding Thickness}" ContentTemplate="{StaticResource FieldRow}" Focusable="False"/>
             <ContentControl Content="{Binding Dynamic}" ContentTemplate="{StaticResource FieldRow}" Focusable="False"/>
-            <TextBlock Text="El juego no deja cambiar su tamaño ni su forma." Style="{StaticResource Dim}" Margin="0,8,0,0"/>
+            <TextBlock Text="{inf:T 'El juego no deja cambiar su tamaño ni su forma.'}" Style="{StaticResource Dim}" Margin="0,8,0,0"/>
         </StackPanel>
     </DataTemplate>
 
@@ -35,11 +35,11 @@
         <StackPanel>
             <DockPanel Margin="0,0,0,10">
                 <Button DockPanel.Dock="Right" Command="{Binding AddRowCommand}" Margin="0">
-                    <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE710;" Style="{StaticResource Icon}" Margin="0,0,8,0"/><TextBlock Text="Añadir tecla"/></StackPanel>
+                    <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE710;" Style="{StaticResource Icon}" Margin="0,0,8,0"/><TextBlock Text="{inf:T 'Añadir tecla'}"/></StackPanel>
                 </Button>
-                <TextBlock Text="Cada tecla puede decir algo, cambiar la cámara o usar un comando." Style="{StaticResource Dim}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                <TextBlock Text="{inf:T 'Cada tecla puede decir algo, cambiar la cámara o usar un comando.'}" Style="{StaticResource Dim}" VerticalAlignment="Center" Margin="0,0,12,0"/>
             </DockPanel>
-            <TextBlock Text="Aún no has puesto ninguna." Style="{StaticResource Dim}" Visibility="{Binding Rows.Count, Converter={StaticResource Vis}, ConverterParameter=invert}"/>
+            <TextBlock Text="{inf:T 'Aún no has puesto ninguna.'}" Style="{StaticResource Dim}" Visibility="{Binding Rows.Count, Converter={StaticResource Vis}, ConverterParameter=invert}"/>
             <ItemsControl ItemsSource="{Binding Rows}" Focusable="False">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate DataType="{x:Type vm:BindRow}">
@@ -52,13 +52,13 @@
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
                                 <inf:KeyCapture SourceKey="{Binding Key}" Style="{StaticResource KeyCap}"/>
-                                <ComboBox Grid.Column="1" ItemsSource="{x:Static vm:BindsToolModule.Actions}" SelectedItem="{Binding Action}" Margin="0,0,8,0" AutomationProperties.Name="Qué hace la tecla"/>
+                                <ComboBox Grid.Column="1" ItemsSource="{x:Static vm:BindsToolModule.Actions}" SelectedItem="{Binding Action}" Margin="0,0,8,0" AutomationProperties.Name="{inf:T 'Qué hace la tecla'}"/>
                                 <Grid Grid.Column="2" Margin="0,0,8,0" Visibility="{Binding NeedsText, Converter={StaticResource BoolVis}}">
-                                    <TextBox Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}" MaxLength="255" AutomationProperties.Name="Texto"/>
+                                    <TextBox Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}" MaxLength="255" AutomationProperties.Name="{inf:T 'Texto'}"/>
                                     <TextBlock Text="{Binding Placeholder}" Foreground="{StaticResource TextFaint}" Margin="10,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"
                                                Visibility="{Binding Text, Converter={StaticResource Vis}, ConverterParameter=invert}"/>
                                 </Grid>
-                                <Button Grid.Column="3" Style="{StaticResource Ghost}" Margin="0" ToolTip="Quitar" AutomationProperties.Name="Quitar esta tecla"
+                                <Button Grid.Column="3" Style="{StaticResource Ghost}" Margin="0" ToolTip="{inf:T 'Quitar'}" AutomationProperties.Name="{inf:T 'Quitar esta tecla'}"
                                         Command="{Binding DataContext.RemoveRowCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}">
                                     <TextBlock Text="&#xE74D;" Style="{StaticResource Icon}"/>
                                 </Button>
@@ -77,18 +77,18 @@
             <ItemsControl ItemsSource="{Binding Fields}" ItemTemplate="{StaticResource FieldRow}" Focusable="False"/>
             <Border Style="{StaticResource Note}" Margin="0,8,0,0">
                 <DockPanel>
-                    <ToggleButton DockPanel.Dock="Right" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding NullMovement}" VerticalAlignment="Top" AutomationProperties.Name="Cambio rápido de lado"/>
+                    <ToggleButton DockPanel.Dock="Right" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding NullMovement}" VerticalAlignment="Top" AutomationProperties.Name="{inf:T 'Cambio rápido de lado'}"/>
                     <StackPanel>
-                        <TextBlock Text="Cambio rápido de lado (null movement)" FontWeight="SemiBold" TextWrapping="Wrap"/>
-                        <TextBlock Style="{StaticResource Dim}" Margin="0,4,0,8" Text="Si pulsas A y D a la vez, gana la última en vez de quedarte quieto. Algunas ligas no lo permiten."/>
+                        <TextBlock Text="{inf:T 'Cambio rápido de lado (null movement)'}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                        <TextBlock Style="{StaticResource Dim}" Margin="0,4,0,8" Text="{inf:T 'Si pulsas A y D a la vez, gana la última en vez de quedarte quieto. Algunas ligas no lo permiten.'}"/>
                         <StackPanel Orientation="Horizontal">
                             <Border BorderBrush="{DynamicResource Border}" BorderThickness="2" inf:Pixel.Cut="2" Padding="9,4"><TextBlock Text="A" FontWeight="SemiBold"/></Border>
                             <TextBlock Text="+" Foreground="{StaticResource TextDim}" VerticalAlignment="Center" Margin="8,0"/>
                             <Border BorderBrush="{DynamicResource ControlBorder}" BorderThickness="2" inf:Pixel.Cut="2" Padding="9,4"><TextBlock Text="D" FontWeight="SemiBold"/></Border>
-                            <TextBlock Text="vas a la derecha (la última que pulsaste)" Foreground="{StaticResource TextDim}" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                            <TextBlock Text="{inf:T 'vas a la derecha (la última que pulsaste)'}" Foreground="{StaticResource TextDim}" VerticalAlignment="Center" Margin="12,0,0,0"/>
                         </StackPanel>
                         <TextBlock Margin="0,8,0,0" Style="{StaticResource Dim}" FontSize="{StaticResource FsXs}">
-                            <Run Text="Tus teclas para moverte:"/> <Run Text="{Binding KeysText, Mode=OneWay}" Foreground="{StaticResource Text}"/><Run Text=". Si lo apagas, vuelven a lo normal."/>
+                            <Run Text="{inf:T 'Tus teclas para moverte:'}"/> <Run Text="{Binding KeysText, Mode=OneWay}" Foreground="{StaticResource Text}"/><Run Text="{inf:T '. Si lo apagas, vuelven a lo normal.'}"/>
                         </TextBlock>
                     </StackPanel>
                 </DockPanel>
@@ -117,7 +117,7 @@
             <ItemsControl ItemsSource="{Binding Fields}" ItemTemplate="{StaticResource FieldRow}" Focusable="False"/>
             <Border Style="{StaticResource Note}" Margin="0,8,0,0">
                 <StackPanel>
-                    <TextBlock Text="Lo que EITOX no incluye, y por qué" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                    <TextBlock Text="{inf:T 'Lo que EITOX no incluye, y por qué'}" FontWeight="SemiBold" Margin="0,0,0,4"/>
                     <ItemsControl ItemsSource="{Binding LeftOut}" Focusable="False">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate><TextBlock Text="{Binding}" Style="{StaticResource Dim}" Margin="0,2"/></DataTemplate>
@@ -175,8 +175,8 @@
                 <ContentControl Content="{Binding Ratio}" ContentTemplate="{StaticResource FieldRow}" Focusable="False"/>
                 <ContentControl Content="{Binding UpdateRate}" ContentTemplate="{StaticResource FieldRow}" Focusable="False"/>
             </StackPanel>
-            <TextBlock Text="Retraso en cada servidor" FontSize="{StaticResource FsM}" FontWeight="SemiBold" Margin="0,0,0,2"/>
-            <TextBlock Style="{StaticResource Dim}" Margin="0,0,0,4" Text="Menos retraso: ves a los demás donde están. Más retraso: todo se mueve más suave si tu internet falla."/>
+            <TextBlock Text="{inf:T 'Retraso en cada servidor'}" FontSize="{StaticResource FsM}" FontWeight="SemiBold" Margin="0,0,0,2"/>
+            <TextBlock Style="{StaticResource Dim}" Margin="0,0,0,4" Text="{inf:T 'Menos retraso: ves a los demás donde están. Más retraso: todo se mueve más suave si tu internet falla.'}"/>
             <ItemsControl ItemsSource="{Binding Bars}" Focusable="False">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate DataType="{x:Type vm:LerpBar}">
@@ -193,7 +193,7 @@
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
-            <Expander Header="Ver los valores" Margin="0,8,0,0">
+            <Expander Header="{inf:T 'Ver los valores'}" Margin="0,8,0,0">
                 <TextBlock Text="{Binding ValuesText}" FontFamily="Consolas" Foreground="{StaticResource TextDim}" TextWrapping="Wrap" Margin="0,4,0,0"/>
             </Expander>
         </StackPanel>
@@ -203,13 +203,13 @@
     <DataTemplate DataType="{x:Type vm:InfectedVisionToolModule}">
         <StackPanel>
             <TextBlock Text="{Binding Detail}" TextWrapping="Wrap"/>
-            <TextBlock Style="{StaticResource Dim}" Margin="0,4,0,12" Text="Solo cambia lo que ves tú y no se borra nada. Algunas ligas no lo permiten."/>
+            <TextBlock Style="{StaticResource Dim}" Margin="0,4,0,12" Text="{inf:T 'Solo cambia lo que ves tú y no se borra nada. Algunas ligas no lo permiten.'}"/>
             <StackPanel Orientation="Horizontal">
-                <Button Style="{StaticResource Primary}" Command="{Binding RemoveFilterCommand}" Content="Quitar filtro naranja"/>
-                <Button Command="{Binding RestoreCommand}" Content="Volver al original"/>
+                <Button Style="{StaticResource Primary}" Command="{Binding RemoveFilterCommand}" Content="{inf:T 'Quitar filtro naranja'}"/>
+                <Button Command="{Binding RestoreCommand}" Content="{inf:T 'Volver al original'}"/>
             </StackPanel>
             <TextBlock Text="{Binding ModsNote}" Foreground="{StaticResource Warn}" TextWrapping="Wrap" Margin="0,10,0,0" Visibility="{Binding ModsNote, Converter={StaticResource Vis}}"/>
-            <Expander Header="Ver los archivos que cambia" Margin="0,12,0,0">
+            <Expander Header="{inf:T 'Ver los archivos que cambia'}" Margin="0,12,0,0">
                 <StackPanel Margin="0,4,0,0">
                     <ItemsControl ItemsSource="{Binding Files}" Focusable="False">
                         <ItemsControl.ItemTemplate>

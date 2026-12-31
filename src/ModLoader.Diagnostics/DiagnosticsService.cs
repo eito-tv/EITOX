@@ -112,7 +112,7 @@ public sealed partial class DiagnosticsService(
         }
 
         issue.Repair();
-        log.Info("repair", $"Reparado: {issue.Title}");
+        log.Info("repair", $"Reparado: {LogName(issue)}");
     }
 
     /// <summary>
@@ -134,21 +134,24 @@ public sealed partial class DiagnosticsService(
             }
             catch (Exception ex) when (ex is ModLoaderException { Code: not ErrorCode.GameRunning } or IOException or UnauthorizedAccessException)
             {
-                log.Error("repair", issue.Title, ex);
+                log.Error("repair", LogName(issue), ex);
             }
         }
 
         return repaired;
     }
 
+    /// <summary>The log does not depend on the language EITOX is shown in.</summary>
+    private static string LogName(DiagnosticIssue issue) => Lang.IsEnglish ? issue.Id : issue.Title;
+
     private void CheckInterrupted(List<DiagnosticIssue> issues)
     {
         foreach (var tx in journal.FindInterrupted())
         {
             issues.Add(new DiagnosticIssue(
-                $"tx:{tx.Id}", Severity.Error, $"Un cambio quedó a medias: {tx.Name}",
-                $"Se detuvo en '{tx.CurrentStep ?? "inicio"}' ({tx.StartedAt:g}). Al volver atrás, todo queda como estaba.",
-                "Volver atrás", () => journal.Rollback(tx)));
+                $"tx:{tx.Id}", Severity.Error, Lang.F($"Un cambio quedó a medias: {Lang.Show(tx.Name)}"),
+                Lang.F($"Se detuvo en '{Lang.Show(tx.CurrentStep) ?? Lang.T("inicio")}' ({tx.StartedAt:g}). Al volver atrás, todo queda como estaba."),
+                Lang.T("Volver atrás"), () => journal.Rollback(tx)));
         }
     }
 
@@ -158,25 +161,25 @@ public sealed partial class DiagnosticsService(
         if (engine.DamagedRecords.Count > 0)
         {
             issues.Add(new DiagnosticIssue(
-                "records:damaged", Severity.Error, "EITOX perdió parte de sus notas",
-                $"No se pudo leer {string.Join(", ", engine.DamagedRecords.Keys.Select(Path.GetFileName))} (copia en {string.Join(", ", engine.DamagedRecords.Values)}). " +
-                "Hasta arreglarlo no puedes poner ni quitar mods. «Reconstruir registro» empieza esas notas de nuevo y reconoce tu paquete si lo hizo EITOX; " +
-                "lo demás que puso EITOX sigue en su sitio.",
-                "Reconstruir registro", engine.RebuildOwnership,
+                "records:damaged", Severity.Error, Lang.T("EITOX perdió parte de sus notas"),
+                Lang.F($"No se pudo leer {string.Join(", ", engine.DamagedRecords.Keys.Select(Path.GetFileName))} (copia en {string.Join(", ", engine.DamagedRecords.Values)}). ") +
+                Lang.T("Hasta arreglarlo no puedes poner ni quitar mods. «Reconstruir registro» empieza esas notas de nuevo y reconoce tu paquete si lo hizo EITOX; ") +
+                Lang.T("lo demás que puso EITOX sigue en su sitio."),
+                Lang.T("Reconstruir registro"), engine.RebuildOwnership,
                 Confirmation:
-                    $"Se empezarán de nuevo, vacíos: {string.Join(", ", engine.DamagedRecords.Keys.Select(Path.GetFileName))}. " +
-                    "Solo se vuelve a registrar la carpeta del paquete Versus si lleva la marca de EITOX.\n\n" +
-                    "Los mods que EITOX copió como locales desde el Workshop pasarán a verse como ajenos (mods locales normales): " +
-                    "para quitarlos habrá que desinstalarlos como cualquier mod local o borrarlos a mano, y su versión del Workshop no se volverá a activar sola. " +
-                    "Los VPK instalados con EITOX se siguen pudiendo desinstalar.\n\n" +
-                    $"Las copias de los archivos dañados se conservan: {string.Join(", ", engine.DamagedRecords.Values)}.\n\n" +
-                    "Sin confirmar no se cambia nada. ¿Reconstruir el registro?"));
+                    Lang.F($"Se empezarán de nuevo, vacíos: {string.Join(", ", engine.DamagedRecords.Keys.Select(Path.GetFileName))}. ") +
+                    Lang.T("Solo se vuelve a registrar la carpeta del paquete Versus si lleva la marca de EITOX.\n\n") +
+                    Lang.T("Los mods que EITOX copió como locales desde el Workshop pasarán a verse como ajenos (mods locales normales): ") +
+                    Lang.T("para quitarlos habrá que desinstalarlos como cualquier mod local o borrarlos a mano, y su versión del Workshop no se volverá a activar sola. ") +
+                    Lang.T("Los VPK instalados con EITOX se siguen pudiendo desinstalar.\n\n") +
+                    Lang.F($"Las copias de los archivos dañados se conservan: {string.Join(", ", engine.DamagedRecords.Values)}.\n\n") +
+                    Lang.T("Sin confirmar no se cambia nada. ¿Reconstruir el registro?")));
         }
 
         if (library?.DamagedCopy is { } copy)
         {
-            issues.Add(new DiagnosticIssue("library:damaged", Severity.Warning, "Se perdieron tus favoritos",
-                $"El archivo estaba dañado (library.json) y empezamos uno nuevo. Hay una copia en {copy}."));
+            issues.Add(new DiagnosticIssue("library:damaged", Severity.Warning, Lang.T("Se perdieron tus favoritos"),
+                Lang.F($"El archivo estaba dañado (library.json) y empezamos uno nuevo. Hay una copia en {copy}.")));
         }
     }
 
@@ -188,9 +191,9 @@ public sealed partial class DiagnosticsService(
             var files = tx.Files.ToHashSet(StringComparer.OrdinalIgnoreCase);
             var baselines = backups.List().Where(s => s.IsBaseline && s.Entries.Any(e => files.Contains(e.OriginalPath))).ToList();
             issues.Add(new DiagnosticIssue(
-                $"tx-abandoned:{tx.Id}", Severity.Warning, $"No se pudo volver atrás: {tx.Name}",
-                $"{tx.AbandonReason} ({tx.AbandonedAt:g}). Algunos archivos pueden haber quedado a medias.",
-                baselines.Count == 0 ? null : "Restaurar original",
+                $"tx-abandoned:{tx.Id}", Severity.Warning, Lang.F($"No se pudo volver atrás: {Lang.Show(tx.Name)}"),
+                Lang.F($"{Lang.Show(tx.AbandonReason)} ({tx.AbandonedAt:g}). Algunos archivos pueden haber quedado a medias."),
+                baselines.Count == 0 ? null : Lang.T("Restaurar original"),
                 baselines.Count == 0 ? null : () => baselines.ForEach(b => backups.Restore(b, files.Contains))));
         }
     }
@@ -205,42 +208,42 @@ public sealed partial class DiagnosticsService(
         catch (Exception ex) when (ex is ModLoaderException or IOException)
         {
             var baseline = backups.List().FirstOrDefault(s => s.IsBaseline && s.Entries.Any(e => e.OriginalPath.Equals(Path.GetFullPath(game.GameInfoPath), StringComparison.OrdinalIgnoreCase)));
-            issues.Add(new DiagnosticIssue("gameinfo:unreadable", Severity.Error, "Un archivo del juego está dañado (gameinfo.txt)", ex.Message,
-                baseline is null ? null : "Restaurar original", baseline is null ? null : () => backups.Restore(baseline, p => p.EndsWith("gameinfo.txt", StringComparison.OrdinalIgnoreCase))));
+            issues.Add(new DiagnosticIssue("gameinfo:unreadable", Severity.Error, Lang.T("Un archivo del juego está dañado (gameinfo.txt)"), Lang.Show(ex.Message),
+                baseline is null ? null : Lang.T("Restaurar original"), baseline is null ? null : () => backups.Restore(baseline, p => p.EndsWith("gameinfo.txt", StringComparison.OrdinalIgnoreCase))));
             return;
         }
 
         var state = engine.GetMountState();
         if (state.LinePresent && !state.FolderPresent)
         {
-            issues.Add(new DiagnosticIssue("mount:line-without-folder", Severity.Error, "El juego busca tus mods y no los encuentra",
-                $"Falta la carpeta «{InstallEngine.MountFolderName}». Arréglalo y pon tus mods otra vez.", "Arreglar", engine.Unmount, RequiresConfirmation: false));
+            issues.Add(new DiagnosticIssue("mount:line-without-folder", Severity.Error, Lang.T("El juego busca tus mods y no los encuentra"),
+                Lang.F($"Falta la carpeta «{InstallEngine.MountFolderName}». Arréglalo y pon tus mods otra vez."), Lang.T("Arreglar"), engine.Unmount, RequiresConfirmation: false));
         }
         else if (!state.LinePresent && state.FolderPresent)
         {
-            issues.Add(new DiagnosticIssue("mount:folder-without-line", Severity.Warning, "Tus mods están, pero el juego no los usa",
-                "Suele pasar cuando Steam actualiza o verifica el juego.", "Usarlos otra vez", engine.RepairMountMarks, RequiresConfirmation: false));
+            issues.Add(new DiagnosticIssue("mount:folder-without-line", Severity.Warning, Lang.T("Tus mods están, pero el juego no los usa"),
+                Lang.T("Suele pasar cuando Steam actualiza o verifica el juego."), Lang.T("Usarlos otra vez"), engine.RepairMountMarks, RequiresConfirmation: false));
         }
 
         if (state.MarksLost)
         {
-            issues.Add(new DiagnosticIssue("mount:marks-lost", Severity.Warning, "Otro programa tocó tu paquete de mods",
-                "Borró las marcas con las que EITOX lo reconoce. El paquete sigue funcionando.",
-                "Arreglar", engine.RepairMountMarks, RequiresConfirmation: false));
+            issues.Add(new DiagnosticIssue("mount:marks-lost", Severity.Warning, Lang.T("Otro programa tocó tu paquete de mods"),
+                Lang.T("Borró las marcas con las que EITOX lo reconoce. El paquete sigue funcionando."),
+                Lang.T("Arreglar"), engine.RepairMountMarks, RequiresConfirmation: false));
         }
 
         var audit = engine.AuditGameInfo();
         if (audit.HasModLoaderLeftovers)
         {
-            issues.Add(new DiagnosticIssue("gameinfo:modloader-leftovers", Severity.Warning, "Restos de una versión anterior de EITOX",
-                $"{audit.Obsolete.Count} línea(s) en gameinfo.txt{(audit.LegacyFolderPresent ? $" y la carpeta {InstallEngine.LegacyMountFolderName}" : string.Empty)}. No se usan: puedes limpiarlos.",
-                "Limpiar", engine.CleanModLoaderLeftovers, RequiresConfirmation: false));
+            issues.Add(new DiagnosticIssue("gameinfo:modloader-leftovers", Severity.Warning, Lang.T("Restos de una versión anterior de EITOX"),
+                Lang.F($"{audit.Obsolete.Count} línea(s) en gameinfo.txt{(audit.LegacyFolderPresent ? Lang.F($" y la carpeta {InstallEngine.LegacyMountFolderName}") : string.Empty)}. No se usan: puedes limpiarlos."),
+                Lang.T("Limpiar"), engine.CleanModLoaderLeftovers, RequiresConfirmation: false));
         }
 
         foreach (var dup in audit.DuplicatedValues)
         {
-            issues.Add(new DiagnosticIssue($"gameinfo:duplicate:{dup}", Severity.Info, $"Línea repetida en gameinfo.txt: '{dup}'",
-                "No es de EITOX y no pasa nada: no hace falta tocarla."));
+            issues.Add(new DiagnosticIssue($"gameinfo:duplicate:{dup}", Severity.Info, Lang.F($"Línea repetida en gameinfo.txt: '{dup}'"),
+                Lang.T("No es de EITOX y no pasa nada: no hace falta tocarla.")));
         }
 
         foreach (var foreign in state.ForeignLines)
@@ -251,11 +254,11 @@ public sealed partial class DiagnosticsService(
             issues.Add(new DiagnosticIssue(
                 $"gameinfo:foreign:{value}",
                 exists ? Severity.Warning : Severity.Error,
-                exists ? $"Otro programa añadió la carpeta «{value}»" : $"El juego busca una carpeta que no existe: «{value}»",
+                exists ? Lang.F($"Otro programa añadió la carpeta «{value}»") : Lang.F($"El juego busca una carpeta que no existe: «{value}»"),
                 exists
-                    ? "No es de Valve ni de EITOX (está en gameinfo.txt). Si la pusiste tú, déjala."
-                    : "Suele ser un resto de otro programa (está en gameinfo.txt).",
-                "Quitar la línea (con respaldo)",
+                    ? Lang.T("No es de Valve ni de EITOX (está en gameinfo.txt). Si la pusiste tú, déjala.")
+                    : Lang.T("Suele ser un resto de otro programa (está en gameinfo.txt)."),
+                Lang.T("Quitar la línea (con respaldo)"),
                 () => RemoveForeignLine(value)));
         }
     }
@@ -313,9 +316,9 @@ public sealed partial class DiagnosticsService(
 
             if (hit.Count > 0)
             {
-                issues.Add(new DiagnosticIssue($"model:rejected:{mod.Id}", Severity.Warning, $"«{mod.DisplayTitle}» puede verse mal en Versus",
-                    $"En tu última partida el servidor mezcló sus piezas con las originales ({string.Join(", ", hit.Select(Path.GetFileName))}). " +
-                    "Pasa con algunas armas en servidores seguros (VAC). Si se ve mal, quítalo en «Mis mods»."));
+                issues.Add(new DiagnosticIssue($"model:rejected:{mod.Id}", Severity.Warning, Lang.F($"«{mod.DisplayTitle}» puede verse mal en Versus"),
+                    Lang.F($"En tu última partida el servidor mezcló sus piezas con las originales ({string.Join(", ", hit.Select(Path.GetFileName))}). ") +
+                    Lang.T("Pasa con algunas armas en servidores seguros (VAC). Si se ve mal, quítalo en «Mis mods».")));
             }
         }
     }
@@ -347,10 +350,10 @@ public sealed partial class DiagnosticsService(
             return;
         }
 
-        issues.Add(new DiagnosticIssue("vision:disabled", Severity.Info, "Quitaste el filtro naranja de los infectados",
-            $"{string.Join(", ", renamed.Select(r => Path.GetFileName(r.Moved!)))}: estos archivos del juego están apartados. " +
-            "Es lo normal si lo quitaste en «Autoexec». Aquí puedes devolverlo.",
-            "Restaurar archivos originales", () =>
+        issues.Add(new DiagnosticIssue("vision:disabled", Severity.Info, Lang.T("Quitaste el filtro naranja de los infectados"),
+            Lang.F($"{string.Join(", ", renamed.Select(r => Path.GetFileName(r.Moved!)))}: estos archivos del juego están apartados. ") +
+            Lang.T("Es lo normal si lo quitaste en «Autoexec». Aquí puedes devolverlo."),
+            Lang.T("Restaurar archivos originales"), () =>
             {
                 // Same journaled operation as Herramientas → Visión de infectado: verified copy first, reversible (A8).
                 engine.EnsureGameClosed();
@@ -367,9 +370,9 @@ public sealed partial class DiagnosticsService(
             return;
         }
 
-        issues.Add(new DiagnosticIssue("addonlist:orphans", Severity.Warning, $"La lista de mods del juego nombra {orphans.Count} que ya no tienes",
-            "No molesta, pero se puede limpiar (addonlist.txt): " + string.Join(", ", orphans.Take(5)) + (orphans.Count > 5 ? "…" : string.Empty),
-            "Limpiar", () =>
+        issues.Add(new DiagnosticIssue("addonlist:orphans", Severity.Warning, Lang.F($"La lista de mods del juego nombra {orphans.Count} que ya no tienes"),
+            Lang.T("No molesta, pero se puede limpiar (addonlist.txt): ") + string.Join(", ", orphans.Take(5)) + (orphans.Count > 5 ? "…" : string.Empty),
+            Lang.T("Limpiar"), () =>
             {
                 engine.EnsureGameClosed();
                 using var tx = journal.Begin("Limpiar la lista de mods", [game.AddonListPath]);
@@ -397,8 +400,8 @@ public sealed partial class DiagnosticsService(
             var first = group.First();
             var names = string.Join(" ↔ ", first.ModIds.Select(id => titles.GetValueOrDefault(id, id)));
             var kinds = string.Join(", ", group.Select(c => c.Kind).Distinct());
-            issues.Add(new DiagnosticIssue($"conflict:{group.Key}", Severity.Info, $"Chocan entre sí: {names}",
-                $"{group.Count()} archivo(s) en común ({kinds}), por ejemplo {first.InternalPath}. En el juego solo se verá uno."));
+            issues.Add(new DiagnosticIssue($"conflict:{group.Key}", Severity.Info, Lang.F($"Chocan entre sí: {names}"),
+                Lang.F($"{group.Count()} archivo(s) en común ({kinds}), por ejemplo {first.InternalPath}. En el juego solo se verá uno.")));
         }
     }
 
@@ -406,13 +409,13 @@ public sealed partial class DiagnosticsService(
     {
         foreach (var bad in mods.Where(m => !m.IsValid))
         {
-            issues.Add(new DiagnosticIssue($"vpk:invalid:{bad.Id}", Severity.Warning, $"Mod dañado: {bad.DisplayTitle}",
-                bad.Source == ModSource.Workshop ? "Su archivo llegó mal y el juego no lo usa. Cancela la suscripción en Steam y suscríbete otra vez." : "Su archivo está mal y el juego no lo usa. Bórralo y vuelve a bajarlo."));
+            issues.Add(new DiagnosticIssue($"vpk:invalid:{bad.Id}", Severity.Warning, Lang.F($"Mod dañado: {bad.DisplayTitle}"),
+                bad.Source == ModSource.Workshop ? Lang.T("Su archivo llegó mal y el juego no lo usa. Cancela la suscripción en Steam y suscríbete otra vez.") : Lang.T("Su archivo está mal y el juego no lo usa. Bórralo y vuelve a bajarlo.")));
         }
 
         foreach (var dup in ConflictDetector.FindDuplicates(mods))
         {
-            issues.Add(new DiagnosticIssue($"vpk:duplicate:{dup.Sha256[..12]}", Severity.Info, "Tienes mods repetidos", string.Join(", ", dup.ModIds.Select(id => mods.First(m => m.Id == id).DisplayTitle))));
+            issues.Add(new DiagnosticIssue($"vpk:duplicate:{dup.Sha256[..12]}", Severity.Info, Lang.T("Tienes mods repetidos"), string.Join(", ", dup.ModIds.Select(id => mods.First(m => m.Id == id).DisplayTitle))));
         }
     }
 
@@ -420,7 +423,7 @@ public sealed partial class DiagnosticsService(
     {
         if (monitor.IsGameRunning())
         {
-            issues.Add(new DiagnosticIssue("env:running", Severity.Info, "Left 4 Dead 2 está abierto", "Cierra el juego para poder cambiar cosas."));
+            issues.Add(new DiagnosticIssue("env:running", Severity.Info, Lang.T("Left 4 Dead 2 está abierto"), Lang.T("Cierra el juego para poder cambiar cosas.")));
         }
 
         try
@@ -430,19 +433,19 @@ public sealed partial class DiagnosticsService(
         }
         catch (Exception ex) when (ex is UnauthorizedAccessException or IOException)
         {
-            issues.Add(new DiagnosticIssue("env:readonly", Severity.Error, "Windows no deja cambiar la carpeta del juego",
-                "Abre EITOX con la misma cuenta que usas en Steam, o revisa los permisos de la carpeta."));
+            issues.Add(new DiagnosticIssue("env:readonly", Severity.Error, Lang.T("Windows no deja cambiar la carpeta del juego"),
+                Lang.T("Abre EITOX con la misma cuenta que usas en Steam, o revisa los permisos de la carpeta.")));
         }
 
         var free = DiskSpace.AvailableFreeBytes(game.Root);
         if (free is null)
         {
-            issues.Add(new DiagnosticIssue("env:space-unknown", Severity.Info, "No sabemos cuánto espacio te queda",
-                "Comprueba que el disco del juego tenga al menos 2 GB libres."));
+            issues.Add(new DiagnosticIssue("env:space-unknown", Severity.Info, Lang.T("No sabemos cuánto espacio te queda"),
+                Lang.T("Comprueba que el disco del juego tenga al menos 2 GB libres.")));
         }
         else if (free < 2L * 1024 * 1024 * 1024)
         {
-            issues.Add(new DiagnosticIssue("env:space", Severity.Warning, "Te queda poco espacio", $"Quedan {free / (1024 * 1024)} MB en el disco del juego."));
+            issues.Add(new DiagnosticIssue("env:space", Severity.Warning, Lang.T("Te queda poco espacio"), Lang.F($"Quedan {free / (1024 * 1024)} MB en el disco del juego.")));
         }
     }
 }
@@ -452,10 +455,10 @@ public static partial class CrashAnalyzer
 {
     private static readonly (Regex Pattern, string Hint)[] Signatures =
     [
-        (HostError(), "Error del servidor/partida (Host_Error): suele deberse a un mapa, script o mod incompatible."),
-        (EngineError(), "Error del motor (Engine Error): revisa los mods activados más recientemente."),
-        (OutOfMemory(), "Memoria agotada: demasiados mods pesados o texturas de alta resolución."),
-        (MissingModel(), "Modelo o material ausente: algún mod depende de otro que no está instalado."),
+        (HostError(), Lang.T("Error del servidor/partida (Host_Error): suele deberse a un mapa, script o mod incompatible.")),
+        (EngineError(), Lang.T("Error del motor (Engine Error): revisa los mods activados más recientemente.")),
+        (OutOfMemory(), Lang.T("Memoria agotada: demasiados mods pesados o texturas de alta resolución.")),
+        (MissingModel(), Lang.T("Modelo o material ausente: algún mod depende de otro que no está instalado.")),
     ];
 
     /// <summary>Crash dumps older than this are history, not a current problem: they are not reported.</summary>
@@ -474,7 +477,7 @@ public static partial class CrashAnalyzer
                 var hits = lines.Where(l => pattern.IsMatch(l)).ToList();
                 if (hits.Count > 0)
                 {
-                    issues.Add(new DiagnosticIssue($"crash:{pattern}", Severity.Warning, hint, $"console.log ({hits.Count} línea(s)). Última: {hits[^1].Trim()}"));
+                    issues.Add(new DiagnosticIssue($"crash:{pattern}", Severity.Warning, hint, Lang.F($"console.log ({hits.Count} línea(s)). Última: {hits[^1].Trim()}")));
                 }
             }
         }
@@ -482,8 +485,8 @@ public static partial class CrashAnalyzer
         var dumps = new DirectoryInfo(game.Root).EnumerateFiles("*.mdmp").Where(f => f.LastWriteTimeUtc >= since).OrderByDescending(f => f.LastWriteTime).ToList();
         if (dumps.Count > 0)
         {
-            issues.Add(new DiagnosticIssue($"crash:dump:{dumps[0].Name}", Severity.Warning, dumps.Count == 1 ? "El juego se cerró solo" : $"El juego se cerró solo {dumps.Count} veces",
-                $"La última vez, el {dumps[0].LastWriteTime:d}. Si se repite, quita los últimos mods que pusiste."));
+            issues.Add(new DiagnosticIssue($"crash:dump:{dumps[0].Name}", Severity.Warning, dumps.Count == 1 ? Lang.T("El juego se cerró solo") : Lang.F($"El juego se cerró solo {dumps.Count} veces"),
+                Lang.F($"La última vez, el {dumps[0].LastWriteTime:d}. Si se repite, quita los últimos mods que pusiste.")));
         }
 
         return issues;

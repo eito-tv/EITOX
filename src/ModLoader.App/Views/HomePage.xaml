@@ -69,12 +69,12 @@
             </Button>
             <!-- Cover the spray, or show it: many are not for every eye. In the corner of the picture, and it goes up with it. -->
             <Button x:Name="Eye" Width="36" Height="36" Padding="0" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="88,12,0,0" Visibility="Collapsed"
-                    Command="{Binding DataContext.ToggleSprayCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" AutomationProperties.Name="Ocultar spray" ToolTip="Ocultar spray">
+                    Command="{Binding DataContext.ToggleSprayCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" AutomationProperties.Name="{inf:T 'Ocultar spray'}" ToolTip="{inf:T 'Ocultar spray'}">
                 <TextBlock x:Name="EyeIcon" Text="&#xE890;" Style="{StaticResource Icon}"/>
             </Button>
             <!-- The same for a flashlight of the player's. -->
             <Button x:Name="LitEye" Width="36" Height="36" Padding="0" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="88,12,0,0" Visibility="Collapsed"
-                    Command="{Binding DataContext.ToggleFlashlightCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" AutomationProperties.Name="Ocultar linterna en EITOX" ToolTip="Ocultar solo aquí, en EITOX. En el juego se sigue viendo">
+                    Command="{Binding DataContext.ToggleFlashlightCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" AutomationProperties.Name="{inf:T 'Ocultar linterna en EITOX'}" ToolTip="{inf:T 'Ocultar solo aquí, en EITOX. En el juego se sigue viendo'}">
                 <TextBlock x:Name="LitEyeIcon" Text="&#xE890;" Style="{StaticResource Icon}"/>
             </Button>
         </Grid>
@@ -130,12 +130,12 @@
                 <Setter TargetName="Spray" Property="Covered" Value="True"/>
                 <Setter TargetName="Cover" Property="Visibility" Value="Visible"/>
                 <Setter TargetName="Photo" Property="Background" Value="{DynamicResource Surface2}"/>
-                <Setter TargetName="What" Property="Text" Value="Oculto"/>
-                <Setter TargetName="More" Property="Text" Value="Sigue puesto en el juego"/>
+                <Setter TargetName="What" Property="Text" Value="{inf:T 'Oculto'}"/>
+                <Setter TargetName="More" Property="Text" Value="{inf:T 'Sigue puesto en el juego'}"/>
                 <Setter TargetName="More" Property="ToolTip" Value="{x:Null}"/>
                 <Setter TargetName="EyeIcon" Property="Text" Value="&#xED1A;"/>
-                <Setter TargetName="Eye" Property="AutomationProperties.Name" Value="Mostrar spray"/>
-                <Setter TargetName="Eye" Property="ToolTip" Value="Mostrar spray"/>
+                <Setter TargetName="Eye" Property="AutomationProperties.Name" Value="{inf:T 'Mostrar spray'}"/>
+                <Setter TargetName="Eye" Property="ToolTip" Value="{inf:T 'Mostrar spray'}"/>
             </MultiDataTrigger>
             <!-- Picked up under the pointer or with the keyboard, and it wakes up. -->
             <Trigger SourceName="Slot" Property="IsMouseOver" Value="True">
@@ -222,7 +222,7 @@
                                 <TextBlock Text="{Binding Greeting}" Style="{StaticResource Title}"/>
                                 <TextBlock Text="{Binding GreetingText}" FontSize="{StaticResource FsM}" TextWrapping="Wrap" Margin="0,6,0,0"/>
                             </StackPanel>
-                            <TextBlock Text="Antes de jugar" Style="{StaticResource Title}" Margin="0,0,0,10" Visibility="{Binding Alerts.Count, Converter={StaticResource Vis}}"/>
+                            <TextBlock Text="{inf:T 'Antes de jugar'}" Style="{StaticResource Title}" Margin="0,0,0,10" Visibility="{Binding Alerts.Count, Converter={StaticResource Vis}}"/>
                             <ItemsControl ItemsSource="{Binding Alerts}" Focusable="False">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate DataType="{x:Type vm:HomeAlert}">
@@ -242,7 +242,7 @@
                     <Border Grid.Row="1" Background="{DynamicResource OverScene}" BorderBrush="{DynamicResource Border}" BorderThickness="2" inf:Pixel.Cut="2" Margin="24,12,24,8" Padding="18,14" VerticalAlignment="Top"
                             Visibility="{Binding ShowSteps, Converter={StaticResource BoolVis}}" inf:Motion.Arrive="1">
                         <StackPanel>
-                            <TextBlock Text="Primeros pasos" Style="{StaticResource Subtitle}" Margin="0,0,0,10"/>
+                            <TextBlock Text="{inf:T 'Primeros pasos'}" Style="{StaticResource Subtitle}" Margin="0,0,0,10"/>
                             <ItemsControl ItemsSource="{Binding Steps}" ItemTemplate="{StaticResource HomeStep}" Focusable="False">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate>
@@ -260,7 +260,7 @@
 
                     <DockPanel Grid.Row="3" Margin="24,10,24,14" inf:Motion.Arrive="5">
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                            <TextBlock Text="Sigue a Eito" Style="{StaticResource Subtitle}" TextWrapping="NoWrap" VerticalAlignment="Center" Margin="16,0,12,0"/>
+                            <TextBlock Text="{inf:T 'Sigue a Eito'}" Style="{StaticResource Subtitle}" TextWrapping="NoWrap" VerticalAlignment="Center" Margin="16,0,12,0"/>
                             <ItemsControl ItemsSource="{Binding Socials}" Focusable="False">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate>
@@ -273,10 +273,10 @@
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
                         </StackPanel>
-                        <Button DockPanel.Dock="Right" Content="Ver copias" Command="{Binding ShowCopiesCommand}" Margin="12,0,0,0"
-                                ToolTip="Antes de cada cambio EITOX guarda una copia. Desde ahí puedes volver atrás."/>
+                        <Button DockPanel.Dock="Right" Content="{inf:T 'Ver copias'}" Command="{Binding ShowCopiesCommand}" Margin="12,0,0,0"
+                                ToolTip="{inf:T 'Antes de cada cambio EITOX guarda una copia. Desde ahí puedes volver atrás.'}"/>
                         <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="{Binding LastChange, StringFormat=Último cambio: {0}}" TextTrimming="CharacterEllipsis" ToolTip="{Binding LastChange}"/>
+                            <TextBlock Text="{Binding LastChange, StringFormat={inf:T 'Último cambio: {0}'}}" TextTrimming="CharacterEllipsis" ToolTip="{Binding LastChange}"/>
                             <TextBlock Text="{Binding LastChangeWhen}" Foreground="{StaticResource TextDim}" FontSize="{StaticResource FsXs}" Visibility="{Binding LastChangeWhen, Converter={StaticResource Vis}}"/>
                         </StackPanel>
                     </DockPanel>
@@ -286,11 +286,11 @@
             <!-- Where we are. The arrows go to another place; the middle says when it changes by itself. -->
             <Border HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,24,24,0" Background="{DynamicResource OverScene}" BorderBrush="{DynamicResource Border}" BorderThickness="2" inf:Pixel.Cut="2" inf:Motion.Arrive="0">
                 <StackPanel Orientation="Horizontal">
-                    <Button Style="{StaticResource OverSceneIcon}" Command="{Binding Scenes.PreviousCommand}" AutomationProperties.Name="Escenario anterior" ToolTip="Escenario anterior">
+                    <Button Style="{StaticResource OverSceneIcon}" Command="{Binding Scenes.PreviousCommand}" AutomationProperties.Name="{inf:T 'Escenario anterior'}" ToolTip="{inf:T 'Escenario anterior'}">
                         <TextBlock Text="&#xE76B;" Style="{StaticResource Icon}"/>
                     </Button>
                     <ToggleButton x:Name="Keep" Style="{StaticResource PlainToggle}" Width="190" Height="44" IsChecked="{Binding Scenes.IsChoosing}"
-                                  AutomationProperties.Name="Cuándo cambia el fondo" ToolTip="Elige cuándo cambia el fondo">
+                                  AutomationProperties.Name="{inf:T 'Cuándo cambia el fondo'}" ToolTip="{inf:T 'Elige cuándo cambia el fondo'}">
                         <StackPanel VerticalAlignment="Center">
                             <TextBlock Text="{Binding Scenes.Scene.Name}" FontWeight="SemiBold" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
@@ -303,17 +303,17 @@
                            IsOpen="{Binding Scenes.IsChoosing, Mode=TwoWay}">
                         <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Accent}" BorderThickness="2" inf:Pixel.Cut="2" Padding="8,12,8,8">
                             <StackPanel>
-                                <TextBlock Text="¿Cuándo cambia el fondo?" Style="{StaticResource Subtitle}" Margin="8,0,8,8"/>
+                                <TextBlock Text="{inf:T '¿Cuándo cambia el fondo?'}" Style="{StaticResource Subtitle}" Margin="8,0,8,8"/>
                                 <ListBox ItemsSource="{x:Static scenes:SceneChoice.Paces}" SelectedItem="{Binding Scenes.Pace}" DisplayMemberPath="Name" MinWidth="240"
-                                         AutomationProperties.Name="Cuándo cambia el fondo"/>
+                                         AutomationProperties.Name="{inf:T 'Cuándo cambia el fondo'}"/>
                             </StackPanel>
                         </Border>
                     </Popup>
-                    <Button Style="{StaticResource OverSceneIcon}" Command="{Binding Scenes.NextCommand}" AutomationProperties.Name="Escenario siguiente" ToolTip="Escenario siguiente">
+                    <Button Style="{StaticResource OverSceneIcon}" Command="{Binding Scenes.NextCommand}" AutomationProperties.Name="{inf:T 'Escenario siguiente'}" ToolTip="{inf:T 'Escenario siguiente'}">
                         <TextBlock Text="&#xE76C;" Style="{StaticResource Icon}"/>
                     </Button>
                     <Border Width="2" Background="{DynamicResource Border}"/>
-                    <ToggleButton x:Name="Watch" Style="{StaticResource PlainToggle}" Width="44" Height="44" IsChecked="{Binding IsWatching}" AutomationProperties.Name="Ver solo el escenario" ToolTip="Ver solo el escenario">
+                    <ToggleButton x:Name="Watch" Style="{StaticResource PlainToggle}" Width="44" Height="44" IsChecked="{Binding IsWatching}" AutomationProperties.Name="{inf:T 'Ver solo el escenario'}" ToolTip="{inf:T 'Ver solo el escenario'}">
                         <TextBlock x:Name="WatchIcon" Text="&#xE7FB;" Style="{StaticResource Icon}" HorizontalAlignment="Center"/>
                     </ToggleButton>
                 </StackPanel>
@@ -321,10 +321,10 @@
 
             <!-- EITOX on GitHub: always at hand, under the place. -->
             <Button HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,78,24,0" Padding="12,7" Command="{Binding OpenSocialCommand}" CommandParameter="{Binding Project}"
-                    AutomationProperties.Name="EITOX en GitHub" ToolTip="La página de EITOX: descargas, novedades y código" inf:Motion.Gone="{Binding IsWatching}">
+                    AutomationProperties.Name="{inf:T 'EITOX en GitHub'}" ToolTip="{inf:T 'La página de EITOX: descargas, novedades y código'}" inf:Motion.Gone="{Binding IsWatching}">
                 <StackPanel Orientation="Horizontal">
                     <Path Data="{Binding Project.Icon}" Fill="{Binding Project.Brand}" Width="16" Height="16" Stretch="Uniform" Margin="0,0,8,0" VerticalAlignment="Center"/>
-                    <TextBlock Text="EITOX en GitHub" VerticalAlignment="Center"/>
+                    <TextBlock Text="{inf:T 'EITOX en GitHub'}" VerticalAlignment="Center"/>
                 </StackPanel>
             </Button>
         </Grid>
@@ -335,7 +335,7 @@
             </DataTrigger>
             <DataTrigger Binding="{Binding IsWatching}" Value="True">
                 <Setter TargetName="WatchIcon" Property="Text" Value="&#xE711;"/>
-                <Setter TargetName="Watch" Property="ToolTip" Value="Volver (Esc)"/>
+                <Setter TargetName="Watch" Property="ToolTip" Value="{inf:T 'Volver (Esc)'}"/>
             </DataTrigger>
         </DataTemplate.Triggers>
     </DataTemplate>

@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using ModLoader.App.ViewModels;
+using ModLoader.Core;
 using ModLoader.Logging;
 using ModLoader.Services;
 using ModLoader.Services.Sounds;
@@ -73,7 +74,7 @@ public partial class MainWindow : Window
         {
             if (e.PropertyName == nameof(MainViewModel.IsLoading) && !vm.IsLoading)
             {
-                DoorStatus.Text = vm.State.GameFound ? "¡Todo listo!" : "Bienvenido";
+                DoorStatus.Text = vm.State.GameFound ? Lang.T("¡Todo listo!") : Lang.T("Bienvenido");
                 DoorBar.IsIndeterminate = false;
                 DoorBar.Value = DoorBar.Maximum;
                 vm.Entrance = FrozenDoor is null ? inside.Task : Task.CompletedTask;
@@ -99,7 +100,7 @@ public partial class MainWindow : Window
 
     internal void ShowReading(Library.ScanProgress reading)
     {
-        DoorStatus.Text = $"Revisando tus mods… {reading.Done} de {reading.Total}";
+        DoorStatus.Text = Lang.F($"Revisando tus mods… {reading.Done} de {reading.Total}");
         DoorBar.IsIndeterminate = false;
         DoorBar.Maximum = reading.Total;
         DoorBar.Value = reading.Done;

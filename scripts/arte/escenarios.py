@@ -2660,8 +2660,9 @@ def botiquin(d, x, y):
     caja(d, x + 6, y + 5, x + 11, y + 6, '#d8303a')
 
 
-def refugio():
-    """El cuarto seguro por dentro, mirando a la puerta. El hueco de la puerta queda vacio: detras se ve el inicio."""
+def refugio(ingles=False):
+    """El cuarto seguro por dentro, mirando a la puerta. El hueco de la puerta queda vacio: detras se ve el inicio.
+    En ingles solo cambian el cartel y lo que hay escrito en la pared."""
     im = capa()
     d = pincel(im)
     r = random.Random(41)
@@ -2736,7 +2737,10 @@ def refugio():
     # Cartel de salida
     caja(d, 303, 46, 342, 59, '#12302b')
     caja(d, 304, 47, 341, 47, '#2c6a55')
-    texto(im, 306, 47, 'SALIDA', '#7dffb0', alfa=NEON)
+    if ingles:
+        texto(im, 323, 47, 'EXIT', '#7dffb0', alfa=NEON, centro=True)
+    else:
+        texto(im, 306, 47, 'SALIDA', '#7dffb0', alfa=NEON)
     # Pared derecha: el nombre del juego, con spray
     pintada(im, 307, 65, 'LEFT 4', '#efe6d2', 5, largos=(3, 9))
     pintada(im, 307, 105, 'DEAD 2', '#cf2f30', 14, largos=(7, 26))
@@ -2792,8 +2796,9 @@ def refugio():
     poli(d, [(142, 98), (148, 90), (152, 95), (157, 92), (157, 98)], '#2f5548')
     for px, py, col in ((94, 66, '#3dc4e8'), (149, 63, '#d63a38'), (149, 83, '#5fd06a'), (134, 66, '#e8b23a')):
         caja(d, px, py, px + 1, py + 1, col)
-    texto(im, 86, 117, 'NO HAGAS RUIDO', '#2b2027')
-    texto(im, 85, 116, 'NO HAGAS RUIDO', '#e8dcc4')
+    aviso = 'KEEP IT QUIET' if ingles else 'NO HAGAS RUIDO'
+    texto(im, 86, 117, aviso, '#2b2027')
+    texto(im, 85, 116, aviso, '#e8dcc4')
     d = pincel(im)
     for g in range(3):                                          # dias contados
         for k in range(4):
@@ -3273,6 +3278,8 @@ def main():
         for k, im in capas.items():
             im.save(destino / f'{k}.png', optimize=True)
             junta.alpha_composite(im, PUERTA[:2] if k == 'puerta' else (0, 0))
+        if nombre == 'refugio':
+            refugio(ingles=True)['cuarto'].save(destino / 'cuarto-en.png', optimize=True)
         vistas.append(junta.convert('RGB'))
         print(nombre, {k: (destino / f'{k}.png').stat().st_size for k in capas})
     (SALIDA / 'cosas').mkdir(parents=True, exist_ok=True)

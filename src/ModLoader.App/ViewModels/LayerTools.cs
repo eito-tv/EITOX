@@ -43,11 +43,11 @@ public sealed partial class LayerTools : ObservableObject
         (_editor, _host) = (editor, page);
         Adjustments =
         [
-            new Dial("Brillo", -100, 100, string.Empty, v => _editor.Edit(e => e with { Brightness = v }, "brightness")),
-            new Dial("Contraste", -100, 100, string.Empty, v => _editor.Edit(e => e with { Contrast = v }, "contrast")),
-            new Dial("Color", -100, 100, string.Empty, v => _editor.Edit(e => e with { Saturation = v }, "saturation")),
-            new Dial("Luz", -100, 100, string.Empty, v => _editor.Edit(e => e with { Exposure = v }, "exposure")),
-            new Dial("Nitidez", 0, 100, string.Empty, v => _editor.Edit(e => e with { Sharpness = v }, "sharpness")),
+            new Dial(Lang.T("Brillo"), -100, 100, string.Empty, v => _editor.Edit(e => e with { Brightness = v }, "brightness")),
+            new Dial(Lang.T("Contraste"), -100, 100, string.Empty, v => _editor.Edit(e => e with { Contrast = v }, "contrast")),
+            new Dial(Lang.T("Color"), -100, 100, string.Empty, v => _editor.Edit(e => e with { Saturation = v }, "saturation")),
+            new Dial(Lang.T("Luz"), -100, 100, string.Empty, v => _editor.Edit(e => e with { Exposure = v }, "exposure")),
+            new Dial(Lang.T("Nitidez"), 0, 100, string.Empty, v => _editor.Edit(e => e with { Sharpness = v }, "sharpness")),
         ];
         StampColor = new ColorChoice(0xFFFFFF, Swatch.Black, () =>
         {
@@ -186,7 +186,7 @@ public sealed partial class LayerTools : ObservableObject
     {
         var layers = _editor.State.Layers;
         var rows = layers.Select((l, i) => new LayerRow(l.Id,
-            l.Design.Text is { } text ? $"«{text}»" : l.Design.Shape is { } shape ? ShapeName(shape) : "Imagen",
+            l.Design.Text is { } text ? Lang.F($"«{text}»") : l.Design.Shape is { } shape ? ShapeName(shape) : Lang.T("Imagen"),
             l.Design.Text is not null ? "\uE8D2" : l.Design.Shape is not null ? "\uE734" : "\uE8B9",
             l.Id == _editor.State.SelectedId, l.Design.Visible, i < layers.Count - 1, i > 0)).Reverse().ToList();
         if (!rows.SequenceEqual(Layers))
@@ -198,10 +198,10 @@ public sealed partial class LayerTools : ObservableObject
 
     private static string ShapeName(LightShape shape) => shape switch
     {
-        LightShape.Heart => "Corazón",
-        LightShape.Star => "Estrella",
-        LightShape.Bolt => "Rayo",
-        _ => "Luna",
+        LightShape.Heart => Lang.T("Corazón"),
+        LightShape.Star => Lang.T("Estrella"),
+        LightShape.Bolt => Lang.T("Rayo"),
+        _ => Lang.T("Luna"),
     };
 
     // ---------- Pictures ----------
@@ -244,7 +244,7 @@ public sealed partial class LayerTools : ObservableObject
 
         if (WarnsTiny && Math.Max(picture.Width, picture.Height) < 128)
         {
-            _host.Say($"Tu imagen es muy pequeña ({picture.Width} × {picture.Height}): puede verse borrosa.");
+            _host.Say(Lang.F($"Tu imagen es muy pequeña ({picture.Width} × {picture.Height}): puede verse borrosa."));
         }
     }
 
@@ -273,7 +273,7 @@ public sealed partial class LayerTools : ObservableObject
         catch (Exception ex) when (ex is ModLoaderException or FormatException or NotSupportedException or ArgumentException)
         {
             _host.Context.Log.Error(_host.Noun, "Pegar imagen", ex);
-            _host.Dialogs.ShowError("Pegar imagen", ex is ModLoaderException ? ex.Message : $"No se pudo pegar la imagen ({ex.Message}).");
+            _host.Dialogs.ShowError(Lang.T("Pegar imagen"), ex is ModLoaderException ? Lang.Show(ex.Message) : Lang.F($"No se pudo pegar la imagen ({ex.Message})."));
             return;
         }
         catch (Exception ex) when (ex is System.Runtime.InteropServices.ExternalException or InvalidOperationException)
@@ -281,7 +281,7 @@ public sealed partial class LayerTools : ObservableObject
             // The clipboard is busy with another program: nothing to paste this time.
         }
 
-        _host.Say("No has copiado ninguna imagen.");
+        _host.Say(Lang.T("No has copiado ninguna imagen."));
     }
 
     [RelayCommand]
@@ -297,12 +297,12 @@ public sealed partial class LayerTools : ObservableObject
         var left = await Task.Run(() => Enumerable.Range(0, clean.Width * clean.Height).Count(i => clean.Pixels[(i * 4) + 3] > 32) / (double)(clean.Width * clean.Height));
         if (left < 0.005)
         {
-            _host.Say("No pudimos quitar el fondo sin dañar la imagen. Prueba con una de fondo liso.");
+            _host.Say(Lang.T("No pudimos quitar el fondo sin dañar la imagen. Prueba con una de fondo liso."));
             return;
         }
 
         _editor.ReplaceSource(layer.Id, clean);
-        _host.Say("Fondo quitado. «Deshacer» lo devuelve.");
+        _host.Say(Lang.T("Fondo quitado. «Deshacer» lo devuelve."));
     });
 
     // ---------- Tools ----------

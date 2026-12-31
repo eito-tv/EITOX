@@ -180,7 +180,7 @@ public static class LoadoutReader
         }
 
         var design = context.Flashlights.List().FirstOrDefault(d => context.Flashlights.Texture(d) is { } texture && FlashlightService.CrcOf(texture) == shown);
-        return new FlashlightNow(design?.Name ?? state.Mods.FirstOrDefault(m => m.Crc == shown)?.Mod.DisplayTitle ?? (state.IsOurs ? "Tu linterna" : "La de tu paquete"), game.Flashlight.Worn(state));
+        return new FlashlightNow(design?.Name ?? state.Mods.FirstOrDefault(m => m.Crc == shown)?.Mod.DisplayTitle ?? (state.IsOurs ? Lang.T("Tu linterna") : Lang.T("La de tu paquete")), game.Flashlight.Worn(state));
     }
 
     /// <summary>Null while the player keeps the game's own crosshair. The rest are the game's defaults.</summary>

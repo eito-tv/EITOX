@@ -50,12 +50,12 @@
         <Canvas Width="{Binding FrameWidth}" Height="272" ClipToBounds="True" Background="Transparent" MouseWheel="OnWheel">
             <Canvas x:Name="Board" Canvas.Left="8" Canvas.Top="8" Width="{Binding BoardWidth}" Height="256">
                 <Rectangle Width="{Binding BoardWidth}" Height="256" Fill="Black"/>
-                <Image Source="{Binding Picture}" Width="{Binding BoardWidth}" Height="256" Stretch="Fill" RenderOptions.BitmapScalingMode="HighQuality" AutomationProperties.Name="Tu imagen"/>
+                <Image Source="{Binding Picture}" Width="{Binding BoardWidth}" Height="256" Stretch="Fill" RenderOptions.BitmapScalingMode="HighQuality" AutomationProperties.Name="{inf:T 'Tu imagen'}"/>
                 <Rectangle Width="{Binding BoardWidth}" Height="256" Stroke="{DynamicResource Accent}" StrokeThickness="1.5" IsHitTestVisible="False"/>
                 <Line X1="{Binding GuideX}" X2="{Binding GuideX}" Y1="0" Y2="256" Style="{StaticResource SnapGuide}" Visibility="{Binding ShowGuideX, Converter={StaticResource BoolVis}}"/>
                 <Line Y1="{Binding GuideY}" Y2="{Binding GuideY}" X1="0" X2="{Binding BoardWidth}" Style="{StaticResource SnapGuide}" Visibility="{Binding ShowGuideY, Converter={StaticResource BoolVis}}"/>
                 <!-- Drag to move (hold Alt to move freely); a click chooses the layer under it. -->
-                <Thumb Width="{Binding BoardWidth}" Height="256" Cursor="SizeAll" DragStarted="OnMoveStarted" DragDelta="OnMoveDelta" DragCompleted="OnMoveCompleted" AutomationProperties.Name="Mover"
+                <Thumb Width="{Binding BoardWidth}" Height="256" Cursor="SizeAll" DragStarted="OnMoveStarted" DragDelta="OnMoveDelta" DragCompleted="OnMoveCompleted" AutomationProperties.Name="{inf:T 'Mover'}"
                        IsEnabled="{Binding HasLayers}" Visibility="{Binding CanEdit, Converter={StaticResource BoolVis}}">
                     <Thumb.Template>
                         <ControlTemplate TargetType="Thumb">

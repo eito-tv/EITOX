@@ -6,4 +6,9 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <!-- Spanish text → English text, for Lang. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Idioma\ingles.json" LogicalName="ingles.json" />
+  </ItemGroup>
+
 </Project>

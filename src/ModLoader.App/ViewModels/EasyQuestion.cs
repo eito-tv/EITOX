@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using ModLoader.Core;
 
 namespace ModLoader.App.ViewModels;
 
@@ -55,7 +56,7 @@ public sealed class EasyQuestion(string text, params EasyOption[] options) : Obs
     public Func<bool>? Applies { get; init; }
 
     public bool IsAsked => Applies?.Invoke() ?? true;
-    public string Own => Value is null || Options.Any(o => o.IsChosen) ? string.Empty : $"Ahora está a tu gusto: {Value()}.";
+    public string Own => Value is null || Options.Any(o => o.IsChosen) ? string.Empty : Lang.F($"Ahora está a tu gusto: {Value()}.");
 
     public void Refresh()
     {

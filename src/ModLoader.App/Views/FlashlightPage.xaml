@@ -55,7 +55,7 @@
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
-        <inf:SectionHeader Title="Linterna" Text="Pon tu imagen en la luz de tu linterna. Se ve al encenderla con la F." Light="{Binding Moving}" Margin="0,0,0,12">
+        <inf:SectionHeader Title="{inf:T 'Linterna'}" Text="{inf:T 'Pon tu imagen en la luz de tu linterna. Se ve al encenderla con la F.'}" Light="{Binding Moving}" Margin="0,0,0,12">
             <inf:SectionHeader.Style>
                 <Style TargetType="inf:SectionHeader" BasedOn="{StaticResource {x:Type inf:SectionHeader}}">
                     <Setter Property="Scene" Value="linterna-oscura"/>
@@ -84,13 +84,13 @@
                 <DockPanel>
                     <DockPanel DockPanel.Dock="Top" Margin="4,0,0,10">
                         <!-- The same as with the sprays: only the pictures of here. -->
-                        <ToggleButton DockPanel.Dock="Right" IsChecked="{Binding State.HideFlashlights}" Width="32" Height="32" Margin="4,0,0,0" AutomationProperties.Name="Tapar mis linternas en EITOX">
+                        <ToggleButton DockPanel.Dock="Right" IsChecked="{Binding State.HideFlashlights}" Width="32" Height="32" Margin="4,0,0,0" AutomationProperties.Name="{inf:T 'Tapar mis linternas en EITOX'}">
                             <ToggleButton.Style>
                                 <Style TargetType="ToggleButton" BasedOn="{StaticResource PlainToggle}">
-                                    <Setter Property="ToolTip" Value="Taparlas solo aquí, en EITOX. En el juego se siguen viendo"/>
+                                    <Setter Property="ToolTip" Value="{inf:T 'Taparlas solo aquí, en EITOX. En el juego se siguen viendo'}"/>
                                     <Style.Triggers>
                                         <Trigger Property="IsChecked" Value="True">
-                                            <Setter Property="ToolTip" Value="Volver a verlas en EITOX"/>
+                                            <Setter Property="ToolTip" Value="{inf:T 'Volver a verlas en EITOX'}"/>
                                         </Trigger>
                                     </Style.Triggers>
                                 </Style>
@@ -108,24 +108,24 @@
                                 </TextBlock.Style>
                             </TextBlock>
                         </ToggleButton>
-                        <inf:PixelSprite DockPanel.Dock="Right" Source="vida/casquillo" Playing="True" VerticalAlignment="Center" ToolTip="Mirando tus mods…"
+                        <inf:PixelSprite DockPanel.Dock="Right" Source="vida/casquillo" Playing="True" VerticalAlignment="Center" ToolTip="{inf:T 'Mirando tus mods…'}"
                                          Visibility="{Binding IsReading, Converter={StaticResource BoolVis}}"/>
-                        <TextBlock Text="Mis linternas" Style="{StaticResource Subtitle}" TextWrapping="NoWrap" VerticalAlignment="Center"/>
+                        <TextBlock Text="{inf:T 'Mis linternas'}" Style="{StaticResource Subtitle}" TextWrapping="NoWrap" VerticalAlignment="Center"/>
                     </DockPanel>
                     <Border DockPanel.Dock="Top" Style="{StaticResource Note}" Margin="0,0,4,10" Background="{StaticResource WarnSoft}" BorderBrush="{StaticResource Warn}" Visibility="{Binding State.HideFlashlights, Converter={StaticResource BoolVis}}">
                         <StackPanel>
-                            <TextBlock Text="Tapadas solo en EITOX" FontWeight="SemiBold" TextWrapping="Wrap"/>
-                            <TextBlock Text="En el juego tu linterna se sigue viendo igual. Para quitarla del juego, usa «La del juego»." TextWrapping="Wrap" FontSize="{StaticResource FsS}" Margin="0,3,0,0"/>
+                            <TextBlock Text="{inf:T 'Tapadas solo en EITOX'}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                            <TextBlock Text="{inf:T 'En el juego tu linterna se sigue viendo igual. Para quitarla del juego, usa «La del juego».'}" TextWrapping="Wrap" FontSize="{StaticResource FsS}" Margin="0,3,0,0"/>
                         </StackPanel>
                     </Border>
-                    <Button DockPanel.Dock="Bottom" Margin="0,10,0,0" Padding="14,10" HorizontalContentAlignment="Center" Command="{Binding NewCommand}" ToolTip="Empieza una desde cero">
+                    <Button DockPanel.Dock="Bottom" Margin="0,10,0,0" Padding="14,10" HorizontalContentAlignment="Center" Command="{Binding NewCommand}" ToolTip="{inf:T 'Empieza una desde cero'}">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="&#xE710;" Style="{StaticResource Icon}" Margin="0,0,10,0"/>
-                            <TextBlock Text="Nueva linterna"/>
+                            <TextBlock Text="{inf:T 'Nueva linterna'}"/>
                         </StackPanel>
                     </Button>
                     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
-                        <ItemsControl ItemsSource="{Binding Rows}" ItemTemplate="{StaticResource OwnRowTemplate}" Focusable="False" AutomationProperties.Name="Mis linternas"/>
+                        <ItemsControl ItemsSource="{Binding Rows}" ItemTemplate="{StaticResource OwnRowTemplate}" Focusable="False" AutomationProperties.Name="{inf:T 'Mis linternas'}"/>
                     </ScrollViewer>
                 </DockPanel>
             </Border>
@@ -135,16 +135,16 @@
                 <inf:WorkColumn MinWork="280" WorkShare="0.56">
                     <DockPanel Margin="0,0,0,10" MinHeight="36">
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Visibility="{Binding IsEditing, Converter={StaticResource BoolVis}}">
-                            <Button Command="{Binding Tools.UndoCommand}" Style="{StaticResource ToolButton}" Margin="8,0,6,0" ToolTip="Deshacer (Ctrl+Z)" AutomationProperties.Name="Deshacer">
+                            <Button Command="{Binding Tools.UndoCommand}" Style="{StaticResource ToolButton}" Margin="8,0,6,0" ToolTip="{inf:T 'Deshacer (Ctrl+Z)'}" AutomationProperties.Name="{inf:T 'Deshacer'}">
                                 <TextBlock Text="&#xE7A7;" Style="{StaticResource Icon}"/>
                             </Button>
-                            <Button Command="{Binding Tools.RedoCommand}" Style="{StaticResource ToolButton}" Margin="0" ToolTip="Rehacer (Ctrl+Y)" AutomationProperties.Name="Rehacer">
+                            <Button Command="{Binding Tools.RedoCommand}" Style="{StaticResource ToolButton}" Margin="0" ToolTip="{inf:T 'Rehacer (Ctrl+Y)'}" AutomationProperties.Name="{inf:T 'Rehacer'}">
                                 <TextBlock Text="&#xE7A6;" Style="{StaticResource Icon}"/>
                             </Button>
                         </StackPanel>
                         <Border DockPanel.Dock="Left" Style="{StaticResource Step}" Visibility="{Binding IsEditing, Converter={StaticResource BoolVis}}"><TextBlock Text="1" Style="{StaticResource StepNumber}"/></Border>
                         <Grid>
-                            <TextBlock Text="Acomoda tu imagen" Style="{StaticResource Subtitle}" VerticalAlignment="Center" Visibility="{Binding IsEditing, Converter={StaticResource BoolVis}}"/>
+                            <TextBlock Text="{inf:T 'Acomoda tu imagen'}" Style="{StaticResource Subtitle}" VerticalAlignment="Center" Visibility="{Binding IsEditing, Converter={StaticResource BoolVis}}"/>
                             <TextBlock Text="{Binding Locked.Name}" Style="{StaticResource Subtitle}" VerticalAlignment="Center" Visibility="{Binding IsLocked, Converter={StaticResource BoolVis}}"/>
                         </Grid>
                     </DockPanel>
@@ -159,14 +159,14 @@
                         <Border MaxWidth="400" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="18,14" Background="{StaticResource Scrim}" BorderBrush="{DynamicResource Border}" BorderThickness="2" inf:Pixel.Cut="2"
                                 Visibility="{Binding ShowStart, Converter={StaticResource BoolVis}}">
                             <StackPanel>
-                                <Button Style="{StaticResource Cta}" Command="{Binding Tools.PickImageCommand}" Padding="18,8" Margin="0" HorizontalContentAlignment="Center" AutomationProperties.Name="Poner mi imagen">
+                                <Button Style="{StaticResource Cta}" Command="{Binding Tools.PickImageCommand}" Padding="18,8" Margin="0" HorizontalContentAlignment="Center" AutomationProperties.Name="{inf:T 'Poner mi imagen'}">
                                     <StackPanel Orientation="Horizontal">
                                         <inf:PixelSprite Source="editor/imagen" Pixel="2" Margin="0,0,12,0"/>
-                                        <TextBlock Text="Poner mi imagen" FontSize="{StaticResource FsL}" VerticalAlignment="Center"/>
+                                        <TextBlock Text="{inf:T 'Poner mi imagen'}" FontSize="{StaticResource FsL}" VerticalAlignment="Center"/>
                                     </StackPanel>
                                 </Button>
-                                <TextBlock Text="También puedes arrastrarla aquí o pegarla con Ctrl+V." Style="{StaticResource Dim}" TextAlignment="Center" TextWrapping="Wrap" Margin="0,8,0,10"/>
-                                <TextBlock Text="O empieza con una de estas:" TextAlignment="Center" Margin="0,0,0,8"/>
+                                <TextBlock Text="{inf:T 'También puedes arrastrarla aquí o pegarla con Ctrl+V.'}" Style="{StaticResource Dim}" TextAlignment="Center" TextWrapping="Wrap" Margin="0,8,0,10"/>
+                                <TextBlock Text="{inf:T 'O empieza con una de estas:'}" TextAlignment="Center" Margin="0,0,0,8"/>
                                 <ItemsControl ItemsSource="{Binding Shapes}" ItemTemplate="{StaticResource ShapeButton}" HorizontalAlignment="Center" Focusable="False">
                                     <ItemsControl.ItemsPanel>
                                         <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
@@ -198,15 +198,15 @@
 
                                 <DockPanel Margin="0,6,0,8">
                                     <Border DockPanel.Dock="Left" Style="{StaticResource Step}"><TextBlock Text="2" Style="{StaticResource StepNumber}"/></Border>
-                                    <TextBlock Text="Dale tu toque" Style="{StaticResource Subtitle}" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{inf:T 'Dale tu toque'}" Style="{StaticResource Subtitle}" VerticalAlignment="Center"/>
                                 </DockPanel>
                                 <ItemsControl ItemsSource="{Binding Dials}" ItemTemplate="{StaticResource DialRow}" Focusable="False"/>
 
-                                <TextBlock Text="Aro" Style="{StaticResource AskLabel}"/>
+                                <TextBlock Text="{inf:T 'Aro'}" Style="{StaticResource AskLabel}"/>
                                 <ItemsControl ItemsSource="{Binding Rings}" Style="{StaticResource Choices}"/>
                                 <ContentControl Content="{Binding RingColor}" ContentTemplate="{StaticResource Palette}" Focusable="False" Visibility="{Binding HasRingColor, Converter={StaticResource BoolVis}}"/>
 
-                                <TextBlock Text="Luz de atrás" Style="{StaticResource AskLabel}"/>
+                                <TextBlock Text="{inf:T 'Luz de atrás'}" Style="{StaticResource AskLabel}"/>
                                 <ItemsControl ItemsSource="{Binding Lights}" Style="{StaticResource Choices}"/>
                                 <StackPanel Visibility="{Binding HasLight, Converter={StaticResource BoolVis}}">
                                     <ContentControl Content="{Binding LightLevel}" ContentTemplate="{StaticResource DialRow}" Focusable="False" Visibility="{Binding HasSmoothLight, Converter={StaticResource BoolVis}}"/>
@@ -226,48 +226,48 @@
                         <StackPanel Visibility="{Binding IsEditing, Converter={StaticResource BoolVis}}">
                             <DockPanel Margin="0,0,0,8">
                                 <Border DockPanel.Dock="Left" Style="{StaticResource Step}"><TextBlock Text="3" Style="{StaticResource StepNumber}"/></Border>
-                                <TextBlock Text="Guárdala y enciéndela en la partida con la F" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                                <TextBlock Text="{inf:T 'Guárdala y enciéndela en la partida con la F'}" TextWrapping="Wrap" VerticalAlignment="Center"/>
                             </DockPanel>
-                            <DockPanel Margin="0,0,0,10" ToolTip="Si lo dejas vacío, le ponemos uno">
-                                <TextBlock Text="Nombre" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                                <TextBox Text="{Binding DesignName, UpdateSourceTrigger=PropertyChanged}" MaxLength="40" AutomationProperties.Name="Nombre de la linterna"/>
+                            <DockPanel Margin="0,0,0,10" ToolTip="{inf:T 'Si lo dejas vacío, le ponemos uno'}">
+                                <TextBlock Text="{inf:T 'Nombre'}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                <TextBox Text="{Binding DesignName, UpdateSourceTrigger=PropertyChanged}" MaxLength="40" AutomationProperties.Name="{inf:T 'Nombre de la linterna'}"/>
                             </DockPanel>
-                            <Button Style="{StaticResource Cta}" Padding="16,12" Margin="0" HorizontalContentAlignment="Center" Command="{Binding SaveAndUseCommand}" ToolTip="La guarda y la pone en tu paquete de mods">
+                            <Button Style="{StaticResource Cta}" Padding="16,12" Margin="0" HorizontalContentAlignment="Center" Command="{Binding SaveAndUseCommand}" ToolTip="{inf:T 'La guarda y la pone en tu paquete de mods'}">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="&#xE73E;" Style="{StaticResource Icon}" Foreground="{StaticResource ActionText}" Margin="0,0,10,0"/>
-                                    <TextBlock Text="Guardar y usar" FontSize="{StaticResource FsL}"/>
+                                    <TextBlock Text="{inf:T 'Guardar y usar'}" FontSize="{StaticResource FsL}"/>
                                 </StackPanel>
                             </Button>
-                            <Button Padding="16,9" Margin="0,8,0,0" HorizontalContentAlignment="Center" Command="{Binding SaveCommand}" ToolTip="La guarda aquí, sin tocar el juego">
+                            <Button Padding="16,9" Margin="0,8,0,0" HorizontalContentAlignment="Center" Command="{Binding SaveCommand}" ToolTip="{inf:T 'La guarda aquí, sin tocar el juego'}">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="&#xE74E;" Style="{StaticResource Icon}" Margin="0,0,10,0"/>
-                                    <TextBlock Text="Solo guardar"/>
+                                    <TextBlock Text="{inf:T 'Solo guardar'}"/>
                                 </StackPanel>
                             </Button>
                         </StackPanel>
                         <StackPanel Visibility="{Binding IsLocked, Converter={StaticResource BoolVis}}">
-                            <Button Style="{StaticResource Primary}" Padding="16,12" Margin="0" HorizontalContentAlignment="Center" Command="{Binding UseLockedCommand}" ToolTip="La pone en tu paquete de mods">
+                            <Button Style="{StaticResource Primary}" Padding="16,12" Margin="0" HorizontalContentAlignment="Center" Command="{Binding UseLockedCommand}" ToolTip="{inf:T 'La pone en tu paquete de mods'}">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="&#xE73E;" Style="{StaticResource Icon}" Foreground="{StaticResource ActionText}" Margin="0,0,10,0"/>
-                                    <TextBlock Text="Usar esta" FontSize="{StaticResource FsL}"/>
+                                    <TextBlock Text="{inf:T 'Usar esta'}" FontSize="{StaticResource FsL}"/>
                                 </StackPanel>
                             </Button>
-                            <Button Padding="16,9" Margin="0,8,0,0" HorizontalContentAlignment="Center" Command="{Binding MakeMineCommand}" ToolTip="Abre una copia para cambiarle el brillo, el tamaño, el color…">
+                            <Button Padding="16,9" Margin="0,8,0,0" HorizontalContentAlignment="Center" Command="{Binding MakeMineCommand}" ToolTip="{inf:T 'Abre una copia para cambiarle el brillo, el tamaño, el color…'}">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="&#xE70F;" Style="{StaticResource Icon}" Margin="0,0,10,0"/>
-                                    <TextBlock Text="Hacer mi versión"/>
+                                    <TextBlock Text="{inf:T 'Hacer mi versión'}"/>
                                 </StackPanel>
                             </Button>
                         </StackPanel>
                     </Grid>
                     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
                         <StackPanel>
-                            <TextBlock Text="Así se verá" Style="{StaticResource Subtitle}" Margin="2,0,0,10"/>
+                            <TextBlock Text="{inf:T 'Así se verá'}" Style="{StaticResource Subtitle}" Margin="2,0,0,10"/>
                             <Border BorderBrush="{DynamicResource Accent}" BorderThickness="2">
                                 <Grid>
-                                    <Image Source="{Binding Wall}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" AutomationProperties.Name="Vista previa en la pared"/>
-                                    <ToggleButton IsChecked="{Binding IsComparing}" Style="{StaticResource Chip}" Visibility="{Binding CanCompare, Converter={StaticResource BoolVis}}" Margin="6" HorizontalAlignment="Right" VerticalAlignment="Bottom" ToolTip="Para comparar: enseña la original en la pared">
-                                        <TextBlock Text="Ver la del juego" FontSize="{StaticResource FsXs}"/>
+                                    <Image Source="{Binding Wall}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" AutomationProperties.Name="{inf:T 'Vista previa en la pared'}"/>
+                                    <ToggleButton IsChecked="{Binding IsComparing}" Style="{StaticResource Chip}" Visibility="{Binding CanCompare, Converter={StaticResource BoolVis}}" Margin="6" HorizontalAlignment="Right" VerticalAlignment="Bottom" ToolTip="{inf:T 'Para comparar: enseña la original en la pared'}">
+                                        <TextBlock Text="{inf:T 'Ver la del juego'}" FontSize="{StaticResource FsXs}"/>
                                     </ToggleButton>
                                 </Grid>
                             </Border>

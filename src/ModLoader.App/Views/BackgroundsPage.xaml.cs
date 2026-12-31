@@ -5,6 +5,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Threading;
 using ModLoader.App.ViewModels;
+using ModLoader.Core;
 
 namespace ModLoader.App.Views;
 
@@ -148,7 +149,7 @@ public partial class BackgroundsPage : UserControl
         Player.Play();
         _loop.Start();
         SeekToStart();
-        PlayText.Text = "Detener";
+        PlayText.Text = Lang.T("Detener");
         PlayGlyph.Text = "";
     }
 
@@ -174,7 +175,7 @@ public partial class BackgroundsPage : UserControl
         Player.Stop();
         Player.Source = null;
         Player.Visibility = Visibility.Collapsed;
-        PlayText.Text = "Reproducir el tramo";
+        PlayText.Text = Lang.T("Reproducir el tramo");
         PlayGlyph.Text = "";
     }
 

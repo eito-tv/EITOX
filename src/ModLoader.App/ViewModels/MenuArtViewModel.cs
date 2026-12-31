@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ModLoader.App.Infrastructure;
 using ModLoader.App.Infrastructure.Scenes;
+using ModLoader.Core;
 using ModLoader.Logging;
 using ModLoader.Services.Editing;
 using ModLoader.Services.MenuArt;
@@ -49,8 +50,8 @@ public sealed partial class MenuArtViewModel : ObservableObject
                 _editor?.SetColor(Backdrop!.Rgb);
             }
         });
-        _darken = new Dial("Oscurecer", 0, 100, " %", v => _editor?.SetDarken(v));
-        _blur = new Dial("Borroso", 0, 100, " %", v => _editor?.SetBlur(v));
+        _darken = new Dial(Lang.T("Oscurecer"), 0, 100, " %", v => _editor?.SetDarken(v));
+        _blur = new Dial(Lang.T("Borroso"), 0, 100, " %", v => _editor?.SetBlur(v));
         Reading = [_darken, _blur];
         State.PropertyChanged += (_, e) =>
         {
@@ -79,10 +80,10 @@ public sealed partial class MenuArtViewModel : ObservableObject
     private string? _note;
 
     public bool IsEditing => Job is not null;
-    public string EditTitle => Job?.Place.Name ?? string.Empty;
+    public string EditTitle => Lang.Show(Job?.Place.Name) ?? string.Empty;
     public string EditSize => Job is { Place: { } place } ? $"{place.Width} × {place.Height}" : string.Empty;
-    public string LeaveHint => "Al menú del juego";
-    public string UseHint => HasMenu ? "Cierra el juego antes de ponerlo. Puedes volver al original cuando quieras." : "Lo ves la próxima vez que abras el juego. Puedes volver al original cuando quieras.";
+    public string LeaveHint => Lang.T("Al menú del juego");
+    public string UseHint => HasMenu ? Lang.T("Cierra el juego antes de ponerlo. Puedes volver al original cuando quieras.") : Lang.T("Lo ves la próxima vez que abras el juego. Puedes volver al original cuando quieras.");
 
     /// <summary>It is a background: the menu goes over it and the logo in its corner.</summary>
     public bool HasMenu => Job is { Place.HasMenu: true };
@@ -197,7 +198,7 @@ public sealed partial class MenuArtViewModel : ObservableObject
                 Tools.Picture = canvas;
                 Tools.HasMark = mark is not null;
                 Soon = isEmpty ? job.Now : canvas;
-                Note = blurry ? $"Tu imagen es pequeña para este lugar: puede verse borrosa. Lo ideal es {EditSize}." : null;
+                Note = blurry ? Lang.F($"Tu imagen es pequeña para este lugar: puede verse borrosa. Lo ideal es {EditSize}.") : null;
             }
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or OutOfMemoryException)
@@ -221,7 +222,7 @@ public sealed partial class MenuArtViewModel : ObservableObject
     {
         if (_editor is { IsDirty: true } editor && !LayerPainter.IsEmpty(editor.State))
         {
-            switch (_host.Dialogs.Choose("No la has puesto en el juego", "¿Guardas lo que hiciste para seguir otro día?", "Guardar", "No guardar"))
+            switch (_host.Dialogs.Choose(Lang.T("No la has puesto en el juego"), Lang.T("¿Guardas lo que hiciste para seguir otro día?"), Lang.T("Guardar"), Lang.T("No guardar")))
             {
                 case null:
                     return Task.CompletedTask;
@@ -242,7 +243,7 @@ public sealed partial class MenuArtViewModel : ObservableObject
         if (await StoreAsync() is not null)
         {
             Close();
-            _host.Say(isBackground ? "✓ Guardado. Cuando quieras, pulsa «Poner en el juego»." : "✓ Guardada sin tocar el juego. La encuentras al volver a entrar aquí.");
+            _host.Say(isBackground ? Lang.T("✓ Guardado. Cuando quieras, pulsa «Poner en el juego».") : Lang.T("✓ Guardada sin tocar el juego. La encuentras al volver a entrar aquí."));
         }
     });
 
@@ -268,7 +269,7 @@ public sealed partial class MenuArtViewModel : ObservableObject
 
         if (LayerPainter.IsEmpty(editor.State))
         {
-            _host.Say("Primero pon una imagen o un texto.");
+            _host.Say(Lang.T("Primero pon una imagen o un texto."));
             return null;
         }
 

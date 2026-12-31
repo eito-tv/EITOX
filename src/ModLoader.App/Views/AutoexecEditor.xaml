@@ -22,13 +22,13 @@
                 <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
                     <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Top">
                         <Button Command="{Binding OpenFolderCommand}">
-                            <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE838;" Style="{StaticResource Icon}" Margin="0,0,8,0"/><TextBlock Text="Abrir su carpeta"/></StackPanel>
+                            <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE838;" Style="{StaticResource Icon}" Margin="0,0,8,0"/><TextBlock Text="{inf:T 'Abrir su carpeta'}"/></StackPanel>
                         </Button>
                         <Button Command="{Binding CopyCommand}">
-                            <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8C8;" Style="{StaticResource Icon}" Margin="0,0,8,0"/><TextBlock Text="Copiar"/></StackPanel>
+                            <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8C8;" Style="{StaticResource Icon}" Margin="0,0,8,0"/><TextBlock Text="{inf:T 'Copiar'}"/></StackPanel>
                         </Button>
-                        <Button Command="{Binding ImportCommand}" ToolTip="Pon el autoexec que te pasaron (.cfg). También puedes arrastrarlo hasta aquí.">
-                            <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8B5;" Style="{StaticResource Icon}" Margin="0,0,8,0"/><TextBlock Text="Usar otro archivo"/></StackPanel>
+                        <Button Command="{Binding ImportCommand}" ToolTip="{inf:T 'Pon el autoexec que te pasaron (.cfg). También puedes arrastrarlo hasta aquí.'}">
+                            <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8B5;" Style="{StaticResource Icon}" Margin="0,0,8,0"/><TextBlock Text="{inf:T 'Usar otro archivo'}"/></StackPanel>
                         </Button>
                         <ToggleButton x:Name="Back" IsChecked="{Binding CopiesOpen}">
                             <ToggleButton.Style>
@@ -43,21 +43,21 @@
                                     </Style.Triggers>
                                 </Style>
                             </ToggleButton.Style>
-                            <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE81C;" Style="{StaticResource Icon}" Margin="0,0,8,0"/><TextBlock Text="Copias"/></StackPanel>
+                            <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE81C;" Style="{StaticResource Icon}" Margin="0,0,8,0"/><TextBlock Text="{inf:T 'Copias'}"/></StackPanel>
                         </ToggleButton>
                         <Button Style="{StaticResource DangerButton}" Command="{Binding DeleteCommand}" Margin="0">
-                            <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE74D;" Style="{StaticResource Icon}" Margin="0,0,8,0"/><TextBlock Text="Borrar"/></StackPanel>
+                            <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE74D;" Style="{StaticResource Icon}" Margin="0,0,8,0"/><TextBlock Text="{inf:T 'Borrar'}"/></StackPanel>
                         </Button>
                         <Popup x:Name="CopiesList" IsOpen="{Binding CopiesOpen, Mode=TwoWay}" PlacementTarget="{Binding ElementName=Back}" Placement="Bottom" VerticalOffset="4" StaysOpen="False" AllowsTransparency="True">
                             <Border Background="{DynamicResource Surface3}" BorderBrush="{DynamicResource ControlBorder}" BorderThickness="2" inf:Pixel.Cut="2" Padding="10" Width="400">
                                 <StackPanel>
-                                    <TextBlock Text="Volver a como estaba" FontSize="{StaticResource FsM}" FontWeight="SemiBold" Margin="4,0,0,6"/>
-                                    <TextBlock Text="Aún no hay copias. Se hace una antes de cada cambio." Style="{StaticResource Dim}" Margin="4,0,0,4"
+                                    <TextBlock Text="{inf:T 'Volver a como estaba'}" FontSize="{StaticResource FsM}" FontWeight="SemiBold" Margin="4,0,0,6"/>
+                                    <TextBlock Text="{inf:T 'Aún no hay copias. Se hace una antes de cada cambio.'}" Style="{StaticResource Dim}" Margin="4,0,0,4"
                                                Visibility="{Binding Copies.Count, Converter={StaticResource Vis}, ConverterParameter=invert}"/>
                                     <Button Command="{Binding RestoreManagedCommand}" HorizontalContentAlignment="Left" Margin="0,0,0,8" Visibility="{Binding CanRestoreManaged, Converter={StaticResource BoolVis}}">
                                         <StackPanel>
-                                            <TextBlock Text="Como lo dejó EITOX" FontWeight="SemiBold"/>
-                                            <TextBlock Text="Quita lo que cambiaste a mano." FontSize="{StaticResource FsXs}" Foreground="{StaticResource TextDim}"/>
+                                            <TextBlock Text="{inf:T 'Como lo dejó EITOX'}" FontWeight="SemiBold"/>
+                                            <TextBlock Text="{inf:T 'Quita lo que cambiaste a mano.'}" FontSize="{StaticResource FsXs}" Foreground="{StaticResource TextDim}"/>
                                         </StackPanel>
                                     </Button>
                                     <ScrollViewer MaxHeight="300" VerticalScrollBarVisibility="Auto" Focusable="False">
@@ -80,20 +80,20 @@
                         </Popup>
                     </WrapPanel>
                     <StackPanel Margin="2,0,16,0">
-                        <TextBlock Text="autoexec.cfg" FontSize="{StaticResource FsL}" FontWeight="SemiBold"/>
+                        <TextBlock Text="{inf:T 'autoexec.cfg'}" FontSize="{StaticResource FsL}" FontWeight="SemiBold"/>
                         <TextBlock Text="{Binding Path}" Style="{StaticResource Dim}" FontSize="{StaticResource FsXs}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip="{Binding Path}"/>
                     </StackPanel>
                 </DockPanel>
 
                 <Border DockPanel.Dock="Top" Style="{StaticResource Note}" Margin="0,0,0,10" Visibility="{Binding ChangedOutside, Converter={StaticResource BoolVis}}">
-                    <TextBlock Text="Alguien cambió este archivo fuera de EITOX. Ya ves la última versión, y lo que escribieron no se toca." TextWrapping="Wrap"/>
+                    <TextBlock Text="{inf:T 'Alguien cambió este archivo fuera de EITOX. Ya ves la última versión, y lo que escribieron no se toca.'}" TextWrapping="Wrap"/>
                 </Border>
 
                 <!-- What the line does, for those who are learning -->
                 <Border DockPanel.Dock="Bottom" Style="{StaticResource Note}" Margin="0,10,0,0" MinHeight="58">
                     <StackPanel VerticalAlignment="Center">
                         <TextBlock Text="{Binding LineHelp}" TextWrapping="Wrap" Visibility="{Binding LineHelp, Converter={StaticResource Vis}}"/>
-                        <TextBlock Text="Toca una línea y aquí te decimos qué hace." Visibility="{Binding LineHelp, Converter={StaticResource Vis}, ConverterParameter=invert}"/>
+                        <TextBlock Text="{inf:T 'Toca una línea y aquí te decimos qué hace.'}" Visibility="{Binding LineHelp, Converter={StaticResource Vis}, ConverterParameter=invert}"/>
                         <TextBlock Margin="0,3,0,0" Style="{StaticResource Dim}" FontSize="{StaticResource FsXs}"><Run Text="{Binding Summary, Mode=OneWay}"/> <Run Text="{Binding Unknown, Mode=OneWay}" Foreground="{StaticResource Warn}"/></TextBlock>
                     </StackPanel>
                 </Border>
@@ -113,26 +113,26 @@
                         <TextBlock Text="{Binding ImportSummary}" Style="{StaticResource Dim}" Margin="0,4,0,0"/>
                     </StackPanel>
                     <WrapPanel DockPanel.Dock="Bottom" HorizontalAlignment="Right" Margin="0,14,0,0">
-                        <Button Command="{Binding CancelImportCommand}" Content="Cancelar"/>
-                        <Button Command="{Binding ImportReplaceCommand}" Content="Cambiar todo lo mío" ToolTip="Tu autoexec pasa a ser este archivo. Antes se guarda una copia."/>
-                        <Button Style="{StaticResource Primary}" Command="{Binding ImportMergeCommand}" Content="Añadir a lo mío" Margin="0"/>
+                        <Button Command="{Binding CancelImportCommand}" Content="{inf:T 'Cancelar'}"/>
+                        <Button Command="{Binding ImportReplaceCommand}" Content="{inf:T 'Cambiar todo lo mío'}" ToolTip="{inf:T 'Tu autoexec pasa a ser este archivo. Antes se guarda una copia.'}"/>
+                        <Button Style="{StaticResource Primary}" Command="{Binding ImportMergeCommand}" Content="{inf:T 'Añadir a lo mío'}" Margin="0"/>
                     </WrapPanel>
                     <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
                         <StackPanel>
-                            <TextBlock Text="Lo que trae" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                            <TextBlock Text="{inf:T 'Lo que trae'}" FontWeight="SemiBold" Margin="0,0,0,4"/>
                             <ItemsControl ItemsSource="{Binding ImportRecognized}" ItemTemplate="{StaticResource PlainLine}" Focusable="False"/>
-                            <TextBlock Text="Nada que EITOX conozca." Style="{StaticResource Dim}" Visibility="{Binding ImportRecognized.Count, Converter={StaticResource Vis}, ConverterParameter=invert}"/>
+                            <TextBlock Text="{inf:T 'Nada que EITOX conozca.'}" Style="{StaticResource Dim}" Visibility="{Binding ImportRecognized.Count, Converter={StaticResource Vis}, ConverterParameter=invert}"/>
 
                             <StackPanel Margin="0,14,0,0" Visibility="{Binding ImportConflicts.Count, Converter={StaticResource Vis}}">
-                                <TextBlock Text="Cambiaría esto tuyo" FontWeight="SemiBold" Foreground="{StaticResource Warn}" Margin="0,0,0,4"/>
+                                <TextBlock Text="{inf:T 'Cambiaría esto tuyo'}" FontWeight="SemiBold" Foreground="{StaticResource Warn}" Margin="0,0,0,4"/>
                                 <ItemsControl ItemsSource="{Binding ImportConflicts}" ItemTemplate="{StaticResource PlainLine}" Focusable="False"/>
                             </StackPanel>
                             <StackPanel Margin="0,14,0,0" Visibility="{Binding ImportForeign.Count, Converter={StaticResource Vis}}">
-                                <TextBlock Text="Otros comandos, se añaden tal cual" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                                <TextBlock Text="{inf:T 'Otros comandos, se añaden tal cual'}" FontWeight="SemiBold" Margin="0,0,0,4"/>
                                 <ItemsControl ItemsSource="{Binding ImportForeign}" ItemTemplate="{StaticResource CommandLine}" Focusable="False"/>
                             </StackPanel>
                             <StackPanel Margin="0,14,0,0" Visibility="{Binding ImportNotInGame.Count, Converter={StaticResource Vis}}">
-                                <TextBlock Text="El juego no entiende estos" FontWeight="SemiBold" Foreground="{StaticResource Warn}" Margin="0,0,0,4"/>
+                                <TextBlock Text="{inf:T 'El juego no entiende estos'}" FontWeight="SemiBold" Foreground="{StaticResource Warn}" Margin="0,0,0,4"/>
                                 <ItemsControl ItemsSource="{Binding ImportNotInGame}" ItemTemplate="{StaticResource CommandLine}" Focusable="False"/>
                             </StackPanel>
                         </StackPanel>

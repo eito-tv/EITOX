@@ -17,7 +17,7 @@ namespace ModLoader.App.ViewModels;
 /// <summary>«Menú del juego» › Al abrir (<see cref="OpeningService"/>), Música and Sonidos (<see cref="MenuLookService"/>), and the game's own pictures for every section.</summary>
 public sealed partial class BackgroundsViewModel
 {
-    private static readonly string AudioFilter = "Canciones, sonidos y videos|" + string.Join(';', SoundFile.Extensions.Select(e => "*" + e));
+    private static readonly string AudioFilter = Lang.T("Canciones, sonidos y videos|") + string.Join(';', SoundFile.Extensions.Select(e => "*" + e));
 
     private Listening? _listening;
 
@@ -166,7 +166,7 @@ public sealed partial class BackgroundsViewModel
             }
         });
         await LoadLookAsync();
-        Status = $"✓ «{part.Name}» cambiado. Abre Left 4 Dead 2 para comprobarlo.";
+        Status = Lang.F($"✓ «{part.Name}» cambiado. Abre Left 4 Dead 2 para comprobarlo.");
     });
 
     /// <summary>The picture of when the game opens goes into the package.</summary>
@@ -176,22 +176,22 @@ public sealed partial class BackgroundsViewModel
         var service = Context.RequireGame().Opening;
         // Making the package again leaves out the mods of it that are no longer here: that is said before.
         var leaving = await Task.Run(() => service.Plan(State.Mods, null).Leaving);
-        if (leaving > 0 && !Dialogs.Confirm("Tu paquete ha cambiado", OwnPartPage.LeavingText(leaving), confirmText: "Continuar"))
+        if (leaving > 0 && !Dialogs.Confirm(Lang.T("Tu paquete ha cambiado"), OwnPartPage.LeavingText(leaving), confirmText: Lang.T("Continuar")))
         {
-            Status = "Cancelado: no se ha cambiado nada.";
+            Status = Lang.T("Cancelado: no se ha cambiado nada.");
             return;
         }
 
-        var progress = MountProgressTo("Poniendo tu imagen");
+        var progress = MountProgressTo(Lang.T("Poniendo tu imagen"));
         var result = picture is null ? await service.UseGameAsync(progress)
-            : await Task.Run(() => service.UseAsync(picture, "Mi imagen al abrir", PictureFiles.ToPng(ImageOps.Fit(picture, 320, 180, FitMode.Cover)), progress));
+            : await Task.Run(() => service.UseAsync(picture, Lang.T("Mi imagen al abrir"), PictureFiles.ToPng(ImageOps.Fit(picture, 320, 180, FitMode.Cover)), progress));
         Progress = null;
         await State.ReloadLibraryAsync();
         await ShowOpeningAsync(State.Mods);
         _isPut = true;
-        Status = picture is null ? "✓ Al abrir sale otra vez la imagen del juego."
-            : result.CreatedPackage ? "✓ Imagen puesta. Creamos tu paquete con ella: el juego solo la lee de ahí."
-            : "✓ Imagen puesta. Sale al abrir Left 4 Dead 2.";
+        Status = picture is null ? Lang.T("✓ Al abrir sale otra vez la imagen del juego.")
+            : result.CreatedPackage ? Lang.T("✓ Imagen puesta. Creamos tu paquete con ella: el juego solo la lee de ahí.")
+            : Lang.T("✓ Imagen puesta. Sale al abrir Left 4 Dead 2.");
     });
 
     [RelayCommand]
@@ -201,7 +201,7 @@ public sealed partial class BackgroundsViewModel
         _listening?.Stop();
         await Task.Run(() => service.Revert(part.Part));
         await LoadLookAsync();
-        Status = $"✓ «{part.Name}» vuelve a ser como lo trae el juego.";
+        Status = Lang.F($"✓ «{part.Name}» vuelve a ser como lo trae el juego.");
     });
 
     /// <summary>Switches off, not deletes, the loose mods that change the same thing.</summary>
@@ -210,14 +210,14 @@ public sealed partial class BackgroundsViewModel
     {
         var engine = Context.RequireGame().Engine;
         IReadOnlyList<ModRecord> rivals = part.Rivals;
-        if (!Dialogs.Confirm("Apagar el mod", $"«{rivals[0].DisplayTitle}»{(rivals.Count > 1 ? $" y {rivals.Count - 1} más dejan" : " deja")} de funcionar por completo, no solo en el menú. Puedes volver a ponerlo en «Mods».", confirmText: "Apagar"))
+        if (!Dialogs.Confirm(Lang.T("Apagar el mod"), Lang.F($"«{rivals[0].DisplayTitle}»{(rivals.Count > 1 ? Lang.F($" y {rivals.Count - 1} más dejan") : Lang.T(" deja"))} de funcionar por completo, no solo en el menú. Puedes volver a ponerlo en «Mods»."), confirmText: Lang.T("Apagar")))
         {
             return;
         }
 
         await Task.Run(() => engine.SetEnabled(rivals, enabled: false));
         await State.ReloadLibraryAsync();
-        Status = "✓ Listo: ahora manda lo tuyo.";
+        Status = Lang.T("✓ Listo: ahora manda lo tuyo.");
     });
 
     /// <summary>The player's sound ends up as loud as the one it replaces.</summary>

@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Interop;
 using ModLoader.App.ViewModels;
 using ModLoader.App.Views;
+using ModLoader.Core;
 using ModLoader.Logging;
 using ModLoader.Services;
 
@@ -22,7 +23,7 @@ public static class UpdateOffer
         var log = state.Context.Log;
         try
         {
-            using var updater = new AppUpdater(AppUpdater.FeedUrl, AppUpdater.PublicKey, AppEdition.Version, state.Context.Paths, log);
+            using var updater = new AppUpdater(AppUpdater.FeedUrl, AppUpdater.PublicKey, AppEdition.Version, state.Context.Settings.Language, state.Context.Paths, log);
             // Not in the middle of something the player started meanwhile: it is asked again the next time EITOX opens.
             if (await updater.CheckAsync() is not { } version || !state.IsIdle || ComponentDispatcher.IsThreadModal)
             {
@@ -30,9 +31,9 @@ public static class UpdateOffer
             }
 
             DialogChoice choice;
-            while ((choice = EitoxDialog.Show(owner, DialogKind.Info, "Hay una versión nueva de EITOX",
-                $"Tienes la {AppEdition.Version}. Ya está la {version}.\n\nEITOX se cierra, se actualiza y se vuelve a abrir. Tus mods y ajustes se quedan como están.",
-                "Actualizar ahora", "Ver novedades", "Más tarde")) == DialogChoice.Secondary)
+            while ((choice = EitoxDialog.Show(owner, DialogKind.Info, Lang.T("Hay una versión nueva de EITOX"),
+                Lang.F($"Tienes la {AppEdition.Version}. Ya está la {version}.\n\nEITOX se cierra, se actualiza y se vuelve a abrir. Tus mods y ajustes se quedan como están."),
+                Lang.T("Actualizar ahora"), Lang.T("Ver novedades"), Lang.T("Más tarde"))) == DialogChoice.Secondary)
             {
                 Branding.Open(AppUpdater.NewsUrl);
             }
@@ -46,14 +47,14 @@ public static class UpdateOffer
         {
             // Whatever goes wrong, the version there is keeps working.
             log.Error("actualizar", ex.Message, ex);
-            state.Dialogs.ShowError("No se pudo actualizar", $"{ex.Message}\n\nSigues con la {AppEdition.Version}. La próxima vez que abras EITOX lo intentamos otra vez.");
+            state.Dialogs.ShowError(Lang.T("No se pudo actualizar"), Lang.F($"{Lang.Show(ex.Message)}\n\nSigues con la {AppEdition.Version}. La próxima vez que abras EITOX lo intentamos otra vez."));
         }
     }
 
     /// <summary>The download with its progress over the window, so nothing else starts meanwhile; null when cancelled.</summary>
     private static async Task<string?> DownloadAsync(Window owner, AppUpdater updater, string version)
     {
-        var dialog = new EitoxDialog(DialogKind.Info, $"Descargando EITOX {version}", "Empezando…", "Cancelar", cancel: null) { Owner = owner };
+        var dialog = new EitoxDialog(DialogKind.Info, Lang.F($"Descargando EITOX {version}"), Lang.T("Empezando…"), Lang.T("Cancelar"), cancel: null) { Owner = owner };
         using var cancel = new CancellationTokenSource();
         var download = updater.DownloadAsync(new Progress<double>(p => dialog.Body.Text = $"{p:P0}"), cancel.Token);
         _ = download.ContinueWith(_ => dialog.Close(), CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.FromCurrentSynchronizationContext());

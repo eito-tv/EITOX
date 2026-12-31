@@ -2,6 +2,7 @@ using System.Windows.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using ModLoader.App.Infrastructure;
 using ModLoader.Backgrounds;
+using ModLoader.Core;
 using ModLoader.Sprays;
 
 namespace ModLoader.App.ViewModels;
@@ -11,7 +12,7 @@ public sealed partial class MenuIconItemViewModel(MenuIconState state) : Observa
 {
     public MenuIcon Icon { get; } = state.Icon;
 
-    public string Name => Icon.Name;
+    public string Name => Lang.T(Icon.Name);
 
     public BitmapSource? Original { get; } = state.Original is { } o ? Freeze(WicImageLoader.ToBitmap(o)) : null;
 
@@ -20,7 +21,7 @@ public sealed partial class MenuIconItemViewModel(MenuIconState state) : Observa
 
     public bool HasOriginal => Original is not null;
 
-    public string StateText => HasReplacement ? "Tuyo" : HasOriginal ? "Original" : "No está en esta versión del juego";
+    public string StateText => HasReplacement ? Lang.T("Tuyo") : HasOriginal ? Lang.T("Original") : Lang.T("No está en esta versión del juego");
 
     /// <summary>The one the menu shows.</summary>
     public BitmapSource? Shown => Replacement ?? Original;

@@ -27,16 +27,16 @@
         <Border Grid.Column="2" Style="{StaticResource PanelCard}" Padding="14,22,14,14">
             <DockPanel>
                 <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
-                    <Button Style="{StaticResource Cta}" Padding="16,12" Margin="0" HorizontalContentAlignment="Center" Command="{Binding UseCommand}" ToolTip="La guarda y la pone en el juego" AutomationProperties.Name="Poner en el juego">
+                    <Button Style="{StaticResource Cta}" Padding="16,12" Margin="0" HorizontalContentAlignment="Center" Command="{Binding UseCommand}" ToolTip="{inf:T 'La guarda y la pone en el juego'}" AutomationProperties.Name="{inf:T 'Poner en el juego'}">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="&#xE73E;" Style="{StaticResource Icon}" Foreground="{StaticResource ActionText}" Margin="0,0,10,0"/>
-                            <TextBlock Text="Poner en el juego" FontSize="{StaticResource FsL}"/>
+                            <TextBlock Text="{inf:T 'Poner en el juego'}" FontSize="{StaticResource FsL}"/>
                         </StackPanel>
                     </Button>
-                    <Button Padding="16,9" Margin="0,8,0,0" HorizontalContentAlignment="Center" Command="{Binding KeepCommand}" ToolTip="La guarda aquí, sin tocar el juego" AutomationProperties.Name="Solo guardar">
+                    <Button Padding="16,9" Margin="0,8,0,0" HorizontalContentAlignment="Center" Command="{Binding KeepCommand}" ToolTip="{inf:T 'La guarda aquí, sin tocar el juego'}" AutomationProperties.Name="{inf:T 'Solo guardar'}">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="&#xE74E;" Style="{StaticResource Icon}" Margin="0,0,10,0"/>
-                            <TextBlock Text="Solo guardar"/>
+                            <TextBlock Text="{inf:T 'Solo guardar'}"/>
                         </StackPanel>
                     </Button>
                     <TextBlock Text="{Binding UseHint}" Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="2,8,0,0"/>
@@ -45,18 +45,18 @@
                     <StackPanel>
                         <!-- The game stretches its square pictures to the shape of the place: here too. -->
                         <StackPanel Margin="0,0,0,14" Visibility="{Binding Job.Now, Converter={StaticResource Vis}}">
-                            <TextBlock Text="Ahora" Style="{StaticResource Subtitle}" Margin="2,0,0,6"/>
+                            <TextBlock Text="{inf:T 'Ahora'}" Style="{StaticResource Subtitle}" Margin="2,0,0,6"/>
                             <Border BorderBrush="{DynamicResource Border}" BorderThickness="2" Background="{StaticResource Bg}" HorizontalAlignment="Center">
                                 <Viewbox MaxHeight="180">
-                                    <Image Source="{Binding Job.Now}" Width="{Binding Job.Place.Width}" Height="{Binding Job.Place.Height}" Stretch="Fill" RenderOptions.BitmapScalingMode="HighQuality" AutomationProperties.Name="Cómo se ve ahora en el juego"/>
+                                    <Image Source="{Binding Job.Now}" Width="{Binding Job.Place.Width}" Height="{Binding Job.Place.Height}" Stretch="Fill" RenderOptions.BitmapScalingMode="HighQuality" AutomationProperties.Name="{inf:T 'Cómo se ve ahora en el juego'}"/>
                                 </Viewbox>
                             </Border>
                         </StackPanel>
-                        <TextBlock Text="Así quedará" Style="{StaticResource Subtitle}" Margin="2,0,0,6"/>
+                        <TextBlock Text="{inf:T 'Así quedará'}" Style="{StaticResource Subtitle}" Margin="2,0,0,6"/>
                         <Border BorderBrush="{DynamicResource Accent}" BorderThickness="2" Background="{StaticResource Bg}" HorizontalAlignment="Center">
                             <Grid>
                                 <Viewbox MaxHeight="220">
-                                    <Image Source="{Binding Soon}" Width="{Binding Job.Place.Width}" Height="{Binding Job.Place.Height}" Stretch="Fill" RenderOptions.BitmapScalingMode="HighQuality" AutomationProperties.Name="Cómo quedará en el juego"/>
+                                    <Image Source="{Binding Soon}" Width="{Binding Job.Place.Width}" Height="{Binding Job.Place.Height}" Stretch="Fill" RenderOptions.BitmapScalingMode="HighQuality" AutomationProperties.Name="{inf:T 'Cómo quedará en el juego'}"/>
                                 </Viewbox>
                                 <Viewbox Stretch="Fill" IsHitTestVisible="False" Visibility="{Binding HasMenu, Converter={StaticResource BoolVis}}">
                                     <views:MenuOutline Width="768" Height="435"/>
@@ -67,7 +67,7 @@
                             <TextBlock Text="{Binding Note}" TextWrapping="Wrap" FontSize="{StaticResource FsS}"/>
                         </Border>
                         <StackPanel Margin="0,12,0,0" Visibility="{Binding HasMenu, Converter={StaticResource BoolVis}}">
-                            <TextBlock Text="Para que se lea el menú" Style="{StaticResource Subtitle}" Margin="2,0,0,4"/>
+                            <TextBlock Text="{inf:T 'Para que se lea el menú'}" Style="{StaticResource Subtitle}" Margin="2,0,0,4"/>
                             <ItemsControl ItemsSource="{Binding Reading}" ItemTemplate="{StaticResource DialRow}" Focusable="False"/>
                         </StackPanel>
                         <views:LayerList Margin="0,12,0,0" DataContext="{Binding Tools}"/>

@@ -48,9 +48,9 @@ public sealed partial class SteamCard(SteamArtKind kind, string name, string siz
 
     public bool CanGoBack => IsChanged || Piece is { HasPrevious: true };
 
-    public string BackText => !IsChanged && Piece is { HasPrevious: true } ? "La de antes" : "Original";
+    public string BackText => !IsChanged && Piece is { HasPrevious: true } ? Lang.T("La de antes") : Lang.T("Original");
 
-    public string BackHint => !IsChanged && Piece is { HasPrevious: true } ? "Pone otra vez la que tenías en Steam" : "Vuelve a la que trae Steam";
+    public string BackHint => !IsChanged && Piece is { HasPrevious: true } ? Lang.T("Pone otra vez la que tenías en Steam") : Lang.T("Vuelve a la que trae Steam");
 }
 
 /// <summary>
@@ -89,18 +89,18 @@ public sealed partial class SteamLookViewModel : PageViewModel
         };
     }
 
-    public override string Title => "Tu L4D2 en Steam";
-    public override string NavTitle => "L4D2 en Steam";
+    public override string Title => Lang.T("Tu L4D2 en Steam");
+    public override string NavTitle => Lang.T("L4D2 en Steam");
     public override string Glyph => "\uE7F4";
     public override SectionLook Look => SectionLooks.Steam;
     public override string Sprite => "menu/steam";
 
     public IReadOnlyList<SteamCard> Cards { get; } =
     [
-        new(SteamArtKind.Cover, "Portada", "600 × 900", "La que ves en tu biblioteca."),
-        new(SteamArtKind.Hero, "Fondo", "3840 × 1240", "Lo grande de arriba en la página del juego."),
-        new(SteamArtKind.Logo, "Logo", "1280 × 720, sin fondo", "El título que va encima del fondo."),
-        new(SteamArtKind.Wide, "Portada amplia", "920 × 430", "Sale en «Jugados recientemente»."),
+        new(SteamArtKind.Cover, Lang.T("Portada"), "600 × 900", Lang.T("La que ves en tu biblioteca.")),
+        new(SteamArtKind.Hero, Lang.T("Fondo"), "3840 × 1240", Lang.T("Lo grande de arriba en la página del juego.")),
+        new(SteamArtKind.Logo, "Logo", Lang.T("1280 × 720, sin fondo"), Lang.T("El título que va encima del fondo.")),
+        new(SteamArtKind.Wide, Lang.T("Portada amplia"), "920 × 430", Lang.T("Sale en «Jugados recientemente».")),
     ];
 
     // ---------- What Steam has ----------
@@ -142,7 +142,7 @@ public sealed partial class SteamLookViewModel : PageViewModel
 
             Now = pictures;
             IsFound = look is not null;
-            AccountText = look?.Account.Name is { Length: > 0 } name ? $"Cambias el Steam de «{name}». Solo lo ves tú, y al juego no se le toca nada." : "Solo lo ves tú, y al juego no se le toca nada.";
+            AccountText = look?.Account.Name is { Length: > 0 } name ? Lang.F($"Cambias el Steam de «{name}». Solo lo ves tú, y al juego no se le toca nada.") : Lang.T("Solo lo ves tú, y al juego no se le toca nada.");
             await LookAtSteamAsync();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ModLoaderException)
@@ -193,7 +193,7 @@ public sealed partial class SteamLookViewModel : PageViewModel
 
     public bool CanRestart => !State.GameRunning;
 
-    public string RestartText => CanRestart ? "Steam se cierra y se vuelve a abrir solo. Si estás bajando algo, sigue después." : "Cierra primero Left 4 Dead 2.";
+    public string RestartText => CanRestart ? Lang.T("Steam se cierra y se vuelve a abrir solo. Si estás bajando algo, sigue después.") : Lang.T("Cierra primero Left 4 Dead 2.");
 
     private async Task LookAtSteamAsync()
     {
@@ -207,7 +207,7 @@ public sealed partial class SteamLookViewModel : PageViewModel
     {
         _isLater = true;
         NeedsRestart = false;
-        Status = "Tus cambios se verán la próxima vez que abras Steam.";
+        Status = Lang.T("Tus cambios se verán la próxima vez que abras Steam.");
     }
 
     [RelayCommand]
@@ -215,7 +215,7 @@ public sealed partial class SteamLookViewModel : PageViewModel
     {
         if (State.GameRunning)
         {
-            Status = "Cierra Left 4 Dead 2 antes de reiniciar Steam.";
+            Status = Lang.T("Cierra Left 4 Dead 2 antes de reiniciar Steam.");
             return;
         }
 
@@ -223,7 +223,7 @@ public sealed partial class SteamLookViewModel : PageViewModel
         Context.Settings.SteamArtChanged = null;
         State.SaveSettings();
         NeedsRestart = false;
-        Status = "✓ Steam se está abriendo con tus cambios.";
+        Status = Lang.T("✓ Steam se está abriendo con tus cambios.");
     });
 
     private void Remember()
@@ -234,7 +234,7 @@ public sealed partial class SteamLookViewModel : PageViewModel
     }
 
     /// <summary>What happens next, for the message of a change.</summary>
-    private string Next() => NeedsRestart ? "Reinicia Steam para verlo." : "Lo verás cuando abras Steam.";
+    private string Next() => NeedsRestart ? Lang.T("Reinicia Steam para verlo.") : Lang.T("Lo verás cuando abras Steam.");
 
     // ---------- Going back ----------
 
@@ -244,7 +244,7 @@ public sealed partial class SteamLookViewModel : PageViewModel
         var previous = piece is { Owner: SteamArtOwner.Game, HasPrevious: true };
         if (piece is { Owner: SteamArtOwner.Mine, HasPrevious: true })
         {
-            switch (Dialogs.Choose(card.Name, "Antes de usar EITOX ya habías puesto una imagen en Steam. ¿A cuál quieres volver?", "La que tenía", "La original"))
+            switch (Dialogs.Choose(card.Name, Lang.T("Antes de usar EITOX ya habías puesto una imagen en Steam. ¿A cuál quieres volver?"), Lang.T("La que tenía"), Lang.T("La original")))
             {
                 case null:
                     return;
@@ -267,7 +267,7 @@ public sealed partial class SteamLookViewModel : PageViewModel
         });
         Remember();
         await RefreshAsync();
-        Status = $"✓ {card.Name}: tienes otra vez la imagen {(previous ? "que habías puesto" : "original")}. {Next()}";
+        Status = Lang.F($"✓ {card.Name}: tienes otra vez la imagen {(previous ? Lang.T("que habías puesto") : Lang.T("original"))}. {Next()}");
     });
 
     // ---------- The editor ----------
@@ -293,7 +293,7 @@ public sealed partial class SteamLookViewModel : PageViewModel
     public bool HasBackdrop => IsEditing && !IsLogo;
     public string EditTitle => Editing?.Name ?? string.Empty;
     public string EditSize => Editing?.Size ?? string.Empty;
-    public string LeaveHint => "A las cuatro imágenes";
+    public string LeaveHint => Lang.T("A las cuatro imágenes");
 
     /// <summary>Behind the picture, where it does not reach.</summary>
     public ColorChoice Backdrop { get; }
@@ -337,7 +337,7 @@ public sealed partial class SteamLookViewModel : PageViewModel
         Note = null;
         Soon = Now;
         Editing = card;
-        Tools = new LayerTools(editor, new LayerHost(Context, Dialogs, "steam", "Aquí no se mueve: usamos un cuadro de tu animación.", () => true, RunAsync, text => Status = text, d => IsDownloadingModel = d))
+        Tools = new LayerTools(editor, new LayerHost(Context, Dialogs, "steam", Lang.T("Aquí no se mueve: usamos un cuadro de tu animación."), () => true, RunAsync, text => Status = text, d => IsDownloadingModel = d))
         {
             MostSide = card.Kind is SteamArtKind.Hero ? SteamArtPainter.SizeOf(card.Kind).Width : PictureFiles.MaxEdge,
             TextSize = textSize,
@@ -402,8 +402,8 @@ public sealed partial class SteamLookViewModel : PageViewModel
                 Tools.Picture = canvas;
                 Tools.HasMark = mark is not null;
                 Soon = SteamArtPainter.IsEmpty(state) ? Now : Now.With(kind, shown);
-                Note = solid ? "Tu logo lleva su fondo: tapará un cuadro de la imagen grande. «Quitar fondo» deja solo la figura."
-                    : blurry ? $"Tu imagen es pequeña para este lugar: puede verse borrosa. Lo ideal es {card.Size.Split(',')[0]}." : null;
+                Note = solid ? Lang.T("Tu logo lleva su fondo: tapará un cuadro de la imagen grande. «Quitar fondo» deja solo la figura.")
+                    : blurry ? Lang.F($"Tu imagen es pequeña para este lugar: puede verse borrosa. Lo ideal es {card.Size.Split(',')[0]}.") : null;
             }
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or OutOfMemoryException)
@@ -446,7 +446,7 @@ public sealed partial class SteamLookViewModel : PageViewModel
     {
         if (_editor is { IsDirty: true } editor && !SteamArtPainter.IsEmpty(editor.State))
         {
-            switch (Dialogs.Choose("No la has usado en Steam", "¿Guardas lo que hiciste para seguir otro día?", "Guardar", "No guardar"))
+            switch (Dialogs.Choose(Lang.T("No la has usado en Steam"), Lang.T("¿Guardas lo que hiciste para seguir otro día?"), Lang.T("Guardar"), Lang.T("No guardar")))
             {
                 case null:
                     return Task.CompletedTask;
@@ -455,7 +455,7 @@ public sealed partial class SteamLookViewModel : PageViewModel
                     {
                         await StoreAsync();
                         Close();
-                        Status = "✓ Guardada. La encuentras otra vez en «Cambiar».";
+                        Status = Lang.T("✓ Guardada. La encuentras otra vez en «Cambiar».");
                     });
             }
         }
@@ -481,12 +481,12 @@ public sealed partial class SteamLookViewModel : PageViewModel
 
         if (SteamArtPainter.IsEmpty(editor.State))
         {
-            Status = "Primero pon una imagen o un texto.";
+            Status = Lang.T("Primero pon una imagen o un texto.");
             return;
         }
 
         if ((await Task.Run(Context.SteamArt.Read))?.Of(card.Kind) is { Owner: SteamArtOwner.Player }
-            && !Dialogs.Confirm("Ya tienes una imagen tuya en Steam", $"{card.Name}: ¿la cambias por esta?\n\nLa tuya no se pierde: con «Original» puedes volver a ella.", confirmText: "Cambiarla"))
+            && !Dialogs.Confirm(Lang.T("Ya tienes una imagen tuya en Steam"), Lang.F($"{card.Name}: ¿la cambias por esta?\n\nLa tuya no se pierde: con «Original» puedes volver a ella."), confirmText: Lang.T("Cambiarla")))
         {
             return;
         }
@@ -497,7 +497,7 @@ public sealed partial class SteamLookViewModel : PageViewModel
         Close();
         await RefreshAsync();
         ResultSound = UiSound.Success;
-        Status = $"✓ {card.Name}: tu imagen ya está en tu Steam. {Next()}";
+        Status = Lang.F($"✓ {card.Name}: tu imagen ya está en tu Steam. {Next()}");
     });
 
     /// <summary>Keeps the design, to go on with it another day.</summary>

@@ -170,7 +170,7 @@
                     </Grid.RowDefinitions>
                     <!-- Hidden when a narrow window folds the rail anyway: there it could not open. -->
                     <Button Command="{Binding ToggleRailCommand}" Width="32" Height="32" MinHeight="0" Padding="0" VerticalAlignment="Center"
-                            AutomationProperties.Name="Plegar o desplegar el menú" ToolTip="Plegar o desplegar el menú"
+                            AutomationProperties.Name="{inf:T 'Plegar o desplegar el menú'}" ToolTip="{inf:T 'Plegar o desplegar el menú'}"
                             Visibility="{Binding State.IsRailTight, Converter={StaticResource Vis}, ConverterParameter=invert}">
                         <Button.Style>
                             <Style TargetType="Button" BasedOn="{StaticResource BaseButton}">
@@ -202,7 +202,7 @@
                         </TextBlock>
                     </Button>
                     <Button Style="{StaticResource Ghost}" Padding="4" Margin="0" HorizontalContentAlignment="Left"
-                            Command="{Binding NavigateCommand}" CommandParameter="{Binding Home}" AutomationProperties.Name="Inicio de EITOX" ToolTip="Inicio">
+                            Command="{Binding NavigateCommand}" CommandParameter="{Binding Home}" AutomationProperties.Name="{inf:T 'Inicio de EITOX'}" ToolTip="{inf:T 'Inicio'}">
                         <StackPanel Orientation="Horizontal">
                             <Image Source="{StaticResource LogoImage}" Width="40" Height="40" RenderOptions.BitmapScalingMode="HighQuality"/>
                             <TextBlock Style="{StaticResource Title}" Margin="10,0,0,0" VerticalAlignment="Center">
@@ -229,22 +229,22 @@
                                 </Style.Triggers>
                             </Style>
                         </UniformGrid.Style>
-                        <RadioButton Style="{StaticResource FootItem}" GroupName="nav" DataContext="{Binding Settings}" Loaded="NavItem_Loaded" ToolTip="Ajustes" AutomationProperties.Name="Ajustes"
+                        <RadioButton Style="{StaticResource FootItem}" GroupName="nav" DataContext="{Binding Settings}" Loaded="NavItem_Loaded" ToolTip="{inf:T 'Ajustes'}" AutomationProperties.Name="{inf:T 'Ajustes'}"
                                      Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}">
                             <inf:PixelSprite Source="{Binding Sprite}" Pixel="1.5" Playing="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=RadioButton}}"/>
                         </RadioButton>
-                        <RadioButton Style="{StaticResource FootItem}" GroupName="nav" DataContext="{Binding Feedback}" Loaded="NavItem_Loaded" ToolTip="Opinar: cuéntanos qué falla o qué te gustaría" AutomationProperties.Name="Opinar"
+                        <RadioButton Style="{StaticResource FootItem}" GroupName="nav" DataContext="{Binding Feedback}" Loaded="NavItem_Loaded" ToolTip="{inf:T 'Opinar: cuéntanos qué falla o qué te gustaría'}" AutomationProperties.Name="{inf:T 'Opinar'}"
                                      Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}">
                             <inf:PixelSprite Source="{Binding Sprite}" Pixel="1.5" Playing="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=RadioButton}}"/>
                         </RadioButton>
                         <!-- The note while it is quiet; bars that move while it sounds. -->
-                        <ToggleButton IsChecked="{Binding Settings.MusicOn}" AutomationProperties.Name="Música">
+                        <ToggleButton IsChecked="{Binding Settings.MusicOn}" AutomationProperties.Name="{inf:T 'Música'}">
                             <ToggleButton.Style>
                                 <Style TargetType="ToggleButton" BasedOn="{StaticResource FootToggle}">
-                                    <Setter Property="ToolTip" Value="Música apagada"/>
+                                    <Setter Property="ToolTip" Value="{inf:T 'Música apagada'}"/>
                                     <Style.Triggers>
                                         <Trigger Property="IsChecked" Value="True">
-                                            <Setter Property="ToolTip" Value="Música encendida"/>
+                                            <Setter Property="ToolTip" Value="{inf:T 'Música encendida'}"/>
                                         </Trigger>
                                     </Style.Triggers>
                                 </Style>
@@ -265,13 +265,13 @@
                                 </inf:PixelSprite.Style>
                             </inf:PixelSprite>
                         </ToggleButton>
-                        <ToggleButton IsChecked="{Binding Settings.SoundsOn}" AutomationProperties.Name="Sonidos">
+                        <ToggleButton IsChecked="{Binding Settings.SoundsOn}" AutomationProperties.Name="{inf:T 'Sonidos'}">
                             <ToggleButton.Style>
                                 <Style TargetType="ToggleButton" BasedOn="{StaticResource FootToggle}">
-                                    <Setter Property="ToolTip" Value="Sonidos apagados"/>
+                                    <Setter Property="ToolTip" Value="{inf:T 'Sonidos apagados'}"/>
                                     <Style.Triggers>
                                         <Trigger Property="IsChecked" Value="True">
-                                            <Setter Property="ToolTip" Value="Sonidos encendidos"/>
+                                            <Setter Property="ToolTip" Value="{inf:T 'Sonidos encendidos'}"/>
                                         </Trigger>
                                     </Style.Triggers>
                                 </Style>
@@ -297,11 +297,11 @@
                 <!-- Eito and his networks, then the game: how it is and the button to play -->
                 <StackPanel DockPanel.Dock="Bottom" Margin="8,6,4,8">
                     <RadioButton Style="{StaticResource EitoItem}" GroupName="nav" DataContext="{Binding Eito}" Loaded="NavItem_Loaded"
-                                 ToolTip="Eito, creador de EITOX, y todas sus redes" AutomationProperties.Name="Sigue a Eito"
+                                 ToolTip="{inf:T 'Eito, creador de EITOX, y todas sus redes'}" AutomationProperties.Name="{inf:T 'Sigue a Eito'}"
                                  Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}">
                         <StackPanel Orientation="Horizontal">
                             <Image Source="{StaticResource LogoImage}" Width="26" Height="26" RenderOptions.BitmapScalingMode="HighQuality"/>
-                            <TextBlock Text="Sigue a Eito" FontFamily="{StaticResource DisplayFont}" FontSize="{DynamicResource HeadSize}" TextOptions.TextRenderingMode="Aliased"
+                            <TextBlock Text="{inf:T 'Sigue a Eito'}" FontFamily="{StaticResource DisplayFont}" FontSize="{DynamicResource HeadSize}" TextOptions.TextRenderingMode="Aliased"
                                        VerticalAlignment="Center" Margin="10,0,0,0"
                                        Visibility="{Binding DataContext.IsRailNarrow, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource Vis}, ConverterParameter=invert}"/>
                         </StackPanel>
@@ -325,16 +325,16 @@
                                 </StackPanel>
                             </DockPanel>
                             <Button Style="{StaticResource Cta}" inf:Sfx.Click="Play" Command="{Binding State.LaunchGameCommand}" Margin="0,10,0,0" Padding="8,4" HorizontalContentAlignment="Center"
-                                    AutomationProperties.Name="Jugar Left 4 Dead 2" ToolTip="{Binding State.LaunchHint}" ToolTipService.ShowOnDisabled="True">
+                                    AutomationProperties.Name="{inf:T 'Jugar Left 4 Dead 2'}" ToolTip="{Binding State.LaunchHint}" ToolTipService.ShowOnDisabled="True">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="&#xE768;" Style="{StaticResource Icon}" Margin="0,0,10,0"/>
-                                    <TextBlock Text="Jugar" Style="{StaticResource Title}" Foreground="{StaticResource ActionText}"/>
+                                    <TextBlock Text="{inf:T 'Jugar'}" Style="{StaticResource Title}" Foreground="{StaticResource ActionText}"/>
                                 </StackPanel>
                             </Button>
                             <StackPanel Margin="0,10,0,0" ToolTip="{Binding State.SkipIntroHint}">
                                 <ToggleButton Style="{StaticResource ToggleSwitch}" IsChecked="{Binding State.SkipIntro}"
-                                              IsEnabled="{Binding State.CanSkipIntro}" AutomationProperties.Name="Saltar la intro del juego" AutomationProperties.HelpText="{Binding State.SkipIntroHint}">
-                                    <TextBlock Text="Saltar la intro" FontWeight="SemiBold"/>
+                                              IsEnabled="{Binding State.CanSkipIntro}" AutomationProperties.Name="{inf:T 'Saltar la intro del juego'}" AutomationProperties.HelpText="{Binding State.SkipIntroHint}">
+                                    <TextBlock Text="{inf:T 'Saltar la intro'}" FontWeight="SemiBold"/>
                                 </ToggleButton>
                                 <ContentControl Content="{Binding State}" ContentTemplate="{StaticResource SkipIntroNote}" Focusable="False" Margin="0,4,0,0">
                                     <ContentControl.Style>
@@ -352,7 +352,7 @@
                     </Border>
                     <Grid Style="{StaticResource NarrowOnly}" HorizontalAlignment="Center">
                         <Button Style="{StaticResource Cta}" inf:Sfx.Click="Play" Command="{Binding State.LaunchGameCommand}" Width="48" Height="44" Padding="0" Margin="0" HorizontalContentAlignment="Center"
-                                AutomationProperties.Name="Jugar Left 4 Dead 2" ToolTip="{Binding State.LaunchHint}" ToolTipService.ShowOnDisabled="True">
+                                AutomationProperties.Name="{inf:T 'Jugar Left 4 Dead 2'}" ToolTip="{Binding State.LaunchHint}" ToolTipService.ShowOnDisabled="True">
                             <TextBlock Text="&#xE768;" Style="{StaticResource Icon}"/>
                         </Button>
                         <Rectangle Width="10" Height="10" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-3,-3,0"
@@ -427,9 +427,9 @@
                     <ProgressBar Style="{StaticResource Thin}" Height="16" Margin="0,18,0,0" Maximum="100" Foreground="{StaticResource Ok}" Value="{Binding Current.Active.ProgressPercent, Mode=OneWay}"/>
                     <TextBlock Text="{Binding Current.Active.Status}" Margin="0,12,0,0" HorizontalAlignment="Center" MaxWidth="640" TextWrapping="Wrap" TextAlignment="Center"/>
                     <!-- Only the pages with «Quitar fondo» have it: the AI model download (E-13). -->
-                    <Button Margin="0,12,0,0" HorizontalAlignment="Center" Content="Cancelar" Command="{Binding Current.CancelModelDownloadCommand, FallbackValue={x:Null}}"
+                    <Button Margin="0,12,0,0" HorizontalAlignment="Center" Content="{inf:T 'Cancelar'}" Command="{Binding Current.CancelModelDownloadCommand, FallbackValue={x:Null}}"
                             Visibility="{Binding Current.IsDownloadingModel, Converter={StaticResource BoolVis}, FallbackValue=Collapsed}"
-                            AutomationProperties.Name="Cancelar la descarga del modelo"/>
+                            AutomationProperties.Name="{inf:T 'Cancelar la descarga del modelo'}"/>
                 </StackPanel>
             </Border>
             <Border VerticalAlignment="Top" HorizontalAlignment="Center" Margin="0,14,0,0" Padding="14,10"
@@ -487,16 +487,16 @@
                     <TextBlock HorizontalAlignment="Center" Style="{StaticResource LogoText}">
                         <Run Text="EITO"/><Run Text="X" Foreground="{StaticResource Rainbow}"/>
                     </TextBlock>
-                    <TextBlock x:Name="DoorStatus" Text="Revisando tus mods…" Style="{StaticResource Subtitle}" HorizontalAlignment="Center" Margin="0,4,0,10"/>
+                    <TextBlock x:Name="DoorStatus" Text="{inf:T 'Revisando tus mods…'}" Style="{StaticResource Subtitle}" HorizontalAlignment="Center" Margin="0,4,0,10"/>
                     <ProgressBar x:Name="DoorBar" Style="{StaticResource Thin}" IsIndeterminate="True" Height="16" Width="360" Foreground="{StaticResource Ok}"/>
                     <!-- Once, when Windows has its animations off (AppSettings.ShouldAskMotion): the door waits for the answer. -->
                     <Border x:Name="MotionQuestion" Visibility="Collapsed" Margin="0,8,0,0" Padding="24,18" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource ControlBorder}" BorderThickness="2" inf:Pixel.Cut="2">
                         <StackPanel>
-                            <TextBlock x:Name="MotionTitle" Text="¿Quieres ver las animaciones?" Style="{StaticResource Title}" HorizontalAlignment="Center"/>
-                            <TextBlock x:Name="MotionText" Text="Tu Windows las tiene apagadas. Puedes cambiarlo luego en Ajustes." Foreground="{StaticResource TextDim}" Margin="0,8,0,14" HorizontalAlignment="Center"/>
+                            <TextBlock x:Name="MotionTitle" Text="{inf:T '¿Quieres ver las animaciones?'}" Style="{StaticResource Title}" HorizontalAlignment="Center"/>
+                            <TextBlock x:Name="MotionText" Text="{inf:T 'Tu Windows las tiene apagadas. Puedes cambiarlo luego en Ajustes.'}" Foreground="{StaticResource TextDim}" Margin="0,8,0,14" HorizontalAlignment="Center"/>
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                <Button x:Name="MotionYes" Content="Sí, verlas" Style="{StaticResource Primary}" Click="MotionYes_Click" AutomationProperties.HelpText="{Binding Text, ElementName=MotionTitle}"/>
-                                <Button x:Name="MotionNo" Content="No, gracias" Margin="0" Click="MotionNo_Click" IsCancel="True"/>
+                                <Button x:Name="MotionYes" Content="{inf:T 'Sí, verlas'}" Style="{StaticResource Primary}" Click="MotionYes_Click" AutomationProperties.HelpText="{Binding Text, ElementName=MotionTitle}"/>
+                                <Button x:Name="MotionNo" Content="{inf:T 'No, gracias'}" Margin="0" Click="MotionNo_Click" IsCancel="True"/>
                             </StackPanel>
                         </StackPanel>
                     </Border>

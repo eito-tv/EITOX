@@ -36,14 +36,14 @@ public static class MenuMusic
 
         var changed = mods is null ? [] : FromMods(gameRoot, mods);
         return [.. Enumerable.Range(1, Count)
-            .Select(n => changed.GetValueOrDefault(n) ?? (GameSounds.FindFile(gameRoot, FileOf(n)) is { } file ? new GameSong(file, $"la del menú de {Campaigns[n - 1]}", n) : null))
+            .Select(n => changed.GetValueOrDefault(n) ?? (GameSounds.FindFile(gameRoot, FileOf(n)) is { } file ? new GameSong(file, Lang.F($"la del menú de {Campaigns[n - 1]}"), n) : null))
             .OfType<GameSong>()
             .DistinctBy(s => s.Id)];
     }
 
     /// <summary>What the game plays in the safe room where a chapter begins: it receives the player when EITOX opens.</summary>
     public static GameSong? Welcome(string? gameRoot) =>
-        !string.IsNullOrEmpty(gameRoot) && GameSounds.FindFile(gameRoot, SafeRoom) is { } file ? new GameSong(file, "la del refugio al empezar un capítulo") : null;
+        !string.IsNullOrEmpty(gameRoot) && GameSounds.FindFile(gameRoot, SafeRoom) is { } file ? new GameSong(file, Lang.T("la del refugio al empezar un capítulo")) : null;
 
     /// <summary>The welcome has ended and it has been <paramref name="heard"/> so many times: whether it sounds again.</summary>
     public static bool WelcomeAgain(int heard, bool always) => always || heard < WelcomeTimes;
@@ -86,7 +86,7 @@ public static class MenuMusic
             {
                 if (archive.Find("sound/" + FileOf(n)) is { } entry)
                 {
-                    found.TryAdd(n, new GameSong(vpk, title is null ? "la de uno de tus mods" : $"la de tu mod «{title}»", n, entry));
+                    found.TryAdd(n, new GameSong(vpk, title is null ? Lang.T("la de uno de tus mods") : Lang.F($"la de tu mod «{title}»"), n, entry));
                 }
             }
         }
