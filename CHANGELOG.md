@@ -16,8 +16,9 @@ Más fácil para quien nunca ha puesto un mod.
 - **Sigue a Eito:** botón propio en el menú, con más redes. Las de Juan están en «Califica nuestra app», y en Inicio hay un botón a EITOX en GitHub.
 - **Música:** «Pray for Death» suena dos veces al abrir y después siguen las del menú.
 - **Sprays:** textos más claros y nombres completos en la lista.
-- **Linterna:** pon una imagen, un texto o una forma en la luz de tu linterna.
+- **Linterna:** pon una imagen, un texto o una forma en la luz de tu linterna. Se ve derecha con todas las armas, y la que llevas puesta se pasea por el encabezado.
 - **Mira:** elige una forma, ármala por piezas o usa tu imagen.
+- **Barras que se arrastran:** en Sprays, Linterna, Mira y Menú del juego pulsas en cualquier punto y arrastras, con topes en números redondos. También puedes escribir el número.
 - **L4D2 en Steam:** cambia la portada, el fondo y el logo del juego en tu biblioteca, y vuelve al original cuando quieras.
 - **Autoexec** es el nuevo nombre de «Personalizar».
 - **Reparar** tiene dos botones grandes: uno arregla el juego y otro lo deja como recién instalado, sin borrar tus mods.
