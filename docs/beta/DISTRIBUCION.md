@@ -9,17 +9,18 @@
 
 ## Probar el instalador
 `python scripts/pruebas/instalador.py [carpeta de capturas]` (requiere Pillow): compila `installer/EITOX.iss` con otra identidad y un programa
-de mentira, y prueba instalar, repetir, actualizar, reparar, no ir hacia atrás y quitar. No toca el EITOX instalado ni sus
-datos, no enseña ventanas y no deja nada. Tarda medio minuto.
+de mentira, y prueba instalar, repetir, actualizar, reparar, no ir hacia atrás y quitar, en español y en inglés, y la pregunta del
+idioma. No toca el EITOX instalado ni sus datos, no enseña ventanas y no deja nada. Tarda un par de minutos.
 
 - `installer/EITOX.iss`: qué se instala y todos los textos (español e inglés).
 - `installer/ventana.iss`: el panel, los botones y qué se dice en cada momento.
 - `installer/escena.iss`: la puerta animada. Sus dibujos salen de la aplicación; si cambia el refugio, se regeneran con
-  `dotnet run scripts/arte/puerta-instalador.cs -- <carpeta>` y `python scripts/arte/instalador.py <carpeta>`.
+  `dotnet run scripts/arte/puerta-instalador.cs -- <carpeta>` y `python scripts/arte/instalador.py <carpeta>`. Los
+  carteles en inglés, igual en otra carpeta, con `en` al final de las dos órdenes.
 
 ## Qué instala
-`EITOX.exe` (aplicación, .NET incluido), `eitox-cli.exe` (consola, uso avanzado), `LICENSE.txt`,
-`THIRD-PARTY-NOTICES.txt`, `CREDITOS.txt`, `LEEME.txt` y las carpetas `licencias` y `desinstalar` (los dibujos y las letras del desinstalador). No instala el modelo de IA
+`EITOX.exe` (aplicación, .NET incluido), `eitox-cli.exe` (consola, uso avanzado), `LICENSE.txt` (y `LICENSE.en.txt` en inglés), `LEEME.txt` (`README.txt` en inglés),
+`THIRD-PARTY-NOTICES.txt`, `CREDITOS.txt`, `idioma.txt` y las carpetas `licencias` y `desinstalar` (los dibujos y las letras del desinstalador). No instala el modelo de IA
 (`isnetis.onnx`, 176 MB): EITOX lo descarga la primera vez que se usa «Eliminar fondo», con permiso del usuario.
 
 ## Publicar para que EITOX se actualice solo
