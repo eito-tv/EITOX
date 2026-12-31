@@ -6,7 +6,8 @@ using ModLoader.Logging;
 namespace ModLoader.Backgrounds;
 
 /// <summary>A background in the editor: the file, its adjustments and, for a video, the chosen part.</summary>
-public sealed record SavedBackground(string SourcePath, BackgroundEdits Edits, double? TrimStart = null, double? TrimEnd = null);
+/// <param name="Name">Of one made with layers; its file is the finished picture.</param>
+public sealed record SavedBackground(string SourcePath, BackgroundEdits Edits, double? TrimStart = null, double? TrimEnd = null, string? Name = null);
 
 /// <summary>The editor as the player left it: up to five backgrounds, the video quality level and the loop fade.</summary>
 public sealed record SavedBackgroundEditor

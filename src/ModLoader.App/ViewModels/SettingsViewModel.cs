@@ -100,7 +100,7 @@ public sealed partial class SettingsViewModel : PageViewModel
         ScaleIndex = AppSettings.UiScales.ToList().IndexOf(first.UiScaleOrDefault());
         MotionIndex = (int)first.Motion;
         OpenIndex = first.OpenInWindow ? 1 : 0;
-        (State.HideSprays, State.ShowMark) = (first.HideSprays, !first.HideMark);
+        (State.HideSprays, State.HideFlashlights, State.ShowMark) = (first.HideSprays, first.HideFlashlights, !first.HideMark);
         Scenes.RestoreCommand.Execute(null);
         State.Notify("Tus ajustes están como la primera vez.", ToastKind.Success);
     }

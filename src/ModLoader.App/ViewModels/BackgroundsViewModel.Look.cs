@@ -132,7 +132,11 @@ public sealed partial class BackgroundsViewModel
     [RelayCommand]
     private async Task ChoosePart(MenuPartViewModel? part)
     {
-        if (part is not null && Dialogs.OpenFile(part == Opening ? ImageFilter : AudioFilter) is { } file)
+        if (part is not null && part == Opening)
+        {
+            await EditOpeningAsync();
+        }
+        else if (part is not null && Dialogs.OpenFile(AudioFilter) is { } file)
         {
             await PutAsync(part, file);
         }
@@ -144,8 +148,8 @@ public sealed partial class BackgroundsViewModel
         return part.Part == OpeningService.Part ? BackgroundSlotViewModel.IsSupportedImage(file) : SoundFile.IsSupported(file);
     }
 
-    /// <summary>A file chosen or dropped: it is turned into what the game expects and put in its place.</summary>
-    public Task PutAsync(MenuPartViewModel part, string file) => part == Opening ? PutOpeningAsync(file) : RunAsync($"Poniendo «{Path.GetFileName(file)}»", async () =>
+    /// <summary>A file chosen or dropped: a sound is turned into what the game expects and put in its place; a picture opens its editor.</summary>
+    public Task PutAsync(MenuPartViewModel part, string file) => part == Opening ? EditOpeningAsync(file) : RunAsync($"Poniendo «{Path.GetFileName(file)}»", async () =>
     {
         var service = Context.RequireGame().MenuLook;
         _listening?.Stop();
@@ -166,8 +170,8 @@ public sealed partial class BackgroundsViewModel
     });
 
     /// <summary>The picture of when the game opens goes into the package.</summary>
-    /// <param name="file">Null: back to the game's own.</param>
-    private Task PutOpeningAsync(string? file) => RunAsync(file is null ? "Volviendo a la imagen del juego" : $"Poniendo «{Path.GetFileName(file)}»", async () =>
+    /// <param name="picture">Null: back to the game's own.</param>
+    private Task PutOpeningAsync(RgbaImage? picture) => RunAsync(picture is null ? "Volviendo a la imagen del juego" : "Poniendo tu imagen", async () =>
     {
         var service = Context.RequireGame().Opening;
         // Making the package again leaves out the mods of it that are no longer here: that is said before.
@@ -179,15 +183,13 @@ public sealed partial class BackgroundsViewModel
         }
 
         var progress = MountProgressTo("Poniendo tu imagen");
-        var result = file is null ? await service.UseGameAsync(progress) : await Task.Run(async () =>
-        {
-            var picture = WicImageLoader.Load(file).Frames[0];
-            return await service.UseAsync(picture, Path.GetFileName(file), PictureFiles.ToPng(ImageOps.Fit(picture, 320, 180, FitMode.Cover)), progress);
-        });
+        var result = picture is null ? await service.UseGameAsync(progress)
+            : await Task.Run(() => service.UseAsync(picture, "Mi imagen al abrir", PictureFiles.ToPng(ImageOps.Fit(picture, 320, 180, FitMode.Cover)), progress));
         Progress = null;
         await State.ReloadLibraryAsync();
         await ShowOpeningAsync(State.Mods);
-        Status = file is null ? "✓ Al abrir sale otra vez la imagen del juego."
+        _isPut = true;
+        Status = picture is null ? "✓ Al abrir sale otra vez la imagen del juego."
             : result.CreatedPackage ? "✓ Imagen puesta. Creamos tu paquete con ella: el juego solo la lee de ahí."
             : "✓ Imagen puesta. Sale al abrir Left 4 Dead 2.";
     });

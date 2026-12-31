@@ -61,6 +61,10 @@ public sealed partial class OwnRow(string name, string detail, BitmapSource? thu
     [ObservableProperty]
     private bool _isSelected;
 
+    /// <summary>Its picture is not shown in EITOX; the game has it all the same.</summary>
+    [ObservableProperty]
+    private bool _isCovered;
+
     /// <summary>«En uso», or that what the game has is how it was before the last changes; null when it is not in use.</summary>
     [ObservableProperty]
     private string? _use;

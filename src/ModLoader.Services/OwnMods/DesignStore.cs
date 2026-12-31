@@ -121,6 +121,13 @@ public abstract class DesignStore<T>(AppDataPaths paths, TrashBin trash, IOperat
         return Inside(FolderOf(design), file) is { } path && File.Exists(path) ? File.ReadAllBytes(path) : null;
     }
 
+    /// <summary>Where the finished one is.</summary>
+    public string FinishedPath(T design)
+    {
+        ArgumentNullException.ThrowIfNull(design);
+        return Path.Combine(FolderOf(design), TextureFile);
+    }
+
     public byte[]? Texture(T design) => Read(design, TextureFile);
 
     public byte[]? Thumbnail(T design) => Read(design, ThumbnailFile);

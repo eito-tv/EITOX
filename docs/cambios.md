@@ -15,6 +15,14 @@ Aquí quedan las dos últimas semanas. Las entradas anteriores están, sin cambi
 
 ---
 
+## 2026-12-31 — El editor por capas en «Menú del juego» y linternas que se tapan
+Claude Code (Opus 5.6) para Eito · feat/editor-menu-del-juego
+- **Fondo, Al abrir e Íconos** se hacen con el mismo editor que «L4D2 en Steam»: mover, achicar, recortar, quitar el fondo, textos, varias imágenes y los lugares de EITOX (DU48). El lienzo es una pieza común (`PictureBench`, `LayerPainter`); lo del menú está en `MenuArtViewModel` y `Services/MenuArt`. Cada sitio guarda su último diseño y se puede seguir otro día («Solo guardar» no toca el juego).
+- **Lo de antes se conserva:** un fondo ajustado con las barras antiguas se abre igual en el editor, con su encuadre, su luz y su oscurecido. Los videos siguen con su recorte y sus barras.
+- **Tapar mis linternas**, como los sprays: en Linterna, Inicio y Ajustes. Solo cambia lo que se ve en EITOX, y se dice en cada sitio; en el juego la linterna sigue igual. Tampoco sale su foto en Mis mods ni en Paquetes.
+- Validación: `dotnet test` 1095/1095. Recorrido con un juego de mentira: los tres sitios hechos con el editor y puestos en el juego, un fondo de antes convertido y vuelto a poner, y la imagen movida y achicada con el ratón de verdad.
+- Pendiente: no se ha abierto Left 4 Dead 2 con esto; lo que llega al juego lo hacen los mismos servicios de antes.
+
 ## 2026-12-31 — Linterna derecha con todas las armas y barras que se arrastran
 Claude Code (Opus 5.6) para Eito · feat/linterna-derecha-y-barras
 - **La linterna sale derecha con todas las armas** (H32, DU46), sin VScripts. Lo que la giraba era cada arma, no la imagen: al poner la linterna, EITOX prepara las armas del juego del jugador y las de sus mods (`WeaponLight`) y las mete en el paquete. Se quita la pregunta «¿Con qué armas la quieres derecha?». Si Steam cambia las armas, Inicio avisa.

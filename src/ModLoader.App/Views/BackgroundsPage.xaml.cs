@@ -9,8 +9,8 @@ using ModLoader.App.ViewModels;
 namespace ModLoader.App.Views;
 
 /// <summary>
-/// «Menú del juego». The code-behind only turns pointer gestures and dropped files into calls on the view model: dragging the
-/// preview moves the frame, the wheel zooms, the two handles of the time line choose the part of a video, «Reproducir el
+/// «Menú del juego». The code-behind only turns pointer gestures and dropped files into calls on the view model: a click on a
+/// picture opens its editor, dragging a video moves its frame, the wheel zooms, the two handles of the time line choose the part of a video, «Reproducir el
 /// tramo» plays that part in a loop, and a dropped picture, video or .bik is opened.
 /// </summary>
 public partial class BackgroundsPage : UserControl
@@ -199,13 +199,19 @@ public partial class BackgroundsPage : UserControl
         e.Handled = true;
     }
 
-    /// <summary>A picture dropped on an icon's card replaces that icon.</summary>
+    private void OnIconDragOver(object sender, DragEventArgs e)
+    {
+        e.Effects = e.Data.GetData(DataFormats.FileDrop) is string[] { Length: > 0 } files && BackgroundSlotViewModel.IsSupportedImage(files[0]) ? DragDropEffects.Copy : DragDropEffects.None;
+        e.Handled = true;
+    }
+
+    /// <summary>A picture dropped on an icon's card opens its editor.</summary>
     private void OnIconDrop(object sender, DragEventArgs e)
     {
         if (sender is FrameworkElement { Tag: MenuIconItemViewModel item } && Vm is { } vm
             && e.Data.GetData(DataFormats.FileDrop) is string[] { Length: > 0 } files && BackgroundSlotViewModel.IsSupportedImage(files[0]))
         {
-            _ = vm.SetIconFromFile(item, files[0]);
+            _ = vm.EditIconAsync(item, files[0]);
         }
 
         e.Handled = true;
@@ -243,7 +249,14 @@ public partial class BackgroundsPage : UserControl
 
     private void OnStageDown(object sender, MouseButtonEventArgs e)
     {
-        if (Vm?.Slot.CanEditFrame != true)
+        if (Vm?.Slot is { IsPicture: true })
+        {
+            Vm.EditSlotCommand.Execute(null);
+            e.Handled = true;
+            return;
+        }
+
+        if (Vm?.Slot.IsVideo != true)
         {
             return;
         }
@@ -280,7 +293,7 @@ public partial class BackgroundsPage : UserControl
 
     private void OnStageWheel(object sender, MouseWheelEventArgs e)
     {
-        if (Vm?.Slot.CanEditFrame == true)
+        if (Vm?.Slot.IsVideo == true)
         {
             Vm.Slot.ZoomBy(e.Delta > 0 ? 1.1 : 1 / 1.1);
             e.Handled = true;

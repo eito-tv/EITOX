@@ -2,6 +2,7 @@ using System.Windows.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using ModLoader.App.Infrastructure;
 using ModLoader.Backgrounds;
+using ModLoader.Sprays;
 
 namespace ModLoader.App.ViewModels;
 
@@ -13,6 +14,9 @@ public sealed partial class MenuIconItemViewModel(MenuIconState state) : Observa
     public string Name => Icon.Name;
 
     public BitmapSource? Original { get; } = state.Original is { } o ? Freeze(WicImageLoader.ToBitmap(o)) : null;
+
+    /// <summary>The shape and the size a new one is made at.</summary>
+    public VtfInfo? OriginalInfo { get; } = state.OriginalInfo;
 
     public bool HasOriginal => Original is not null;
 

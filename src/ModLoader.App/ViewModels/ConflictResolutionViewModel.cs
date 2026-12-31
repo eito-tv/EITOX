@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using ModLoader.App.Infrastructure;
 using ModLoader.Install;
 using ModLoader.Library;
 
@@ -11,7 +12,7 @@ public sealed partial class PriorityItemViewModel(ModRecord mod, Action changed)
 {
     public ModRecord Mod { get; } = mod;
     public string Title => Mod.DisplayTitle;
-    public string? Preview => Mod.PreviewPath;
+    public string? Preview => ModPhoto.Of(Mod);
 
     /// <summary>What it changes, so the user knows what each place in the order keeps.</summary>
     public string Changes => ModLoader.Services.ModPresentation.WhatItDoes(Mod.Info?.Content ?? ModLoader.Vpk.AddonContent.None);
@@ -33,7 +34,7 @@ public sealed partial class PriorityItemViewModel(ModRecord mod, Action changed)
 public sealed record ConflictModViewModel(ModRecord Mod, bool IsWinner, bool Included)
 {
     public string Title => Mod.DisplayTitle;
-    public string? Preview => Mod.PreviewPath;
+    public string? Preview => ModPhoto.Of(Mod);
     public string Badge => !Included ? "Fuera" : IsWinner ? "Se verá este" : "No se verá";
     public string Size => ModItemViewModel.FormatSize(Mod.SizeBytes);
 

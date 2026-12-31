@@ -13,10 +13,11 @@ namespace ModLoader.App.ViewModels;
 
 /// <summary>
 /// «Menú del juego»: everything of the game's menu the player can make their own. «Fondo»: up to five pictures or videos of the player's choice as the
-/// backgrounds of L4D2's menus (the game picks one when it starts), each adjusted in an editor (frame, light, colour,
-/// darkening, blur and, for a video, the exact part to use), with a generic outline of the menu over the preview. They become
+/// backgrounds of L4D2's menus (the game picks one when it starts): a picture is made with layers in <see cref="Art"/>, a video
+/// gets its frame, light, colour and the exact part to use, with a generic outline of the menu over the preview. They become
 /// Bink 1 videos with RAD Video Tools and are written over the game's five background videos; «Volver al fondo original» puts
-/// the game's own back. «Íconos»: the mode icons. The other sections are in BackgroundsViewModel.Look.cs.
+/// the game's own back. «Íconos»: the mode icons. The other sections are in BackgroundsViewModel.Look.cs, and
+/// what the editor makes for each place in BackgroundsViewModel.Art.cs.
 /// </summary>
 public sealed partial class BackgroundsViewModel : PageViewModel
 {
@@ -32,12 +33,20 @@ public sealed partial class BackgroundsViewModel : PageViewModel
         Slots = [.. Enumerable.Range(0, MenuBackgroundService.FileCount).Select(i => new BackgroundSlotViewModel { Index = i })];
         _slot = Slots[0];
         _section = Sections[0];
+        Art = NewEditor();
         ShowMark();
         State.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(AppState.ShowMark))
             {
                 ShowMark();
+            }
+        };
+        PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(IsBusy))
+            {
+                ApplyCommand.NotifyCanExecuteChanged(); // it waits for whatever is being done
             }
         };
     }
@@ -145,27 +154,11 @@ public sealed partial class BackgroundsViewModel : PageViewModel
     [RelayCommand]
     private async Task ChangeIcon(MenuIconItemViewModel? item)
     {
-        if (item is not null && Dialogs.OpenFile(ImageFilter) is { } file)
+        if (item is not null)
         {
-            await SetIconFromFile(item, file);
+            await EditIconAsync(item);
         }
     }
-
-    /// <summary>A picture chosen or dropped on an icon: it is cropped from its centre to the icon's shape and size.</summary>
-    public Task SetIconFromFile(MenuIconItemViewModel item, string file) => RunAsync($"Cambiando el ícono «{item.Name}»", async () =>
-    {
-        var service = Context.RequireGame().MenuIcons;
-        if (!item.HasOriginal)
-        {
-            Dialogs.ShowError("Ícono no disponible", $"Esta versión del juego no tiene el ícono «{item.Name}».");
-            return;
-        }
-
-        var picture = await Task.Run(() => WicImageLoader.Load(file).Frames[0]);
-        await Task.Run(() => service.SetIcon(item.Icon, picture));
-        await LoadIconsAsync();
-        Status = $"✓ Ícono «{item.Name}» cambiado. Abre Left 4 Dead 2 para verlo.";
-    });
 
     [RelayCommand]
     private Task RevertIcon(MenuIconItemViewModel? item) => item is null ? Task.CompletedTask : RunAsync($"Volviendo al ícono «{item.Name}» original", async () =>
@@ -314,7 +307,7 @@ public sealed partial class BackgroundsViewModel : PageViewModel
     {
         slot ??= Slot;
         // Over the one that is in the menu there may be another, still not put: that one goes first.
-        var isAnother = slot.HasSource && slot.InMenu is { } old && old.SourceName != Path.GetFileName(slot.SourcePath);
+        var isAnother = slot.HasSource && slot.InMenu is { } old && old.SourceName != slot.SourceName;
         slot.Clear();
         SaveEditor();
         if (slot.InMenu is not null && !isAnother)
@@ -346,6 +339,12 @@ public sealed partial class BackgroundsViewModel : PageViewModel
         if (file is null || !IsSupported(file))
         {
             Status = "Elige una imagen (PNG, JPG) o un video (MP4).";
+            return;
+        }
+
+        if (BackgroundSlotViewModel.IsSupportedImage(file))
+        {
+            await EditBackgroundAsync(Slot, file);
             return;
         }
 
@@ -391,7 +390,7 @@ public sealed partial class BackgroundsViewModel : PageViewModel
             try
             {
                 Slots[i].Quality = Quality.Quality;
-                await Slots[i].LoadAsync(last.SourcePath, last.Edits, last.TrimStart, last.TrimEnd);
+                await Slots[i].LoadAsync(last.SourcePath, last.Edits, last.TrimStart, last.TrimEnd, last.Name);
             }
             catch (ModLoaderException ex)
             {
@@ -470,7 +469,7 @@ public sealed partial class BackgroundsViewModel : PageViewModel
 
                 if (slot.IsBink)
                 {
-                    sources.Add(new MenuBackgroundSource(slot.SourcePath!, Path.GetFileName(slot.SourcePath!), Place: slot.Index));
+                    sources.Add(new MenuBackgroundSource(slot.SourcePath!, slot.SourceName!, Place: slot.Index));
                     continue;
                 }
 
@@ -508,7 +507,7 @@ public sealed partial class BackgroundsViewModel : PageViewModel
 
                 var picture = Path.Combine(Context.Paths.Cache, $"menu-background-{slot.Index + 1}.png");
                 made.Add(picture);
-                sources.Add(new MenuBackgroundSource(output, Path.GetFileName(slot.SourcePath!), await new MenuPictures(Context).SaveStillAsync(slot.Saved!, picture), slot.Index));
+                sources.Add(new MenuBackgroundSource(output, slot.SourceName!, await new MenuPictures(Context).SaveStillAsync(slot.Saved!, picture), slot.Index));
             }
 
             cancel.Token.ThrowIfCancellationRequested();

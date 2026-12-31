@@ -70,7 +70,10 @@
                 <Button Style="{StaticResource RowButton}" Command="{Binding DataContext.OpenCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" AutomationProperties.Name="{Binding Name}">
                     <DockPanel>
                         <Border Width="46" Height="46" Background="Black" VerticalAlignment="Top">
-                            <Image Source="{Binding Thumb}" RenderOptions.BitmapScalingMode="HighQuality"/>
+                            <Grid>
+                                <Image Source="{Binding Thumb}" RenderOptions.BitmapScalingMode="HighQuality" Visibility="{Binding IsCovered, Converter={StaticResource Vis}, ConverterParameter=invert}"/>
+                                <TextBlock Text="&#xED1A;" Style="{StaticResource Icon}" Foreground="{StaticResource TextDim}" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="{Binding IsCovered, Converter={StaticResource BoolVis}}"/>
+                            </Grid>
                         </Border>
                         <StackPanel Margin="10,0,26,0" VerticalAlignment="Center">
                             <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" MaxHeight="40" TextTrimming="CharacterEllipsis"/>

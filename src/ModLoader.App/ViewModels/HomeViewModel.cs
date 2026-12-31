@@ -315,6 +315,9 @@ public sealed partial class HomeViewModel : PageViewModel
     private void ToggleSpray() => State.HideSprays = !State.HideSprays;
 
     [RelayCommand]
+    private void ToggleFlashlight() => State.HideFlashlights = !State.HideFlashlights;
+
+    [RelayCommand]
     private void ShowCopies() => _shell.OpenRepair(RepairTab.Copies);
 
     [RelayCommand]

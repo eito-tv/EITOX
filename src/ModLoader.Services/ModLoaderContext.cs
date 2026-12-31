@@ -12,6 +12,7 @@ using ModLoader.Modpacks;
 using ModLoader.Services.Crosshair;
 using ModLoader.Services.Flashlight;
 using ModLoader.Services.Opening;
+using ModLoader.Services.MenuArt;
 using ModLoader.Services.SteamLook;
 using ModLoader.Sprays;
 using ModLoader.Steam;
@@ -135,6 +136,9 @@ public sealed class AppSettings
 
     /// <summary>The sprays are covered: many players carry pictures that are not for every eye.</summary>
     public bool HideSprays { get; set; }
+
+    /// <summary>The same for the flashlights; in the game they are still seen.</summary>
+    public bool HideFlashlights { get; set; }
 
     /// <summary>The player took the logo of EITO off what they make. Once off, it stays off.</summary>
     public bool HideMark { get; set; }
@@ -311,6 +315,7 @@ public sealed class ModLoaderContext : IDisposable
         Flashlights = new FlashlightStore(paths, Trash, Log);
         Crosshairs = new CrosshairStore(paths, Trash, Log);
         SteamArts = new SteamArtStore(paths, Trash, Log);
+        MenuArts = new MenuArtStore(paths, Trash, Log);
         SteamArt = new SteamArtService(Steam, paths, Journal, Log);
         SteamClient = new SteamClient(Steam);
         SteamIntro = new SteamIntro(Steam, SteamClient, paths, Log);
@@ -348,6 +353,7 @@ public sealed class ModLoaderContext : IDisposable
 
     /// <summary>What the player made for each picture of the game in Steam.</summary>
     public SteamArtStore SteamArts { get; }
+    public MenuArtStore MenuArts { get; }
 
     /// <summary>Those pictures, in the player's Steam.</summary>
     public SteamArtService SteamArt { get; }

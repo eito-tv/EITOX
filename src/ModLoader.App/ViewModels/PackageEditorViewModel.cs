@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using ModLoader.App.Infrastructure;
 using ModLoader.Library;
 using ModLoader.Modpacks;
 using ModLoader.Services;
@@ -16,7 +17,7 @@ public sealed partial class PackageEntryViewModel(ModRef reference, ModRecord? m
     public ModRef Ref { get; } = reference;
     public ModRecord? Mod { get; } = mod;
     public string Title => Mod?.DisplayTitle ?? Ref.Title ?? Ref.FileName;
-    public string? Preview => Mod?.PreviewPath;
+    public string? Preview => ModPhoto.Of(Mod);
     public string Size => Mod is null ? "—" : ModItemViewModel.FormatSize(Mod.SizeBytes);
 
     public Tone Tone => Mod is null ? Tone.Warn : versus && !Mod.VersusCompatible ? Tone.Bad : ModPresentation.ToneOf(ModPresentation.Status(Mod, false));
@@ -34,7 +35,7 @@ public sealed class AvailableModViewModel(ModRecord mod, bool versus)
 {
     public ModRecord Mod { get; } = mod;
     public string Title => Mod.DisplayTitle;
-    public string? Preview => Mod.PreviewPath;
+    public string? Preview => ModPhoto.Of(Mod);
     public string Size => ModItemViewModel.FormatSize(Mod.SizeBytes);
     public bool CanAdd => versus ? Mod.VersusCompatible : Mod.IsValid;
     public Tone Tone => CanAdd ? ModPresentation.ToneOf(ModPresentation.Status(Mod, false)) : Tone.Bad;
