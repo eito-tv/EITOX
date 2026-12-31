@@ -139,14 +139,6 @@
             <Setter Property="VerticalAlignment" Value="Center"/>
             <Setter Property="Margin" Value="0,0,10,0"/>
         </Style>
-        <Style x:Key="EditValue" TargetType="TextBlock">
-            <Setter Property="FontFamily" Value="Consolas"/>
-            <Setter Property="FontSize" Value="{StaticResource FsXs}"/>
-            <Setter Property="Foreground" Value="{StaticResource TextDim}"/>
-            <Setter Property="VerticalAlignment" Value="Center"/>
-            <Setter Property="TextAlignment" Value="Right"/>
-            <Setter Property="Width" Value="40"/>
-        </Style>
 
         <!-- Generic outline of the game's menu (own shapes and words; nothing of Valve's). -->
         <Style x:Key="MenuItemText" TargetType="TextBlock">
@@ -451,38 +443,38 @@
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="96"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                     <TextBlock Text="Acercar" Style="{StaticResource EditLabel}"/>
                                     <Slider Grid.Column="1" Minimum="1" Maximum="4" Value="{Binding Slot.Zoom}" SmallChange="0.05" LargeChange="0.25" AutomationProperties.Name="Zoom"/>
-                                    <TextBlock Grid.Column="2" Text="{Binding Slot.Zoom, StringFormat={}{0:P0}}" Style="{StaticResource EditValue}"/>
+                                    <inf:NumberBox Grid.Column="2" Margin="8,0,0,0" From="1" To="4" Times="100" Unit=" %" Value="{Binding Slot.Zoom}" AutomationProperties.Name="Acercar: número"/>
                                 </Grid>
                                 <Grid Margin="0,0,0,6">
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="96"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                     <TextBlock Text="Brillo" Style="{StaticResource EditLabel}"/>
                                     <Slider Grid.Column="1" Minimum="-100" Maximum="100" Value="{Binding Slot.Brightness}" IsSnapToTickEnabled="True" TickFrequency="1" AutomationProperties.Name="Brillo"/>
-                                    <TextBlock Grid.Column="2" Text="{Binding Slot.Brightness}" Style="{StaticResource EditValue}"/>
+                                    <inf:NumberBox Grid.Column="2" Margin="8,0,0,0" From="-100" To="100" Value="{Binding Slot.Brightness}" AutomationProperties.Name="Brillo: número"/>
                                 </Grid>
                                 <Grid Margin="0,0,0,6">
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="96"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                     <TextBlock Text="Contraste" Style="{StaticResource EditLabel}"/>
                                     <Slider Grid.Column="1" Minimum="-100" Maximum="100" Value="{Binding Slot.Contrast}" IsSnapToTickEnabled="True" TickFrequency="1" AutomationProperties.Name="Contraste"/>
-                                    <TextBlock Grid.Column="2" Text="{Binding Slot.Contrast}" Style="{StaticResource EditValue}"/>
+                                    <inf:NumberBox Grid.Column="2" Margin="8,0,0,0" From="-100" To="100" Value="{Binding Slot.Contrast}" AutomationProperties.Name="Contraste: número"/>
                                 </Grid>
                                 <Grid Margin="0,0,0,6">
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="96"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                     <TextBlock Text="Color" Style="{StaticResource EditLabel}"/>
                                     <Slider Grid.Column="1" Minimum="-100" Maximum="100" Value="{Binding Slot.Saturation}" IsSnapToTickEnabled="True" TickFrequency="1" AutomationProperties.Name="Color"/>
-                                    <TextBlock Grid.Column="2" Text="{Binding Slot.Saturation}" Style="{StaticResource EditValue}"/>
+                                    <inf:NumberBox Grid.Column="2" Margin="8,0,0,0" From="-100" To="100" Value="{Binding Slot.Saturation}" AutomationProperties.Name="Color: número"/>
                                 </Grid>
                                 <StackPanel IsEnabled="{Binding Slot.CanDarkenAndBlur}">
                                     <Grid Margin="0,0,0,6">
                                         <Grid.ColumnDefinitions><ColumnDefinition Width="96"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                         <TextBlock Text="Oscurecer" Style="{StaticResource EditLabel}" ToolTip="Oscurece el lado del menú para que se lea mejor"/>
                                         <Slider Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding Slot.Darken}" IsSnapToTickEnabled="True" TickFrequency="1" AutomationProperties.Name="Oscurecer para leer el menú"/>
-                                        <TextBlock Grid.Column="2" Text="{Binding Slot.Darken}" Style="{StaticResource EditValue}"/>
+                                        <inf:NumberBox Grid.Column="2" Margin="8,0,0,0" From="0" To="100" Value="{Binding Slot.Darken}" AutomationProperties.Name="Oscurecer: número"/>
                                     </Grid>
                                     <Grid Margin="0,0,0,6">
                                         <Grid.ColumnDefinitions><ColumnDefinition Width="96"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                         <TextBlock Text="Borroso" Style="{StaticResource EditLabel}"/>
                                         <Slider Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding Slot.Blur}" IsSnapToTickEnabled="True" TickFrequency="1" AutomationProperties.Name="Borroso"/>
-                                        <TextBlock Grid.Column="2" Text="{Binding Slot.Blur}" Style="{StaticResource EditValue}"/>
+                                        <inf:NumberBox Grid.Column="2" Margin="8,0,0,0" From="0" To="100" Value="{Binding Slot.Blur}" AutomationProperties.Name="Borroso: número"/>
                                     </Grid>
                                 </StackPanel>
                                 <TextBlock Text="En los videos no se puede oscurecer ni poner borroso." Style="{StaticResource Dim}" FontSize="{StaticResource FsXs}"

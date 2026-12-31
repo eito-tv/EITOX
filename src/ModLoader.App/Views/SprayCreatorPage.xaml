@@ -754,28 +754,28 @@
                                         <StackPanel>
                                             <TextBlock Text="Luz y color" FontWeight="SemiBold" Margin="0,0,0,8"/>
                                             <DockPanel Margin="0,4,0,0">
-                                                <TextBlock DockPanel.Dock="Right" Text="{Binding Brightness}" Width="34" TextAlignment="Right" Style="{StaticResource Dim}"/>
-                                                <TextBlock Text="Brillo"/>
+                                                <inf:NumberBox DockPanel.Dock="Right" From="-100" To="100" Value="{Binding Brightness}" AutomationProperties.Name="Brillo: número"/>
+                                                <TextBlock Text="Brillo" VerticalAlignment="Center"/>
                                             </DockPanel>
                                             <Slider Minimum="-100" Maximum="100" Value="{Binding Brightness}" IsSnapToTickEnabled="True" TickFrequency="1" AutomationProperties.Name="Brillo"/>
                                             <DockPanel Margin="0,6,0,0">
-                                                <TextBlock DockPanel.Dock="Right" Text="{Binding Contrast}" Width="34" TextAlignment="Right" Style="{StaticResource Dim}"/>
-                                                <TextBlock Text="Contraste"/>
+                                                <inf:NumberBox DockPanel.Dock="Right" From="-100" To="100" Value="{Binding Contrast}" AutomationProperties.Name="Contraste: número"/>
+                                                <TextBlock Text="Contraste" VerticalAlignment="Center"/>
                                             </DockPanel>
                                             <Slider Minimum="-100" Maximum="100" Value="{Binding Contrast}" IsSnapToTickEnabled="True" TickFrequency="1" AutomationProperties.Name="Contraste"/>
                                             <DockPanel Margin="0,6,0,0">
-                                                <TextBlock DockPanel.Dock="Right" Text="{Binding Saturation}" Width="34" TextAlignment="Right" Style="{StaticResource Dim}"/>
-                                                <TextBlock Text="Color"/>
+                                                <inf:NumberBox DockPanel.Dock="Right" From="-100" To="100" Value="{Binding Saturation}" AutomationProperties.Name="Color: número"/>
+                                                <TextBlock Text="Color" VerticalAlignment="Center"/>
                                             </DockPanel>
                                             <Slider Minimum="-100" Maximum="100" Value="{Binding Saturation}" IsSnapToTickEnabled="True" TickFrequency="1" AutomationProperties.Name="Saturación"/>
                                             <DockPanel Margin="0,6,0,0">
-                                                <TextBlock DockPanel.Dock="Right" Text="{Binding Exposure}" Width="34" TextAlignment="Right" Style="{StaticResource Dim}"/>
-                                                <TextBlock Text="Luz"/>
+                                                <inf:NumberBox DockPanel.Dock="Right" From="-100" To="100" Value="{Binding Exposure}" AutomationProperties.Name="Luz: número"/>
+                                                <TextBlock Text="Luz" VerticalAlignment="Center"/>
                                             </DockPanel>
                                             <Slider Minimum="-100" Maximum="100" Value="{Binding Exposure}" IsSnapToTickEnabled="True" TickFrequency="1" AutomationProperties.Name="Exposición"/>
                                             <DockPanel Margin="0,6,0,0">
-                                                <TextBlock DockPanel.Dock="Right" Text="{Binding Sharpness}" Width="34" TextAlignment="Right" Style="{StaticResource Dim}"/>
-                                                <TextBlock Text="Nitidez"/>
+                                                <inf:NumberBox DockPanel.Dock="Right" From="0" To="100" Value="{Binding Sharpness}" AutomationProperties.Name="Nitidez: número"/>
+                                                <TextBlock Text="Nitidez" VerticalAlignment="Center"/>
                                             </DockPanel>
                                             <Slider Minimum="0" Maximum="100" Value="{Binding Sharpness}" IsSnapToTickEnabled="True" TickFrequency="1" AutomationProperties.Name="Nitidez"/>
                                             <Button Content="Dejar como estaba" Command="{Binding ResetAdjustmentsCommand}" Style="{StaticResource Ghost}" HorizontalAlignment="Right" Margin="0,10,0,0"/>
