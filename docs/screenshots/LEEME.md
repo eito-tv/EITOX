@@ -5,7 +5,7 @@ Son las que salen en el [README](../../README.md). Las de versiones viejas está
 
 **Cómo renovarlas sin tocar el juego:** con el sandbox (`L4D2_DIR` y `EITOX_DATA` apuntando a copias, ver `scripts/pruebas/`):
 
-1. `EITOX.exe --screenshots <carpeta>` a 1280x800 (`EITOX_SCREENSHOT_SIZE`; con menos alto no sale el adorno del menú). Con `EITOX_SCREENSHOT_TOOLS=1` salen también las de «Personalizar».
+1. `EITOX.exe --screenshots <carpeta>` a 1280x850 (`EITOX_SCREENSHOT_SIZE`; con menos alto el menú no cabe entero), en la edición pública (`-p:EitoxEdition=Beta`) y con `EITOX_SCREENSHOT_SPRAY` apuntando a una imagen propia de 500 píxeles o más. Con `EITOX_SCREENSHOT_TOOLS=1` salen también las de «Autoexec».
 2. Una captura de Inicio por fondo (`HomeScene` en los ajustes), con el nombre del fondo.
 3. `python scripts/arte/portada.py`, que las aligera y hace las animaciones de `docs/portada/`.
 
