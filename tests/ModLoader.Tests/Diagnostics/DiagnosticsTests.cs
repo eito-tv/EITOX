@@ -212,6 +212,7 @@ public class DiagnosticsTests
     [InlineData("gameinfo:unreadable", HealthArea.Game)]
     [InlineData("vision:disabled", HealthArea.Game)]
     [InlineData("mount:marks-lost", HealthArea.Package)]
+    [InlineData("mount:mods-gone", HealthArea.Package)]
     [InlineData("addonlist:orphans", HealthArea.Game)]
     [InlineData("vpk:invalid:x", HealthArea.Mods)]
     [InlineData("model:rejected:x", HealthArea.Mods)]

@@ -15,6 +15,7 @@ public enum ErrorCode
     InsufficientSpace,
     Cancelled,
     Unsupported,
+    AccessDenied,
 }
 
 public sealed class ModLoaderException : Exception

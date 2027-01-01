@@ -21,7 +21,7 @@ Left 4 Dead 2, Steam y Valve son marcas de Valve Corporation.
 5. Archivos del juego
 EITOX modifica archivos de configuración y contenido de Left 4 Dead 2 (por ejemplo addonlist.txt, gameinfo.txt,
 autoexec.cfg, sprays y la carpeta de mods). Antes de cada cambio guarda una copia de seguridad verificada, y desde
-«Juego» → «Restaurar originales» se puede volver al estado anterior. Respeta las normas de los servidores y comunidades
+«Reparar» se puede volver al estado anterior. Respeta las normas de los servidores y comunidades
 en los que juegues.
 
 6. Componentes de terceros

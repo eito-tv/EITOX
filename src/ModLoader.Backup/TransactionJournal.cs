@@ -66,6 +66,7 @@ public sealed class TransactionJournal(AppDataPaths paths, BackupStore backups, 
         var opLock = OperationLock.Acquire(LockFile, LockTimeout);
         try
         {
+            EnsureWritable(files);
             if (baseline)
             {
                 backups.EnsureBaseline(files);
@@ -89,6 +90,31 @@ public sealed class TransactionJournal(AppDataPaths paths, BackupStore backups, 
         {
             opLock.Dispose();
             throw;
+        }
+    }
+
+    /// <summary>
+    /// Windows may forbid writing where the files are (an antivirus, a game of another user of the PC). Said before starting:
+    /// halfway, undoing the change would be forbidden too. Every change goes through a temporary file next to the real one, as here.
+    /// </summary>
+    private static void EnsureWritable(IEnumerable<string> files)
+    {
+        foreach (var folder in files.Select(f => Path.GetDirectoryName(Path.GetFullPath(f))).Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            if (!Directory.Exists(folder))
+            {
+                continue;
+            }
+
+            try
+            {
+                using var probe = new FileStream(Path.Combine(folder, $".eitox.{Guid.NewGuid():N}.tmp"), FileMode.CreateNew, FileAccess.Write, FileShare.None, 1, FileOptions.DeleteOnClose);
+            }
+            catch (Exception ex) when (ex is UnauthorizedAccessException or FileNotFoundException)
+            {
+                throw new ModLoaderException(ErrorCode.AccessDenied,
+                    $"Windows no deja que EITOX escriba en la carpeta «{Path.GetFileName(folder)}». Puede ser el antivirus: permite EITOX ahí y prueba otra vez. No se cambió nada.", ex);
+            }
         }
     }
 

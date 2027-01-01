@@ -225,6 +225,13 @@ public sealed partial class DiagnosticsService(
                 Lang.T("Suele pasar cuando Steam actualiza o verifica el juego."), Lang.T("Usarlos otra vez"), engine.RepairMountMarks, RequiresConfirmation: false));
         }
 
+        if (state.ModsGone)
+        {
+            issues.Add(new DiagnosticIssue("mount:mods-gone", Severity.Warning, Lang.T("El juego usa mods que ya borraste"),
+                Lang.T("Su copia sigue dentro del juego. Quítala y pon los que quieras."), Lang.T("Quitarlos"), engine.Unmount,
+                Confirmation: Lang.T("El juego dejará de usarlos. Tus otros mods no se tocan, y después puedes poner los que quieras.")));
+        }
+
         if (state.MarksLost)
         {
             issues.Add(new DiagnosticIssue("mount:marks-lost", Severity.Warning, Lang.T("Otro programa tocó tu paquete de mods"),

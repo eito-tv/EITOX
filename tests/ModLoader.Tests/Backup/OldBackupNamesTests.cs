@@ -26,7 +26,8 @@ public sealed class OldBackupNamesTests : IDisposable
     [InlineData("Antes de: Desmontar ruta de carga", "Antes de: Quitar los mods del juego")]
     [InlineData("Antes de: Configurar spray", "Antes de: Usar un spray")]
     [InlineData("Antes de: Instalar spray bandera", "Antes de: Guardar spray bandera")]
-    [InlineData("Antes de: Restaurar originales", "Antes de: Empezar de cero")]
+    [InlineData("Antes de: Restaurar originales", "Antes de: Volver al juego original")]
+    [InlineData("Antes de: Empezar de cero", "Antes de: Volver al juego original")]
     public void OldNamesAreReadInPlainWords(string saved, string read) => Assert.Equal(read, NameOf(saved));
 
     [Theory]
