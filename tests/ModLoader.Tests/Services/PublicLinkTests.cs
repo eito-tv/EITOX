@@ -32,6 +32,7 @@ public class PublicLinkTests
     [InlineData("https://open.spotify.com/user/mwsxfj27v8s7nly1zycgg9m4a", "Mi música")] // nor is a code
     [InlineData("https://www.xbox.com/play/user/Eito%20TTV", "Eito TTV")] // its own name there has no @
     [InlineData("https://eito.example", "eito.example")]
+    [InlineData("https://steamcommunity.com/id/JuanVelasco-tsx", "JuanVelasco-tsx")]
     public void AProfileIsShownByItsName(string url, string expected) => Assert.Equal(expected, PublicLink.Handle(url));
 
     [Fact]
