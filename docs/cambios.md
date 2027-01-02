@@ -15,6 +15,22 @@ Aquí quedan las dos últimas semanas. Las entradas anteriores están, sin cambi
 
 ---
 
+## 2027-01-01 — Publicada la 0.7.0, sin firma todavía
+Claude Code (Opus 5.6) para Eito · docs/publicada-0.7.0
+- A petición de Eito, la [0.7.0](https://github.com/eito-tv/EITOX/releases/tag/v0.7.0) es ya la última versión, compilada en su PC desde `main` (`e7c2659`) con `build.ps1`. No se usó `publicar.ps1`, porque la clave de la firma está solo en el PC de Juan.
+- Sin `appcast.xml`, la 0.6.0 no ofrece actualizar: lo apunta en su registro y no enseña nada. Instalar la 0.7.0 encima a mano funciona.
+- El anuncio de Discord pide a quien tiene la 0.6.0 que la descargue e instale encima.
+- Validación: el instalador descargado sin cuenta es el mismo que se subió (SHA-256 `1d122ccc…214c`) y la página de EITOX ya lo ofrece. `dotnet test` 1127/1127 y el instalador se probaron el 2026-12-31 sobre el mismo commit. Los pasos de la firma, ensayados con una clave de prueba.
+- Pendiente, de Juan, desde su copia del repositorio y sin volver a compilar (otro instalador tendría otra huella):
+  ```powershell
+  gh release download v0.7.0 --repo eito-tv/EITOX --pattern EITOX-Setup-0.7.0.exe --dir build\firma-0.7.0
+  dotnet tool restore
+  dotnet tool run netsparkle-generate-appcast --single-file build\firma-0.7.0\EITOX-Setup-0.7.0.exe --file-version 0.7.0 --appcast-output-directory build\firma-0.7.0 --base-url "https://github.com/eito-tv/EITOX/releases/download/v0.7.0/" --product-name EITOX --key-path "$env:USERPROFILE\.eitox\firma"
+  gh release upload v0.7.0 build\firma-0.7.0\appcast.xml build\firma-0.7.0\appcast.xml.signature --repo eito-tv/EITOX
+  ```
+  Después, abrir una 0.6.0 instalada y comprobar que ofrece la 0.7.0 y se actualiza.
+- Sin probar: esta versión en el juego real y en un servidor oficial.
+
 ## 2026-12-31 — Prueba final como si fuera el PC de cualquiera
 Claude Code (Opus 5.6) para Eito · fix/cierre-0.7.0
 - **Mods borrados a mano estando puestos (#38):** Inicio decía «Sin mods puestos» y el juego seguía cargando el paquete. Ahora `MountState.ModsGone` mira si queda en el disco algún archivo de los que lleva; Inicio avisa y Reparar los quita, preguntando antes. Si queda uno, no avisa.
