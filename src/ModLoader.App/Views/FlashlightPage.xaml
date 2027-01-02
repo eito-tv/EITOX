@@ -222,6 +222,8 @@
             <!-- ===== Right: how it will be seen, and into the game ===== -->
             <Border Grid.Column="4" Style="{StaticResource PanelCard}" Padding="14,22,14,14">
                 <DockPanel>
+                    <!-- ADR 0004 (DU49): said where it is put in the game, always in sight. -->
+                    <TextBlock DockPanel.Dock="Bottom" Text="{inf:T 'Puede alumbrar más que la del juego: algunos servidores o ligas pueden no permitirla.'}" Style="{StaticResource Dim}" TextWrapping="Wrap" FontSize="{StaticResource FsXs}" Margin="0,8,0,0"/>
                     <Grid DockPanel.Dock="Bottom" Margin="0,12,0,0">
                         <StackPanel Visibility="{Binding IsEditing, Converter={StaticResource BoolVis}}">
                             <DockPanel Margin="0,0,0,8">
