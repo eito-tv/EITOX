@@ -22,7 +22,8 @@ Claude Code (Opus 5.6) para Juan · chore/version-0.7.1
 - El Steam de Juan, junto a sus otras redes, en la aplicación, los créditos y la portada. Tiene dirección propia, así que no lleva el número de la cuenta (DU35).
 - Revisión de la 0.7.0 publicada: `dotnet test` 1127/1127, `instalador.py` sin fallos en los dos idiomas, y el instalador de la release tiene la huella anotada (`1d122ccc…214c`).
 - Validación: `dotnet test` 1127/1127 y capturas de «Linterna» en español a 1536×816 y en inglés a 1024×600. El instalador lo genera `publicar.ps1`.
-- Pendiente: publicarla (Juan) y comprobar que una 0.6.0 y una 0.7.0 instaladas la ofrecen. En la vista fácil de «Autoexec», «Sin filtro naranja» no lleva el aviso del ADR 0004; en «Todas las opciones» sí.
+- Publicada el 2027-01-01 (`a4ced1f`). Con el código de EITOX contra la release pública: a la 0.6.0 y a la 0.7.0 se les ofrece la 0.7.1, a la 0.7.1 nada, y el instalador descargado pasa la firma (SHA-256 `31974907…1688`). Recién publicada, GitHub tardó alrededor de un minuto en servir `appcast.xml`.
+- Pendiente: ver una actualización completa desde dentro de EITOX en un equipo real. En la vista fácil de «Autoexec», «Sin filtro naranja» no lleva el aviso del ADR 0004; en «Todas las opciones» sí.
 
 ## 2027-01-01 — Publicada la 0.7.0, sin firma todavía
 Claude Code (Opus 5.6) para Eito · docs/publicada-0.7.0

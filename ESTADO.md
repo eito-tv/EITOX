@@ -3,6 +3,7 @@
 *Actualizado: 2027-01-01*
 
 ## Última sesión
+- **2027-01-01 · Publicada la 0.7.1, firmada** (#117 y #118): la reciben la 0.6.0 y la 0.7.0 desde el propio EITOX. Juan instaló el borrador encima de su 0.6.0. Siguiente paso: que Eito confirme en su 0.7.0 que le sale el aviso y se actualiza, y que cambie la versión del anuncio de Discord. Detalle en [docs/cambios.md](docs/cambios.md).
 - **2027-01-01 · Versión 0.7.1 preparada** (DU49, rama `chore/version-0.7.1`): la linterna avisa de que puede alumbrar más que la del juego. Sustituye a la firma pendiente de la 0.7.0. Siguiente paso, de Juan: con esto en `main`, `publicar.ps1`, probar el borrador sobre una 0.6.0 y «Publish release». Detalle en [docs/cambios.md](docs/cambios.md).
 - **2027-01-01 · Publicada la 0.7.0, sin firma todavía**: la pidió Eito para grabar su tutorial, sin esperar a la clave, que está solo en el PC de Juan. Quien la descarga la recibe completa; quien tiene la 0.6.0 no ve el aviso de actualizar. Siguiente paso, de Juan: firmar ese mismo instalador y añadir `appcast.xml` y `appcast.xml.signature` a la release, sin `publicar.ps1` (se detiene porque la versión ya existe). Órdenes en [docs/cambios.md](docs/cambios.md).
 - **2026-12-31 · Prueba final como si fuera el PC de cualquiera** (rama `fix/cierre-0.7.0`): tres fallos corregidos (mods borrados a mano, #38; «Quitar fondo» sin Visual C++; carpeta del juego sin permiso) y textos con los nombres de ahora. `dotnet test` 1127/1127, instalador en los dos idiomas y paso de la 0.6.0 a la 0.7.0 sin fallos. Entra en la 0.7.0. Siguiente paso, de Juan: publicarla con lo último de `main`. Detalle en [docs/cambios.md](docs/cambios.md).
@@ -80,8 +81,8 @@ Comprobado el 2026-12-27 en un juego de prueba, con el video ya convertido: sin 
 - Íconos de los modos (#62), addon propio `addons\eitox_menu_iconos.vpk` que la biblioteca no lista: **falta que Eito lo vea en el juego.**
 
 ## Versión
-- Publicada: **0.7.0** (2027-01-01), en [Releases](https://github.com/eito-tv/EITOX/releases/latest) con su SHA-256. Falta la firma de Juan: hasta entonces, las 0.6.0 instaladas no se enteran de que existe.
-- Antes: **0.6.0** (2026-12-28), la primera oficial, en [Releases](https://github.com/eito-tv/EITOX/releases/tag/v0.6.0) con su SHA-256. Cómo publicar, en [docs/beta/DISTRIBUCION.md](docs/beta/DISTRIBUCION.md).
+- Publicada: **0.7.1** (2027-01-01), firmada, en [Releases](https://github.com/eito-tv/EITOX/releases/latest) con su SHA-256. EITOX la ofrece a la 0.6.0 y a la 0.7.0.
+- Antes: **0.7.0** (2027-01-01), publicada sin firma, y **0.6.0** (2026-12-28), la primera oficial, en [Releases](https://github.com/eito-tv/EITOX/releases/tag/v0.6.0) con su SHA-256. Cómo publicar, en [docs/beta/DISTRIBUCION.md](docs/beta/DISTRIBUCION.md).
 - Antes: **0.6.0-beta.3** (beta.2 más créditos, Narrador, redes, barra lateral y Configuración: #76 y #82–#86), con la auditoría, las correcciones, el rendimiento y la concha renovada ya integrados (#49, #48, #47, #50). Respaldo previo a esa tanda: tag `pre-mejoras` (= `4c696ae`). Detalle en [docs/auditorias/auditoria-2026-11-13.md §6](docs/auditorias/auditoria-2026-11-13.md) y [docs/planes/plan-mejoras-2026-11-13.md](docs/planes/plan-mejoras-2026-11-13.md).
 - `dotnet test`: 855/855 (2026-12-29).
 - Beta anterior, entregada a mano: **0.6.0-beta.3** (2026-12-21, beta para testers), etiqueta `v0.6.0-beta.3`. Instalador y su SHA-256 en `..\_archive-ModLoader\2026-12-21_release-v0.6.0-beta.3\`. Para volver atrás: 0.6.0-beta.2, en `..\_archive-ModLoader\2026-12-12_release-v0.6.0-beta.2\`.
