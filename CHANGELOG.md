@@ -2,6 +2,14 @@
 
 Una entrada por versión, la más nueva arriba. La bitácora de cada sesión de trabajo está en `docs/cambios.md`. Solo se incluyen versiones que existen en git o como ejecutables verificados.
 
+## v0.7.1 (enero de 2027)
+
+Si vienes de la 0.6.0, aquí está también todo lo nuevo de la [0.7.0](https://github.com/eito-tv/EITOX/releases/tag/v0.7.0): EITOX en inglés, tu linterna, tu mira, las portadas de Steam y mucho más.
+
+### Novedades
+- **Linterna** avisa de que la tuya puede alumbrar más que la del juego, y de que algunos servidores o ligas pueden no permitirla.
+- EITOX vuelve a avisarte cuando hay una versión nueva: la 0.7.0 no les salía a quienes tenían la 0.6.0.
+
 ## v0.7.0 (diciembre de 2026)
 
 Más fácil para quien nunca ha puesto un mod.

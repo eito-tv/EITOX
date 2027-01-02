@@ -1,5 +1,5 @@
 EITOX — Gaming Suite para Left 4 Dead 2
-Versión 0.7.0
+Versión 0.7.1
 Copyright (c) 2026 Eito. Todos los derechos reservados.
 
 1. Qué es EITOX

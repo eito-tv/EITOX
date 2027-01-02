@@ -1,5 +1,5 @@
 EITOX — Gaming Suite for Left 4 Dead 2
-Version 0.7.0
+Version 0.7.1
 Copyright (c) 2026 Eito. All rights reserved.
 
 This is a translation of LICENSE.txt. If they differ, the Spanish text is the valid one.
