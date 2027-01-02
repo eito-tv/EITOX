@@ -1,4 +1,4 @@
-EITOX 0.7.0 — Quick guide
+EITOX 0.7.1 — Quick guide
 =========================
 
 EITOX is a set of tools for Left 4 Dead 2: mods for Versus, sprays and game settings.

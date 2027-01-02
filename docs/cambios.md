@@ -15,6 +15,14 @@ Aquí quedan las dos últimas semanas. Las entradas anteriores están, sin cambi
 
 ---
 
+## 2027-01-01 — Versión 0.7.1: la linterna avisa, y la actualización llega a la 0.6.0
+Claude Code (Opus 5.6) para Juan · chore/version-0.7.1
+- «Linterna» dice siempre, junto a «Guardar y usar», que puede alumbrar más que la del juego y que algunos servidores o ligas pueden no permitirla (DU49, ADR 0004).
+- Versión 0.7.1 (`FileVersion` 0.7.1.1). Se publica con `publicar.ps1`, ya firmada: así la reciben los de la 0.6.0 y los de la 0.7.0, y ya no hace falta firmar la 0.7.0 aparte.
+- Revisión de la 0.7.0 publicada: `dotnet test` 1127/1127, `instalador.py` sin fallos en los dos idiomas, y el instalador de la release tiene la huella anotada (`1d122ccc…214c`).
+- Validación: `dotnet test` 1127/1127 y capturas de «Linterna» en español a 1536×816 y en inglés a 1024×600. El instalador lo genera `publicar.ps1`.
+- Pendiente: publicarla (Juan) y comprobar que una 0.6.0 y una 0.7.0 instaladas la ofrecen. En la vista fácil de «Autoexec», «Sin filtro naranja» no lleva el aviso del ADR 0004; en «Todas las opciones» sí.
+
 ## 2027-01-01 — Publicada la 0.7.0, sin firma todavía
 Claude Code (Opus 5.6) para Eito · docs/publicada-0.7.0
 - A petición de Eito, la [0.7.0](https://github.com/eito-tv/EITOX/releases/tag/v0.7.0) es ya la última versión, compilada en su PC desde `main` (`e7c2659`) con `build.ps1`. No se usó `publicar.ps1`, porque la clave de la firma está solo en el PC de Juan.

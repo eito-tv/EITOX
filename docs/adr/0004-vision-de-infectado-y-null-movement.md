@@ -17,3 +17,6 @@ Motivo: decisión del equipo; se mantienen aunque parte de la comunidad pueda co
 ## Consecuencias
 - La descripción de las dos funciones en la interfaz avisa: «Algunos servidores o ligas pueden no permitirlo.»
 - El resto de exclusiones de ADR 0001 (D) no cambia.
+
+## Ampliación: la linterna propia (2027-01-01)
+La sección «Linterna» permite una luz más grande y más brillante que la del juego, sin tope (DU39), y centrada con todas las armas (DU46). Medida en el juego, llega a 3,9 veces la luz original (H27). Se permite con la misma condición: la interfaz avisa de que algunos servidores o ligas pueden no permitirla (DU49). Decidió Juan; sin probar en un servidor oficial.
