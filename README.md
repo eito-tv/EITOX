@@ -170,7 +170,7 @@ tú eliges cuál sale y cada cuánto cambia.
 EITOX lo crea **Eito** y lo desarrolla junto con **Juan Manuel Velasco Duque**.
 
 - Eito: [YouTube](https://www.youtube.com/@eito_ttv), [Twitch](https://www.twitch.tv/eito_ttv), [TikTok](https://www.tiktok.com/@eito_mvp), [X](https://x.com/Lixy_TTV), [Discord](https://discord.gg/ReUtMYvgrx), [Instagram](https://www.instagram.com/edwin_eito) y todo lo demás en [su página](https://eito-tv.github.io)
-- Juan: [GitHub](https://github.com/JuanVelasco-tsx), [Instagram](https://www.instagram.com/juanvelasco.tsx) y [TikTok](https://www.tiktok.com/@juanvelasco.tsx)
+- Juan: [GitHub](https://github.com/JuanVelasco-tsx), [Instagram](https://www.instagram.com/juanvelasco.tsx), [TikTok](https://www.tiktok.com/@juanvelasco.tsx) y [Steam](https://steamcommunity.com/id/JuanVelasco-tsx)
 
 <img src="docs/portada/estrella.gif" width="24" alt=""> ¿Te sirve? Deja una estrella arriba a la derecha: ayuda a que más gente lo encuentre.
 

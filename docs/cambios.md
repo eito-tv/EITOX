@@ -19,6 +19,7 @@ Aquí quedan las dos últimas semanas. Las entradas anteriores están, sin cambi
 Claude Code (Opus 5.6) para Juan · chore/version-0.7.1
 - «Linterna» dice siempre, junto a «Guardar y usar», que puede alumbrar más que la del juego y que algunos servidores o ligas pueden no permitirla (DU49, ADR 0004).
 - Versión 0.7.1 (`FileVersion` 0.7.1.1). Se publica con `publicar.ps1`, ya firmada: así la reciben los de la 0.6.0 y los de la 0.7.0, y ya no hace falta firmar la 0.7.0 aparte.
+- El Steam de Juan, junto a sus otras redes, en la aplicación, los créditos y la portada. Tiene dirección propia, así que no lleva el número de la cuenta (DU35).
 - Revisión de la 0.7.0 publicada: `dotnet test` 1127/1127, `instalador.py` sin fallos en los dos idiomas, y el instalador de la release tiene la huella anotada (`1d122ccc…214c`).
 - Validación: `dotnet test` 1127/1127 y capturas de «Linterna» en español a 1536×816 y en inglés a 1024×600. El instalador lo genera `publicar.ps1`.
 - Pendiente: publicarla (Juan) y comprobar que una 0.6.0 y una 0.7.0 instaladas la ofrecen. En la vista fácil de «Autoexec», «Sin filtro naranja» no lleva el aviso del ADR 0004; en «Todas las opciones» sí.

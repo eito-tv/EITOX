@@ -44,7 +44,7 @@ aplicación, en la carpeta `licencias`.
 ### Simple Icons 16.41.0 (íconos de redes sociales)
 - https://simpleicons.org — https://github.com/simple-icons/simple-icons
 - Licencia: CC0 1.0 (dominio público). Las marcas siguen siendo de sus dueños: ver «Marcas».
-- Uso: los íconos de YouTube, Twitch, TikTok, X, Discord, GitHub, Instagram, Spotify y Xbox junto a los enlaces a los
+- Uso: los íconos de YouTube, Twitch, TikTok, X, Discord, GitHub, Instagram, Spotify, Steam y Xbox junto a los enlaces a los
   perfiles (`Infrastructure/Branding.cs`, `SocialIcons`). El de Xbox es de la versión 12.4.0, también CC0: las siguientes ya
   no lo traen. El de «Mi página» es un dibujo propio.
 

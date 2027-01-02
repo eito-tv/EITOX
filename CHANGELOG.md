@@ -9,6 +9,7 @@ Si vienes de la 0.6.0, aquí está también todo lo nuevo de la [0.7.0](https://
 ### Novedades
 - **Linterna** avisa de que la tuya puede alumbrar más que la del juego, y de que algunos servidores o ligas pueden no permitirla.
 - EITOX vuelve a avisarte cuando hay una versión nueva: la 0.7.0 no les salía a quienes tenían la 0.6.0.
+- El Steam de Juan está junto a sus otras redes.
 
 ## v0.7.0 (diciembre de 2026)
 
